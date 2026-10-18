@@ -389,6 +389,21 @@ deployment has to be fixed). They read differently on purpose.
   the visitor is looking at. No route sets a per-page `description` either: if
   link previews ever matter, add `description`/`openGraph` to a route — not a
   competing `title`.
+* **A post's age is drawn by one component and kept live by one timer.**
+  `features/feed/components/post-timestamp.tsx` is the only thing that renders a
+  post's or a comment's timestamp, and `formatPostTimestamp` in
+  `src/lib/datetime.ts` is the only thing that decides its text: `now`, `5m`,
+  `3h`, `2d` (floored, never rounded), then the calendar date — `Aug 31`, or
+  `Aug 31, 2025` once the year is not the reader's own. A second format for a
+  post's age anywhere else is a bug. The values stay current with no refresh and
+  no polling through `components/shared/timestamp-clock.ts`, which holds **one**
+  timeout per page, armed for the soonest change across every timestamp on
+  screen — the post's own next minute, not the wall clock's — and drops it when
+  the last timestamp unmounts. The server cannot know the reader's clock, so the
+  card passes its request time (`src/lib/request-time.ts`, cached per request) and
+  the browser hydrates from that snapshot before switching to its own clock and
+  time zone; the full UTC instant stays on `title` and the machine-readable one on
+  `dateTime`.
 * **Light theme, English, LTR only.** See §10.
 
 ---

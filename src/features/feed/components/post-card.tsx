@@ -4,12 +4,13 @@ import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
 import { PostFocusTimer } from "@/features/feed/components/post-focus-timer";
+import { PostTimestamp } from "@/features/feed/components/post-timestamp";
 import { postPath } from "@/features/feed/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { LocalDateTime } from "@/components/shared/local-date-time";
 import { POST_AUDIENCE_LABEL } from "@/lib/constants";
+import { requestTime } from "@/lib/request-time";
 import type { PostCommentsResult } from "@/features/feed/queries";
 import type { FeedPost } from "@/types/domain";
 
@@ -52,6 +53,14 @@ export function PostCard({
   const authorName = post.authorDisplayName ?? post.authorUsername ?? "A member";
   const authorHref = post.authorUsername ? `/members/${post.authorUsername}` : null;
   const Heading = detail ? "h1" : "h2";
+
+  /**
+   * This render's instant, handed to every timestamp in the card.
+   *
+   * The server cannot know the reader's clock, so it renders the age from its own
+   * and the browser takes over from there — see `PostTimestamp` and `requestTime`.
+   */
+  const renderedAt = requestTime();
 
   return (
     <Card className="rounded-2xl transition-colors hover:border-slate-300">
@@ -102,20 +111,20 @@ export function PostCard({
                 page would have no link to it from the feed at all.
               */}
               {detail ? (
-                <LocalDateTime value={post.createdAt} mode="relative" />
+                <PostTimestamp value={post.createdAt} renderedAt={renderedAt} />
               ) : (
                 <Link
                   href={postPath(post.id)}
                   aria-label="Open this post on its own page"
                   className="hover:text-brand-800 hover:underline"
                 >
-                  <LocalDateTime value={post.createdAt} mode="relative" />
+                  <PostTimestamp value={post.createdAt} renderedAt={renderedAt} />
                 </Link>
               )}
 
               {post.isEdited ? (
                 <span>
-                  edited <LocalDateTime value={post.updatedAt} mode="relative" />
+                  edited <PostTimestamp value={post.updatedAt} renderedAt={renderedAt} />
                 </span>
               ) : null}
 
@@ -173,6 +182,7 @@ export function PostCard({
             isBookmarked={post.isBookmarked}
             commentCount={post.commentCount}
             initialComments={comments}
+            renderedAt={renderedAt}
           />
         </footer>
       </article>

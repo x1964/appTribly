@@ -31,6 +31,7 @@ export function PostEngagement({
   isBookmarked,
   commentCount,
   initialComments,
+  renderedAt,
 }: {
   postId: string;
   likeCount: number;
@@ -43,6 +44,8 @@ export function PostEngagement({
    * about this post, and one that did not is a feed.
    */
   initialComments?: PostCommentsResult;
+  /** The instant the post card was rendered at, passed on to the thread. */
+  renderedAt: number;
 }) {
   const [liked, setLiked] = useState(isLiked);
   const [count, setCount] = useState(likeCount);
@@ -163,6 +166,7 @@ export function PostEngagement({
           id={threadId}
           postId={postId}
           initial={initialComments}
+          renderedAt={renderedAt}
           onTotalChange={setCommentTotal}
         />
       ) : null}

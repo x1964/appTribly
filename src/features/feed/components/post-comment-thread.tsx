@@ -5,12 +5,12 @@ import Link from "next/link";
 import { Trash } from "lucide-react";
 import { deleteCommentAction, loadCommentsAction } from "@/features/feed/actions";
 import { CommentForm } from "@/features/feed/components/comment-form";
+import { PostTimestamp } from "@/features/feed/components/post-timestamp";
 import type { PostCommentsResult } from "@/features/feed/queries";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/feedback";
-import { LocalDateTime } from "@/components/shared/local-date-time";
 
 /**
  * The comment thread of one post, rendered under the post itself.
@@ -48,6 +48,7 @@ export function PostCommentThread({
   id,
   postId,
   initial,
+  renderedAt,
   onTotalChange,
 }: {
   /** Anchor id, so the button that opens the thread can point at it. */
@@ -55,6 +56,8 @@ export function PostCommentThread({
   postId: string;
   /** Comments the page already read, or absent on a feed where they were not. */
   initial?: PostCommentsResult;
+  /** The post card's render time, for the comments drawn with it on the server. */
+  renderedAt?: number;
   /** Reports the authoritative count back, for the button that opened the thread. */
   onTotalChange?: (total: number) => void;
 }) {
@@ -173,9 +176,14 @@ export function PostCommentThread({
                     same reason the post byline leaves them out: they belong on
                     the profile, and a thread is not the place to re-list them on
                     every line.
+
+                    The age is the post's own `PostTimestamp`, so a reply reads
+                    `22h` where the post above it reads `22h` — the design
+                    reference in `docs/design-references/` draws them alike, and
+                    one shared component is the only way they stay alike.
                   */}
                   <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-                    <LocalDateTime value={comment.createdAt} mode="relative" />
+                    <PostTimestamp value={comment.createdAt} renderedAt={renderedAt} />
 
                     {comment.isAuthor ? (
                       <ConfirmDialog
