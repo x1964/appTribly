@@ -12,14 +12,23 @@ import { cn } from "@/lib/utils";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 
 /**
- * Comment form on a post's own page.
+ * Comment form on a post.
  *
  * The counter and the disabled button are conveniences; `commentSchema` and the
  * CHECK constraint on `post_comments` are what actually hold the limit. The form
  * clears itself only after the action reports success, so a failed comment is
  * never silently thrown away.
+ *
+ * `onPosted` lets the thread that owns this form re-read the list, so the new
+ * comment appears in place instead of the writer having to reload to see it.
  */
-export function CommentForm({ postId }: { postId: string }) {
+export function CommentForm({
+  postId,
+  onPosted,
+}: {
+  postId: string;
+  onPosted?: () => void;
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [content, setContent] = useState("");
 
@@ -32,6 +41,7 @@ export function CommentForm({ postId }: { postId: string }) {
       if (result.status === "success") {
         formRef.current?.reset();
         setContent("");
+        onPosted?.();
       }
       return result;
     },

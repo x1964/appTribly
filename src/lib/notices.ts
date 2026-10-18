@@ -69,7 +69,6 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
     tone: "info",
     message: "Your post is gone, together with its comments and likes.",
   },
-  "comment-deleted": { tone: "info", message: "Your comment is deleted." },
   "member-blocked": { tone: "info", message: "Member blocked. You will not see each other." },
   "member-unblocked": { tone: "info", message: "Member unblocked." },
 };

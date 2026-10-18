@@ -4,11 +4,13 @@ import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
 import { PostFocusTimer } from "@/features/feed/components/post-focus-timer";
+import { postPath } from "@/features/feed/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { POST_AUDIENCE_LABEL } from "@/lib/constants";
+import type { PostCommentsResult } from "@/features/feed/queries";
 import type { FeedPost } from "@/types/domain";
 
 /**
@@ -30,17 +32,22 @@ import type { FeedPost } from "@/types/domain";
  * and save controls.
  *
  * `detail` renders the post on its own page: the text is not collapsed and the
- * heading level is higher, because there it is the page subject.
+ * heading level is higher, because there it is the page subject. `comments` does
+ * the same job for the thread underneath — pass the comments a page already read
+ * and the thread opens with them, rather than fetching what it was just given.
  */
 export function PostCard({
   post,
   tagLabels,
   detail = false,
+  comments,
 }: {
   post: FeedPost;
   /** Catalogue slug → human name, so a tag reads "Next.js" rather than "nextjs". */
   tagLabels?: Map<string, string>;
   detail?: boolean;
+  /** Comments already read by the page. Omit on a feed, where they are not. */
+  comments?: PostCommentsResult;
 }) {
   const authorName = post.authorDisplayName ?? post.authorUsername ?? "A member";
   const authorHref = post.authorUsername ? `/members/${post.authorUsername}` : null;
@@ -79,7 +86,23 @@ export function PostCard({
                 </>
               ) : null}
 
-              <LocalDateTime value={post.createdAt} mode="relative" />
+              {/*
+                The timestamp is the way to the post's own page. It is the
+                convention readers already know, and it matters more now that the
+                comment button opens the thread in place: without this, a post's
+                page would have no link to it from the feed at all.
+              */}
+              {detail ? (
+                <LocalDateTime value={post.createdAt} mode="relative" />
+              ) : (
+                <Link
+                  href={postPath(post.id)}
+                  aria-label="Open this post on its own page"
+                  className="hover:text-brand-800 hover:underline"
+                >
+                  <LocalDateTime value={post.createdAt} mode="relative" />
+                </Link>
+              )}
 
               {post.isEdited ? (
                 <>
@@ -135,6 +158,7 @@ export function PostCard({
             isLiked={post.isLiked}
             isBookmarked={post.isBookmarked}
             commentCount={post.commentCount}
+            initialComments={comments}
           />
         </footer>
       </article>

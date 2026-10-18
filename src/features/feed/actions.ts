@@ -12,6 +12,7 @@ import {
   postIdSchema,
   postSchema,
 } from "@/features/feed/schemas";
+import { getPostComments } from "@/features/feed/queries";
 import { resolveSkillSlugs } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/lib/errors";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { PostCommentsResult } from "@/features/feed/queries";
 import type { ActionState } from "@/types/domain";
 
 /**
@@ -351,14 +353,25 @@ export async function createCommentAction(
   return successState("Comment added.");
 }
 
-/** A member may delete their own comment and nobody else's. */
-export async function deleteCommentAction(formData: FormData): Promise<void> {
+/**
+ * A member may delete their own comment and nobody else's.
+ *
+ * Returns its outcome instead of redirecting. The thread that calls this lives
+ * inside a post on the feed, and bouncing the reader onto the post's own page to
+ * watch their comment disappear would lose them their place. The thread re-reads
+ * the list from the answer, so the row goes when the database says it went.
+ */
+export async function deleteCommentAction(formData: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
   const commentId = commentIdSchema.safeParse(formData.get("commentId"));
   const postId = postIdSchema.safeParse(formData.get("postId"));
-  if (!commentId.success || !postId.success) redirect("/feed?error=post-not-found");
+  if (!commentId.success || !postId.success) {
+    return errorState("That comment reference is not valid.");
+  }
 
   const userId = await requireViewerId();
-  if (!userId) redirect("/login");
+  if (!userId) return errorState(SESSION_EXPIRED);
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -369,11 +382,44 @@ export async function deleteCommentAction(formData: FormData): Promise<void> {
     .select("id")
     .maybeSingle();
 
-  if (error || !data) {
-    redirect(`/feed/${postId.data}?error=${error ? "NOT_AUTHORIZED" : "unknown"}`);
+  if (error) {
+    return errorState(toUserMessage(error, "We could not delete that comment. Please try again."));
   }
+  if (!data) return errorState("Only the author can delete a comment.");
 
+  // The post's own page and any other page showing the count should not keep
+  // serving the one we just removed.
   revalidatePath(`/feed/${postId.data}`);
   revalidatePath("/feed");
-  redirect(`/feed/${postId.data}?notice=comment-deleted`);
+
+  return successState("Your comment is deleted.");
+}
+
+/**
+ * Reads one post's first page of comments.
+ *
+ * Exists because the thread under a post is opened on demand: a page of ten
+ * posts does not load ten threads nobody asked for, so the list arrives when a
+ * member actually opens one. The read itself is the same `getPostComments` the
+ * post's own page runs, through the same RLS-scoped client, so the two can never
+ * show a different set of comments — and the caller's session is re-derived
+ * here, exactly as it would be for a write.
+ */
+export async function loadCommentsAction(postId: string): Promise<PostCommentsResult> {
+  const nothing: PostCommentsResult = {
+    comments: [],
+    total: 0,
+    truncated: false,
+    failed: true,
+  };
+
+  if (!isSupabaseConfigured()) return nothing;
+
+  const userId = await requireViewerId();
+  if (!userId) return nothing;
+
+  const parsed = postIdSchema.safeParse(postId);
+  if (!parsed.success) return nothing;
+
+  return getPostComments(parsed.data);
 }

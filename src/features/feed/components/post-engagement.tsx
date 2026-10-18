@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { Bookmark, MessageCircle, ThumbsUp } from "lucide-react";
 import { setPostBookmarkAction, setPostLikeAction } from "@/features/feed/actions";
-import { postPath } from "@/features/feed/rules";
+import { PostCommentThread } from "@/features/feed/components/post-comment-thread";
+import type { PostCommentsResult } from "@/features/feed/queries";
 import { Alert } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,10 @@ import { cn } from "@/lib/utils";
  * The counts are always the stored ones, including zero — there is no "hide the
  * count until it looks impressive" rule, and no invented number for a post that
  * nobody has reacted to yet.
+ *
+ * The comment button is a disclosure, not a link: the thread opens underneath the
+ * post it belongs to, so reading and replying never costs the reader their place
+ * in the feed. Nothing is fetched until it is opened — see `PostCommentThread`.
  */
 export function PostEngagement({
   postId,
@@ -26,18 +30,28 @@ export function PostEngagement({
   isLiked,
   isBookmarked,
   commentCount,
+  initialComments,
 }: {
   postId: string;
   likeCount: number;
   isLiked: boolean;
   isBookmarked: boolean;
   commentCount: number;
+  /**
+   * Comments the page already read. Their presence is also the signal that the
+   * thread starts open: a page that went to the trouble of loading them is a page
+   * about this post, and one that did not is a feed.
+   */
+  initialComments?: PostCommentsResult;
 }) {
   const [liked, setLiked] = useState(isLiked);
   const [count, setCount] = useState(likeCount);
   const [bookmarked, setBookmarked] = useState(isBookmarked);
+  const [commentsOpen, setCommentsOpen] = useState(Boolean(initialComments));
+  const [commentTotal, setCommentTotal] = useState(commentCount);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const threadId = `comments-${postId}`;
 
   function toggleLike() {
     const next = !liked;
@@ -101,13 +115,22 @@ export function PostEngagement({
           </span>
         </button>
 
-        <Link href={`${postPath(postId)}#comments`} className={actionClass}>
-          <MessageCircle aria-hidden="true" className="size-4" />
-          <span className="tabular-nums">{commentCount}</span>
+        <button
+          type="button"
+          onClick={() => setCommentsOpen((open) => !open)}
+          aria-expanded={commentsOpen}
+          aria-controls={commentsOpen ? threadId : undefined}
+          className={cn(actionClass, commentsOpen && activeClass)}
+        >
+          <MessageCircle
+            aria-hidden="true"
+            className={cn("size-4", commentsOpen && "fill-current")}
+          />
+          <span className="tabular-nums">{commentTotal}</span>
           <span className="sr-only">
-            {commentCount === 1 ? "Read 1 comment" : `Read ${commentCount} comments`}
+            {commentsOpen ? "Hide the comments" : showCommentsLabel(commentTotal)}
           </span>
-        </Link>
+        </button>
 
         <button
           type="button"
@@ -134,6 +157,21 @@ export function PostEngagement({
           {error}
         </Alert>
       ) : null}
+
+      {commentsOpen ? (
+        <PostCommentThread
+          id={threadId}
+          postId={postId}
+          initial={initialComments}
+          onTotalChange={setCommentTotal}
+        />
+      ) : null}
     </div>
   );
+}
+
+/** What the comment button says to a screen reader, matching the visible count. */
+function showCommentsLabel(total: number): string {
+  if (total === 0) return "Open the comments, none yet";
+  return total === 1 ? "Open the comments, 1 so far" : `Open the comments, ${total} so far`;
 }

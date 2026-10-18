@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { PostCard } from "@/features/feed/components/post-card";
-import { PostComments } from "@/features/feed/components/post-comments";
 import { PostForm } from "@/features/feed/components/post-form";
 import { getPostById, getPostComments } from "@/features/feed/queries";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
@@ -78,7 +77,7 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <PostCard post={post} tagLabels={tagLabels} detail />
+      <PostCard post={post} tagLabels={tagLabels} detail comments={comments} />
 
       {post.isAuthor ? (
         <Card>
@@ -115,8 +114,6 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
           </CardContent>
         </Card>
       ) : null}
-
-      <PostComments postId={post.id} {...comments} />
     </div>
   );
 }
