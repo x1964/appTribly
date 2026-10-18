@@ -60,3 +60,24 @@ export function getSupabaseEnv(): SupabaseEnv {
 
   return { url: url as string, publishableKey: publishableKey as string };
 }
+
+/**
+ * A link to a page in the Supabase dashboard for *this* project, or null when the
+ * project URL is missing or unreadable.
+ *
+ * It exists so a failure that only the project owner can fix can name where to fix
+ * it, instead of pointing at a document. Nothing is disclosed by the link: the
+ * project ref is already public in the API host and in the publishable key that
+ * ships to the browser.
+ */
+export function supabaseDashboardUrl(path: string): string | null {
+  const url = read("NEXT_PUBLIC_SUPABASE_URL");
+  if (!url) return null;
+
+  try {
+    const ref = new URL(url).hostname.split(".")[0];
+    return ref ? `https://supabase.com/dashboard/project/${ref}/${path}` : null;
+  } catch {
+    return null;
+  }
+}

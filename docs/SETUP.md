@@ -196,6 +196,19 @@ In the Supabase dashboard, **Authentication → Providers → Email**:
   production equivalent) to the allowed redirect list so password recovery and
   e-mail confirmation can return to the app.
 
+For local work the cheapest arrangement is **Confirm email off**: sign-up then
+returns an active session immediately, the app sends the new member straight to
+`/onboarding`, and no e-mail is spent at all. That matters while the built-in
+mailer's couple of messages an hour are the only ones available — with
+confirmation on, two test registrations exhaust the hour. Turn it back on (with
+custom SMTP connected) before real people register.
+
+To get into the app once, without changing any setting and without waiting for
+the window: **Authentication → Users → Add user**, tick *Auto Confirm User*, then
+sign in at `/login`. That account carries no chosen username, so the trigger
+derives one from the e-mail prefix (`dili@example.org` → `dili`); the member can
+change it afterwards in settings.
+
 The auth flow implemented in the app:
 
 | Flow | Route / action |
@@ -244,7 +257,7 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | Symptom | Cause and fix |
 | --- | --- |
 | Every product page shows a "not connected to Supabase yet" notice | `.env.local` is missing or one of the two variables is empty. Restart `npm run dev` after editing it. |
-| `over_email_send_rate_limit` on signup | The project's built-in mailer quota for this hour is exhausted. Wait for the window to reset, or configure custom SMTP. |
+| Sign-up is refused with the project's e-mail limit for the hour is used up (`over_email_send_rate_limit`) | The built-in Supabase mailer sends only a couple of messages per hour, and every confirmation or reset e-mail spends one. Wait for the window, configure custom SMTP (§5), or — for local work — turn **Confirm email** off in **Authentication → Providers → Email**, which makes sign-up return a session immediately and spend no e-mail. To get in *now* without changing anything: **Authentication → Users → Add user** with *Auto Confirm User* ticked, then sign in at `/login`. |
 | `email_address_invalid` on signup | Supabase rejects some domains (for example `example.com`). Use a real, deliverable address. |
 | `Blocked list needs a database update` | Migration `0002_safety_read_models.sql` has not been applied to that project. See §4. |
 | The sign-up username field says "Usernames are not switched on for this database yet", or sign-up is refused with the same wording | Migration `0006_username_registration.sql` has not been applied, so `public.username_available()` does not exist (PostgREST reports `PGRST202`). Apply 0006. See §4. |

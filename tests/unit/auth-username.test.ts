@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { authErrorMessage, usernameFeedback } from "@/features/auth/rules";
+import { supabaseDashboardUrl } from "@/lib/supabase/env";
 import { USERNAME_MESSAGES, planUsernameCheck } from "@/lib/username";
 
 /**
@@ -73,9 +74,49 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage({ code: "validation_failed" })).toContain("try again");
   });
 
+  it("points the project owner at the switch that would fix it", () => {
+    const withLink = authErrorMessage(
+      { code: "over_email_send_rate_limit" },
+      "https://supabase.com/dashboard/project/abc/auth/providers",
+    );
+    expect(withLink).toContain("https://supabase.com/dashboard/project/abc/auth/providers");
+
+    // No link known: the sentence still stands on its own.
+    expect(authErrorMessage({ code: "over_email_send_rate_limit" })).toContain(
+      "docs/SETUP.md",
+    );
+  });
+
   it("says nothing when it does not know the reason", () => {
     // A generic sentence beats an invented cause.
     expect(authErrorMessage({ code: "something_new", message: "boom" })).toBeNull();
     expect(authErrorMessage({})).toBeNull();
+  });
+});
+
+describe("supabaseDashboardUrl", () => {
+  const original = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  const withUrl = (url: string, run: () => void) => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = url;
+    try {
+      run();
+    } finally {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = original;
+    }
+  };
+
+  it("turns the project host into a dashboard link", () => {
+    withUrl("https://jnvszooymdutrmlecpwl.supabase.co", () => {
+      expect(supabaseDashboardUrl("auth/providers")).toBe(
+        "https://supabase.com/dashboard/project/jnvszooymdutrmlecpwl/auth/providers",
+      );
+    });
+  });
+
+  it("returns null rather than a broken link when there is no project URL", () => {
+    withUrl("not a url", () => {
+      expect(supabaseDashboardUrl("auth/providers")).toBeNull();
+    });
   });
 });

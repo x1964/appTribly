@@ -109,13 +109,27 @@ export type AuthFailure = {
  * operator) can act on — the project's hourly email quota, a rate limit, an
  * address the project will not deliver to. The codes are Supabase's own.
  *
+ * `projectSettingsUrl` is where the project owner flips the switch that would fix
+ * it (see `supabaseDashboardUrl`). Only the failures the owner can fix use it, and
+ * it is optional so the wording still stands on its own when the project URL is
+ * unknown.
+ *
  * Returns null when the failure is not one we can explain; callers then fall
  * back to the generic message rather than inventing a cause.
  */
-export function authErrorMessage(error: AuthFailure): string | null {
+export function authErrorMessage(
+  error: AuthFailure,
+  projectSettingsUrl?: string | null,
+): string | null {
   switch (error.code) {
     case "over_email_send_rate_limit":
-      return "Your account was not created: we could not send the confirmation email because this project's email limit for the hour is used up. Try again in a little while — or, if you run this project, configure custom SMTP (docs/SETUP.md).";
+      return [
+        "Your account was not created: the confirmation email could not be sent, because this project's email limit for the hour is used up.",
+        "Try again in a little while — or, if you run this project, turn \"Confirm email\" off for local work or connect your own SMTP (docs/SETUP.md).",
+        projectSettingsUrl ? `Project settings: ${projectSettingsUrl}` : null,
+      ]
+        .filter((part): part is string => Boolean(part))
+        .join(" ");
 
     case "over_request_rate_limit":
       return "Too many attempts just now. Wait a moment, then try again.";

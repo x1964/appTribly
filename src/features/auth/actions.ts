@@ -15,7 +15,7 @@ import { allowAttempt } from "@/lib/rate-limit";
 import { safeRedirectPath } from "@/lib/redirects";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { isSupabaseConfigured, supabaseDashboardUrl } from "@/lib/supabase/env";
 import { USERNAME_MESSAGES, planUsernameCheck, usernameProblemMessage } from "@/lib/username";
 import type { ActionState } from "@/types/domain";
 import {
@@ -76,6 +76,15 @@ function logAuthFailure(action: string, error: { code?: string | null; status?: 
   );
 }
 
+/**
+ * The dashboard page that holds the switches only the project owner can flip
+ * (confirmation email, SMTP, providers). Null when the project URL is unreadable,
+ * in which case the message names the document instead of guessing a link.
+ */
+function authSettingsUrl(): string | null {
+  return supabaseDashboardUrl("auth/providers");
+}
+
 export async function signUpAction(
   _previous: ActionState,
   formData: FormData,
@@ -132,7 +141,7 @@ export async function signUpAction(
       );
     }
 
-    const explained = authErrorMessage(error);
+    const explained = authErrorMessage(error, authSettingsUrl());
     if (explained) return errorState(explained);
 
     // A username that was taken between the check above and this call is refused
@@ -276,7 +285,7 @@ export async function forgotPasswordAction(
   if (error) {
     logAuthFailure("password-reset-request", error);
 
-    const explained = authErrorMessage(error);
+    const explained = authErrorMessage(error, authSettingsUrl());
     if (explained) return errorState(explained);
 
     return errorState(
