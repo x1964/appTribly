@@ -39,6 +39,8 @@ export function PostForm({
   submitLabel,
   pendingLabel,
   compact = false,
+  onCancel,
+  onDraftChange,
 }: {
   mode: "create" | "edit";
   postId?: string;
@@ -49,6 +51,14 @@ export function PostForm({
   submitLabel?: string;
   pendingLabel?: string;
   compact?: boolean;
+  /**
+   * Collapses the surrounding composer. Supplied only by the feed's composer:
+   * leaving the editor open after a cancel would be the whole point of the
+   * control missed.
+   */
+  onCancel?: () => void;
+  /** Reports the current unsaved text, so the composer can keep the draft. */
+  onDraftChange?: (draft: string) => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [content, setContent] = useState(defaults.content);
@@ -70,6 +80,7 @@ export function PostForm({
       if (result.status === "success") {
         formRef.current?.reset();
         setContent("");
+        onDraftChange?.("");
       }
       return result;
     },
@@ -98,7 +109,10 @@ export function PostForm({
         name="content"
         label={isEditing ? "Edit your post" : "What are you working on?"}
         defaultValue={defaults.content}
-        onChange={(event) => setContent(event.target.value)}
+        onChange={(event) => {
+          setContent(event.target.value);
+          onDraftChange?.(event.target.value);
+        }}
         placeholder="What's on your mind, builder?"
         maxLength={POST_CONTENT_LENGTH.max}
         rows={compact ? 3 : 4}
@@ -122,13 +136,25 @@ export function PostForm({
           {isTooLong ? " — too long to publish" : ""}
         </p>
 
-        <SubmitButton
-          disabled={isEmpty || isTooLong}
-          pendingLabel={pendingLabel ?? (isEditing ? "Saving…" : "Publishing…")}
-        >
-          <Send aria-hidden="true" className="size-4" />
-          {submitLabel ?? (isEditing ? "Save changes" : "Publish")}
-        </SubmitButton>
+        <div className="flex flex-wrap items-center gap-2">
+          {onCancel ? (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              Close
+            </button>
+          ) : null}
+
+          <SubmitButton
+            disabled={isEmpty || isTooLong}
+            pendingLabel={pendingLabel ?? (isEditing ? "Saving…" : "Publishing…")}
+          >
+            <Send aria-hidden="true" className="size-4" />
+            {submitLabel ?? (isEditing ? "Save changes" : "Publish")}
+          </SubmitButton>
+        </div>
       </div>
 
       <details

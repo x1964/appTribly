@@ -26,6 +26,19 @@
   --color-ink-muted: #475569;
   --color-line: #e2e8f0;
 
+  /*
+   * The lime of the product header, taken from the Feed design reference.
+   *
+   * It is deliberately a *third* colour, not another green: the brand green
+   * stays the colour of actions (a button, a chip, a link), while the header is
+   * the one large surface that carries the lime. `--color-lime-ink` is the dark
+   * green the header's own text and icons use — it is what keeps a bright bar
+   * readable instead of flattening contrast.
+   */
+  --color-lime-brand: #ccf23f;
+  --color-lime-brand-strong: #bce62a;
+  --color-lime-ink: #1c2a06;
+
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
@@ -39,11 +52,14 @@
  * area (a phone with a home indicator) so the bottom bar never sits under it.
  */
 :root {
-  --shell-sidebar-width: 16rem;
-  --shell-sidebar-collapsed-width: 4.75rem;
-  --shell-topbar-height: 3.5rem;
+  --shell-sidebar-width: 15rem;
+  /* The icon rail: narrow on purpose, so the central column gets the width. */
+  --shell-sidebar-collapsed-width: 3.75rem;
+  --shell-topbar-height: 3.25rem;
   --shell-bottom-nav-height: 3.75rem;
   --shell-safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* The readable width of a Feed column, from the design reference. */
+  --shell-feed-width: 44rem;
 }
 
 html {

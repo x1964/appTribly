@@ -23,9 +23,12 @@ import { IDLE_ACTION_STATE } from "@/types/domain";
 export function SessionJoinButton({
   sessionId,
   state,
+  compact = false,
 }: {
   sessionId: string;
   state: SessionState;
+  /** Tighter layout for a card in a horizontal strip. */
+  compact?: boolean;
 }) {
   const [joinState, joinAction] = useActionState(joinSessionAction, IDLE_ACTION_STATE);
   const [leaveState, leaveAction] = useActionState(leaveSessionAction, IDLE_ACTION_STATE);
@@ -54,6 +57,34 @@ export function SessionJoinButton({
 
   const action = showLeave ? leaveAction : joinAction;
   const actionState = showLeave ? leaveState : joinState;
+
+  if (compact) {
+    return (
+      <>
+        <form action={action}>
+          <input type="hidden" name="sessionId" value={sessionId} />
+          <SubmitButton
+            size="sm"
+            variant={showLeave ? "outline" : "primary"}
+            pendingLabel={showLeave ? "Leaving…" : "Joining…"}
+            className="w-full"
+          >
+            {showLeave ? (
+              <LogOut aria-hidden="true" className="size-4" />
+            ) : (
+              <LogIn aria-hidden="true" className="size-4" />
+            )}
+            {showLeave ? "Leave" : "Join"}
+          </SubmitButton>
+        </form>
+        {actionState.status === "error" && actionState.message ? (
+          <p role="alert" className="mt-1 text-xs font-medium text-red-600">
+            {actionState.message}
+          </p>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">

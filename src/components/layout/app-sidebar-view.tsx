@@ -14,6 +14,7 @@ import {
   type ShellUser,
 } from "@/components/layout/navigation";
 import { useSidebar } from "@/components/layout/sidebar-provider";
+import { FocusTimerControl } from "@/features/focus/components/focus-timer";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -54,10 +55,10 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
           collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-4",
         )}
       >
-        <Logo href="/dashboard" size="md" wordmarkClassName={textVisibility} />
+        <Logo href="/feed" size="md" wordmarkClassName={textVisibility} />
       </div>
 
-      <div className={cn("shrink-0 pb-3", collapsed ? "px-2" : "px-2 lg:px-3")}>
+      <div className={cn("flex shrink-0 flex-col gap-1 pb-3", collapsed ? "px-2" : "px-2 lg:px-3")}>
         <Link
           href={COMPOSER_HREF}
           className={buttonClasses(
@@ -71,6 +72,13 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
           <Plus aria-hidden="true" className="size-4 shrink-0" />
           <span className={textVisibility}>New post</span>
         </Link>
+
+        {/*
+          The timer lives in the top bar too. Putting it here as well keeps the
+          rail's promise — one icon per thing you do — while both triggers drive
+          the same single session.
+        */}
+        <FocusTimerControl variant="rail" />
       </div>
 
       <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 lg:px-3">

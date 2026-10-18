@@ -1,5 +1,5 @@
 import { POST_CONTENT_LENGTH } from "@/lib/constants";
-import type { FeedTab } from "@/types/domain";
+import type { FeedTab, TribeSummary } from "@/types/domain";
 
 /**
  * Community feed rules.
@@ -111,4 +111,115 @@ export function feedTabLabel(tab: FeedTab): string {
 /** Canonical path of a post — what the feed, the detail page and "copy link" use. */
 export function postPath(postId: string): string {
   return `/feed/${postId}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Community recommendations woven into the feed
+ * ------------------------------------------------------------------------ */
+
+/**
+ * A community card is shown *after* the third post, and then every five posts.
+ *
+ * The rhythm is the point: a suggestion should read as a discovery between two
+ * posts, not as a wall of promotions. Two rules keep it honest:
+ *   * nothing is inserted before the reader has seen real posts, so the feed is
+ *     never opened by an advertisement;
+ *   * nothing is inserted after the last post, so the feed does not *end* on a
+ *     suggestion rather than on somebody's writing.
+ */
+export const RECOMMENDATION_AFTER_POST = 3;
+export const RECOMMENDATION_SPACING = 5;
+
+/**
+ * Which posts get a recommendation after them.
+ *
+ * Returns post index -> recommendation index, so a caller renders
+ * `recommendations.get(index)` after `items[index]`. Fewer recommendations than
+ * slots is fine: the extra slots are simply not filled, and a slot is never
+ * reused, so the same community cannot appear twice on one page.
+ */
+export function recommendationSlots(
+  postCount: number,
+  recommendationCount: number,
+): Map<number, number> {
+  const slots = new Map<number, number>();
+  if (recommendationCount <= 0) return slots;
+
+  let recommendation = 0;
+  for (
+    let index = RECOMMENDATION_AFTER_POST - 1;
+    index < postCount - 1 && recommendation < recommendationCount;
+    index += RECOMMENDATION_SPACING
+  ) {
+    slots.set(index, recommendation);
+    recommendation += 1;
+  }
+
+  return slots;
+}
+
+export const TRIBE_COVER_TONES = [
+  "from-emerald-500 via-teal-500 to-cyan-600",
+  "from-amber-400 via-orange-500 to-rose-500",
+  "from-sky-500 via-indigo-500 to-violet-600",
+  "from-lime-400 via-emerald-500 to-teal-600",
+  "from-fuchsia-500 via-purple-500 to-indigo-600",
+  "from-rose-400 via-pink-500 to-fuchsia-600",
+] as const;
+
+/**
+ * A stable cover colour for a community that has no cover image.
+ *
+ * Tribes store no artwork, and inventing a photograph would be inventing
+ * content. A deterministic gradient derived from the slug is decoration only:
+ * it carries no claim about the community, and the same tribe always gets the
+ * same tone, so the feed does not shimmer between renders.
+ */
+export function tribeCoverTone(slug: string): (typeof TRIBE_COVER_TONES)[number] {
+  let hash = 0;
+  for (let index = 0; index < slug.length; index += 1) {
+    hash = (hash * 31 + slug.charCodeAt(index)) % 1_000_003;
+  }
+  return TRIBE_COVER_TONES[hash % TRIBE_COVER_TONES.length];
+}
+
+export type TribeRecommendation = {
+  tribe: TribeSummary;
+  /**
+   * The tribe's own tags that are also skills on the viewer's profile. Shown so
+   * the suggestion is explainable: the card says *why* this community, rather
+   * than asserting a match the reader cannot check.
+   */
+  matchedTags: string[];
+};
+
+/**
+ * Picks communities to suggest, using data the viewer can see.
+ *
+ * Only tribes the viewer has no relationship with at all are eligible — an
+ * invitation or a pending request already has its own surface, and re-suggesting
+ * one would nag. Ordering is the same explainable rule as member discovery:
+ * overlap with the viewer's skills first, then size, then name. Nothing here is
+ * a ranking we could not justify line by line.
+ */
+export function rankTribeRecommendations(
+  tribes: readonly TribeSummary[],
+  viewerSkillSlugs: readonly string[],
+  limit = 3,
+): TribeRecommendation[] {
+  const skills = new Set(viewerSkillSlugs);
+
+  return tribes
+    .filter((tribe) => tribe.viewerRole === null && tribe.viewerStatus === null)
+    .map((tribe) => ({
+      tribe,
+      matchedTags: tribe.tags.filter((tag) => skills.has(tag)),
+    }))
+    .sort(
+      (a, b) =>
+        b.matchedTags.length - a.matchedTags.length ||
+        b.tribe.memberCount - a.tribe.memberCount ||
+        a.tribe.name.localeCompare(b.tribe.name),
+    )
+    .slice(0, Math.max(0, limit));
 }

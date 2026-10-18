@@ -44,13 +44,14 @@ export function PostCard({
   ].filter((value): value is string => Boolean(value));
 
   return (
-    <Card className="transition-colors hover:border-slate-300">
-      <article className="flex flex-col p-4 sm:p-5">
+    <Card className="rounded-2xl transition-colors hover:border-slate-300">
+      <article className="flex flex-col p-4">
         <header className="flex items-start gap-3">
           <Avatar
             name={authorName}
             src={post.authorAvatarUrl}
-            className="ring-1 ring-slate-900/5"
+            size="sm"
+            className="size-9 ring-1 ring-slate-900/5"
           />
 
           <div className="min-w-0 flex-1">

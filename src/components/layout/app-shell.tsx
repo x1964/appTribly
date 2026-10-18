@@ -70,13 +70,10 @@ export function AppSidebarFallback() {
 /** Placeholder for the top navbar while the session is verified. */
 export function AppTopNavbarFallback() {
   return (
-    <div
-      aria-hidden="true"
-      className="sticky top-0 z-40 border-b border-slate-200 bg-white"
-    >
-      <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <span className="h-7 w-24 animate-pulse rounded-md bg-slate-200/70" />
-        <span className="ml-auto h-9 w-40 animate-pulse rounded-lg bg-slate-200/70" />
+    <div aria-hidden="true" className="sticky top-0 z-40 border-b border-lime-brand-strong bg-lime-brand">
+      <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-3 px-3 sm:px-5">
+        <span className="h-6 w-24 animate-pulse rounded-md bg-black/10" />
+        <span className="ms-auto h-8 w-32 animate-pulse rounded-lg bg-black/10" />
       </div>
     </div>
   );

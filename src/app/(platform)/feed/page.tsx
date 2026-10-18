@@ -1,17 +1,29 @@
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { FeedSidebar } from "@/features/feed/components/feed-sidebar";
-import { FeedTabs } from "@/features/feed/components/feed-tabs";
+import { FeedDiscovery } from "@/features/feed/components/feed-discovery";
+import { FeedFilters } from "@/features/feed/components/feed-filters";
 import { PostCard } from "@/features/feed/components/post-card";
 import { PostComposer } from "@/features/feed/components/post-composer";
+import { SessionStrip } from "@/features/feed/components/session-strip";
+import { TribeRecommendationCard } from "@/features/feed/components/tribe-recommendation-card";
 import {
   feedQueryString,
   hasActiveFeedFilters,
   parseFeedFilters,
 } from "@/features/feed/filters";
-import { searchFeedPosts } from "@/features/feed/queries";
+import {
+  getFeedTopics,
+  searchFeedPosts,
+} from "@/features/feed/queries";
+import {
+  rankTribeRecommendations,
+  recommendationSlots,
+} from "@/features/feed/rules";
+import { searchProfiles } from "@/features/discovery/queries";
+import { searchSessions } from "@/features/sessions/queries";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { searchTribes } from "@/features/tribes/queries";
@@ -48,7 +60,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="The feed" />;
 
   const filters = parseFeedFilters(params);
-  const [result, catalogue, myTribes] = await Promise.all([
+  const [result, catalogue, myTribes, topics, discovery, sessions, allTribes] = await Promise.all([
     searchFeedPosts(filters),
     getSkillCatalogue(),
     searchTribes({
@@ -59,9 +71,30 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       sort: "name",
       page: 1,
     }),
+    getFeedTopics(12),
+    searchProfiles({
+      q: null,
+      role: null,
+      experience: null,
+      goals: [],
+      skills: [],
+      city: null,
+      page: 1,
+    }),
+    searchSessions({ q: null, format: null, tags: [], when: "upcoming", page: 1 }),
+    searchTribes({
+      q: null,
+      category: null,
+      tags: [],
+      membership: "all",
+      sort: "members",
+      page: 1,
+    }),
   ]);
 
   const tagLabels = skillNameBySlug(catalogue);
+  const recommendations = rankTribeRecommendations(allTribes.items, [], 3);
+  const recommendationByPost = recommendationSlots(result.items.length, recommendations.length);
   const feedback = productFeedbackFromSearchParams(params);
   const isFiltered = hasActiveFeedFilters(filters);
   const firstResult = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
@@ -89,6 +122,10 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-5">
+          {!discovery.failed ? (
+            <FeedDiscovery total={discovery.total} members={discovery.items} />
+          ) : null}
+
           {viewer.profile ? (
             <PostComposer
               viewer={{
@@ -114,10 +151,13 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
             </Alert>
           )}
 
-          <FeedTabs
+          <FeedFilters
             filters={filters}
             tagLabel={filters.tag ? (tagLabels.get(filters.tag) ?? filters.tag) : undefined}
+            topics={topics}
           />
+
+          {!sessions.failed ? <SessionStrip sessions={sessions.items.slice(0, 6)} /> : null}
 
           {result.failed ? (
             <Alert tone="error" title="We could not load the feed">
@@ -170,11 +210,25 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
               </div>
 
               <ul className="flex flex-col gap-4">
-                {result.items.map((post) => (
-                  <li key={post.id}>
-                    <PostCard post={post} tagLabels={tagLabels} />
-                  </li>
-                ))}
+                {result.items.map((post, index) => {
+                  const recommendation = recommendationByPost.get(index);
+
+                  return (
+                    <Fragment key={post.id}>
+                      <li>
+                        <PostCard post={post} tagLabels={tagLabels} />
+                      </li>
+                      {recommendation !== undefined ? (
+                        <li>
+                          <TribeRecommendationCard
+                            recommendation={recommendations[recommendation]}
+                            tagLabels={tagLabels}
+                          />
+                        </li>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
               </ul>
 
               <Pagination
