@@ -104,6 +104,7 @@ export async function createPostAction(
       content: input.content,
       topic_tags: topics.slugs,
       tribe_id: input.tribeId,
+      focus_duration_minutes: input.focusMinutes,
     })
     .select("id")
     .maybeSingle();

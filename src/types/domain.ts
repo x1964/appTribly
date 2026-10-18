@@ -240,6 +240,8 @@ export type FeedPost = {
   /** How many of the post's topics are skills on the viewer's profile. */
   tagMatches: number;
   inViewerTribe: boolean;
+  /** Non-null only for a post that started a live focus session. */
+  focusDurationMinutes: number | null;
 };
 
 /** One comment on a post (read through `v_post_comments`). */

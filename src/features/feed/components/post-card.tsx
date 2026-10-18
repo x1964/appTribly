@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
+import { PostFocusTimer } from "@/features/feed/components/post-focus-timer";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -114,6 +115,13 @@ export function PostCard({
         <div className="mt-3">
           <PostContent content={post.content} collapsible={!detail} />
         </div>
+
+        {post.focusDurationMinutes ? (
+          <PostFocusTimer
+            createdAt={post.createdAt}
+            durationMinutes={post.focusDurationMinutes}
+          />
+        ) : null}
 
         {post.topicTags.length > 0 ? (
           <ul className="mt-3 flex flex-wrap gap-1.5">

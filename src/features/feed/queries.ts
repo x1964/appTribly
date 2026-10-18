@@ -54,6 +54,7 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     isAuthor: row.is_author,
     tagMatches: row.tag_matches,
     inViewerTribe: row.in_viewer_tribe,
+    focusDurationMinutes: row.focus_duration_minutes,
   };
 }
 

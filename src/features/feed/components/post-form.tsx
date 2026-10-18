@@ -1,11 +1,11 @@
 "use client";
 
 import { useActionState, useId, useRef, useState } from "react";
-import { Send } from "lucide-react";
+import { Send, Timer } from "lucide-react";
 import { createPostAction, updatePostAction } from "@/features/feed/actions";
 import { charactersLeft, isOverLimit } from "@/features/feed/rules";
 import type { PostFormDefaults } from "@/features/feed/schemas";
-import { MAX_POST_TOPIC_TAGS, POST_CONTENT_LENGTH } from "@/lib/constants";
+import { FOCUS_POST_MINUTES, MAX_POST_TOPIC_TAGS, POST_CONTENT_LENGTH } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { SelectField, TextAreaField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -62,6 +62,7 @@ export function PostForm({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [content, setContent] = useState(defaults.content);
+  const [focusMinutes, setFocusMinutes] = useState<number | null>(defaults.focusMinutes);
   const fieldId = useId();
   const contentId = `${fieldId}-content`;
   const tagsId = `${fieldId}-tags`;
@@ -80,6 +81,7 @@ export function PostForm({
       if (result.status === "success") {
         formRef.current?.reset();
         setContent("");
+        setFocusMinutes(null);
         onDraftChange?.("");
       }
       return result;
@@ -121,6 +123,51 @@ export function PostForm({
         hint={`Plain text, up to ${POST_CONTENT_LENGTH.max} characters. Line breaks are kept, and https:// links become clickable.`}
       />
 
+      {!isEditing ? (
+        <fieldset className="rounded-xl border border-brand-100 bg-brand-50/50 p-3">
+          <legend className="sr-only">Focus session</legend>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+              <Timer aria-hidden="true" className="size-4 text-brand-700" />
+              Start a focus post
+            </span>
+            <span className="text-xs text-slate-500">Your live timer appears on this post.</span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setFocusMinutes(null)}
+              aria-pressed={focusMinutes === null}
+              className={cn(
+                "rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition-colors",
+                focusMinutes === null
+                  ? "bg-slate-900 text-white ring-slate-900"
+                  : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
+              )}
+            >
+              Regular post
+            </button>
+            {FOCUS_POST_MINUTES.map((minutes) => (
+              <button
+                key={minutes}
+                type="button"
+                onClick={() => setFocusMinutes(minutes)}
+                aria-pressed={focusMinutes === minutes}
+                className={cn(
+                  "rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition-colors",
+                  focusMinutes === minutes
+                    ? "bg-brand-600 text-white ring-brand-600"
+                    : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
+                )}
+              >
+                Focus {minutes} min
+              </button>
+            ))}
+          </div>
+          <input type="hidden" name="focusMinutes" value={focusMinutes ?? ""} />
+        </fieldset>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p
           className={cn(
@@ -152,7 +199,7 @@ export function PostForm({
             pendingLabel={pendingLabel ?? (isEditing ? "Saving…" : "Publishing…")}
           >
             <Send aria-hidden="true" className="size-4" />
-            {submitLabel ?? (isEditing ? "Save changes" : "Publish")}
+            {submitLabel ?? (isEditing ? "Save changes" : focusMinutes ? "Start focus & publish" : "Publish")}
           </SubmitButton>
         </div>
       </div>

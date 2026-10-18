@@ -102,22 +102,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <header className="flex items-start gap-3.5">
-        <span
-          aria-hidden="true"
-          className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-200 sm:flex"
-        >
-          <Newspaper className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Feed</h1>
-          <p className="mt-1 max-w-2xl text-slate-600">
-            What members are building, learning and shipping right now. Share a win, ask for a
-            review, or say what you are stuck on.
-          </p>
-        </div>
-      </header>
-
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -293,13 +277,6 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
 function FeedFallback() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <div className="flex items-start gap-3.5">
-        <Skeleton className="hidden size-11 rounded-xl sm:block" />
-        <div className="flex w-full flex-col gap-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-5 w-full max-w-2xl" />
-        </div>
-      </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-5">
           <Skeleton className="h-44 w-full rounded-xl" />

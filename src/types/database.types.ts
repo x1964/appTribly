@@ -140,6 +140,7 @@ export type Database = {
           tribe_id: string | null;
           content: string;
           topic_tags: string[];
+          focus_duration_minutes: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -149,6 +150,7 @@ export type Database = {
           tribe_id?: string | null;
           content: string;
           topic_tags?: string[];
+          focus_duration_minutes?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -158,6 +160,7 @@ export type Database = {
           tribe_id?: string | null;
           content?: string;
           topic_tags?: string[];
+          focus_duration_minutes?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -601,6 +604,7 @@ export type Database = {
           is_author: boolean;
           tag_matches: number;
           in_viewer_tribe: boolean;
+          focus_duration_minutes: number | null;
         };
         Relationships: [];
       };

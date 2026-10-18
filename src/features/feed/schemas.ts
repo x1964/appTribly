@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  FOCUS_POST_MINUTES,
   MAX_POST_TOPIC_TAGS,
   POST_COMMENT_LENGTH,
   POST_CONTENT_LENGTH,
@@ -44,6 +45,18 @@ export const postSchema = z.object({
     .refine((value) => value === null || UUID_PATTERN.test(value), {
       message: "That tribe reference is not valid.",
     }),
+  focusMinutes: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .transform((value) => (value.length === 0 ? null : Number(value)))
+    .refine(
+      (value) =>
+        value === null ||
+        (Number.isInteger(value) && FOCUS_POST_MINUTES.includes(value as 25 | 50 | 90)),
+      { message: "Choose one of the available focus lengths." },
+    ),
 });
 
 export type PostInput = z.infer<typeof postSchema>;
@@ -66,10 +79,11 @@ export type PostFormDefaults = {
   content: string;
   topicTags: string[];
   tribeId: string;
+  focusMinutes: number | null;
 };
 
 export function emptyPostForm(): PostFormDefaults {
-  return { content: "", topicTags: [], tribeId: "" };
+  return { content: "", topicTags: [], tribeId: "", focusMinutes: null };
 }
 
 function formValue(formData: FormData, key: string): string {
@@ -78,12 +92,14 @@ function formValue(formData: FormData, key: string): string {
 }
 
 export function postFormValues(formData: FormData) {
+  const focusMinutes = formValue(formData, "focusMinutes");
   return {
     content: formValue(formData, "content"),
     topicTags: formData
       .getAll("topicTags")
       .filter((value): value is string => typeof value === "string"),
     tribeId: formValue(formData, "tribeId"),
+    ...(focusMinutes ? { focusMinutes } : {}),
   };
 }
 

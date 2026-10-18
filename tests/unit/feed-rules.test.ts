@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   canManagePost,
   charactersLeft,
+  focusClock,
+  focusEndsAt,
+  focusTimeLeft,
   feedTabLabel,
   isOverLimit,
   POST_COLLAPSE_THRESHOLD,
@@ -121,5 +124,19 @@ describe("feed vocabulary", () => {
 
   it("keeps the tag cap aligned with the database", () => {
     expect(MAX_POST_TOPIC_TAGS).toBe(4);
+  });
+});
+
+describe("focus posts", () => {
+  const createdAt = "2026-10-18T10:00:00.000Z";
+
+  it("anchors its end time to the stored post timestamp", () => {
+    expect(focusEndsAt(createdAt, 25)).toBe(Date.parse(createdAt) + 25 * 60_000);
+    expect(focusEndsAt("not a date", 25)).toBeNull();
+  });
+
+  it("never displays a negative countdown", () => {
+    expect(focusTimeLeft(createdAt, 25, Date.parse(createdAt) + 30 * 60_000)).toBe(0);
+    expect(focusClock(65_000)).toBe("01:05");
   });
 });

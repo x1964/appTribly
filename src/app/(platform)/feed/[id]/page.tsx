@@ -101,6 +101,7 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
                     content: post.content,
                     topicTags: post.topicTags,
                     tribeId: post.tribeId ?? "",
+                  focusMinutes: post.focusDurationMinutes,
                   }}
                   tagGroups={groupSkillsByCategory(catalogue)}
                   tribeOptions={myTribes.items.map((tribe) => ({

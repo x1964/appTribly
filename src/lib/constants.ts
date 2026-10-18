@@ -286,6 +286,8 @@ export const MAX_SESSION_TOPIC_TAGS = 6;
 export const POST_CONTENT_LENGTH = { min: 1, max: 2000 } as const;
 export const POST_COMMENT_LENGTH = { min: 1, max: 1000 } as const;
 export const MAX_POST_TOPIC_TAGS = 4;
+/** The only focus-session lengths a member may publish into the feed. */
+export const FOCUS_POST_MINUTES = [25, 50, 90] as const;
 
 export const POST_RATE_LIMITS = {
   /** `posts_enforce_rate_limit` rejects the 11th post in an hour. */

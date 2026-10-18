@@ -113,6 +113,25 @@ export function postPath(postId: string): string {
   return `/feed/${postId}`;
 }
 
+/** The server-created post timestamp anchors a focus post's live countdown. */
+export function focusEndsAt(createdAt: string, durationMinutes: number): number | null {
+  const startedAt = Date.parse(createdAt);
+  if (!Number.isFinite(startedAt) || !Number.isInteger(durationMinutes) || durationMinutes <= 0) {
+    return null;
+  }
+  return startedAt + durationMinutes * 60_000;
+}
+
+export function focusTimeLeft(createdAt: string, durationMinutes: number, now: number): number {
+  const endsAt = focusEndsAt(createdAt, durationMinutes);
+  return endsAt === null ? 0 : Math.max(0, endsAt - now);
+}
+
+export function focusClock(milliseconds: number): string {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1_000));
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /* ---------------------------------------------------------------------------
  * Community recommendations woven into the feed
  * ------------------------------------------------------------------------ */

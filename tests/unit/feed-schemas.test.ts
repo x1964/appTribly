@@ -63,6 +63,11 @@ describe("postSchema", () => {
     expect(postSchema.safeParse(postInput({ topicTags: tooMany })).success).toBe(false);
   });
 
+  it("accepts only the published focus lengths", () => {
+    expect(postSchema.safeParse(postInput({ focusMinutes: "25" })).success).toBe(true);
+    expect(postSchema.safeParse(postInput({ focusMinutes: "30" })).success).toBe(false);
+  });
+
   it("rejects a topic that is not a catalogue-shaped slug", () => {
     const parsed = postSchema.safeParse(postInput({ topicTags: ["Rust"] }));
     expect(parsed.success).toBe(false);
@@ -127,7 +132,12 @@ describe("form values", () => {
       topicTags: [],
       tribeId: "",
     });
-    expect(emptyPostForm()).toEqual({ content: "", topicTags: [], tribeId: "" });
+    expect(emptyPostForm()).toEqual({
+      content: "",
+      topicTags: [],
+      tribeId: "",
+      focusMinutes: null,
+    });
   });
 
   it("reads the comment fields", () => {

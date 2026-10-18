@@ -4,7 +4,6 @@ import { useId, useRef, useState } from "react";
 import { PenLine, Trash2 } from "lucide-react";
 import { PostForm } from "@/features/feed/components/post-form";
 import { emptyPostForm } from "@/features/feed/schemas";
-import { FocusTimerShortcut } from "@/features/focus/components/focus-timer";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -93,7 +92,6 @@ export function PostComposer({
                 what you are building, learning or stuck on.
               </p>
               <div className="flex shrink-0 items-center gap-1">
-                <FocusTimerShortcut />
                 {draft.trim().length > 0 ? (
                   <Button
                     type="button"
