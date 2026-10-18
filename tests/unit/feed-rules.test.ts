@@ -6,6 +6,7 @@ import {
   focusEndsAt,
   focusTimeLeft,
   feedTabLabel,
+  feedTabShowsOwnPosts,
   isOverLimit,
   POST_COLLAPSE_THRESHOLD,
   postPath,
@@ -116,6 +117,12 @@ describe("feed vocabulary", () => {
     expect(feedTabLabel("for-you")).toBe("For You");
     expect(feedTabLabel("latest")).toBe("Latest");
     expect(feedTabLabel("tribes")).toBe("Tribes");
+  });
+
+  it("keeps a member's own posts out of For You, and in the complete views", () => {
+    expect(feedTabShowsOwnPosts("for-you")).toBe(false);
+    expect(feedTabShowsOwnPosts("latest")).toBe(true);
+    expect(feedTabShowsOwnPosts("tribes")).toBe(true);
   });
 
   it("builds the canonical post path", () => {

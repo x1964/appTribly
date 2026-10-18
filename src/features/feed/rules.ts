@@ -108,6 +108,24 @@ export function feedTabLabel(tab: FeedTab): string {
   return FEED_TAB_LABELS[tab];
 }
 
+/**
+ * Whether a feed view may list the viewer's own posts.
+ *
+ * For You is a recommendation, and a post is usually tagged with its author's
+ * own skills — so their own posts match hardest against their own profile and
+ * would sit at the top of their own feed. Recommending somebody their own
+ * writing is not a recommendation, so For You leaves it out.
+ *
+ * Latest and Tribes deliberately keep it: they are the complete, chronological
+ * views of what the viewer may read, and they are where a member finds the post
+ * they have just published. The enforcement is one filter on
+ * `v_post_feed.is_author` — which the view derives from `auth.uid()`, so the
+ * boundary stays in the database.
+ */
+export function feedTabShowsOwnPosts(tab: FeedTab): boolean {
+  return tab !== "for-you";
+}
+
 /** Canonical path of a post — what the feed, the detail page and "copy link" use. */
 export function postPath(postId: string): string {
   return `/feed/${postId}`;

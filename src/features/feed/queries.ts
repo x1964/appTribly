@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { POST_COMMENT_PAGE_SIZE } from "@/lib/constants";
+import { feedTabShowsOwnPosts } from "@/features/feed/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { paginationRange, totalPages } from "@/lib/utils";
@@ -73,7 +74,8 @@ export type FeedSearchResult = Paginated<FeedPost> & { failed: boolean };
  * * `latest`   — every visible post, newest first.
  * * `tribes`   — posts shared inside a tribe, newest first.
  * * `for-you`  — posts that share a topic with the viewer's own skills, or land
- *   in a tribe they belong to, or are their own; most matches first, then newest.
+ *   in a tribe they belong to; most matches first, then newest. Never their own
+ *   posts — see the note on the query itself.
  *
  * The three tabs return genuinely different rows because each one is a different
  * query, not a relabelled list.
@@ -87,6 +89,12 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
 
   if (filters.tag) query = query.contains("topic_tags", [filters.tag]);
 
+  // For You never lists the viewer's own posts; Latest and Tribes do. The rule
+  // lives in `feedTabShowsOwnPosts`, and `is_author` is computed by the view
+  // from `auth.uid()` — the database stays the boundary, and no viewer id is
+  // passed from here.
+  if (!feedTabShowsOwnPosts(filters.tab)) query = query.eq("is_author", false);
+
   if (filters.tab === "latest") {
     query = query.order("created_at", { ascending: false });
   } else if (filters.tab === "tribes") {
@@ -95,7 +103,7 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
       .order("created_at", { ascending: false });
   } else {
     query = query
-      .or("tag_matches.gt.0,in_viewer_tribe.is.true,is_author.is.true")
+      .or("tag_matches.gt.0,in_viewer_tribe.is.true")
       .order("tag_matches", { ascending: false })
       .order("created_at", { ascending: false });
   }

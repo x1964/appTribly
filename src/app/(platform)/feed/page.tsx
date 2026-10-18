@@ -259,8 +259,9 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
   if (tab === "for-you") {
     return (
       <>
-        For You is built from the skills on your profile and the tribes you belong to, so it is
-        quiet until one of them is set. Add a few skills, or join a tribe and post into it.
+        For You is built from the skills on your profile and the tribes you belong to, and it
+        never shows your own posts. It stays quiet until one of those is set — add a few skills,
+        or join a tribe whose members write.
       </>
     );
   }
