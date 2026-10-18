@@ -174,6 +174,19 @@ Or paste the files into **SQL Studio** in the dashboard, in filename order.
 > list `public.tribe_messages`. If the chat says "Live updates unavailable" while
 > messages still send, that is the line to check first — the composer never needs
 > Realtime, so the feature degrades rather than failing.
+>
+> `0009_follows.sql` adds following. `public.follows` holds one edge per follow
+> (`follower_id`, `following_id`) with a `check` constraint that refuses a
+> self-follow and **no** `select` policy at all: the entire read surface is
+> `public.is_following()`, `public.follower_count()` and
+> `public.following_count()`, so there is no "who follows whom" list to leak. It
+> appends a follow column to `v_profile_detail` and `v_post_feed` and adds nothing
+> else, so it is **additive** and safe on a live project — `create or replace view`
+> keeps each view's grants. Until it is applied, `/members/<username>` says the
+> database needs the update instead of drawing a follow control (the profile read
+> reports no follow columns, so nothing renders a zeroed count), and
+> `/feed?tab=following` reports that it could not load its posts rather than
+> showing an empty list.
 
 ### Checking the grants landed
 
@@ -291,6 +304,7 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | The sign-up username field says "Usernames are not switched on for this database yet", or sign-up is refused with the same wording | Migration `0006_username_registration.sql` has not been applied, so `public.username_available()` does not exist (PostgREST reports `PGRST202`). Apply 0006. See §4. |
 | `/feed` says "We could not load the feed" while everything else works | Migration `0004_post_feed.sql` has not been applied to that project, so `posts` and `v_post_feed` do not exist (PostgREST reports `PGRST205`/`PGRST202`). Apply 0004. See §4. |
 | The tribe workspace tabs are missing, or the chat/projects/board report that they could not load | Migration `0007_tribe_workspace.sql` has not been applied, so `tribe_messages`, `tribe_projects`, `tribe_tasks` and their views do not exist (PostgREST reports `PGRST205`/`PGRST202`). The tribe page, the directory and the dashboard keep working. Apply 0007. See §4. |
+| A profile shows `Following needs a database update`, or the Following feed view reports that it could not load | Migration `0009_follows.sql` has not been applied, so `public.follows` and the follow columns on `v_profile_detail`/`v_post_feed` do not exist (PostgREST reports `PGRST205`/`42703`). Every other page keeps working, and the profile deliberately renders no counts rather than zeroes. Apply 0009. See §4. |
 | The chat says "Live updates unavailable — messages still send" | The Realtime publication does not include `tribe_messages`, or the browser client could not be created. Check `select pg_get_publication_tables('supabase_realtime');` — `0007` adds the table to that publication, guarded, so a project that renamed it keeps applying the file but never receives live inserts. Messages still send and the manual refresh still works. |
 | `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
 | `supabase start` asks for `config.toml` | Run `npx supabase init` once, as shown in §4. |

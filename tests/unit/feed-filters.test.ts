@@ -20,7 +20,7 @@ describe("parseFeedFilters", () => {
   });
 
   it("falls back to the default for an unknown view", () => {
-    expect(parseFeedFilters({ tab: "following" }).tab).toBe(DEFAULT_FEED_TAB);
+    expect(parseFeedFilters({ tab: "trending" }).tab).toBe(DEFAULT_FEED_TAB);
   });
 
   it("keeps a catalogue-shaped topic and drops anything that could alter the query", () => {
@@ -55,6 +55,7 @@ describe("feedQueryString", () => {
   it("round-trips through parseFeedFilters", () => {
     for (const filters of [
       { tab: "latest", tag: null, page: 1 },
+      { tab: "following", tag: null, page: 1 },
       { tab: "tribes", tag: "go", page: 2 },
       { tab: "for-you", tag: "next.js", page: 3 },
     ] as const) {

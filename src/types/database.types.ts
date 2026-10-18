@@ -73,6 +73,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      follows: {
+        Row: {
+          follower_id: string;
+          following_id: string;
+          created_at: string;
+        };
+        Insert: {
+          follower_id: string;
+          following_id: string;
+          created_at?: string;
+        };
+        Update: {
+          follower_id?: string;
+          following_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       post_bookmarks: {
         Row: {
           post_id: string;
@@ -605,6 +623,7 @@ export type Database = {
           tag_matches: number;
           in_viewer_tribe: boolean;
           focus_duration_minutes: number | null;
+          is_followed_author: boolean;
         };
         Relationships: [];
       };
@@ -636,6 +655,9 @@ export type Database = {
           skill_ids: string[];
           skill_slugs: string[];
           skill_names: string[];
+          is_followed_by_viewer: boolean;
+          follower_count: number;
+          following_count: number;
         };
         Relationships: [];
       };
@@ -810,9 +832,21 @@ export type Database = {
         Args: { tribe: string; member: string };
         Returns: boolean;
       };
+      follower_count: {
+        Args: { p_member: string };
+        Returns: number;
+      };
+      following_count: {
+        Args: { p_member: string };
+        Returns: number;
+      };
       invite_tribe_member: {
         Args: { p_tribe_id: string; p_username: string };
         Returns: undefined;
+      };
+      is_following: {
+        Args: { p_follower: string; p_following: string };
+        Returns: boolean;
       };
       is_invited_to_tribe: {
         Args: { tribe: string; member: string };

@@ -12,8 +12,8 @@ import type { FeedFilters, FeedTab, FeedTopic } from "@/types/domain";
  * feed — and keeping them together is what stops the row from becoming a stack
  * of controls that pushes the posts off the first screen:
  *
- *   * the three **views** (For You / Latest / Tribes), which are genuinely
- *     different queries;
+ *   * the four **views** (For You / Latest / Following / Tribes), which are
+ *     genuinely different queries;
  *   * the **topics** that actually occur in posts the viewer can see, with the
  *     counts the database produced.
  *
@@ -30,6 +30,7 @@ const TAB_HELP: Record<FeedTab, string> = {
   "for-you":
     "Posts that share a topic with the skills on your profile, or come from a tribe you belong to — plus your own.",
   latest: "Every post you can see, newest first.",
+  following: "Posts from the members you follow, newest first.",
   tribes: "Only posts that were shared inside a tribe you can see.",
 };
 

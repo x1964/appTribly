@@ -39,6 +39,22 @@ export type ProfileDetail = ProfileSummary & {
   isSelf: boolean;
 };
 
+/**
+ * The viewer's own relationship to one member, read from `v_profile_detail`.
+ *
+ * Kept out of `ProfileDetail` on purpose: on a database that has not received
+ * `0009_follows.sql` there is no follow relationship to describe at all, and a
+ * profile that carried zeroed counts would be inventing a number. The profile
+ * read returns this as `null` in that case, and the interface says the database
+ * needs the migration instead of drawing a control that cannot work.
+ */
+export type FollowState = {
+  /** Whether the viewer follows this member (always false on their own profile). */
+  isFollowedByViewer: boolean;
+  followerCount: number;
+  followingCount: number;
+};
+
 export type TribeSummary = {
   id: string;
   slug: string;
@@ -264,8 +280,15 @@ export type FeedTopic = {
   postCount: number;
 };
 
-/** The three feed views. Each one is a genuinely different result set. */
-export type FeedTab = "for-you" | "latest" | "tribes";
+/**
+ * The four feed views. Each one is a genuinely different result set.
+ *
+ * `following` lists posts by the members the viewer follows (read through
+ * `v_post_feed.is_followed_author`, which the database derives from
+ * `auth.uid()`). It can only ever be empty for a member who follows nobody —
+ * a self-follow is impossible, so the view never lists the viewer's own posts.
+ */
+export type FeedTab = "for-you" | "latest" | "following" | "tribes";
 
 /** One member the viewer has blocked (read through `blocked_member_summaries()`). */
 export type BlockedMember = {

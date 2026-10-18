@@ -5,7 +5,7 @@ import { getViewerUserId } from "@/features/auth/queries";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import type { ProfileDetailResult } from "@/features/profiles/types";
-import type { ProfileDetail } from "@/types/domain";
+import type { FollowState, ProfileDetail } from "@/types/domain";
 import type { Tables } from "@/types/database.types";
 
 /**
@@ -42,6 +42,21 @@ function mapProfileDetail(row: Tables<"v_profile_detail">, viewerId: string | nu
   };
 }
 
+/**
+ * The viewer's own relationship to this profile.
+ *
+ * Lives here rather than in `features/follows/` because it is a column of the
+ * same `v_profile_detail` row the page has already read — a second query would
+ * re-read one view to answer a question the first read already carried.
+ */
+function mapFollowState(row: Tables<"v_profile_detail">): FollowState {
+  return {
+    isFollowedByViewer: row.is_followed_by_viewer,
+    followerCount: row.follower_count,
+    followingCount: row.following_count,
+  };
+}
+
 async function loadProfileDetail(
   match: { column: "username" | "id"; value: string },
 ): Promise<ProfileDetailResult> {
@@ -65,8 +80,16 @@ async function loadProfileDetail(
   // once 0005 is applied, and the generated type cannot know that, so this is the
   // one place that reads the shape the database actually returned.
   const picturesAvailable = "avatar_path" in data;
+  // Same question for 0009: without it the view has no follow columns at all, and
+  // a zeroed count would be a claim the database cannot support.
+  const followState = "follower_count" in data ? mapFollowState(data) : null;
 
-  return { status: "found", profile: mapProfileDetail(data, viewerId), picturesAvailable };
+  return {
+    status: "found",
+    profile: mapProfileDetail(data, viewerId),
+    picturesAvailable,
+    followState,
+  };
 }
 
 /**

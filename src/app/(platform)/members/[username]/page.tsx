@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Ban, Pencil, Search } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { AuthorPosts } from "@/features/feed/components/author-posts";
+import { FollowControl } from "@/features/follows/components/follow-control";
 import { ProfileHeader } from "@/features/profiles/components/profile-header";
 import { getProfileByUsername } from "@/features/profiles/queries";
 import { blockMemberAction } from "@/features/safety/actions";
@@ -78,6 +79,18 @@ async function MemberProfileScreen({
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <ProfileHeader
         profile={profile}
+        follow={
+          result.followState ? (
+            <FollowControl
+              userId={profile.id}
+              displayName={profile.displayName}
+              isSelf={profile.isSelf}
+              isFollowing={result.followState.isFollowedByViewer}
+              followerCount={result.followState.followerCount}
+              followingCount={result.followState.followingCount}
+            />
+          ) : null
+        }
         actions={
           profile.isSelf ? (
             <>
@@ -120,6 +133,19 @@ async function MemberProfileScreen({
           )
         }
       />
+
+      {result.followState ? null : (
+        <Alert tone="warning" title="Following needs a database update">
+          <p>
+            This database has no follow relationship yet, so profiles cannot be followed and the
+            Following feed view has nothing to read. Apply{" "}
+            <code className="rounded bg-amber-100 px-1 py-0.5 text-xs">
+              supabase/migrations/0009_follows.sql
+            </code>{" "}
+            to turn it on.
+          </p>
+        </Alert>
+      )}
 
       {profile.isSelf ? (
         <Alert tone="info">

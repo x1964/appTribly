@@ -6,16 +6,22 @@ import { cn } from "@/lib/utils";
 import type { FeedFilters, FeedTab } from "@/types/domain";
 
 /**
- * The three feed views.
+ * The feed views.
  *
  * They are links rather than tabs with client state, so every view is a
  * shareable URL that works without JavaScript, and the explanation under the
  * switcher always says what the current view actually does.
+ *
+ * NOTE: nothing imports this component — `feed-filters.tsx` renders the view
+ * switcher the feed actually ships (the pill row from the design reference).
+ * It is kept in step with `FeedTab` rather than left to fail the type check;
+ * removing it is a separate decision.
  */
 const TAB_HELP: Record<FeedTab, string> = {
   "for-you":
     "Posts that share a topic with the skills on your profile, or come from a tribe you belong to — plus your own.",
   latest: "Every post you can see, newest first.",
+  following: "Posts from the members you follow, newest first.",
   tribes: "Only posts that were shared inside a tribe you can see.",
 };
 

@@ -80,11 +80,13 @@ src/
 ```
 
 The capabilities today are `auth`, `profiles`, `discovery`, `tribes`, `chat`,
-`projects`, `tasks`, `sessions`, `feed`, `safety` and `skills`. `chat`,
-`projects` and `tasks` are the three that belong to a tribe rather than to the
-product as a whole: they are separate folders because they own their own
+`projects`, `tasks`, `sessions`, `feed`, `follows`, `safety` and `skills`.
+`chat`, `projects` and `tasks` are the three that belong to a tribe rather than
+to the product as a whole: they are separate folders because they own their own
 schemas, rules and mutations, and they read the tribe's membership only through
-the database (see §5).
+the database (see §5). `follows` owns one relationship between two members — a
+one-way follow — and its Server Action; the counts it renders arrive with the
+profile row, because the profile read model carries them.
 
 ### The dependency rule
 
@@ -584,7 +586,9 @@ half-implemented:
 | AI member matching | The MVP ranks by transparent, explainable signals (shared skills, shared goals) instead. |
 | Notifications (e-mail or push) | Needs infrastructure and a preference model. Nobody is told that a post was liked or answered. |
 | Post images / media | The feed takes text and topics only. Profile pictures have a bucket of their own (migration `0005`), scoped to the owner's folder and to exactly one picture per member; post media would need per-post policy on top of that, plus a moderation story. A picker that could not upload would be a lie, so there is none. |
-| A "Following" feed view | There is no follow relationship in the data model, so no view pretends to have one. For You and Tribes are built from data that really exists. |
+| A "Following" feed view | Shipped in `0009_follows.sql`: the follow relationship exists now, so the view is built from data that really exists. |
+| A list of followers, or of who somebody follows | The counts are public; the lists are not. Publishing a relationship graph for every member is a privacy decision nobody has made, so the read surface of `follows` is two counts and one yes/no answer. |
+| Friends (a mutual relationship with a request and an answer) | Following is one-way and needs no approval. Friendship needs an invitation, a pending state and an end on either side — its own table, its own policies, its own migration. |
 | Nested comment threads | Replies stay flat, which is what keeps a thread readable at MVP scale. |
 | A saved-posts page | Bookmarks are stored privately and reflected on the post they belong to, but there is no list view of them yet. |
 | Calendar sync (.ics, Google) | Needs OAuth scopes and a persistence model. |
@@ -615,7 +619,12 @@ placeholder button in the UI.
    Migration `0007_tribe_workspace.sql` is authored and unapplied: until it is
    applied, the workspace tabs (chat, projects, tasks, members' invitations) are
    unavailable, because the code asks the database for tables that do not exist
-   yet. See [SETUP.md](./SETUP.md#4-database).
+   yet. `0009_follows.sql` is authored and unapplied too, and it degrades without
+   guessing: the profile read notices that `v_profile_detail` has no follow
+   columns and returns `followState: null`, so `/members/[username]` says the
+   database needs the update instead of drawing a control whose counts would be
+   invented, and `/feed?tab=following` reports the read failure rather than
+   showing an empty list. See [SETUP.md](./SETUP.md#4-database).
 3. No E2E suite (see §9).
 4. No operator interface for reviewing reports; it is SQL-only.
 5. `npm audit` reports 5 high-severity transitive advisories, untriaged.
@@ -632,3 +641,9 @@ placeholder button in the UI.
    unit suite covers the pure rules that decide what to offer, and the RLS
    behaviour is only read from the SQL. The Realtime path in particular cannot be
    exercised here at all — the subscription is never opened in a test.
+9. `0009_follows.sql` has been parsed, not executed, for the same reason: nothing
+   has signed in as two members and followed anybody. The unit suite covers
+   `features/follows/rules.ts` (the wording and whether the button is drawn at
+   all) and the feed's tab parsing; the two policies and three definer helpers have
+   only been read. The manual checks are listed in
+   [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 9.

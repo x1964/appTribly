@@ -62,6 +62,7 @@ type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string 
 const EMPTY_TITLE: Record<FeedTab, string> = {
   "for-you": "Nothing matches your skills yet",
   latest: "No posts yet",
+  following: "Nobody you follow has posted yet",
   tribes: "No tribe posts yet",
 };
 
@@ -188,6 +189,8 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
                   Browse tribes
                 </ButtonLink>
               </>
+            ) : filters.tab === "following" ? (
+              <ButtonLink href="/discover">Find members to follow</ButtonLink>
             ) : filters.tab === "tribes" ? (
               <ButtonLink href="/tribes" variant="outline">
                 Browse tribes
@@ -262,6 +265,18 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
         For You is built from the skills on your profile and the tribes you belong to, and it
         never shows your own posts. It stays quiet until one of those is set — add a few skills,
         or join a tribe whose members write.
+      </>
+    );
+  }
+
+  if (tab === "following") {
+    return (
+      <>
+        Following shows posts from the members you follow. Open a member from{" "}
+        <Link href="/discover" className="font-medium text-brand-800 underline">
+          discovery
+        </Link>{" "}
+        and follow them, or follow the people whose posts you already read.
       </>
     );
   }

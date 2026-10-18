@@ -45,6 +45,7 @@ Set up the database (migrations, seed data, local stack) in
 | Trust & safety: blocking (mutually enforced) and private reporting | ✅ |
 | Dashboard aggregating your tribes, sessions and members to meet | ✅ |
 | Community feed: composer, topics, likes, private bookmarks, comments, edit/delete, reporting | ⚠️ Needs migration `0004` applied to the database (see below) |
+| Following a member, and a Following feed view of the people you follow | ⚠️ Needs migration `0009` applied to the database (see below) |
 | Blocked-members list | ⚠️ Needs migration `0002` applied to the database (see below) |
 
 Everything above is enforced by Row Level Security in the database, not by the
@@ -94,6 +95,15 @@ npx supabase db push
    self-service way in. Until it is applied, `/tribes` works as it does today and
    the workspace tabs are unavailable — the code asks for tables that do not exist
    yet rather than pretending the tribe is empty.
+7. **Following.** `supabase/migrations/0009_follows.sql` adds `public.follows`
+   (one-way, no self-follow, no `select` policy) and the three definer helpers the
+   interface reads it through, and it appends a follow column to
+   `v_profile_detail` and `v_post_feed`. It is additive and safe on a live project
+   — `create or replace view` keeps the granted privileges. Until it is applied,
+   `/members/<username>` says the database needs the update instead of drawing a
+   follow control (the profile read reports no follow columns at all, so nothing
+   renders a zeroed count), and the Following feed view reports that it could not
+   load its posts rather than showing an empty list.
 
 ---
 

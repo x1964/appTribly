@@ -101,6 +101,7 @@ export function isOverLimit(value: string, max: number): boolean {
 export const FEED_TAB_LABELS: Record<FeedTab, string> = {
   "for-you": "For You",
   latest: "Latest",
+  following: "Following",
   tribes: "Tribes",
 };
 
@@ -118,7 +119,9 @@ export function feedTabLabel(tab: FeedTab): string {
  *
  * Latest and Tribes deliberately keep it: they are the complete, chronological
  * views of what the viewer may read, and they are where a member finds the post
- * they have just published. The enforcement is one filter on
+ * they have just published. Following cannot contain it in the first place —
+ * `follows_not_self` makes a self-follow impossible, so the view is empty until
+ * the viewer follows somebody. The enforcement is one filter on
  * `v_post_feed.is_author` — which the view derives from `auth.uid()`, so the
  * boundary stays in the database.
  */

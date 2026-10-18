@@ -71,13 +71,16 @@ export type FeedSearchResult = Paginated<FeedPost> & { failed: boolean };
 /**
  * One page of the feed.
  *
- * * `latest`   — every visible post, newest first.
- * * `tribes`   — posts shared inside a tribe, newest first.
- * * `for-you`  — posts that share a topic with the viewer's own skills, or land
+ * * `latest`    — every visible post, newest first.
+ * * `following` — posts by the members the viewer follows, newest first. The
+ *   filter is `is_followed_author`, which the view derives from `auth.uid()`,
+ *   so the viewer's id never leaves the database.
+ * * `tribes`    — posts shared inside a tribe, newest first.
+ * * `for-you`   — posts that share a topic with the viewer's own skills, or land
  *   in a tribe they belong to; most matches first, then newest. Never their own
  *   posts — see the note on the query itself.
  *
- * The three tabs return genuinely different rows because each one is a different
+ * The four tabs return genuinely different rows because each one is a different
  * query, not a relabelled list.
  */
 export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchResult> {
@@ -97,6 +100,10 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
 
   if (filters.tab === "latest") {
     query = query.order("created_at", { ascending: false });
+  } else if (filters.tab === "following") {
+    query = query
+      .eq("is_followed_author", true)
+      .order("created_at", { ascending: false });
   } else if (filters.tab === "tribes") {
     query = query
       .not("tribe_id", "is", null)

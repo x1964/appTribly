@@ -116,6 +116,7 @@ describe("feed vocabulary", () => {
   it("labels every tab", () => {
     expect(feedTabLabel("for-you")).toBe("For You");
     expect(feedTabLabel("latest")).toBe("Latest");
+    expect(feedTabLabel("following")).toBe("Following");
     expect(feedTabLabel("tribes")).toBe("Tribes");
   });
 
@@ -123,6 +124,9 @@ describe("feed vocabulary", () => {
     expect(feedTabShowsOwnPosts("for-you")).toBe(false);
     expect(feedTabShowsOwnPosts("latest")).toBe(true);
     expect(feedTabShowsOwnPosts("tribes")).toBe(true);
+    // A self-follow is impossible, so Following can never contain them either —
+    // not because the query filters them out, but because the edge cannot exist.
+    expect(feedTabShowsOwnPosts("following")).toBe(true);
   });
 
   it("builds the canonical post path", () => {

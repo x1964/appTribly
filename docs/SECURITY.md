@@ -39,7 +39,7 @@ file itself so nobody "optimizes" an authorization check into it.
 
 ## 3. Row Level Security
 
-RLS is enabled on **all seventeen tables**. There are no permissive "allow
+RLS is enabled on **all eighteen tables**. There are no permissive "allow
 everything" policies, and no table is readable by the `anon` role.
 
 ```sql
@@ -61,6 +61,8 @@ alter table public.post_bookmarks    enable row level security;
 alter table public.tribe_messages    enable row level security;
 alter table public.tribe_projects    enable row level security;
 alter table public.tribe_tasks       enable row level security;
+-- 0009, following
+alter table public.follows           enable row level security;
 ```
 
 ### Policy summary
@@ -79,6 +81,7 @@ alter table public.tribe_tasks       enable row level security;
 | `post_likes` | — (no policy) | own row, and only on a visible post | — | own row |
 | `post_comments` | the parent post is visible | own row, and only on a visible post | — (no policy) | own row |
 | `post_bookmarks` | — (no policy) | own row, and only on a visible post | — | own row |
+| `follows` | — (no policy) | own edge, and only towards a member whose profile is readable — which already excludes a private profile and either direction of a block | — (no policy) | own edge |
 | `user_blocks` | rows you are part of | `blocker_id = auth.uid()` | — | your own blocks |
 | `user_reports` | your own reports | `reporter_id = auth.uid()` | — (revoked) | — (revoked) |
 | `tribe_messages` | active members of the tribe | own row, and only as an active member | — (revoked; append-only) | own message, or any message if you moderate |
@@ -97,6 +100,9 @@ Four deliberate omissions are worth calling out:
 * **No SELECT policy on `post_likes`.** A like is only ever read through
   `post_is_liked_by()` (one row, for the caller) or `post_like_count()` (a count),
   so the table is never exposed in bulk and no "who liked what" list can leak.
+  `follows` (0009) follows the same rule for the same reason: its whole read
+  surface is `is_following()`, `follower_count()` and `following_count()`, so
+  there is no "who follows whom" list to leak either.
 * **No SELECT policy on `post_bookmarks`, and no UPDATE policy on
   `post_comments`.** A bookmark is private to its owner by construction, and a
   comment can be deleted by its author but not rewritten. There is also no
@@ -178,6 +184,48 @@ decides what a `SELECT` returns. A member who is removed stops receiving rows.
 There is no topic or channel to authorize separately, and no service-role key
 anywhere in the flow.
 
+### Following (migration 0009)
+
+Following is the product's first relationship between two members, so the rule is
+worth stating plainly: **a follow is not a permission**. It grants the follower
+nothing they could not already read, and it is not a subscription to a person's
+content — every post in the Following view still comes from `v_post_feed`, which
+`posts_select_visible` filters by the author's profile privacy, the tribe's
+visibility and both directions of a block. Following somebody whose posts you may
+not read changes nothing.
+
+The write side is two policies and one constraint:
+
+* `follows_insert_own` requires `follower_id = auth.uid()` **and**
+  `public.profile_is_readable(following_id)`. That second half is doing real
+  work: it refuses a private profile, a member on either side of a block and a
+  signed-out caller, so a follow cannot be used to reach past a block or to probe
+  whether a private account exists.
+* `follows_delete_own` removes only the caller's own edge. There is no UPDATE
+  policy — an edge is either there or it is not — and no path that lets one member
+  delete another member's follow.
+* `follows_not_self` is a `check` constraint rather than a policy, so a
+  self-follow is refused even for a hand-crafted request. It is also why the
+  Following view can never contain the viewer's own posts.
+
+**Blocking somebody does not delete the edge, and does not need to.** The follow
+row goes inert the moment the block exists: `posts_select_visible` already hides
+the blocked author's posts, so nothing they wrote can reach the blocker through
+the Following view, and no policy exposes the row, so nothing can confirm the
+follow is still there. Deleting it instead would need a `security definer`
+function on the block path; leaving it means that unblocking restores the
+relationship the member had chosen rather than silently deleting it. That is a
+product decision, not an oversight.
+
+**The read side is three definer helpers.** `is_following(p_follower,
+p_following)`, `follower_count(p_member)` and `following_count(p_member)` each
+answer one narrow question and return no row. `is_following` is what puts
+`is_followed_author` on `v_post_feed` and `is_followed_by_viewer` on
+`v_profile_detail` — both derived from `auth.uid()` inside the view, so the
+viewer's id is never sent from the application. The counts are counts of stored
+edges, exactly like `post_like_count`, and no list sits behind them: the two
+numbers and one yes/no answer are the entire read surface of the table.
+
 ### Why `security definer` helpers instead of policies that reference each other
 
 Several policies need to ask a question about *another* table (for example, "is
@@ -243,6 +291,9 @@ Migration `0003_table_privileges.sql` makes those privileges explicit, and
   `tribe_memberships`) are re-revoked so an accidental future grant cannot open
   them. The same is done to the feed's helper functions: `execute` is revoked
   from `public`/`anon` and granted to `authenticated` only.
+* `0009_follows.sql` keeps that shape: `insert, delete` on `follows` for
+  `authenticated`, nothing for `anon`, and `execute` on its three helpers for
+  `authenticated` only — the same treatment `post_likes` and its counts got.
 
 Relying on Supabase's implicit project defaults for this was a real defect: on a
 project without those defaults, a signed-in member can authenticate but cannot
@@ -451,14 +502,23 @@ iteration.
    workspace tabs (chat, projects, tasks, invitations and the directory's activity
    line) are unavailable, because they read tables that do not exist yet. `0007`
    also rewrites one policy (`tribe_memberships_insert_self`) — the only migration
-   so far that changes how an existing table behaves.
+   so far that changes how an existing table behaves. `0009_follows.sql` is
+   authored and unapplied as well: until it runs, `/members/<username>` says the
+   database needs the update instead of drawing a follow control (the read model
+   reports no follow columns at all, and the page renders no numbers rather than
+   zeroes), and `/feed?tab=following` reports that it could not load the posts
+   instead of showing an empty list.
 2. **`0007` has been parsed, not executed.** `npm run db:validate` proves the SQL is
    valid PostgreSQL and that no view replacement loses or reorders a column. It
    proves nothing about *behaviour*: the invitation flow, the chat's policies, the
    two reference triggers and the Realtime subscription have never run against a
    database in this environment. Reading the policies is the whole of the review so
    far, so treat the workspace's RLS as **unverified until somebody applies it and
-   walks the checklist at the end of this document**.
+   walks the checklist at the end of this document**. `0009_follows.sql` is in the
+   same position: it is parsed, its two policies and three helpers have been read
+   line by line, and no signed-in member has ever followed anybody in this
+   environment. The unit suite covers only the wording rules that live in
+   `features/follows/rules.ts`.
 2. **No rate limiting or CAPTCHA on signup / report submission.** The only limiter
    today is Supabase's own Auth rate limiting, which also throttles confirmation
    e-mails. Posts and comments have their own hourly cap, but it is per-account
@@ -546,3 +606,17 @@ If you are auditing this MVP, these are the highest-value checks, in order:
      `TASK_ASSIGNEE_NOT_MEMBER`;
    * with the chat page open, removing the member from the tribe must stop new
      messages appearing and, on reload, show the "Join this tribe" panel instead.
+9. Walk the follow path, because nothing automated does (§3, "Following"):
+   * as A, follow B. `select * from public.follows` must return **zero rows** —
+     there is no `select` policy — while
+     `select public.follower_count('<B>')` returns 1 and
+     `select public.is_following('<A>', '<B>')` returns true;
+   * `insert into public.follows (follower_id, following_id) values ('<C>', '<B>')`
+     must be refused: the identity column is pinned to `auth.uid()`;
+   * `insert into public.follows (follower_id, following_id) values ('<A>', '<A>')`
+     must fail on `follows_not_self`;
+   * following a member A has blocked, or whose profile is `private`, must be
+     refused by `follows_insert_own` — and in both cases A's
+     `feed?tab=following` must gain none of their posts;
+   * after blocking somebody A already followed, the edge is still there but
+     inert: `feed?tab=following` loses their posts, and A cannot read the row.

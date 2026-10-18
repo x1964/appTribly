@@ -150,7 +150,8 @@ with the smallest set of controls that makes it useful rather than noisy.
 | --- | --- |
 | Composer | Text post up to 2000 characters with a live character counter, up to four topics from the same skill catalogue as profiles, tribes and sessions, and optional attribution to a tribe the author belongs to. There is no image attachment (see §7). |
 | Pending / success / error | The publish button reflects the in-flight state; success clears the composer and says so; a failure keeps the text and the chosen topics and says why. |
-| Views | **For You** (posts sharing a topic with the viewer's own skills, or from a tribe they belong to — most shared topics first, and never the viewer's own posts: a post is usually tagged with its author's skills, so their own posts would otherwise sit at the top of their own feed), **Latest** (newest first) and **Tribes** (posts shared inside a visible tribe). A member's own posts live on their profile and in Latest and Tribes. Three genuinely different result sets, each a shareable URL. |
+| Views | **For You** (posts sharing a topic with the viewer's own skills, or from a tribe they belong to — most shared topics first, and never the viewer's own posts: a post is usually tagged with its author's skills, so their own posts would otherwise sit at the top of their own feed), **Latest** (newest first), **Following** (posts by the members the viewer follows, newest first) and **Tribes** (posts shared inside a visible tribe). A member's own posts live on their profile and in Latest and Tribes. Four genuinely different result sets, each a shareable URL. |
+| Following | Any member can follow any member whose profile they can see, from that profile. Following is one-way and needs no approval, and it is **not a permission**: it grants nothing beyond putting that member's posts in the viewer's **Following** view. The button flips to *Following* and the real follower count moves with it; the profile states both counts. There is deliberately no list of who follows whom — see [SECURITY.md](./SECURITY.md#following-migration-0009). |
 | Topic filter | One optional topic narrows the current view; the counts shown with each topic pill are real counts of visible posts, not a ranking. |
 | Post card | Author, role, city, the post's age (`now`, `5m`, `3h`, `2d`, then the date — re-rendered in place as time passes, with no refresh), an "edited" marker, the post text with real line breaks and `https://` links made clickable, the topics, the tribe it was shared in, and the engagement row. Long posts collapse behind an accessible expand control. |
 | Engagement | Like and private bookmark are optimistic and roll back if the write fails; the like count and comment count are read from the database. A like can never be doubled (composite primary key). |
@@ -219,6 +220,16 @@ feed -> write a post ("stuck on the import pipeline")
    -> somebody who finds it unhelpful reports it privately
 ```
 
+**Keep reading somebody**
+
+```
+discover (or a post) -> open a member -> Follow
+   -> the button reads "Following" and the real follower count moves with it
+   -> their posts now appear in feed -> Following, newest first
+   -> Unfollow removes the edge; a block makes it inert either way, because a
+      block already hides their posts everywhere
+```
+
 ## 6. Data model (summary)
 
 ```
@@ -228,6 +239,7 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
                      │                                     ├──< tribe_projects
                      │                                     └──< tribe_tasks
                      ├──< session_participants >── cowork_sessions ──1:1── session_meeting_links
+                     ├──< follows         (one-way; a self-follow is refused)
                      ├──< posts ──< post_likes
                      │        ├──< post_comments
                      │        ├──< post_bookmarks
@@ -245,6 +257,11 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
 * `post_likes` and `post_bookmarks` are keyed on `(post_id, user_id)`, so a
   duplicate like or bookmark is impossible even under concurrent requests.
   Bookmarks have **no** select policy: they are private to their owner.
+* `follows` is keyed on `(follower_id, following_id)`, so a duplicate follow is
+  impossible, and a `check` constraint refuses a self-follow. It has no
+  `select` policy either: the only things readable from it are the two counts
+  and one yes/no question ("does this viewer follow them"), through the definer
+  helpers in `0009_follows.sql`.
 * `tribe_messages` is append-only (no `updated_at`, no UPDATE privilege). Its
   `client_id` plus a partial unique index on `(tribe_id, client_id)` makes a send
   idempotent, which is what lets the composer show the message before the server
@@ -276,10 +293,12 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Task dependencies, estimates, sprints | Three statuses and one assignee is what a small tribe keeps up to date. |
 | Payments or subscriptions | |
 | AI member matching | Relevance is transparent: shared skills and goals, and — in the feed — a count of shared topics. |
-| Notifications (e-mail or push) | Nobody is told that their post was liked or answered. |
+| Notifications (e-mail or push) | Nobody is told that their post was liked or answered, or that they gained a follower. |
 | Profile picture moderation | Pictures can be reported like any other profile, but there is no review queue and no content scanning. Size and type are capped by the bucket; a member's picture is as public as the profile it belongs to. |
 | Post images or media | The feed accepts text and topics only. Profile pictures have a bucket of their own; post media would need per-post policy and a moderation story on top. The feed deliberately ships without a preview that could not upload. |
-| A "Following" feed view | There is no follow relationship in the data model, so no tab pretends to have one. |
+| A "Following" feed view | Shipped in `0009_follows.sql`: the follow relationship now exists, so there is a Following view to fill. |
+| A list of followers, or of who somebody follows | The counts are public, the lists are not. A "who follows whom" list is a relationship graph, and publishing one for every member is a privacy decision nobody has made. |
+| Friends (a mutual relationship, with a request and an answer) | Following is one-way and unconditional. Friendship needs an invitation, a pending state and a way to end it on either side — a different authorization story, authored separately. |
 | Nested comment threads | Replies are a flat list, which keeps a thread readable at MVP scale. |
 | Editing comments | A comment can be deleted by its author, not rewritten. |
 | Saved-posts page | Bookmarks are stored privately and reflected on the post, but there is no "my bookmarks" list yet. |
