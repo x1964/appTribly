@@ -25,7 +25,7 @@ import {
   signUpSchema,
 } from "@/features/auth/schemas";
 import { askUsernameAvailability } from "@/features/auth/queries";
-import type { UsernameAvailability } from "@/features/auth/rules";
+import { authErrorMessage, type UsernameAvailability } from "@/features/auth/rules";
 
 /**
  * Authentication Server Actions.
@@ -62,6 +62,17 @@ function notConfigured(state: ActionState): ActionState {
   return errorState(
     state.message ??
       "Authentication is not configured yet. Add your Supabase project URL and publishable key to .env.local (see docs/SETUP.md).",
+  );
+}
+
+/**
+ * Records why Supabase Auth refused something, for the operator reading the
+ * server log. Nothing personal is written down — no address, no password — only
+ * the machine code and the service's own wording.
+ */
+function logAuthFailure(action: string, error: { code?: string | null; status?: number | null; message?: string | null }): void {
+  console.error(
+    `[auth] ${action} failed: ${error.code ?? error.status ?? "unknown"} — ${error.message ?? "no message"}`,
   );
 }
 
@@ -110,11 +121,19 @@ export async function signUpAction(
   });
 
   if (error) {
+    // The raw failure goes to the server log — never the member's password, and
+    // never their address — because a sign-up that fails for a reason the product
+    // cannot name is the one case an operator has nothing else to go on.
+    logAuthFailure("sign-up", error);
+
     if (/already registered|already exists/i.test(error.message)) {
       return errorState(
         "That email address already has an account. Try signing in instead.",
       );
     }
+
+    const explained = authErrorMessage(error);
+    if (explained) return errorState(explained);
 
     // A username that was taken between the check above and this call is refused
     // by the trigger, and Supabase Auth reports every trigger failure with the
@@ -215,6 +234,8 @@ export async function signInAction(
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
+    logAuthFailure("sign-in", error);
+
     if (/invalid login credentials/i.test(error.message)) {
       return errorState("Email or password is incorrect.");
     }
@@ -223,6 +244,10 @@ export async function signInAction(
         "Your email address has not been confirmed yet. Open the confirmation link we emailed you.",
       );
     }
+
+    const explained = authErrorMessage(error);
+    if (explained) return errorState(explained);
+
     return errorState(toUserMessage(error, "We could not sign you in."));
   }
 
@@ -249,6 +274,11 @@ export async function forgotPasswordAction(
   });
 
   if (error) {
+    logAuthFailure("password-reset-request", error);
+
+    const explained = authErrorMessage(error);
+    if (explained) return errorState(explained);
+
     return errorState(
       toUserMessage(error, "We could not send the reset email. Please try again."),
     );
@@ -285,6 +315,11 @@ export async function resetPasswordAction(
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
+    logAuthFailure("password-update", error);
+
+    const explained = authErrorMessage(error);
+    if (explained) return errorState(explained);
+
     return errorState(toUserMessage(error, "We could not update your password."));
   }
 

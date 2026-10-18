@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { usernameFeedback } from "@/features/auth/rules";
+import { authErrorMessage, usernameFeedback } from "@/features/auth/rules";
 import { USERNAME_MESSAGES, planUsernameCheck } from "@/lib/username";
 
 /**
@@ -55,5 +55,27 @@ describe("usernameFeedback", () => {
       expect(feedback.tone).toBe("error");
       expect(feedback.message).toBe(`server said ${status}`);
     }
+  });
+});
+
+describe("authErrorMessage", () => {
+  it("explains the failures a member can act on", () => {
+    // The one this project actually hit: sign-up is refused because the built-in
+    // mailer's hourly quota is gone, so the product says so instead of "we could
+    // not create your account".
+    expect(authErrorMessage({ code: "over_email_send_rate_limit" })).toContain("email limit");
+    expect(authErrorMessage({ code: "over_request_rate_limit" })).toContain("Too many");
+    expect(authErrorMessage({ code: "email_address_invalid" })).toContain("email address");
+    expect(authErrorMessage({ code: "email_exists" })).toContain("already has an account");
+    expect(authErrorMessage({ code: "user_already_exists" })).toContain("already has an account");
+    expect(authErrorMessage({ code: "weak_password" })).toContain("password");
+    expect(authErrorMessage({ code: "signup_disabled" })).toContain("switched off");
+    expect(authErrorMessage({ code: "validation_failed" })).toContain("try again");
+  });
+
+  it("says nothing when it does not know the reason", () => {
+    // A generic sentence beats an invented cause.
+    expect(authErrorMessage({ code: "something_new", message: "boom" })).toBeNull();
+    expect(authErrorMessage({})).toBeNull();
   });
 });

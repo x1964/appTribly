@@ -86,3 +86,57 @@ export function usernameFeedback(plan: UsernameCheckPlan, answer: UsernameAnswer
  * immediate.
  */
 export const USERNAME_CHECK_DEBOUNCE_MS = 400;
+
+/* ---------------------------------------------------------------------------
+ * Authentication failures
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The shape Supabase Auth reports a failure in. `AuthApiError` carries all three;
+ * `code` is the stable one to switch on (the message is prose that can change).
+ */
+export type AuthFailure = {
+  code?: string | null;
+  status?: number | null;
+  message?: string | null;
+};
+
+/**
+ * What to tell a member when Supabase Auth refuses a request.
+ *
+ * Without this the form falls back to "we could not create your account", which
+ * is true and useless: the reason is almost always something the member (or the
+ * operator) can act on — the project's hourly email quota, a rate limit, an
+ * address the project will not deliver to. The codes are Supabase's own.
+ *
+ * Returns null when the failure is not one we can explain; callers then fall
+ * back to the generic message rather than inventing a cause.
+ */
+export function authErrorMessage(error: AuthFailure): string | null {
+  switch (error.code) {
+    case "over_email_send_rate_limit":
+      return "Your account was not created: we could not send the confirmation email because this project's email limit for the hour is used up. Try again in a little while — or, if you run this project, configure custom SMTP (docs/SETUP.md).";
+
+    case "over_request_rate_limit":
+      return "Too many attempts just now. Wait a moment, then try again.";
+
+    case "email_address_invalid":
+      return "That email address is not accepted here. Use a real, deliverable address.";
+
+    case "email_exists":
+    case "user_already_exists":
+      return "That email address already has an account. Try signing in instead.";
+
+    case "weak_password":
+      return "That password does not meet this project's password rules. Try a longer one with mixed characters.";
+
+    case "signup_disabled":
+      return "New accounts are switched off for this project.";
+
+    case "validation_failed":
+      return "Check the details you entered and try again.";
+
+    default:
+      return null;
+  }
+}
