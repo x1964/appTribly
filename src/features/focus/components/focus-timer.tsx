@@ -50,7 +50,7 @@ const PANEL_POSITION: Record<TimerVariant, string> = {
 export function FocusTimerControl({ variant }: { variant: TimerVariant }) {
   const timer = useFocusTimer();
   const now = useFocusNow();
-  const open = useFocusPanelOpen();
+  const open = useFocusPanelOpen(variant);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -91,7 +91,7 @@ export function FocusTimerControl({ variant }: { variant: TimerVariant }) {
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => (open ? closeFocusPanel() : openFocusPanel())}
+        onClick={() => (open ? closeFocusPanel() : openFocusPanel(variant))}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={
@@ -315,7 +315,7 @@ export function FocusTimerShortcut({ onOpen }: { onOpen?: () => void }) {
       type="button"
       onClick={() => {
         onOpen?.();
-        openFocusPanel();
+        openFocusPanel("navbar");
       }}
       className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
     >

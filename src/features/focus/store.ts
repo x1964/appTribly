@@ -57,7 +57,12 @@ function loadState(): TimerState {
 
 let state: TimerState = loadState();
 let interval: ReturnType<typeof setInterval> | null = null;
-let panelOpen = false;
+type FocusPanelOwner = "navbar" | "rail";
+
+// The timer state is shared, but its popover is not. Rendering one global
+// "open" panel in both the navbar and sidebar made each copy treat clicks in
+// the other copy as an outside click and immediately close it.
+let panelOwner: FocusPanelOwner | null = null;
 
 /**
  * The clock reading the last repaint used.
@@ -253,24 +258,24 @@ function subscribePanel(subscriber: () => void): () => void {
   return () => panelSubscribers.delete(subscriber);
 }
 
-function setPanel(open: boolean) {
-  if (panelOpen === open) return;
-  panelOpen = open;
+function setPanel(owner: FocusPanelOwner | null) {
+  if (panelOwner === owner) return;
+  panelOwner = owner;
   for (const subscriber of panelSubscribers) subscriber();
 }
 
-export function openFocusPanel() {
-  setPanel(true);
+export function openFocusPanel(owner: FocusPanelOwner) {
+  setPanel(owner);
 }
 
 export function closeFocusPanel() {
-  setPanel(false);
+  setPanel(null);
 }
 
-export function useFocusPanelOpen(): boolean {
+export function useFocusPanelOpen(owner: FocusPanelOwner): boolean {
   return useSyncExternalStore(
     subscribePanel,
-    () => panelOpen,
+    () => panelOwner === owner,
     () => false,
   );
 }
