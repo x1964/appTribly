@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { POST_AUDIENCE_LABEL } from "@/lib/constants";
-import { roleLabel } from "@/lib/labels";
 import type { FeedPost } from "@/types/domain";
 
 /**
@@ -20,9 +19,9 @@ import type { FeedPost } from "@/types/domain";
  * "sponsored" slot. A missing author (a profile the viewer may not read) is shown
  * as such instead of being silently dropped.
  *
- * The byline only says what the row actually has. A member who never set a role
- * and a city gets a shorter line rather than the words "Not specified" on every
- * one of their posts.
+ * The byline is the name plus the handle · time · audience line. It deliberately
+ * does not restate the author's role or city on every post — those belong on the
+ * profile — so the feed stays scannable and a post never turns into a résumé.
  *
  * The green "Everyone" badge is the post's audience. Every feed post is visible
  * to signed-in members, so it is a constant (`POST_AUDIENCE_LABEL`) rather than
@@ -47,11 +46,6 @@ export function PostCard({
   const authorHref = post.authorUsername ? `/members/${post.authorUsername}` : null;
   const Heading = detail ? "h1" : "h2";
 
-  const about = [
-    post.authorPrimaryRole ? roleLabel(post.authorPrimaryRole) : null,
-    post.authorCity,
-  ].filter((value): value is string => Boolean(value));
-
   return (
     <Card className="rounded-2xl transition-colors hover:border-slate-300">
       <article className="flex flex-col p-4">
@@ -64,7 +58,7 @@ export function PostCard({
           />
 
           <div className="min-w-0 flex-1">
-            <Heading className="text-sm font-semibold text-slate-900">
+            <Heading className="text-[15px] font-semibold text-slate-900">
               {authorHref ? (
                 <Link
                   href={authorHref}
@@ -101,24 +95,6 @@ export function PostCard({
                 {POST_AUDIENCE_LABEL}
               </Badge>
             </div>
-
-            {about.length > 0 || (post.tribeName && post.tribeSlug) ? (
-              <p className="mt-0.5 truncate text-xs text-slate-500">
-                {about.join(" · ")}
-                {about.length > 0 && post.tribeName && post.tribeSlug ? " · " : null}
-                {post.tribeName && post.tribeSlug ? (
-                  <>
-                    in{" "}
-                    <Link
-                      href={`/tribes/${post.tribeSlug}`}
-                      className="font-medium text-brand-800 hover:underline"
-                    >
-                      {post.tribeName}
-                    </Link>
-                  </>
-                ) : null}
-              </p>
-            ) : null}
           </div>
 
           <PostActionsMenu post={post} />
