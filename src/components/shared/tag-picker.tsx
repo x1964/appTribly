@@ -6,6 +6,7 @@ import { filterSkillCatalogue, groupSkillsByCategory } from "@/features/skills/c
 import type { SkillCategoryGroup } from "@/features/skills/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { controlClass } from "@/components/ui/form";
 
 /**
  * Searchable, grouped selector over the skill catalogue, used for profile
@@ -85,7 +86,7 @@ export function TagPicker({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+          className={cn(controlClass, "pl-9")}
         />
       </div>
 
@@ -94,16 +95,16 @@ export function TagPicker({
           {selected.map((slug) => (
             <span
               key={slug}
-              className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800 ring-1 ring-brand-200"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1.5 ps-3 pe-1.5 text-sm font-medium text-brand-800 ring-1 ring-brand-200"
             >
               {nameBySlug.get(slug) ?? slug}
               <button
                 type="button"
                 onClick={() => toggle(slug)}
-                className="rounded-full p-0.5 hover:bg-brand-100"
+                className="-me-1.5 rounded-full p-1 hover:bg-brand-100"
                 aria-label={`Remove ${nameBySlug.get(slug) ?? slug}`}
               >
-                <X aria-hidden="true" className="size-3" />
+                <X aria-hidden="true" className="size-3.5" />
               </button>
             </span>
           ))}
@@ -134,7 +135,7 @@ export function TagPicker({
                       <label
                         key={skill.id}
                         className={cn(
-                          "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                          "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
                           isSelected
                             ? "border-brand-600 bg-brand-50 text-brand-800"
                             : "border-slate-300 bg-white text-slate-600 hover:border-slate-400",
@@ -148,7 +149,7 @@ export function TagPicker({
                           checked={isSelected}
                           disabled={isDisabled}
                           onChange={() => toggle(skill.slug)}
-                          className="size-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500/40"
+                          className="size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/40"
                         />
                         {skill.name}
                       </label>

@@ -98,16 +98,14 @@ async function OnboardingScreen() {
           </Alert>
         ) : null}
 
-        <section className="rounded-xl border border-slate-200 bg-white p-6">
-          <ProfileForm
-            defaults={defaults}
-            skillGroups={groups}
-            submitLabel="Save and start exploring"
-            pendingLabel="Saving your profile…"
-            intent="onboarding"
-            footerNote="You can change everything later in Settings."
-          />
-        </section>
+        <ProfileForm
+          defaults={defaults}
+          skillGroups={groups}
+          submitLabel="Save and start exploring"
+          pendingLabel="Saving your profile…"
+          intent="onboarding"
+          footerNote="You can change everything later in Settings."
+        />
       </div>
 
       <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">

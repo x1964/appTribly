@@ -29,6 +29,13 @@ import type {
 /** Ten posts per page: enough to fill a screen without a wall of text. */
 export const FEED_PAGE_SIZE = 10;
 
+/**
+ * Five posts on a profile: enough to read how somebody writes without turning
+ * the page into the feed, and a short enough list that the "more" is a click
+ * rather than a scroll.
+ */
+export const AUTHOR_POST_PAGE_SIZE = 5;
+
 function mapPost(row: Tables<"v_post_feed">): FeedPost {
   return {
     id: row.id,
@@ -113,6 +120,50 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
     items: (data ?? []).map(mapPost),
     total,
     page: filters.page,
+    pageSize,
+    totalPages: totalPages(total, pageSize),
+    failed: false,
+  };
+}
+
+/**
+ * One page of a single member's posts, newest first.
+ *
+ * Backs the posts section of a public profile. It reads the same `v_post_feed`
+ * the feed itself does, narrowed to one author, so the policies of `posts` —
+ * and of the `profiles` and `tribes` behind them — still decide what comes back.
+ * There is deliberately no visibility logic in this function: a post shared into
+ * a tribe the viewer cannot see is left out by the database, and a post whose
+ * author has since gone private is left out for the same reason. The `total` is
+ * therefore the number of posts this particular viewer may read, which is the
+ * only number that would be honest to put next to the list.
+ */
+export async function searchAuthorPosts(
+  authorId: string,
+  page: number,
+): Promise<FeedSearchResult> {
+  const pageSize = AUTHOR_POST_PAGE_SIZE;
+  const { from, to } = paginationRange(page, pageSize);
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error, count } = await supabase
+    .from("v_post_feed")
+    .select("*", { count: "exact" })
+    .eq("author_id", authorId)
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    console.error("[feed] author post search failed:", error.message);
+    return { items: [], total: 0, page, pageSize, totalPages: 0, failed: true };
+  }
+
+  const total = count ?? 0;
+
+  return {
+    items: (data ?? []).map(mapPost),
+    total,
+    page,
     pageSize,
     totalPages: totalPages(total, pageSize),
     failed: false,

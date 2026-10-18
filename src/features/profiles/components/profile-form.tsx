@@ -28,6 +28,35 @@ const EXPERIENCE_OPTIONS = EXPERIENCE_LEVELS.map((level) => ({
 }));
 
 /**
+ * One block of the editor: a heading, a sentence explaining why the block
+ * matters, and the fields themselves.
+ *
+ * The blocks are separate bordered cards rather than one long white sheet,
+ * because on a phone they are separate things to scroll to. Each says what it
+ * is for, which is the difference between a member understanding why they are
+ * being asked for their experience level and guessing.
+ */
+function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <p className="text-sm leading-relaxed text-slate-600">{description}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/**
  * The one profile form, used by both onboarding and the profile settings page,
  * so the two flows can never drift apart. Fields are uncontrolled and rely on
  * `defaultValue`, which keeps the form snappy and means a re-render from a
@@ -53,7 +82,7 @@ export function ProfileForm({
   const [state, formAction] = useActionState(saveProfileAction, IDLE_ACTION_STATE);
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form action={formAction} className="flex flex-col gap-4 sm:gap-5">
       <input type="hidden" name="intent" value={intent} />
 
       {state.status === "error" && state.message ? (
@@ -63,9 +92,10 @@ export function ProfileForm({
         <Alert tone="success">{state.message}</Alert>
       ) : null}
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-slate-900">The basics</h2>
-
+      <FormSection
+        title="The basics"
+        description="Your name and username are how members find and recognise you."
+      >
         <TextField
           id="displayName"
           name="displayName"
@@ -87,6 +117,7 @@ export function ProfileForm({
           maxLength={USERNAME_MAX_LENGTH}
           autoComplete="username"
           spellCheck={false}
+          autoCapitalize="none"
           error={state.fieldErrors?.username}
           hint={USERNAME_MESSAGES.fieldHint}
         />
@@ -100,11 +131,12 @@ export function ProfileForm({
           error={state.fieldErrors?.bio}
           hint="What you work on, what you are learning and what you would like help with."
         />
-      </section>
+      </FormSection>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-slate-900">Where you fit</h2>
-
+      <FormSection
+        title="Where you fit"
+        description="Discovery filters work from these, so they are how the right people find you."
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
             id="primaryRole"
@@ -136,11 +168,12 @@ export function ProfileForm({
           error={state.fieldErrors?.city}
           hint="Optional. A city or general area only — never a full private address."
         />
-      </section>
+      </FormSection>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-slate-900">What you are into</h2>
-
+      <FormSection
+        title="What you are into"
+        description="Both of these are searchable, and members are shown why you matched."
+      >
         <CheckboxGroup
           name="interests"
           legend="Interests"
@@ -164,9 +197,9 @@ export function ProfileForm({
         {state.fieldErrors?.collaborationGoals ? (
           <p className="text-xs font-medium text-red-600">{state.fieldErrors.collaborationGoals}</p>
         ) : null}
-      </section>
+      </FormSection>
 
-      <section>
+      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <TagPicker
           name="skills"
           legend="Skills"
@@ -179,9 +212,10 @@ export function ProfileForm({
         />
       </section>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-slate-900">Links</h2>
-
+      <FormSection
+        title="Links"
+        description="Anything you would rather show than write about."
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             id="portfolioUrl"
@@ -206,18 +240,21 @@ export function ProfileForm({
             error={state.fieldErrors?.githubUrl}
           />
         </div>
-      </section>
+      </FormSection>
 
       {showVisibility ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold text-slate-900">Visibility</h2>
+        <FormSection
+          title="Visibility"
+          description="Who can see this profile, and whether it shows up in discovery."
+        >
           <div className="grid gap-2">
             {PROFILE_VISIBILITY_OPTIONS.map((option) => (
               <label
                 key={option.value}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                  "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
                   "border-slate-300 bg-white hover:border-slate-400",
+                  "has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50/70",
                 )}
               >
                 <input
@@ -225,7 +262,7 @@ export function ProfileForm({
                   name="profileVisibility"
                   value={option.value}
                   defaultChecked={defaults.profileVisibility === option.value}
-                  className="mt-0.5 size-4 border-slate-300 text-brand-600 focus:ring-brand-500/40"
+                  className="mt-0.5 size-5 shrink-0 border-slate-300 text-brand-600 focus:ring-brand-500/40"
                 />
                 <span className="leading-snug">
                   <span className="block text-sm font-medium text-slate-800">{option.label}</span>
@@ -234,11 +271,23 @@ export function ProfileForm({
               </label>
             ))}
           </div>
-        </section>
+        </FormSection>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5">
-        <SubmitButton pendingLabel={pendingLabel ?? "Saving…"}>{submitLabel}</SubmitButton>
+      {/*
+        The form is several screens long on a phone, so the save button travels
+        with the member instead of sitting below the fold where it is only
+        found by scrolling. It stops being sticky at `md`, which is exactly
+        where the bottom navigation is retired and nothing is covering the
+        bottom of the screen any more.
+      */}
+      <div className="sticky bottom-[calc(var(--shell-bottom-nav-height)+var(--shell-safe-bottom))] z-20 flex flex-col gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur md:static md:flex-row md:items-center md:justify-between md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+        <SubmitButton
+          pendingLabel={pendingLabel ?? "Saving…"}
+          className="w-full md:w-auto"
+        >
+          {submitLabel}
+        </SubmitButton>
         {footerNote ? <div className="text-xs text-slate-500">{footerNote}</div> : null}
       </div>
     </form>

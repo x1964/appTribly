@@ -23,11 +23,14 @@ export function ReportDialog({
   subjectId,
   subjectLabel,
   triggerLabel = "Report",
+  triggerClassName,
 }: {
   subjectType: ReportSubjectType;
   subjectId: string;
   subjectLabel: string;
   triggerLabel?: string;
+  /** Lets the caller size the trigger — a full-width row inside a stacked action column. */
+  triggerClassName?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [state, formAction] = useActionState(submitReportAction, IDLE_ACTION_STATE);
@@ -38,6 +41,7 @@ export function ReportDialog({
       <Button
         variant="ghost"
         size="sm"
+        className={triggerClassName}
         onClick={() => dialogRef.current?.showModal()}
         aria-haspopup="dialog"
       >

@@ -29,6 +29,16 @@ const SIZES: Record<ButtonSize, string> = {
   lg: "h-12 rounded-lg px-6 text-base",
 };
 
+/**
+ * Height for a `size="sm"` button that becomes a full-width row on a phone.
+ *
+ * `sm` is 36px, which is comfortable with a mouse and too small for a thumb.
+ * Where small buttons stack into a column below `sm` — the actions on a member
+ * profile, for one — this grows them to 44px and shrinks them back as soon as
+ * there is a pointer. Passed as `className`, so it overrides `SIZES`.
+ */
+export const TOUCH_HEIGHT = "h-11 sm:h-9";
+
 export function buttonClasses(
   variant: ButtonVariant = "primary",
   size: ButtonSize = "md",

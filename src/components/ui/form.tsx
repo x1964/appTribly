@@ -1,8 +1,17 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+/*
+ * `text-base sm:text-sm` is not a type-scale preference, it is a bug fix.
+ * iOS Safari zooms the whole viewport in on any focused field whose computed
+ * font-size is below 16px, so a 14px input on a phone yanks the page sideways
+ * and leaves it zoomed once the keyboard closes. 16px below `sm` is the smallest
+ * size that does not trigger it; `sm+` has no zoom behaviour to guard against,
+ * so the denser 14px takes over there. `min-h-11` gives the same 44px minimum
+ * target the bottom navigation uses, for the same reason.
+ */
 const CONTROL =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:ring-red-400/30";
+  "w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-xs transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:ring-red-400/30 sm:text-sm";
 
 /**
  * The shared control styling, for the few fields that render their own input
@@ -169,6 +178,16 @@ export type CheckboxFieldProps = Omit<ComponentProps<"input">, "id" | "type"> & 
   description?: ReactNode;
 };
 
+/**
+ * One checkbox with its label, sized and coloured for a thumb rather than a
+ * mouse.
+ *
+ * The whole row is the `<label>`, so the text and the padding around it toggle
+ * the box — on a phone a 16px square is a poor target and the label beside it
+ * is the part people actually aim for. The checked state is shown with a ring
+ * because the native tick is a small mark inside a small box, which is easy to
+ * miss at arm's length.
+ */
 export function CheckboxField({
   id,
   label,
@@ -179,25 +198,31 @@ export function CheckboxField({
   const descriptionId = description ? `${id}-description` : undefined;
 
   return (
-    <div className={cn("flex items-start gap-3", className)}>
+    <label
+      htmlFor={id}
+      className={cn(
+        "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 transition-colors",
+        "hover:border-slate-300 hover:bg-slate-50",
+        "has-[:checked]:border-brand-300 has-[:checked]:bg-brand-50/70",
+        className,
+      )}
+    >
       <input
         id={id}
         type="checkbox"
         aria-describedby={descriptionId}
-        className="mt-0.5 size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/40"
+        className="mt-0.5 size-5 shrink-0 rounded border-slate-300 text-brand-600 focus:ring-brand-500/40"
         {...props}
       />
-      <div className="leading-snug">
-        <label htmlFor={id} className="text-sm font-medium text-slate-800">
-          {label}
-        </label>
+      <span className="min-w-0 leading-snug">
+        <span className="block text-sm font-medium text-slate-800">{label}</span>
         {description ? (
-          <p id={descriptionId} className="text-xs text-slate-500">
+          <span id={descriptionId} className="mt-0.5 block text-xs text-slate-500">
             {description}
-          </p>
+          </span>
         ) : null}
-      </div>
-    </div>
+      </span>
+    </label>
   );
 }
 
@@ -207,6 +232,12 @@ export type CheckboxGroupOption = { value: string; label: string };
  * Multi-select built from real checkboxes, so it works with keyboard and screen
  * readers without any JavaScript. `variant="chips"` is used for the compact
  * filter bars, `variant="list"` for the profile/tribe editors.
+ *
+ * Both variants size their target for a thumb. `list` stacks one column on a
+ * phone and splits into `columns` once there is room for them; `chips` reflows
+ * with the width they are given. Neither one reads `selected` as live state —
+ * it only decides what is drawn, because the server is what validates the
+ * submission.
  */
 export function CheckboxGroup({
   name,
@@ -236,11 +267,11 @@ export function CheckboxGroup({
         : "grid-cols-1";
 
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex flex-col gap-3">
       <legend id={legendId} className="text-sm font-medium text-slate-800">
         {legend}
       </legend>
-      {hint ? <p className="text-xs text-slate-500">{hint}</p> : null}
+      {hint ? <p className="-mt-1 text-xs leading-relaxed text-slate-500">{hint}</p> : null}
 
       <div
         className={cn(
@@ -258,7 +289,7 @@ export function CheckboxGroup({
               <label
                 key={option.value}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
                   checked
                     ? "border-brand-600 bg-brand-50 text-brand-800"
                     : "border-slate-300 bg-white text-slate-600 hover:border-slate-400",
@@ -270,7 +301,7 @@ export function CheckboxGroup({
                   name={name}
                   value={option.value}
                   defaultChecked={checked}
-                  className="size-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500/40"
+                  className="size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/40"
                 />
                 {option.label}
               </label>

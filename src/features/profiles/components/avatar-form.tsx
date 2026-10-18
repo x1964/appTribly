@@ -146,7 +146,7 @@ export function AvatarForm({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex items-center gap-4">
         <Avatar name={displayName} src={shown} size="lg" />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-slate-900">Profile picture</h2>
@@ -183,14 +183,14 @@ export function AvatarForm({
           accept={AVATAR_ACCEPT}
           aria-describedby={hintId}
           onChange={handleFileChange}
-          className="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-sm text-slate-600 file:me-3 file:cursor-pointer file:rounded-s-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-slate-800 hover:file:bg-slate-200"
+          className="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-sm text-slate-600 file:me-3 file:ms-0 file:cursor-pointer file:rounded-s-lg file:border-0 file:bg-slate-100 file:px-4 file:py-3 file:text-sm file:font-medium file:text-slate-800 hover:file:bg-slate-200"
         />
-        <p id={hintId} className="text-xs text-slate-500">
+        <p id={hintId} className="text-xs leading-relaxed text-slate-500">
           JPEG, PNG or WebP, up to {AVATAR_MAX_LABEL}. Anything larger is shrunk to{" "}
           {AVATAR_MAX_EDGE}px on its longest edge before it is uploaded.
         </p>
         <div className="mt-1">
-          <SubmitButton pendingLabel="Saving…" disabled={preparing}>
+          <SubmitButton pendingLabel="Saving…" disabled={preparing} className="w-full sm:w-auto">
             Save picture
           </SubmitButton>
         </div>
@@ -202,7 +202,7 @@ export function AvatarForm({
           className="border-t border-slate-200 pt-5"
         >
           <input type="hidden" name="intent" value="remove" />
-          <SubmitButton variant="outline" pendingLabel="Removing…">
+          <SubmitButton variant="outline" pendingLabel="Removing…" className="w-full sm:w-auto">
             Remove picture
           </SubmitButton>
         </form>

@@ -1,34 +1,61 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Ban, Pencil } from "lucide-react";
+import { Ban, Pencil, Search } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import { AuthorPosts } from "@/features/feed/components/author-posts";
 import { ProfileHeader } from "@/features/profiles/components/profile-header";
 import { getProfileByUsername } from "@/features/profiles/queries";
 import { blockMemberAction } from "@/features/safety/actions";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Alert } from "@/components/ui/alert";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/feedback";
+import { parsePage } from "@/lib/utils";
+import type { RawSearchParams } from "@/features/discovery/filters";
 
 type Params = Promise<{ username: string }>;
+type SearchParams = Promise<RawSearchParams>;
 
-export default function MemberProfilePage({ params }: { params: Params }) {
+/**
+ * A member's public profile.
+ *
+ * The route is thin: it reads the username, guards the viewer, and hands the
+ * result to the header along with whatever controls this viewer is allowed.
+ * `ProfileHeader` decides how all of that is laid out at every width.
+ *
+ * The posts live in their own boundary underneath. They come from a different
+ * read model, take longer to arrive than the profile row, and nothing above them
+ * depends on them — so a member sees who somebody is immediately and their
+ * writing when it has loaded, rather than waiting on both.
+ */
+export default function MemberProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   return (
     <Suspense fallback={<ProfileFallback />}>
-      <MemberProfileScreen params={params} />
+      <MemberProfileScreen params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function MemberProfileScreen({ params }: { params: Params }) {
+async function MemberProfileScreen({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   const { username } = await params;
   const viewer = await requireViewer(`/members/${username}`);
   if (viewer.status === "setup-required") return <SetupNotice area="Member profiles" />;
 
-  const result = await getProfileByUsername(username);
+  const [query, result] = await Promise.all([searchParams, getProfileByUsername(username)]);
 
   // A private profile, a blocked member and a username that never existed are
   // indistinguishable here by design, and all resolve to the 404 page.
@@ -36,7 +63,7 @@ async function MemberProfileScreen({ params }: { params: Params }) {
 
   if (result.status === "error") {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
         <Alert tone="error" title="We could not load this profile">
           <p>Refresh the page to try again.</p>
         </Alert>
@@ -45,20 +72,26 @@ async function MemberProfileScreen({ params }: { params: Params }) {
   }
 
   const profile = result.profile;
+  const page = parsePage(query.page);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <ProfileHeader
         profile={profile}
         actions={
           profile.isSelf ? (
             <>
-              <ButtonLink href="/settings/profile" variant="outline" size="sm">
+              <ButtonLink
+                href="/settings/profile"
+                variant="outline"
+                size="sm"
+                className={TOUCH_HEIGHT}
+              >
                 <Pencil aria-hidden="true" className="size-4" />
                 Edit profile
               </ButtonLink>
               {!viewer.profile?.onboarding_completed_at ? (
-                <ButtonLink href="/onboarding" size="sm">
+                <ButtonLink href="/onboarding" size="sm" className={TOUCH_HEIGHT}>
                   Finish setup
                 </ButtonLink>
               ) : null}
@@ -73,6 +106,7 @@ async function MemberProfileScreen({ params }: { params: Params }) {
                 confirmLabel="Block member"
                 pendingLabel="Blocking…"
                 triggerVariant="outline"
+                triggerClassName={TOUCH_HEIGHT}
                 action={blockMemberAction}
                 hiddenFields={{ userId: profile.id }}
               />
@@ -80,6 +114,7 @@ async function MemberProfileScreen({ params }: { params: Params }) {
                 subjectType="profile"
                 subjectId={profile.id}
                 subjectLabel={`@${profile.username}`}
+                triggerClassName={TOUCH_HEIGHT}
               />
             </>
           )
@@ -98,23 +133,61 @@ async function MemberProfileScreen({ params }: { params: Params }) {
           </p>
         </Alert>
       ) : (
-        <p className="text-sm text-slate-500">
-          Looking for more people like {profile.displayName.split(" ")[0]}?{" "}
-          <Link href="/discover" className="font-medium text-brand-800 underline">
+        <aside className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
+          <p className="text-sm text-slate-600">
+            Looking for more people like {profile.displayName.split(" ")[0]}?{" "}
+            <span className="text-slate-500">
+              Filter discovery by the skills and goals you share.
+            </span>
+          </p>
+          <ButtonLink
+            href="/discover"
+            variant="outline"
+            size="sm"
+            className={`${TOUCH_HEIGHT} shrink-0 self-start sm:self-auto`}
+          >
+            <Search aria-hidden="true" className="size-4" />
             Open discovery
-          </Link>{" "}
-          and filter by the skills you share.
-        </p>
+          </ButtonLink>
+        </aside>
       )}
+
+      <Suspense fallback={<PostsFallback />}>
+        <AuthorPosts
+          authorId={profile.id}
+          username={profile.username}
+          displayName={profile.displayName}
+          isSelf={profile.isSelf}
+          page={page}
+        />
+      </Suspense>
     </div>
   );
 }
 
 function ProfileFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <Skeleton className="h-56 w-full rounded-xl" />
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
+      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:gap-5 sm:p-6">
+        <Skeleton className="size-20 shrink-0 rounded-full sm:size-24" />
+        <div className="flex flex-1 flex-col gap-3">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-full max-w-sm" />
+        </div>
+      </div>
       <Skeleton className="h-4 w-72" />
+    </div>
+  );
+}
+
+function PostsFallback() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-6 w-28" />
+      {[0, 1].map((key) => (
+        <Skeleton key={key} className="h-40 w-full rounded-2xl" />
+      ))}
     </div>
   );
 }
