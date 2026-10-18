@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { usernameProblem, usernameProblemMessage } from "@/lib/username";
 
 /**
  * Authentication input schemas.
@@ -33,6 +34,25 @@ export const displayNameSchema = z
   .min(2, "Use at least 2 characters.")
   .max(60, "Use at most 60 characters.");
 
+/**
+ * The username a member chooses while registering.
+ *
+ * Normalising comes first (`trim`, then lowercase) so `Kareem_Dev` is accepted
+ * and stored as `kareem_dev` rather than rejected for its capitals, and the rule
+ * itself comes from `@/lib/username` — the same rule the availability check, the
+ * profile editor and the database trigger apply.
+ */
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .superRefine((value, ctx) => {
+    const problem = usernameProblem(value);
+    if (problem) {
+      ctx.addIssue({ code: "custom", message: usernameProblemMessage(problem) });
+    }
+  });
+
 export const signInSchema = z.object({
   email: emailSchema,
   // Signing in must not reveal the password policy; only require presence.
@@ -42,6 +62,7 @@ export const signInSchema = z.object({
 export const signUpSchema = z
   .object({
     displayName: displayNameSchema,
+    username: usernameSchema,
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),

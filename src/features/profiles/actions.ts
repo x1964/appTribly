@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ZodError } from "zod";
 import { getViewer } from "@/features/auth/queries";
+import { getOwnProfileDetail } from "@/features/profiles/queries";
 import { resolveSkillSlugs } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
 import {
@@ -61,7 +62,13 @@ export async function saveProfileAction(
     return errorState("Your session has expired. Sign in again and retry.");
   }
 
-  const parsed = profileSchema.safeParse(profileFormValues(formData));
+  // The username the member already owns: read from their own profile row (never
+  // from the form), so an unchanged legacy username stays valid while a changed
+  // one has to satisfy today's rule. See `usernameSchema`.
+  const own = await getOwnProfileDetail();
+  const storedUsername = own.status === "found" ? own.profile.username : null;
+
+  const parsed = profileSchema(storedUsername).safeParse(profileFormValues(formData));
   if (!parsed.success) return invalid(parsed.error);
 
   const input = parsed.data;

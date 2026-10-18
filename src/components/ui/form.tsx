@@ -4,6 +4,14 @@ import { cn } from "@/lib/utils";
 const CONTROL =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:bg-slate-50 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:ring-red-400/30";
 
+/**
+ * The shared control styling, for the few fields that render their own input
+ * (because they need something TextField cannot express, such as a live status
+ * line or a character counter) instead of copying these classes — one control
+ * look for the whole product.
+ */
+export const controlClass = CONTROL;
+
 /** Wraps a control with a label, hint and error message. */
 export function Field({
   htmlFor,

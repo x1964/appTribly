@@ -249,6 +249,34 @@ The database is the source of truth for anything with a security consequence. Th
 application never "trusts itself" to enforce a rule that a direct API call could
 bypass.
 
+### The username rule, as a worked example
+
+A username is the one piece of identity that also appears in a URL
+(`/members/<username>`), so its rule is written once — `src/lib/username.ts` —
+and repeated at every boundary that a crafted request could reach without the
+others. Each repetition is a deliberate duplicate, not an accident:
+
+| Boundary | What it decides | Where |
+| --- | --- | --- |
+| The sign-up field | The rule, live, before a request is sent at all | `features/auth/components/username-field.tsx` + `lib/username.ts` |
+| The availability answer | The rule again, then one boolean from the database | `features/auth/actions.ts` → `public.username_available()` |
+| Submitting a form | The rule, in the schema, for sign-up and the profile editor alike | `features/auth/schemas.ts`, `features/profiles/schemas.ts` |
+| The database | Format and reserved names for a chosen username, and uniqueness, always | `handle_new_user()`, `profiles_username_unique` (0006) |
+
+Normalisation is part of the rule: `trim` and lowercase only. Nothing else is
+"fixed up" — a value with a space in it is refused, not rewritten — because a
+member must be able to recognise the username they end up with.
+
+The profile editor is the one place the rule bends: the member's *current*
+username always passes, even when it predates the rule (see
+`usernameSchema(currentUsername)`), so a legacy account can still save an
+unrelated change. A username that was actually changed is held to today's rule.
+
+Two states are worth distinguishing in the UI even though neither can succeed:
+`invalid` (the value could not be a username) and `unsupported` (the database has
+not received migration 0006, so the question cannot be answered at all — the
+deployment has to be fixed). They read differently on purpose.
+
 ---
 
 ## 7. UI conventions
@@ -258,7 +286,8 @@ bypass.
 * **One design-system surface.** Feature components compose
   `src/components/ui/*`; they do not restyle raw HTML.
 * **Feedback is never invented.** Every message comes from
-  `src/lib/notices.ts` or `src/lib/errors.ts`. Buttons always do something real —
+  `src/lib/notices.ts`, `src/lib/errors.ts` or the policy module that owns the
+  rule it describes (`src/lib/username.ts`). Buttons always do something real —
   there are no placeholder or disabled "coming soon" actions.
 * **No fabricated data.** Nothing in the UI claims a metric, testimonial or user
   count that does not come from the database.
@@ -404,7 +433,7 @@ import it; they receive the member as a prop.
 | --- | --- | --- | --- |
 | SQL syntax | `libpg-query` (real Postgres grammar) | `scripts/validate-sql.mjs` | every `supabase/**/*.sql` file, including plpgsql function bodies |
 | View column order | the same script, parsing only | `scripts/validate-sql.mjs` | that every `create or replace view` keeps the columns of the definition it replaces and only appends at the end (`42P16` otherwise) |
-| Unit | Vitest | `tests/unit/` | schemas, rules, filters, error/notice wording, datetime, utils |
+| Unit | Vitest | `tests/unit/` | schemas, rules (including the username policy and its wording), filters, error/notice wording, datetime, utils |
 | Integration | Vitest | `tests/integration/` | membership lifecycle, session lifecycle and feed lifecycle across the feature modules, with a stubbed Supabase client |
 | Live schema | `verify-live-readonly.mjs` (ad-hoc, not committed) | — | that the deployed project really exposes every table, view and function the app calls, and that the anonymous role is denied |
 | E2E | *not written* | — | Playwright is not installed and no specs exist |
@@ -417,6 +446,14 @@ verified by reading the policies in the migration, by the SQL grammar validator,
 and by probing the live project. That distinction matters and is why
 [SECURITY.md](./SECURITY.md#8-reviewer-checklist) ends with a manual walkthrough:
 until end-to-end tests exist, RLS has no automated regression test.
+
+One branch is worth naming because it is only reachable on a project that has not
+been migrated: the username check tells "the database has not received 0006" apart
+from "the question failed" by the PostgREST error code. That assumption was
+checked against the deployed project rather than assumed — `POST
+/rest/v1/rpc/username_available` as `anon` answers `404 PGRST202`, and `GET
+/rest/v1/profiles?select=username` as `anon` answers `401 42501`, which is also
+the reason the question is a `security definer` function at all.
 
 ---
 

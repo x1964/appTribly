@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { signUpAction } from "@/features/auth/actions";
+import { UsernameField } from "@/features/auth/components/username-field";
 import { Alert } from "@/components/ui/alert";
 import { TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -38,6 +39,8 @@ export function SignUpForm() {
         hint="Your name, or the name you work under."
         error={state.fieldErrors?.displayName}
       />
+
+      <UsernameField error={state.fieldErrors?.username} />
 
       <TextField
         id="email"

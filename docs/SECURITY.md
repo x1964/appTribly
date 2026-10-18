@@ -208,6 +208,51 @@ the Server Action.
   served as an image from the Storage origin and is never parsed as markup by this
   app, so a member cannot use an upload to get script into the product.
 
+### Username availability (the one public question)
+
+Registration asks whether a username is free, and it has to ask **before an
+account exists**, so the caller is the anonymous role. `public.profiles` is
+readable by `authenticated` only — no policy in `0001` targets `anon`, and
+`0003` grants it nothing, which the live project confirms:
+
+```
+GET /rest/v1/profiles?select=username   (anon)  → 401  42501 permission denied for table profiles
+```
+
+Rather than widen that, `0006_username_registration.sql` adds one function that
+answers exactly that question:
+
+* `public.username_available(candidate)` is `security definer`, `stable`, with
+  `search_path = ''` and every identifier schema-qualified (the same hardening as
+  the helpers in §3). It returns a single `boolean`.
+* It is revoked from `public` and granted to `anon` and `authenticated` — the two
+  roles that render a form able to ask it.
+* Nothing else travels: no row, no id, no display name, no email, and no way to
+  page through names. The response cannot be used to read a profile because it has
+  no shape to carry one.
+* The input is normalised and checked against the same pattern as
+  `src/lib/username.ts` before the lookup, so the function is not a general
+  "does this string exist" oracle.
+
+What it does admit is a **username-enumeration oracle**: anyone can ask whether a
+particular name is taken. That is inseparable from offering the check at all, and
+it reveals nothing that browsing a public profile would not. It is bounded rather
+than removed: the Server Action refuses values the policy already rejects (no
+request), and applies a best-effort in-process limit of 30 calls a minute per
+caller (`src/lib/rate-limit.ts` — per-instance only, so treat it as friction, not
+as a boundary; an edge/WAF limit is the real control).
+
+The check is **advisory**. Two people can be told "available" for the same name at
+the same moment. `profiles_username_unique` decides, and because the column is
+always stored lowercase (the format constraint requires it, and both the Server
+Action and the trigger normalise), the constraint is effectively
+case-insensitive: `Kareem_Dev` and `kareem_dev` cannot both exist.
+
+A refusal is handled where it happens. The trigger in `0006` raises *inside* the
+insert into `auth.users`, so Postgres rolls the whole registration back: no
+orphaned auth user, no profile named after someone else, and the member keeps the
+username they typed while they choose another one.
+
 ---
 
 ## 4. Mutations that must be atomic
@@ -248,6 +293,12 @@ reworded at any time.
   `on delete cascade`, and an `auth.users` trigger creates the profile row. There
   is never a member without a profile, and no email address is ever copied into
   profile data.
+* A username is chosen by the member while registering and travels to the trigger
+  as `user_name` in the Auth metadata — the same one-way street as the display
+  name. It is never derived from the e-mail address, and the e-mail prefix is never
+  shown in place of it. Accounts created outside the sign-up form (the dashboard, a
+  script) carry no such metadata and are the only ones that still get a generated
+  username; see `0006_username_registration.sql`.
 * The only personal data Tribly stores is what the member types into their own
   profile, plus their e-mail address inside Supabase's `auth` schema, which the
   application never reads.
@@ -290,18 +341,25 @@ reworded at any time.
 These are honest limitations, not oversights. Each one is a candidate for the next
 iteration.
 
-1. **Migrations 0002, 0003, 0004 and 0005 are applied by hand.** Until `0003` is
-   applied on a project without Supabase's default table grants, the app cannot
+1. **Migrations 0002, 0003, 0004, 0005 and 0006 are applied by hand.** Until `0003`
+   is applied on a project without Supabase's default table grants, the app cannot
    read any table while signed in (`permission denied`, 42501); until `0002` is
    applied the blocked list is unavailable (and says so); until `0004` is applied
    the feed reports that it could not load posts (it does not fake an empty feed);
    until `0005` is applied there is no `avatars` bucket and no `avatar_path`
    column, so `/settings/profile` shows a "needs a database update" warning in
-   place of the picture editor and every avatar stays initials.
+   place of the picture editor and every avatar stays initials; until `0006` is
+   applied the username availability check has nothing to call, so the sign-up
+   field says the database needs that migration and registration is refused rather
+   than quietly assigning a different username.
 2. **No rate limiting or CAPTCHA on signup / report submission.** The only limiter
    today is Supabase's own Auth rate limiting, which also throttles confirmation
    e-mails. Posts and comments have their own hourly cap, but it is per-account
-   and coarse — it stops a script, not a determined person.
+   and coarse — it stops a script, not a determined person. The username
+   availability question is bounded by an in-process counter (30 a minute per
+   caller), which on a multi-instance deployment is friction rather than a limit;
+   it also means usernames can be enumerated, exactly as a public profile listing
+   would allow.
 3. **No operator UI for reports.** Reviewing is SQL-only.
 4. **No account-deletion flow for members.** Deletion is an operator action
    (`delete from auth.users where ...`, which cascades to the profile and to
@@ -322,6 +380,16 @@ iteration.
    the public-read choice means a picture is reachable by anyone who knows its URL.
    Nobody has yet signed in as two members and tried to write into the other's
    folder while the policies were live.
+9. **The username registration flow has not been exercised against Postgres.**
+   The policy, the request plan and the wording are unit-tested
+   (`tests/unit/username-policy.test.ts`, `tests/unit/auth-username.test.ts`,
+   `tests/unit/schemas.test.ts`), and `0006` parses against the real Postgres
+   grammar, but the two statements that only Postgres can settle — the trigger
+   refusing a username that is already taken, and `username_available()` answering
+   for the anonymous role — have not been run anywhere. This environment has no
+   Docker, no `psql` and no Supabase CLI, so there is no local database to run them
+   against, and `0006` has deliberately not been applied to the live project
+   without authorisation.
 
 ---
 

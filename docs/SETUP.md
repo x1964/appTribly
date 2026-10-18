@@ -96,7 +96,7 @@ npx supabase db push            # applies supabase/migrations/*.sql in order
 
 Or paste the files into **SQL Studio** in the dashboard, in filename order.
 
-> **Migrations 0002, 0003, 0004 and 0005 are not optional.**
+> **Migrations 0002, 0003, 0004, 0005 and 0006 are not optional.**
 >
 > `0002_safety_read_models.sql` adds `blocked_member_summaries()` and
 > `blocked_member_username()`, which the `Settings → Trust & safety` page needs
@@ -133,6 +133,19 @@ Or paste the files into **SQL Studio** in the dashboard, in filename order.
 > the picture editor would be — it reads its own read model to tell, and every
 > avatar stays initials. It requires the `storage` schema, which every Supabase
 > project provides.
+>
+> `0006_username_registration.sql` makes the username the member's own choice:
+> `public.username_available(candidate)` (the boolean question the sign-up form
+> asks before an account exists — granted to `anon`, because the caller is not
+> signed in yet) and a replacement `handle_new_user()` that uses the username the
+> member chose instead of deriving one from their email address, refusing the
+> registration when that name has just been taken. It changes **no table and no
+> row** — one function is replaced, one is added — so it is safe on a live
+> project. Until it is applied, the sign-up field cannot check anything and says
+> so: registration is refused with "apply
+> supabase/migrations/0006_username_registration.sql" rather than silently
+> assigning a different username. Accounts registered before it keep the username
+> they already have.
 
 ### Checking the grants landed
 
@@ -153,6 +166,13 @@ order by table_name, grantee;
 Every table must be listed for `authenticated`, and **no** table may be listed
 for `anon`. If `authenticated` is missing, apply
 `supabase/migrations/0003_table_privileges.sql`.
+
+To confirm `0006` landed as well, run this — it must answer `true` or `false`,
+never an error:
+
+```sql
+select public.username_available('kareem_dev');
+```
 
 ### Generating types
 
@@ -227,6 +247,7 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | `over_email_send_rate_limit` on signup | The project's built-in mailer quota for this hour is exhausted. Wait for the window to reset, or configure custom SMTP. |
 | `email_address_invalid` on signup | Supabase rejects some domains (for example `example.com`). Use a real, deliverable address. |
 | `Blocked list needs a database update` | Migration `0002_safety_read_models.sql` has not been applied to that project. See §4. |
+| The sign-up username field says "Usernames are not switched on for this database yet", or sign-up is refused with the same wording | Migration `0006_username_registration.sql` has not been applied, so `public.username_available()` does not exist (PostgREST reports `PGRST202`). Apply 0006. See §4. |
 | `/feed` says "We could not load the feed" while everything else works | Migration `0004_post_feed.sql` has not been applied to that project, so `posts` and `v_post_feed` do not exist (PostgREST reports `PGRST205`/`PGRST202`). Apply 0004. See §4. |
 | `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
 | `supabase start` asks for `config.toml` | Run `npx supabase init` once, as shown in §4. |

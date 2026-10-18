@@ -1,18 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ZodError } from "zod";
 import {
   collectFieldErrors,
   errorState,
+  fieldErrorState,
   successState,
   toUserMessage,
 } from "@/lib/errors";
+import { allowAttempt } from "@/lib/rate-limit";
 import { safeRedirectPath } from "@/lib/redirects";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { USERNAME_MESSAGES, planUsernameCheck, usernameProblemMessage } from "@/lib/username";
 import type { ActionState } from "@/types/domain";
 import {
   forgotPasswordSchema,
@@ -20,6 +24,8 @@ import {
   signInSchema,
   signUpSchema,
 } from "@/features/auth/schemas";
+import { askUsernameAvailability } from "@/features/auth/queries";
+import type { UsernameAvailability } from "@/features/auth/rules";
 
 /**
  * Authentication Server Actions.
@@ -29,6 +35,15 @@ import {
  * Actions that succeed with a redirect deliberately do not wrap `redirect()` in
  * a try/catch — Next.js uses a thrown control-flow signal for it.
  */
+
+/**
+ * Said when the database has not received migration 0006. Signing up without it
+ * would "work" but silently rename the member's chosen username (the old trigger
+ * derives one and steps around collisions), which is worse than saying so.
+ */
+const USERNAME_STORAGE_MISSING =
+  "Usernames are not switched on for this database yet — apply " +
+  "supabase/migrations/0006_username_registration.sql, then try again.";
 
 function invalid(error: ZodError): ActionState {
   return {
@@ -58,6 +73,7 @@ export async function signUpAction(
 
   const parsed = signUpSchema.safeParse({
     displayName: formValue(formData, "displayName"),
+    username: formValue(formData, "username"),
     email: formValue(formData, "email"),
     password: formValue(formData, "password"),
     confirmPassword: formValue(formData, "confirmPassword"),
@@ -65,15 +81,30 @@ export async function signUpAction(
 
   if (!parsed.success) return invalid(parsed.error);
 
-  const { displayName, email, password } = parsed.data;
+  const { displayName, username, email, password } = parsed.data;
+
+  // Ask again, on the server, before anything is created. The indicator in the
+  // form is advisory and its answer may be minutes old by the time the member
+  // submits; this one is checked at the moment of submission.
+  const availability = await askUsernameAvailability(username);
+  if (availability === "taken") {
+    return fieldErrorState({ username: USERNAME_MESSAGES.taken });
+  }
+  if (availability === "unsupported") {
+    return errorState(USERNAME_STORAGE_MISSING);
+  }
+
   const origin = await getRequestOrigin();
   const supabase = await createSupabaseServerClient();
 
+  // `user_name` is what the database trigger reads to name the profile, and
+  // `display_name` is how the member appears to others. Both are the member's
+  // own words: nothing here derives a username from the email address.
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { display_name: displayName },
+      data: { display_name: displayName, user_name: username },
       emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
     },
   });
@@ -84,6 +115,18 @@ export async function signUpAction(
         "That email address already has an account. Try signing in instead.",
       );
     }
+
+    // A username that was taken between the check above and this call is refused
+    // by the trigger, and Supabase Auth reports every trigger failure with the
+    // same generic text. Asking once more tells the two apart, so the member is
+    // told about the username rather than about a mystery.
+    if (/database error|saving new user|unexpected_failure/i.test(error.message)) {
+      const recheck = await askUsernameAvailability(username);
+      if (recheck === "taken") {
+        return fieldErrorState({ username: USERNAME_MESSAGES.taken });
+      }
+    }
+
     return errorState(toUserMessage(error, "We could not create your account."));
   }
 
@@ -96,6 +139,63 @@ export async function signUpAction(
   return successState(
     `Account created. We sent a confirmation link to ${email} — open it to activate your account.`,
   );
+}
+
+/* ---------------------------------------------------------------------------
+ * Username availability
+ * ------------------------------------------------------------------------ */
+
+/** What the sign-up field asks while the member is typing. */
+export type UsernameCheckState = Exclude<UsernameAvailability, { status: "idle" }>;
+
+/**
+ * Ten candidate names a minute is far more than anyone types and far less than
+ * enumerating a username space needs. See `@/lib/rate-limit` for what this can
+ * and cannot do on a multi-instance deployment.
+ */
+const USERNAME_CHECK_RULE = { limit: 30, windowMs: 60_000 };
+
+/** Best effort caller identity; `x-forwarded-for` is a hint, not a proof. */
+async function callerKey(): Promise<string> {
+  const store = await headers();
+  const forwarded = store.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || store.get("x-real-ip")?.trim() || "unknown";
+}
+
+/**
+ * "Is this username free?" for the sign-up form.
+ *
+ * The value arrives from the browser and is therefore validated and normalised
+ * here all over again — an unsigned visitor can call this action directly, so it
+ * must not be a way to ask about arbitrary strings or to browse `profiles`. Only
+ * the boolean answer travels back; no row, no id, no email.
+ */
+export async function checkUsernameAvailabilityAction(raw: string): Promise<UsernameCheckState> {
+  const plan = planUsernameCheck(typeof raw === "string" ? raw : "");
+
+  if (plan.normalized.length === 0 || plan.problem) {
+    return {
+      status: "invalid",
+      message: plan.problem ? usernameProblemMessage(plan.problem) : USERNAME_MESSAGES.initial,
+    };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { status: "error", message: USERNAME_MESSAGES["check-failed"] };
+  }
+
+  const caller = await callerKey();
+  if (!allowAttempt(`username-check:${caller}`, USERNAME_CHECK_RULE)) {
+    return { status: "error", message: USERNAME_MESSAGES["check-failed"] };
+  }
+
+  const answer = await askUsernameAvailability(plan.normalized);
+
+  if (answer === "available") return { status: "available" };
+  if (answer === "taken") return { status: "taken" };
+  if (answer === "unsupported") return { status: "unsupported", message: USERNAME_STORAGE_MISSING };
+
+  return { status: "error", message: USERNAME_MESSAGES["check-failed"] };
 }
 
 export async function signInAction(

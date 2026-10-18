@@ -191,7 +191,7 @@ describe("profileSchema", () => {
   };
 
   it("accepts a minimal profile and normalises empties", () => {
-    const parsed = profileSchema.safeParse(valid);
+    const parsed = profileSchema(null).safeParse(valid);
     expect(parsed.success).toBe(true);
     if (parsed.success) {
       expect(parsed.data.experienceLevel).toBeNull();
@@ -200,17 +200,37 @@ describe("profileSchema", () => {
   });
 
   it("rejects a reserved or malformed username", () => {
-    expect(usernameSchema.safeParse("discover").success).toBe(false);
-    expect(usernameSchema.safeParse("ab").success).toBe(false);
-    expect(usernameSchema.safeParse("-ada").success).toBe(false);
-    expect(usernameSchema.safeParse("Ada_1").success).toBe(true);
+    expect(usernameSchema().safeParse("discover").success).toBe(false);
+    expect(usernameSchema().safeParse("ab").success).toBe(false);
+    expect(usernameSchema().safeParse("-ada").success).toBe(false);
+    expect(usernameSchema().safeParse("ada-lovelace").success).toBe(false);
+    expect(usernameSchema().safeParse("Ada_1").success).toBe(true);
+  });
+
+  it("keeps a username that predates the current policy, but not a new one", () => {
+    // A member named by the old email-prefix rule: dashes and up to 30
+    // characters. They can save their profile as it is…
+    expect(usernameSchema("ada-lovelace").safeParse("ada-lovelace").success).toBe(true);
+    expect(usernameSchema("ada-lovelace").safeParse("Ada-Lovelace").success).toBe(true);
+
+    // …but a *changed* username has to satisfy today's rule.
+    const changed = usernameSchema("ada-lovelace").safeParse("ada-l");
+    expect(changed.success).toBe(false);
+
+    // And it is the stored value that decides, not whatever arrived: a different
+    // legacy name is just a taken-looking username like any other.
+    expect(usernameSchema("someone-else").safeParse("ada-lovelace").success).toBe(false);
+
+    // No stored username (an account with no profile row) means no exception.
+    expect(usernameSchema(null).safeParse("ada-lovelace").success).toBe(false);
+    expect(usernameSchema(undefined).safeParse("ada_lovelace").success).toBe(true);
   });
 
   it("rejects a non-github githubUrl", () => {
-    expect(profileSchema.safeParse({ ...valid, githubUrl: "https://gitlab.com/ada" }).success).toBe(
+    expect(profileSchema(null).safeParse({ ...valid, githubUrl: "https://gitlab.com/ada" }).success).toBe(
       false,
     );
-    expect(profileSchema.safeParse({ ...valid, githubUrl: "https://github.com/ada" }).success).toBe(
+    expect(profileSchema(null).safeParse({ ...valid, githubUrl: "https://github.com/ada" }).success).toBe(
       true,
     );
   });
@@ -230,12 +250,50 @@ describe("auth schemas", () => {
   });
 
   it("requires matching passwords on sign up", () => {
-    const base = { displayName: "Ada", email: "ada@example.com", password: "correct1horse" };
+    const base = {
+      displayName: "Ada",
+      username: "ada_lovelace",
+      email: "ada@example.com",
+      password: "correct1horse",
+    };
     expect(signUpSchema.safeParse({ ...base, confirmPassword: "correct1horse" }).success).toBe(true);
     const mismatch = signUpSchema.safeParse({ ...base, confirmPassword: "different1" });
     expect(mismatch.success).toBe(false);
     if (!mismatch.success) {
       expect(mismatch.error.issues.some((issue) => issue.path[0] === "confirmPassword")).toBe(true);
     }
+  });
+
+  it("normalises the chosen username and keeps the chosen one, never the email", () => {
+    const parsed = signUpSchema.safeParse({
+      displayName: "Ada",
+      username: "  Kareem_Dev ",
+      email: "kareem123@example.com",
+      password: "correct1horse",
+      confirmPassword: "correct1horse",
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.username).toBe("kareem_dev");
+  });
+
+  it("rejects a username that breaks the policy, with the reason", () => {
+    const attempt = (username: string) =>
+      signUpSchema.safeParse({
+        displayName: "Ada",
+        username,
+        email: "ada@example.com",
+        password: "correct1horse",
+        confirmPassword: "correct1horse",
+      });
+
+    expect(attempt("ka").success).toBe(false);
+    expect(attempt("kareem dev").success).toBe(false);
+    expect(attempt("kareem.dev").success).toBe(false);
+    expect(attempt("kareem-dev").success).toBe(false);
+    expect(attempt("kareem@dev").success).toBe(false);
+    expect(attempt("a".repeat(25)).success).toBe(false);
+    expect(attempt("discover").success).toBe(false);
+    expect(attempt("kareem_dev").success).toBe(true);
   });
 });

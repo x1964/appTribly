@@ -8,9 +8,9 @@ import {
   MAX_PROFILE_SKILLS,
   PRIMARY_ROLE_VALUES,
   PROFILE_VISIBILITY_VALUES,
-  RESERVED_USERNAMES,
   type AvatarMimeType,
 } from "@/lib/constants";
+import { usernameProblem, usernameProblemMessage } from "@/lib/username";
 import { AVATAR_MAX_LABEL } from "@/features/profiles/rules";
 
 /**
@@ -19,22 +19,44 @@ import { AVATAR_MAX_LABEL } from "@/features/profiles/rules";
  * Mirrors the CHECK constraints in supabase/migrations/0001_initial_schema.sql
  * exactly: the database is the last line of defence, this is the friendly first
  * one. If you relax a rule here, relax the constraint too (and vice versa).
+ *
+ * One rule deliberately does *not* mirror the constraint one for one: the
+ * username. See {@link usernameSchema}.
  */
 
 const INTEREST_VALUES = INTEREST_OPTIONS.map((option) => option.value);
 const GOAL_VALUES = COLLABORATION_GOALS.map((option) => option.value);
 
-export const usernameSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(3, "Usernames need at least 3 characters.")
-  .max(30, "Usernames can be at most 30 characters.")
-  .regex(
-    /^[a-z0-9][a-z0-9_-]*[a-z0-9]$/,
-    "Use lowercase letters, numbers, dashes and underscores — starting and ending with a letter or number.",
-  )
-  .refine((value) => !RESERVED_USERNAMES.has(value), "That username is reserved by the app.");
+/**
+ * A username in the profile editor.
+ *
+ * The rule itself is the shared one (`@/lib/username`) — 3 to 24 characters of
+ * lowercase letters, numbers and underscores — with one deliberate exception:
+ * the member's *current* username always passes, even when it predates the rule.
+ *
+ * Accounts registered before it existed were named by `slugify_username()` from
+ * their email prefix, which turns punctuation into dashes. Those members must
+ * not be locked out of saving an unrelated change, and they must not be renamed
+ * behind their back, so the stored value stays valid while a *changed* one is
+ * held to today's rule. `currentUsername` is read from the member's own profile
+ * row in the action, never from the form.
+ */
+export function usernameSchema(currentUsername?: string | null) {
+  const stored = currentUsername ?? null;
+
+  return z
+    .string()
+    .trim()
+    .toLowerCase()
+    .superRefine((value, ctx) => {
+      if (stored !== null && value === stored) return;
+
+      const problem = usernameProblem(value);
+      if (problem) {
+        ctx.addIssue({ code: "custom", message: usernameProblemMessage(problem) });
+      }
+    });
+}
 
 /** Optional free text: whitespace becomes null so the database stores no blanks. */
 function optionalText(max: number, message: string) {
@@ -64,40 +86,42 @@ const githubUrl = z
   )
   .transform((value) => (value.length === 0 ? null : value));
 
-export const profileSchema = z.object({
-  displayName: z
-    .string()
-    .trim()
-    .min(2, "Use at least 2 characters.")
-    .max(60, "Use at most 60 characters."),
-  username: usernameSchema,
-  bio: optionalText(600, "Keep your bio under 600 characters.").refine(
-    (value) => value === null || value.length >= 1,
-    { message: "Write a short bio or leave it empty." },
-  ),
-  primaryRole: z.enum(PRIMARY_ROLE_VALUES),
-  experienceLevel: z.union([z.literal(""), z.enum(EXPERIENCE_LEVEL_VALUES)]).transform((value) =>
-    value === "" ? null : value,
-  ),
-  interests: z
-    .array(z.enum(INTEREST_VALUES as [string, ...string[]]))
-    .max(12, "Pick at most 12 interests."),
-  collaborationGoals: z
-    .array(z.enum(GOAL_VALUES as [string, ...string[]]))
-    .max(6, "Pick at most 6 collaboration goals."),
-  skills: z
-    .array(z.string().min(1))
-    .max(MAX_PROFILE_SKILLS, `Pick at most ${MAX_PROFILE_SKILLS} skills.`),
-  city: optionalText(80, "Keep the city or area under 80 characters.").refine(
-    (value) => value === null || value.length >= 2,
-    { message: "Enter a city or general area, or leave it empty." },
-  ),
-  portfolioUrl: httpsUrl,
-  githubUrl,
-  profileVisibility: z.enum(PROFILE_VISIBILITY_VALUES),
-});
+export function profileSchema(currentUsername?: string | null) {
+  return z.object({
+    displayName: z
+      .string()
+      .trim()
+      .min(2, "Use at least 2 characters.")
+      .max(60, "Use at most 60 characters."),
+    username: usernameSchema(currentUsername),
+    bio: optionalText(600, "Keep your bio under 600 characters.").refine(
+      (value) => value === null || value.length >= 1,
+      { message: "Write a short bio or leave it empty." },
+    ),
+    primaryRole: z.enum(PRIMARY_ROLE_VALUES),
+    experienceLevel: z.union([z.literal(""), z.enum(EXPERIENCE_LEVEL_VALUES)]).transform((value) =>
+      value === "" ? null : value,
+    ),
+    interests: z
+      .array(z.enum(INTEREST_VALUES as [string, ...string[]]))
+      .max(12, "Pick at most 12 interests."),
+    collaborationGoals: z
+      .array(z.enum(GOAL_VALUES as [string, ...string[]]))
+      .max(6, "Pick at most 6 collaboration goals."),
+    skills: z
+      .array(z.string().min(1))
+      .max(MAX_PROFILE_SKILLS, `Pick at most ${MAX_PROFILE_SKILLS} skills.`),
+    city: optionalText(80, "Keep the city or area under 80 characters.").refine(
+      (value) => value === null || value.length >= 2,
+      { message: "Enter a city or general area, or leave it empty." },
+    ),
+    portfolioUrl: httpsUrl,
+    githubUrl,
+    profileVisibility: z.enum(PROFILE_VISIBILITY_VALUES),
+  });
+}
 
-export type ProfileInput = z.infer<typeof profileSchema>;
+export type ProfileInput = z.infer<ReturnType<typeof profileSchema>>;
 
 /**
  * A picture picked in the profile editor.

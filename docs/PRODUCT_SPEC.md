@@ -56,7 +56,7 @@ the three core actions are. Entry points to sign up and sign in.
 
 | Capability | Criteria |
 | --- | --- |
-| Sign up | Email + password + display name. The account is created in Supabase Auth and a profile row is created by an `auth.users` trigger — never by the client. |
+| Sign up | Display name, **username**, email and password. The username is chosen by the member, checked while they type, and validated again on submit; the account is created in Supabase Auth and a profile row is created by an `auth.users` trigger — never by the client. The trigger uses the username the member chose and refuses the registration when it has just been taken, so nobody is renamed behind their back. |
 | Sign in / sign out | Cookie session managed by `@supabase/ssr`. |
 | Password recovery | Request a reset link, then set a new password. The code exchange happens at `GET /auth/callback`. |
 | Protected routes | An unsigned visitor hitting any product route is redirected to `/login?next=<path>`, and returns there after signing in. Only same-origin relative paths are accepted, so the redirect cannot be used as an open redirect. |
@@ -71,11 +71,17 @@ curated catalogue** — plus a visibility setting.
 | Capability | Criteria |
 | --- | --- |
 | Onboarding | A new member is prompted to complete the essentials; `/settings/profile` edits them afterwards. |
-| Username rules | Unique, websafe, 3–30 characters, and **route names are reserved** so `/members/<username>` can never collide with a real page. |
+| Username rules | Chosen by the member at sign-up: 3–24 characters of lowercase letters, numbers and underscores, starting and ending with a letter or number, and **route names are reserved** so `/members/<username>` can never collide with a real page. The field checks availability as the member types and the server checks again on submit. Uppercase and padding are normalised (and said so), never silently replaced by a different name. |
 | Visibility | `public` (listed in Discover), `unlisted` (reachable by link only), `private` (owner only). |
 | Skills | Chosen from the curated catalogue through `set_profile_skills()`, which replaces the selection atomically, rejects unknown ids and caps the list at 15. |
 | Profile picture | Optional, replaced or removed from `/settings/profile`. JPEG / PNG / WebP up to 2 MB; anything larger is downscaled in the browser before upload. Exactly one picture per member — a replacement deletes the previous file. Initials stand in whenever there is none, so the picture is never required. |
 | Enum safety | Every enum (role, level, interests, goals, visibility) is a shared constant, mirrored by a SQL `check` constraint. |
+
+The username rule changed once, after accounts already existed. Members named
+under the older rule (derived by the database from their email prefix, which
+turns punctuation into dashes) keep their username, their profile URL and every
+link to them; the current rule decides what a *new* username may look like and
+what a changed one may become. Nothing is renamed on the member's behalf.
 
 ### 4.4 Discovery
 

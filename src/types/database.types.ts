@@ -679,6 +679,10 @@ export type Database = {
         Args: { tribe: string; member: string };
         Returns: boolean;
       };
+      username_available: {
+        Args: { candidate: string };
+        Returns: boolean;
+      };
       viewer_skill_tag_matches: {
         Args: { p_tags: string[] };
         Returns: number;

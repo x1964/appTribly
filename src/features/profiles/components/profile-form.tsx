@@ -14,6 +14,7 @@ import {
   PROFILE_VISIBILITY_OPTIONS,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { USERNAME_MAX_LENGTH, USERNAME_MESSAGES } from "@/lib/username";
 import { Alert } from "@/components/ui/alert";
 import { CheckboxGroup, SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -83,11 +84,11 @@ export function ProfileForm({
           label="Username"
           defaultValue={defaults.username}
           required
-          maxLength={30}
+          maxLength={USERNAME_MAX_LENGTH}
           autoComplete="username"
           spellCheck={false}
           error={state.fieldErrors?.username}
-          hint="Lowercase letters, numbers, dashes and underscores. This is your profile address: /members/your-name"
+          hint={USERNAME_MESSAGES.fieldHint}
         />
 
         <TextAreaField

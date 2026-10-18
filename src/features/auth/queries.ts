@@ -98,3 +98,63 @@ export async function requireViewer(nextPath?: string): Promise<Viewer> {
   }
   return viewer;
 }
+
+/* ---------------------------------------------------------------------------
+ * Username availability (sign-up)
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The answer to "is this username free?", as far as the database can say.
+ *
+ * `unsupported` is not a failure of the question but of the deployment: the
+ * function does not exist, which means migration 0006 has not been applied.
+ */
+export type UsernameAvailabilityAnswer = "available" | "taken" | "unsupported" | "error";
+
+/**
+ * Ask the database whether `normalizedUsername` is free.
+ *
+ * The question goes through `public.username_available()`, a `security definer`
+ * function that returns one boolean and nothing else. That is deliberate:
+ * `public.profiles` has no policy that targets `anon` (see 0001 and 0003), so an
+ * unsigned visitor cannot read it — and the only alternatives would be opening
+ * the table to anonymous browsing or answering "available" to everything, which
+ * would make two members race for the same name.
+ *
+ * The answer is advisory. It tells the sign-up form what to say, but the unique
+ * constraint behind `profiles.username` is what actually decides (the trigger
+ * refuses a second row for the same name), so a stale "available" can never
+ * become a second account with the same username.
+ */
+export async function askUsernameAvailability(
+  normalizedUsername: string,
+): Promise<UsernameAvailabilityAnswer> {
+  if (!isSupabaseConfigured()) return "error";
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("username_available", {
+    candidate: normalizedUsername,
+  });
+
+  if (error) {
+    // PostgREST reports a function it cannot find as PGRST202. Retrying will
+    // never help, so it is worth saying what has to happen instead.
+    if (error.code === "PGRST202" || /could not find the function|schema cache/i.test(error.message)) {
+      console.error(
+        "[auth] public.username_available() does not exist. Apply " +
+          "supabase/migrations/0006_username_registration.sql to this project. See docs/SETUP.md.",
+      );
+      return "unsupported";
+    }
+
+    console.error("[auth] the username availability check failed:", error.message);
+    return "error";
+  }
+
+  if (typeof data !== "boolean") {
+    console.error("[auth] the username availability check returned no answer.");
+    return "error";
+  }
+
+  return data ? "available" : "taken";
+}
