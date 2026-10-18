@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Globe } from "lucide-react";
 import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
@@ -7,6 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
+import { POST_AUDIENCE_LABEL } from "@/lib/constants";
 import { roleLabel } from "@/lib/labels";
 import type { FeedPost } from "@/types/domain";
 
@@ -21,6 +23,12 @@ import type { FeedPost } from "@/types/domain";
  * The byline only says what the row actually has. A member who never set a role
  * and a city gets a shorter line rather than the words "Not specified" on every
  * one of their posts.
+ *
+ * The green "Everyone" badge is the post's audience. Every feed post is visible
+ * to signed-in members, so it is a constant (`POST_AUDIENCE_LABEL`) rather than
+ * a stored field for now — see the constant for what it would take to make it
+ * real. Sharing lives in the actions menu; the footer keeps the like, comment
+ * and save controls.
  *
  * `detail` renders the post on its own page: the text is not collapsed and the
  * heading level is higher, because there it is the page subject.
@@ -51,43 +59,47 @@ export function PostCard({
           <Avatar
             name={authorName}
             src={post.authorAvatarUrl}
-            size="sm"
-            className="size-9 ring-1 ring-slate-900/5"
+            size="md"
+            className="size-11 ring-1 ring-slate-900/5"
           />
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <Heading className="text-sm font-semibold text-slate-900">
-                {authorHref ? (
-                  <Link
-                    href={authorHref}
-                    className="decoration-slate-300 underline-offset-2 hover:text-brand-800 hover:underline"
-                  >
-                    {authorName}
-                  </Link>
-                ) : (
-                  authorName
-                )}
-              </Heading>
+            <Heading className="text-sm font-semibold text-slate-900">
+              {authorHref ? (
+                <Link
+                  href={authorHref}
+                  className="decoration-slate-300 underline-offset-2 hover:text-brand-800 hover:underline"
+                >
+                  {authorName}
+                </Link>
+              ) : (
+                authorName
+              )}
+            </Heading>
 
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
               {post.authorUsername ? (
-                <span className="text-xs text-slate-500">@{post.authorUsername}</span>
+                <>
+                  <span>@{post.authorUsername}</span>
+                  <MetaDot />
+                </>
               ) : null}
 
-              <MetaDot />
-              <LocalDateTime
-                value={post.createdAt}
-                mode="relative"
-                className="text-xs text-slate-500"
-              />
+              <LocalDateTime value={post.createdAt} mode="relative" />
+
               {post.isEdited ? (
                 <>
                   <MetaDot />
-                  <span className="text-xs text-slate-500">
+                  <span>
                     edited <LocalDateTime value={post.updatedAt} mode="relative" />
                   </span>
                 </>
               ) : null}
+
+              <Badge tone="brand" className="ms-0.5">
+                <Globe aria-hidden="true" className="size-3" />
+                {POST_AUDIENCE_LABEL}
+              </Badge>
             </div>
 
             {about.length > 0 || (post.tribeName && post.tribeSlug) ? (
@@ -140,7 +152,7 @@ export function PostCard({
           </ul>
         ) : null}
 
-        <footer className="mt-4 border-t border-slate-100">
+        <footer className="mt-4 border-t border-slate-200">
           <PostEngagement
             postId={post.id}
             likeCount={post.likeCount}

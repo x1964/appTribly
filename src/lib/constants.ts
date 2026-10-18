@@ -286,6 +286,16 @@ export const MAX_SESSION_TOPIC_TAGS = 6;
 export const POST_CONTENT_LENGTH = { min: 1, max: 2000 } as const;
 export const POST_COMMENT_LENGTH = { min: 1, max: 1000 } as const;
 export const MAX_POST_TOPIC_TAGS = 4;
+
+/**
+ * The audience badge on a post.
+ *
+ * Every post in the feed is visible to signed-in members, so for now this is a
+ * constant rather than a stored field. If posts ever gain a real visibility
+ * column, this moves to the database (and a matching migration).
+ */
+export const POST_AUDIENCE_LABEL = "Everyone";
+
 /** The only focus-session lengths a member may publish into the feed. */
 export const FOCUS_POST_MINUTES = [25, 50, 90] as const;
 
