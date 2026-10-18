@@ -2,19 +2,28 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MessagesSquare, Trash } from "lucide-react";
+import { Trash } from "lucide-react";
 import { deleteCommentAction, loadCommentsAction } from "@/features/feed/actions";
 import { CommentForm } from "@/features/feed/components/comment-form";
 import type { PostCommentsResult } from "@/features/feed/queries";
-import { roleLabel } from "@/lib/labels";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { EmptyState, Skeleton } from "@/components/ui/feedback";
+import { Skeleton } from "@/components/ui/feedback";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 
 /**
  * The comment thread of one post, rendered under the post itself.
+ *
+ * Laid out flush with the card, not in a panel of its own: the avatar sits on
+ * the same left edge as the post's own avatar and there is no box around any of
+ * it, so the thread reads as the post continuing rather than as a second,
+ * unrelated card. That is the design reference in `docs/design-references/`.
+ *
+ * The composer comes first, above the replies. Opening the thread is usually a
+ * decision to say something, and putting the box at the top means replying never
+ * costs a scroll to the bottom of a long thread. The replies are read on the way
+ * past it.
  *
  * Two ways in, because the same thread has to serve two pages:
  *
@@ -110,13 +119,15 @@ export function PostCommentThread({
   return (
     <div
       id={id}
-      className="mt-3 flex scroll-mt-24 flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4"
+      className="mt-3 flex animate-reveal scroll-mt-24 flex-col gap-4"
     >
       {mutationError ? (
         <Alert tone="error" title="That did not work">
           <p>{mutationError}</p>
         </Alert>
       ) : null}
+
+      <CommentForm postId={postId} onPosted={reload} />
 
       {result === null ? (
         <CommentsPlaceholder />
@@ -125,74 +136,75 @@ export function PostCommentThread({
           <p>Close this thread and open it again to retry.</p>
         </Alert>
       ) : result.comments.length === 0 ? (
-        <EmptyState
-          className="border-slate-200 bg-white py-8"
-          icon={<MessagesSquare aria-hidden="true" className="size-6" />}
-          title="No comments yet"
-          description="Be the first to add something useful — a question counts."
-        />
+        <p className="text-sm text-slate-500">No comments yet. Yours would be the first.</p>
       ) : (
         <>
-          {result.truncated ? (
-            <Alert tone="info">
-              Showing the first {result.comments.length} of {result.total} comments.
-            </Alert>
-          ) : null}
-
           <ul className="flex flex-col gap-4">
             {result.comments.map((comment) => (
               <li key={comment.id} className="flex items-start gap-3">
-                <Avatar name={comment.authorDisplayName} src={comment.authorAvatarUrl} size="sm" />
+                <Avatar
+                  name={comment.authorDisplayName}
+                  src={comment.authorAvatarUrl}
+                  size="sm"
+                  className="ring-1 ring-slate-900/5"
+                />
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  {/*
+                    Name and comment are one paragraph, the way a reply reads in
+                    the design reference: the writer is a lead-in to what they
+                    said, not a heading above it. `whitespace-pre-line` keeps the
+                    line breaks the writer typed, so a two-line comment does not
+                    silently close up.
+                  */}
+                  <p className="text-sm leading-relaxed break-words whitespace-pre-line text-slate-700">
                     <Link
                       href={`/members/${comment.authorUsername}`}
-                      className="text-sm font-semibold text-slate-900 hover:text-brand-800"
+                      className="font-semibold text-slate-900 decoration-slate-300 underline-offset-2 hover:text-brand-800 hover:underline"
                     >
                       {comment.authorDisplayName}
-                    </Link>
-                    <span className="text-xs text-slate-500">@{comment.authorUsername}</span>
-                    <span aria-hidden="true" className="text-slate-300">
-                      ·
-                    </span>
-                    <LocalDateTime
-                      value={comment.createdAt}
-                      mode="relative"
-                      className="text-xs text-slate-500"
-                    />
-                    <span className="text-xs text-slate-500">
-                      · {roleLabel(comment.authorPrimaryRole)}
-                    </span>
-                  </div>
-
-                  <p className="mt-1 text-sm leading-relaxed break-words whitespace-pre-line text-slate-700">
+                    </Link>{" "}
                     {comment.content}
                   </p>
-                </div>
 
-                {comment.isAuthor ? (
-                  <ConfirmDialog
-                    trigger={<span className="sr-only">Delete your comment</span>}
-                    triggerVariant="ghost"
-                    icon={<Trash aria-hidden="true" className="size-4" />}
-                    title="Delete this comment?"
-                    description="Your comment is removed from the thread. This cannot be undone."
-                    confirmLabel="Delete comment"
-                    pendingLabel="Deleting…"
-                    action={removeComment}
-                    hiddenFields={{ commentId: comment.id, postId }}
-                  />
-                ) : null}
+                  {/*
+                    The relative time, and the delete step on your own comment.
+                    The author's role and handle are deliberately absent for the
+                    same reason the post byline leaves them out: they belong on
+                    the profile, and a thread is not the place to re-list them on
+                    every line.
+                  */}
+                  <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                    <LocalDateTime value={comment.createdAt} mode="relative" />
+
+                    {comment.isAuthor ? (
+                      <ConfirmDialog
+                        trigger={<span className="sr-only">Delete your comment</span>}
+                        icon={<Trash aria-hidden="true" className="size-3.5" />}
+                        triggerVariant="ghost"
+                        triggerSize="sm"
+                        triggerClassName="h-8 gap-0 px-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
+                        title="Delete this comment?"
+                        description="Your comment is removed from the thread. This cannot be undone."
+                        confirmLabel="Delete comment"
+                        pendingLabel="Deleting…"
+                        action={removeComment}
+                        hiddenFields={{ commentId: comment.id, postId }}
+                      />
+                    ) : null}
+                  </div>
+                </div>
               </li>
             ))}
           </ul>
+
+          {result.truncated ? (
+            <p className="text-xs text-slate-500">
+              Showing the first {result.comments.length} of {result.total} comments.
+            </p>
+          ) : null}
         </>
       )}
-
-      <div className="border-t border-slate-200 pt-4">
-        <CommentForm postId={postId} onPosted={reload} />
-      </div>
     </div>
   );
 }
@@ -205,8 +217,8 @@ function CommentsPlaceholder() {
         <div key={row} className="flex items-start gap-3">
           <Skeleton className="size-8 shrink-0 rounded-full" />
           <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3.5 w-40" />
             <Skeleton className="h-3.5 w-full max-w-sm" />
+            <Skeleton className="h-3 w-10" />
           </div>
         </div>
       ))}
