@@ -1,0 +1,714 @@
+/**
+ * Database types for Tribly.
+ *
+ * HAND-WRITTEN STUB — not generated output.
+ *
+ * It mirrors `supabase/migrations/0001_initial_schema.sql` and exists so the
+ * Supabase clients are typed without a running local stack. Once the local
+ * Supabase stack is up, replace this file with the real generated types:
+ *
+ *   npm run db:types      # supabase gen types typescript --local
+ *
+ * Keep the structure identical to the generator output (Tables / Views /
+ * Functions / Enums / CompositeTypes + the helper types at the bottom) so the
+ * regenerated file is a drop-in replacement with no call-site changes.
+ */
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      cowork_sessions: {
+        Row: {
+          id: string;
+          host_id: string;
+          title: string;
+          description: string;
+          starts_at: string;
+          duration_minutes: number;
+          format: string;
+          location_text: string | null;
+          capacity: number;
+          topic_tags: string[];
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          host_id: string;
+          title: string;
+          description: string;
+          starts_at: string;
+          duration_minutes: number;
+          format: string;
+          location_text?: string | null;
+          capacity: number;
+          topic_tags?: string[];
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          host_id?: string;
+          title?: string;
+          description?: string;
+          starts_at?: string;
+          duration_minutes?: number;
+          format?: string;
+          location_text?: string | null;
+          capacity?: number;
+          topic_tags?: string[];
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      post_bookmarks: {
+        Row: {
+          post_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          post_id: string;
+          user_id: string;
+          created_at?: string;
+        };
+        Update: {
+          post_id?: string;
+          user_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      post_comments: {
+        Row: {
+          id: string;
+          post_id: string;
+          author_id: string;
+          content: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          post_id: string;
+          author_id: string;
+          content: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          post_id?: string;
+          author_id?: string;
+          content?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      post_likes: {
+        Row: {
+          post_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          post_id: string;
+          user_id: string;
+          created_at?: string;
+        };
+        Update: {
+          post_id?: string;
+          user_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      posts: {
+        Row: {
+          id: string;
+          author_id: string;
+          tribe_id: string | null;
+          content: string;
+          topic_tags: string[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          author_id: string;
+          tribe_id?: string | null;
+          content: string;
+          topic_tags?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          author_id?: string;
+          tribe_id?: string | null;
+          content?: string;
+          topic_tags?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      profile_skills: {
+        Row: {
+          profile_id: string;
+          skill_id: string;
+          created_at: string;
+        };
+        Insert: {
+          profile_id: string;
+          skill_id: string;
+          created_at?: string;
+        };
+        Update: {
+          profile_id?: string;
+          skill_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          id: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          bio: string | null;
+          primary_role: string;
+          experience_level: string | null;
+          interests: string[];
+          collaboration_goals: string[];
+          city: string | null;
+          portfolio_url: string | null;
+          github_url: string | null;
+          profile_visibility: string;
+          onboarding_completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          username: string;
+          display_name: string;
+          avatar_path?: string | null;
+          bio?: string | null;
+          primary_role?: string;
+          experience_level?: string | null;
+          interests?: string[];
+          collaboration_goals?: string[];
+          city?: string | null;
+          portfolio_url?: string | null;
+          github_url?: string | null;
+          profile_visibility?: string;
+          onboarding_completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          username?: string;
+          display_name?: string;
+          avatar_path?: string | null;
+          bio?: string | null;
+          primary_role?: string;
+          experience_level?: string | null;
+          interests?: string[];
+          collaboration_goals?: string[];
+          city?: string | null;
+          portfolio_url?: string | null;
+          github_url?: string | null;
+          profile_visibility?: string;
+          onboarding_completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      session_meeting_links: {
+        Row: {
+          session_id: string;
+          join_url: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          session_id: string;
+          join_url: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          session_id?: string;
+          join_url?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      session_participants: {
+        Row: {
+          session_id: string;
+          user_id: string;
+          joined_at: string;
+        };
+        Insert: {
+          session_id: string;
+          user_id: string;
+          joined_at?: string;
+        };
+        Update: {
+          session_id?: string;
+          user_id?: string;
+          joined_at?: string;
+        };
+        Relationships: [];
+      };
+      skills: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          category: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name: string;
+          category: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          name?: string;
+          category?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      tribe_memberships: {
+        Row: {
+          tribe_id: string;
+          user_id: string;
+          role: string;
+          status: string;
+          joined_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          tribe_id: string;
+          user_id: string;
+          role?: string;
+          status?: string;
+          joined_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          tribe_id?: string;
+          user_id?: string;
+          role?: string;
+          status?: string;
+          joined_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tribes: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          description: string;
+          category: string;
+          tags: string[];
+          visibility: string;
+          owner_id: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name: string;
+          description: string;
+          category: string;
+          tags?: string[];
+          visibility?: string;
+          owner_id: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          name?: string;
+          description?: string;
+          category?: string;
+          tags?: string[];
+          visibility?: string;
+          owner_id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      user_blocks: {
+        Row: {
+          blocker_id: string;
+          blocked_id: string;
+          created_at: string;
+        };
+        Insert: {
+          blocker_id: string;
+          blocked_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocker_id?: string;
+          blocked_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      user_reports: {
+        Row: {
+          id: string;
+          reporter_id: string;
+          subject_type: string;
+          subject_id: string;
+          reason: string;
+          details: string | null;
+          status: string;
+          created_at: string;
+          reviewed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          reporter_id: string;
+          subject_type: string;
+          subject_id: string;
+          reason: string;
+          details?: string | null;
+          status?: string;
+          created_at?: string;
+          reviewed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          reporter_id?: string;
+          subject_type?: string;
+          subject_id?: string;
+          reason?: string;
+          details?: string | null;
+          status?: string;
+          created_at?: string;
+          reviewed_at?: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      v_cowork_session_listing: {
+        Row: {
+          id: string;
+          host_id: string;
+          title: string;
+          description: string;
+          starts_at: string;
+          duration_minutes: number;
+          format: string;
+          location_text: string | null;
+          capacity: number;
+          topic_tags: string[];
+          status: string;
+          created_at: string;
+          updated_at: string;
+          joined_count: number;
+          available_places: number;
+          is_host: boolean;
+          is_joined: boolean;
+          host_username: string | null;
+          host_display_name: string | null;
+        };
+        Relationships: [];
+      };
+      v_post_comments: {
+        Row: {
+          id: string;
+          post_id: string;
+          author_id: string;
+          content: string;
+          created_at: string;
+          author_username: string;
+          author_display_name: string;
+          author_avatar_path: string | null;
+          author_primary_role: string;
+          is_author: boolean;
+        };
+        Relationships: [];
+      };
+      v_post_feed: {
+        Row: {
+          id: string;
+          author_id: string;
+          tribe_id: string | null;
+          content: string;
+          topic_tags: string[];
+          created_at: string;
+          updated_at: string;
+          is_edited: boolean;
+          author_username: string | null;
+          author_display_name: string | null;
+          author_avatar_path: string | null;
+          author_primary_role: string | null;
+          author_experience_level: string | null;
+          author_city: string | null;
+          tribe_slug: string | null;
+          tribe_name: string | null;
+          like_count: number;
+          comment_count: number;
+          is_liked: boolean;
+          is_bookmarked: boolean;
+          is_author: boolean;
+          tag_matches: number;
+          in_viewer_tribe: boolean;
+        };
+        Relationships: [];
+      };
+      v_post_topic_counts: {
+        Row: {
+          slug: string;
+          post_count: number;
+        };
+        Relationships: [];
+      };
+      v_profile_detail: {
+        Row: {
+          id: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          bio: string | null;
+          primary_role: string;
+          experience_level: string | null;
+          interests: string[];
+          collaboration_goals: string[];
+          city: string | null;
+          portfolio_url: string | null;
+          github_url: string | null;
+          profile_visibility: string;
+          onboarding_completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+          skill_ids: string[];
+          skill_slugs: string[];
+          skill_names: string[];
+        };
+        Relationships: [];
+      };
+      v_profile_discovery: {
+        Row: {
+          id: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          bio: string | null;
+          primary_role: string;
+          experience_level: string | null;
+          interests: string[];
+          collaboration_goals: string[];
+          city: string | null;
+          portfolio_url: string | null;
+          github_url: string | null;
+          created_at: string;
+          updated_at: string;
+          skill_slugs: string[];
+          skill_names: string[];
+          shared_skills: number;
+          shared_goals: number;
+        };
+        Relationships: [];
+      };
+      v_session_participant_list: {
+        Row: {
+          session_id: string;
+          user_id: string;
+          joined_at: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          primary_role: string;
+          experience_level: string | null;
+        };
+        Relationships: [];
+      };
+      v_tribe_listing: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          description: string;
+          category: string;
+          tags: string[];
+          visibility: string;
+          owner_id: string;
+          created_at: string;
+          updated_at: string;
+          member_count: number;
+          pending_request_count: number;
+          viewer_role: string | null;
+          viewer_status: string | null;
+          is_owner: boolean;
+          owner_username: string | null;
+          owner_display_name: string | null;
+        };
+        Relationships: [];
+      };
+      v_tribe_member_list: {
+        Row: {
+          tribe_id: string;
+          user_id: string;
+          role: string;
+          status: string;
+          joined_at: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          primary_role: string;
+          experience_level: string | null;
+          city: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      approve_tribe_membership: {
+        Args: { p_tribe_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      blocked_member_summaries: {
+        Args: Record<string, never>;
+        Returns: {
+          user_id: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          blocked_at: string;
+        }[];
+      };
+      blocked_member_username: {
+        Args: { p_user_id: string };
+        Returns: string | null;
+      };
+      can_post_to_tribe: {
+        Args: { tribe: string; member: string };
+        Returns: boolean;
+      };
+      join_cowork_session: {
+        Args: { p_session_id: string };
+        Returns: {
+          joined_count: number;
+          available_places: number;
+          is_joined: boolean;
+        }[];
+      };
+      leave_cowork_session: {
+        Args: { p_session_id: string };
+        Returns: {
+          joined_count: number;
+          available_places: number;
+          is_joined: boolean;
+        }[];
+      };
+      post_comment_count: {
+        Args: { p_post_id: string };
+        Returns: number;
+      };
+      post_is_bookmarked_by: {
+        Args: { p_post_id: string; p_member: string };
+        Returns: boolean;
+      };
+      post_is_liked_by: {
+        Args: { p_post_id: string; p_member: string };
+        Returns: boolean;
+      };
+      post_is_visible: {
+        Args: { post: string };
+        Returns: boolean;
+      };
+      post_like_count: {
+        Args: { p_post_id: string };
+        Returns: number;
+      };
+      reject_tribe_membership: {
+        Args: { p_tribe_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      remove_tribe_member: {
+        Args: { p_tribe_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      set_profile_skills: {
+        Args: { p_skill_ids: string[] };
+        Returns: number;
+      };
+      set_tribe_member_role: {
+        Args: { p_tribe_id: string; p_user_id: string; p_role: string };
+        Returns: undefined;
+      };
+      transfer_tribe_ownership: {
+        Args: { p_tribe_id: string; p_new_owner_id: string };
+        Returns: undefined;
+      };
+      tribe_viewable_by: {
+        Args: { tribe: string; member: string };
+        Returns: boolean;
+      };
+      viewer_skill_tag_matches: {
+        Args: { p_tags: string[] };
+        Returns: number;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DefaultSchema = Database["public"];
+
+export type Tables<
+  TableName extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]),
+> = (DefaultSchema["Tables"] & DefaultSchema["Views"])[TableName] extends {
+  Row: infer Row;
+}
+  ? Row
+  : never;
+
+export type TablesInsert<TableName extends keyof DefaultSchema["Tables"]> =
+  DefaultSchema["Tables"][TableName] extends { Insert: infer Insert }
+    ? Insert
+    : never;
+
+export type TablesUpdate<TableName extends keyof DefaultSchema["Tables"]> =
+  DefaultSchema["Tables"][TableName] extends { Update: infer Update }
+    ? Update
+    : never;

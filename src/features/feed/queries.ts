@@ -1,0 +1,206 @@
+import "server-only";
+
+import { cache } from "react";
+import { POST_COMMENT_PAGE_SIZE } from "@/lib/constants";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { avatarPublicUrl } from "@/lib/supabase/storage";
+import { paginationRange, totalPages } from "@/lib/utils";
+import type { Tables } from "@/types/database.types";
+import type {
+  FeedComment,
+  FeedFilters,
+  FeedPost,
+  FeedTopic,
+  Paginated,
+} from "@/types/domain";
+
+/**
+ * Community feed reads.
+ *
+ * Everything comes from three `security_invoker` views, so Row Level Security
+ * decides what a member may see: posts from members they have not blocked and
+ * from non-private profiles, tribe posts only from tribes they can see. No query
+ * in this file filters visibility by hand — the database is the boundary.
+ *
+ * `v_post_feed` also carries the counts and the viewer's own like/bookmark state,
+ * so rendering a page of posts costs exactly one round trip.
+ */
+
+/** Ten posts per page: enough to fill a screen without a wall of text. */
+export const FEED_PAGE_SIZE = 10;
+
+function mapPost(row: Tables<"v_post_feed">): FeedPost {
+  return {
+    id: row.id,
+    authorId: row.author_id,
+    authorUsername: row.author_username,
+    authorDisplayName: row.author_display_name,
+    authorAvatarUrl: avatarPublicUrl(row.author_avatar_path),
+    authorPrimaryRole: row.author_primary_role,
+    authorExperienceLevel: row.author_experience_level,
+    authorCity: row.author_city,
+    content: row.content,
+    topicTags: row.topic_tags,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    isEdited: row.is_edited,
+    tribeId: row.tribe_id,
+    tribeSlug: row.tribe_slug,
+    tribeName: row.tribe_name,
+    likeCount: row.like_count,
+    commentCount: row.comment_count,
+    isLiked: row.is_liked,
+    isBookmarked: row.is_bookmarked,
+    isAuthor: row.is_author,
+    tagMatches: row.tag_matches,
+    inViewerTribe: row.in_viewer_tribe,
+  };
+}
+
+export type FeedSearchResult = Paginated<FeedPost> & { failed: boolean };
+
+/**
+ * One page of the feed.
+ *
+ * * `latest`   — every visible post, newest first.
+ * * `tribes`   — posts shared inside a tribe, newest first.
+ * * `for-you`  — posts that share a topic with the viewer's own skills, or land
+ *   in a tribe they belong to, or are their own; most matches first, then newest.
+ *
+ * The three tabs return genuinely different rows because each one is a different
+ * query, not a relabelled list.
+ */
+export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchResult> {
+  const pageSize = FEED_PAGE_SIZE;
+  const { from, to } = paginationRange(filters.page, pageSize);
+  const supabase = await createSupabaseServerClient();
+
+  let query = supabase.from("v_post_feed").select("*", { count: "exact" });
+
+  if (filters.tag) query = query.contains("topic_tags", [filters.tag]);
+
+  if (filters.tab === "latest") {
+    query = query.order("created_at", { ascending: false });
+  } else if (filters.tab === "tribes") {
+    query = query
+      .not("tribe_id", "is", null)
+      .order("created_at", { ascending: false });
+  } else {
+    query = query
+      .or("tag_matches.gt.0,in_viewer_tribe.is.true,is_author.is.true")
+      .order("tag_matches", { ascending: false })
+      .order("created_at", { ascending: false });
+  }
+
+  const { data, error, count } = await query.range(from, to);
+
+  if (error) {
+    console.error("[feed] post search failed:", error.message);
+    return {
+      items: [],
+      total: 0,
+      page: filters.page,
+      pageSize,
+      totalPages: 0,
+      failed: true,
+    };
+  }
+
+  const total = count ?? 0;
+
+  return {
+    items: (data ?? []).map(mapPost),
+    total,
+    page: filters.page,
+    pageSize,
+    totalPages: totalPages(total, pageSize),
+    failed: false,
+  };
+}
+
+/** One post, or null when it does not exist or the viewer may not see it. */
+export const getPostById = cache(async (id: string): Promise<FeedPost | null> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_post_feed")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[feed] failed to load a post:", error.message);
+    return null;
+  }
+
+  return data ? mapPost(data) : null;
+});
+
+export type PostCommentsResult = {
+  comments: FeedComment[];
+  total: number;
+  /** True when the post has more comments than one page shows. */
+  truncated: boolean;
+  failed: boolean;
+};
+
+/** The first page of a post's comments, oldest first. */
+export const getPostComments = cache(
+  async (postId: string): Promise<PostCommentsResult> => {
+    const supabase = await createSupabaseServerClient();
+    const { data, error, count } = await supabase
+      .from("v_post_comments")
+      .select("*", { count: "exact" })
+      .eq("post_id", postId)
+      .order("created_at", { ascending: true })
+      .range(0, POST_COMMENT_PAGE_SIZE - 1);
+
+    if (error) {
+      console.error("[feed] failed to load comments:", error.message);
+      return { comments: [], total: 0, truncated: false, failed: true };
+    }
+
+    const total = count ?? 0;
+
+    return {
+      comments: (data ?? []).map((row) => ({
+        id: row.id,
+        postId: row.post_id,
+        authorId: row.author_id,
+        authorUsername: row.author_username,
+        authorDisplayName: row.author_display_name,
+        authorAvatarUrl: avatarPublicUrl(row.author_avatar_path),
+        authorPrimaryRole: row.author_primary_role,
+        content: row.content,
+        createdAt: row.created_at,
+        isAuthor: row.is_author,
+      })),
+      total,
+      truncated: total > POST_COMMENT_PAGE_SIZE,
+      failed: false,
+    };
+  },
+);
+
+/**
+ * The topics actually used by posts the viewer can see, with their real counts.
+ *
+ * This is a count, not a "trending" score: it is produced by grouping the
+ * visible posts in the database, so an empty feed yields an empty list and the
+ * module is simply not shown.
+ */
+export const getFeedTopics = cache(async (limit = 6): Promise<FeedTopic[]> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_post_topic_counts")
+    .select("slug, post_count")
+    .order("post_count", { ascending: false })
+    .order("slug", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error("[feed] failed to load topic counts:", error.message);
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({ slug: row.slug, postCount: row.post_count }));
+});

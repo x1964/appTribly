@@ -1,0 +1,124 @@
+import type { PostgrestError } from "@supabase/supabase-js";
+import type { ActionState } from "@/types/domain";
+
+/**
+ * Translates database and infrastructure errors into messages a member can act
+ * on. Database exceptions raised by our own functions (see the migration) carry
+ * stable machine names such as `SESSION_FULL`, which is what we switch on —
+ * never the human text, which can change.
+ */
+
+const NAMED_ERROR_MESSAGES: Record<string, string> = {
+  NOT_AUTHENTICATED: "Please sign in again and retry.",
+  NOT_AUTHORIZED: "You do not have permission to do that.",
+  PROFILE_NOT_FOUND: "We could not find your profile. Try signing in again.",
+  TOO_MANY_SKILLS: "That is more skills than a profile can hold.",
+  SKILL_NOT_FOUND: "One of the selected skills is not in the catalogue.",
+  SESSION_NOT_FOUND: "That session no longer exists.",
+  SESSION_FULL: "This session just filled up. Try another one, or host your own.",
+  SESSION_CANCELLED: "This session has been cancelled by the host.",
+  SESSION_ALREADY_STARTED: "This session has already started.",
+  HOST_CANNOT_JOIN_OWN_SESSION: "You are hosting this session.",
+  BLOCKED_RELATIONSHIP: "You cannot interact with this member.",
+  MEMBER_NOT_FOUND: "That member is no longer part of this tribe.",
+  REQUEST_NOT_FOUND: "That join request has already been handled.",
+  CANNOT_REMOVE_OWNER: "Transfer ownership before leaving this tribe.",
+  MODERATORS_CANNOT_REMOVE_MODERATORS: "Only the owner can remove a moderator.",
+  CANNOT_CHANGE_OWNER_ROLE: "Transfer ownership instead of changing the owner's role.",
+  ALREADY_OWNER: "You already own this tribe.",
+  NEW_OWNER_MUST_BE_ACTIVE_MEMBER: "Choose an active member of this tribe.",
+  INVALID_ROLE: "That role is not valid.",
+  TRIBE_TAG_UNKNOWN: "One of the selected tags is not in the skill catalogue.",
+  SESSION_TAG_UNKNOWN: "One of the selected topics is not in the skill catalogue.",
+  POST_TAG_UNKNOWN: "One of the selected topics is not in the skill catalogue.",
+  POST_RATE_LIMITED:
+    "You have posted a lot in the last hour. Give it a few minutes, then post again.",
+  COMMENT_RATE_LIMITED:
+    "You have commented a lot in the last hour. Give it a few minutes, then reply again.",
+  COWORK_SESSION_START_IN_PAST: "Pick a start time in the future.",
+  COWORK_SESSION_TOO_FAR_AHEAD: "Sessions can be scheduled up to a year ahead.",
+  MEETING_LINK_REQUIRES_ONLINE_SESSION: "Meeting links only apply to online sessions.",
+  LOCATION_LOOKS_LIKE_PRIVATE_ADDRESS:
+    "For safety, in-person sessions must use a public venue or a general area, not a private address.",
+};
+
+/** Postgres error codes we can explain better than the raw driver message. */
+const SQLSTATE_MESSAGES: Record<string, string> = {
+  "23505": "That value is already taken. Try a different one.",
+  "23503": "That item is no longer available.",
+  "23514": "Some of the submitted values are not allowed.",
+  "23502": "A required value is missing.",
+  "42501": "You do not have permission to do that.",
+  "PT401": "Please sign in again and retry.",
+  "PT403": "You do not have permission to do that.",
+  "PGRST301": "Please sign in again and retry.",
+};
+
+/**
+ * Looks for one of our named exceptions anywhere in an error message. Postgres
+ * wraps exceptions raised inside functions, and PostgREST sometimes returns the
+ * name only as the message body, so a substring search is the reliable check.
+ */
+export function matchNamedErrorName(message: string | null | undefined): string | null {
+  if (!message) return null;
+  for (const name of Object.keys(NAMED_ERROR_MESSAGES)) {
+    if (message.includes(name)) return name;
+  }
+  return null;
+}
+
+export function matchNamedError(message: string | null | undefined): string | null {
+  const name = matchNamedErrorName(message);
+  return name ? NAMED_ERROR_MESSAGES[name] : null;
+}
+
+type UnknownDbError = PostgrestError | { message?: string; code?: string } | null | undefined;
+
+export function toUserMessage(
+  error: UnknownDbError,
+  fallback = "Something went wrong. Please try again.",
+): string {
+  if (!error) return fallback;
+
+  const named = matchNamedError(error.message);
+  if (named) return named;
+
+  if (error.code && SQLSTATE_MESSAGES[error.code]) {
+    // Unique violations on a username are the most common 23505 in the product.
+    if (error.code === "23505" && error.message?.includes("username")) {
+      return "That username is already taken.";
+    }
+    return SQLSTATE_MESSAGES[error.code];
+  }
+
+  // Network / fetch level failures bubble up without a code.
+  if (error.message && /fetch failed|network/i.test(error.message)) {
+    return "We could not reach the server. Check your connection and try again.";
+  }
+
+  return fallback;
+}
+
+export function errorState(message: string, fieldErrors?: Record<string, string>): ActionState {
+  return { status: "error", message, fieldErrors };
+}
+
+export function fieldErrorState(fieldErrors: Record<string, string>): ActionState {
+  return { status: "error", message: "Please fix the highlighted fields.", fieldErrors };
+}
+
+export function successState(message: string): ActionState {
+  return { status: "success", message };
+}
+
+/** Collects Zod field errors into the flat shape forms render. */
+export function collectFieldErrors(
+  issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>,
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = issue.path.map(String).join(".") || "form";
+    if (!result[key]) result[key] = issue.message;
+  }
+  return result;
+}

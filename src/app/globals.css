@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/*
+ * Tribly design tokens.
+ *
+ * A restrained, light-first palette: one brand green used for primary actions
+ * and small accents, neutral slate surfaces everywhere else. Contrast and
+ * focus states matter more than decoration here.
+ */
+@theme {
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+  --color-brand-950: #022c22;
+
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-line: #e2e8f0;
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/*
+ * Application-shell metrics.
+ *
+ * The sidebar, the top navbar and the mobile bottom bar are three views of the
+ * same navigation, so their sizes live here instead of being repeated as magic
+ * numbers in each component. `--shell-safe-bottom` folds in the device safe
+ * area (a phone with a home indicator) so the bottom bar never sits under it.
+ */
+:root {
+  --shell-sidebar-width: 16rem;
+  --shell-sidebar-collapsed-width: 4.75rem;
+  --shell-topbar-height: 3.5rem;
+  --shell-bottom-nav-height: 3.75rem;
+  --shell-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-surface-muted);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* One consistent, high-contrast focus ring for keyboard users. */
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Respect people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Long-form content: keep paragraphs readable without a typography plugin. */
+.prose-tribly p {
+  margin-bottom: 0.75rem;
+  line-height: 1.75;
+}
+
+.prose-tribly p:last-child {
+  margin-bottom: 0;
+}

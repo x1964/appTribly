@@ -1,0 +1,93 @@
+import "server-only";
+
+import { cache } from "react";
+import { getViewerUserId } from "@/features/auth/queries";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { avatarPublicUrl } from "@/lib/supabase/storage";
+import type { ProfileDetailResult } from "@/features/profiles/types";
+import type { ProfileDetail } from "@/types/domain";
+import type { Tables } from "@/types/database.types";
+
+/**
+ * Profile reads.
+ *
+ * Everything runs through the member's RLS-scoped client, so a query here can
+ * only ever return rows the signed-in member is allowed to see: the visibility
+ * rules for profiles (public / unlisted / private, plus blocks) are enforced by
+ * the database, not by these functions.
+ *
+ * `cache()` shares one lookup per request between the layout and the page.
+ */
+
+function mapProfileDetail(row: Tables<"v_profile_detail">, viewerId: string | null): ProfileDetail {
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
+    avatarUrl: avatarPublicUrl(row.avatar_path),
+    bio: row.bio,
+    primaryRole: row.primary_role,
+    experienceLevel: row.experience_level,
+    interests: row.interests,
+    collaborationGoals: row.collaboration_goals,
+    city: row.city,
+    portfolioUrl: row.portfolio_url,
+    githubUrl: row.github_url,
+    visibility: row.profile_visibility,
+    createdAt: row.created_at,
+    skillIds: row.skill_ids,
+    skillSlugs: row.skill_slugs,
+    skillNames: row.skill_names,
+    isSelf: viewerId !== null && viewerId === row.id,
+  };
+}
+
+async function loadProfileDetail(
+  match: { column: "username" | "id"; value: string },
+): Promise<ProfileDetailResult> {
+  const viewerId = await getViewerUserId();
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error } = await supabase
+    .from("v_profile_detail")
+    .select("*")
+    .eq(match.column, match.value)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[profiles] failed to load a profile:", error.message);
+    return { status: "error" };
+  }
+
+  if (!data) return { status: "missing" };
+
+  // `select *` returns whatever the view really holds. `avatar_path` is only there
+  // once 0005 is applied, and the generated type cannot know that, so this is the
+  // one place that reads the shape the database actually returned.
+  const picturesAvailable = "avatar_path" in data;
+
+  return { status: "found", profile: mapProfileDetail(data, viewerId), picturesAvailable };
+}
+
+/**
+ * One profile by username.
+ *
+ * A private profile, a blocked member and a username that does not exist all
+ * look the same here — RLS simply returns no row — and the page turns that into
+ * a single "not available" screen, so the response cannot be used to probe
+ * which accounts exist.
+ */
+export const getProfileByUsername = cache(
+  async (username: string): Promise<ProfileDetailResult> => {
+    const normalised = username.trim().toLowerCase();
+    if (!normalised) return { status: "missing" };
+    return loadProfileDetail({ column: "username", value: normalised });
+  },
+);
+
+/** The signed-in member's own profile, including the skill ids the picker needs. */
+export const getOwnProfileDetail = cache(async (): Promise<ProfileDetailResult> => {
+  const viewerId = await getViewerUserId();
+  if (!viewerId) return { status: "missing" };
+  return loadProfileDetail({ column: "id", value: viewerId });
+});

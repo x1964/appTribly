@@ -1,0 +1,356 @@
+# Tribly — Security model
+
+This document describes how Tribly decides **who may do what**, why the design is
+shaped this way, and what a reviewer should check before trusting it. It is meant
+to be readable by someone who is not a Postgres expert.
+
+---
+
+## 1. The one rule
+
+> The browser is never trusted. Every read and every write is authorized again by
+> the database, using the identity in the caller's verified JWT.
+>
+> There is **no service-role key anywhere in the application.**
+
+That single constraint drives the rest of this document.
+
+---
+
+## 2. Layers of enforcement
+
+A request to a product page passes through four independent layers. Each one
+repeats the decision the previous layer made, because each one can be reached
+without the others.
+
+| # | Layer | Location | Purpose |
+| --- | --- | --- | --- |
+| 1 | Routing boundary | `src/proxy.ts` | Optimistic bounce: unsigned visitors are sent to `/login`, signed-in members away from the auth pages. Convenience only. |
+| 2 | Page boundary | `requireViewer()` in `src/features/auth/queries.ts` | Verifies the session on every protected page and returns `setup-required` / `unauthenticated` / `ready`. |
+| 3 | Action boundary | Server Actions (`src/features/*/actions.ts`) | Re-verifies the viewer, validates input with Zod, and rejects anything the member may not do. |
+| 4 | Database boundary | Row Level Security + `security definer` functions | The authority. Even a hand-crafted HTTP request using the publishable key is refused here. |
+
+`src/proxy.ts` is explicitly **not** the authorization boundary. It runs on every
+request and must stay cheap, so it only decides where to send someone. Claims from
+a cookie are used for routing, never for access control. This is documented in the
+file itself so nobody "optimizes" an authorization check into it.
+
+---
+
+## 3. Row Level Security
+
+RLS is enabled on **all ten tables**. There are no permissive "allow everything"
+policies, and no table is readable by the `anon` role.
+
+```sql
+alter table public.profiles          enable row level security;
+alter table public.skills            enable row level security;
+alter table public.profile_skills    enable row level security;
+alter table public.tribes            enable row level security;
+alter table public.tribe_memberships enable row level security;
+alter table public.cowork_sessions   enable row level security;
+alter table public.session_participants  enable row level security;
+alter table public.session_meeting_links enable row level security;
+alter table public.user_blocks       enable row level security;
+alter table public.user_reports      enable row level security;
+```
+
+### Policy summary
+
+| Table | SELECT | INSERT | UPDATE | DELETE |
+| --- | --- | --- | --- | --- |
+| `profiles` | own row + non-private rows of people who have not blocked you (either way) | own row only | own row only | — (no policy) |
+| `skills` | any signed-in member | — | — | — |
+| `profile_skills` | when the profile is readable | own row | — | own rows |
+| `tribes` | public, or your own, or you are an active member | `owner_id = auth.uid()` | owner only | owner only |
+| `tribe_memberships` | own row, all rows if you moderate, or active rows of a public tribe | self-join a public tribe (`role = 'member'`, `status = 'active'`) or request a private one (`status = 'pending'`) | — (no policy) | own row, and never the owner's |
+| `cowork_sessions` | any signed-in member | `host_id = auth.uid()` | host only | host only |
+| `session_participants` | yourself, the host, or a fellow participant | — (revoked) | — (revoked) | — (revoked) |
+| `session_meeting_links` | host or joined participant | host only | host only | host only |
+| `posts` | the author's profile is readable (which already excludes private profiles and either direction of a block) and, when attributed to a tribe, the viewer can see that tribe | `author_id = auth.uid()`, and the tribe is one the author belongs to | author only | author only |
+| `post_likes` | — (no policy) | own row, and only on a visible post | — | own row |
+| `post_comments` | the parent post is visible | own row, and only on a visible post | — (no policy) | own row |
+| `post_bookmarks` | — (no policy) | own row, and only on a visible post | — | own row |
+| `user_blocks` | rows you are part of | `blocker_id = auth.uid()` | — | your own blocks |
+| `user_reports` | your own reports | `reporter_id = auth.uid()` | — (revoked) | — (revoked) |
+
+Four deliberate omissions are worth calling out:
+
+* **No UPDATE policy on `tribe_memberships`.** Role and status changes cannot be
+  written directly, so a member can never promote themselves to moderator. They go
+  through `set_tribe_member_role()` / `approve_tribe_membership()` /
+  `transfer_tribe_ownership()`, each of which re-derives the caller and re-checks
+  the caller's role.
+* **No DELETE policy on `profiles`.** Accounts are removed by the operator, so
+  content ownership can be handled deliberately instead of cascading by accident.
+* **No SELECT policy on `post_likes`.** A like is only ever read through
+  `post_is_liked_by()` (one row, for the caller) or `post_like_count()` (a count),
+  so the table is never exposed in bulk and no "who liked what" list can leak.
+* **No SELECT policy on `post_bookmarks`, and no UPDATE policy on
+  `post_comments`.** A bookmark is private to its owner by construction, and a
+  comment can be deleted by its author but not rewritten. There is also no
+  moderation override anywhere in the feed: a tribe moderator cannot delete
+  another member's post, because no policy grants it.
+
+### Why `security definer` helpers instead of policies that reference each other
+
+Several policies need to ask a question about *another* table (for example, "is
+this viewer an active member of this tribe?"). Writing that as a subquery inside a
+policy on `tribe_memberships` would make the policy reference its own table, and
+Postgres would raise infinite-recursion. The helpers are therefore
+`security definer` functions that bypass RLS *for one narrow yes/no question*:
+
+```sql
+blocks_exist_between(user_a, user_b)   -- either direction
+profile_is_readable(profile)
+tribe_is_public(tribe)
+is_active_tribe_member(tribe, member)
+tribe_role_of(tribe, member)
+can_moderate_tribe(tribe, member)
+is_session_host(session, member)
+is_session_participant(session, member)
+tribe_viewable_by(tribe, member)       -- may this member read the tribe at all
+can_post_to_tribe(tribe, member)       -- may this member attribute a post to it
+post_is_visible(post)                  -- mirrors the posts_select_visible policy
+post_is_liked_by(post, member)
+post_is_bookmarked_by(post, member)
+```
+
+Each is `stable`, has `set search_path = ''` (so a caller cannot hijack name
+resolution with a `public` schema of their own), and returns only a boolean or a
+role name — never rows. That is what keeps them safe to expose.
+
+The only `security definer` functions that return rows are the count helpers
+(`session_participant_count`, `tribe_active_member_count`, `post_like_count`,
+`post_comment_count`) and `blocked_member_summaries()`; the counts are public
+product information (seats left, member count, likes, comments) for anything the
+caller can already see, and the block list is scoped to `auth.uid()` and can
+therefore only ever return the caller's own rows.
+
+`viewer_skill_tag_matches(tags)` is the one helper that reads the caller's own
+profile skills; it returns a single integer and is what makes the For You view
+explainable rather than mysterious.
+
+### Privileges
+
+RLS is the row filter; a `grant` is what lets a role reach the table at all.
+Postgres checks the privilege **before** it evaluates a policy, so a missing
+`grant` surfaces as `permission denied for table …` (SQLSTATE `42501`) rather than
+as an empty result.
+
+Migration `0003_table_privileges.sql` makes those privileges explicit, and
+`0004_post_feed.sql` follows the same rule for the feed:
+
+* `authenticated` receives exactly the privileges for which a policy exists —
+  for example `select, insert, delete` on `tribe_memberships` and **no**
+  `update`, because role changes go through the definer functions.
+* For the feed that means `select, insert, update, delete` on `posts`;
+  `select, insert, delete` on `post_comments`; and only `insert, delete` on
+  `post_likes` and `post_bookmarks`, which are never read in bulk.
+* `anon` receives nothing on any table or view. Every policy targets
+  `authenticated`, and the landing page does not read the database.
+* The closed write paths (`session_participants`, `user_reports`,
+  `tribe_memberships`) are re-revoked so an accidental future grant cannot open
+  them. The same is done to the feed's helper functions: `execute` is revoked
+  from `public`/`anon` and granted to `authenticated` only.
+
+Relying on Supabase's implicit project defaults for this was a real defect: on a
+project without those defaults, a signed-in member can authenticate but cannot
+read their own profile. See `docs/SETUP.md` for the one-query check.
+
+### Views
+
+Every read model is created `with (security_invoker = true)` — the six in
+`0001_initial_schema.sql`, the safety helpers' companions, and `v_post_feed`,
+`v_post_comments` and `v_post_topic_counts` in `0004_post_feed.sql`. The
+underlying table policies therefore still apply to whoever runs the query; a view
+can never widen access. That is what makes `v_post_topic_counts` a count of the
+topics the caller can actually see rather than of every post in the database.
+
+`grant select` is issued to `authenticated` only, never to `anon`.
+
+`0005_profile_avatars.sql` replaces the member-carrying views to add the picture
+column. `create or replace view` keeps each view's existing privileges and the
+replacement re-states `security_invoker`, so the guarantee above survives the
+change — a blocked member's picture disappears from the feed at the same moment
+their name does.
+
+### Object storage (profile pictures)
+
+Migration `0005_profile_avatars.sql` adds the one place where a member uploads a
+file. The model is the same as everywhere else: the database is the boundary, not
+the Server Action.
+
+* The `avatars` bucket is **public-read**. A picture is drawn by the browser
+  straight from its object URL, so a feed page costs no storage round trip per
+  member. Public read widens nothing else here: there is deliberately **no**
+  `select` policy on `storage.objects`, so the authenticated storage API can
+  neither list the bucket nor download through it.
+* Writes are restricted to the caller's own folder —
+  `(storage.foldername(name))[1] = (select auth.uid())::text` — on `insert`,
+  `update` and `delete`. `auth.uid()` is wrapped in a sub-select so the planner
+  evaluates it once per statement rather than once per row.
+* The bucket caps size (`file_size_limit`, 2 MiB) and type (`allowed_mime_types`,
+  JPEG / PNG / WebP) itself. Those are the same numbers as `AVATAR_*` in
+  `src/lib/constants.ts`; the browser check exists only to produce a readable
+  message before a large upload starts.
+* `profiles.avatar_path` holds a **relative object key**, never a URL, and
+  `profiles_avatar_path_owned_folder` requires it to be
+  `<own id>/<name>.<jpg|png|webp>`. A member therefore cannot point their profile
+  at somebody else's object by writing the column directly with the publishable
+  key — the constraint refuses the row. This is the same principle as §5: the
+  client never gets to name an identity.
+* The upload runs in a Server Action (`saveAvatarAction`), through the cookie-bound
+  client. There is no browser-side Supabase client, no signed upload URL and no
+  direct-to-storage path to keep in step.
+* `file.type` is what the client *claims*, not an inspection of the bytes. It
+  chooses the extension and has to satisfy the bucket's allow-list. The picture is
+  served as an image from the Storage origin and is never parsed as markup by this
+  app, so a member cannot use an upload to get script into the product.
+
+---
+
+## 4. Mutations that must be atomic
+
+Anything that touches more than one row is a single `security definer` function
+that re-derives the caller from `auth.uid()`. A client never sends its own
+identity, so it cannot forge one.
+
+| Function | Guarantee |
+| --- | --- |
+| `join_cowork_session(session)` | `select ... for update` on the session row, then checks cancelled / already started / host / block / capacity and inserts. A race between two joiners can never oversell a seat. |
+| `leave_cowork_session(session)` | Deletes the caller's participation and returns the new seat count. |
+| `set_profile_skills(ids)` | Delete and insert in one transaction, rejects unknown skill ids, caps the list at 15. |
+| `approve_tribe_membership` / `reject_tribe_membership` | Moderator only. |
+| `remove_tribe_member` | Moderator only; moderators cannot remove moderators; **the owner can never be removed**. |
+| `set_tribe_member_role` | Owner only; the owner's own role cannot be changed. |
+| `transfer_tribe_ownership` | Owner only; the outgoing owner becomes a moderator, and a partial unique index guarantees exactly one active owner per tribe. |
+
+Product rules that must hold on *every* write — not just writes that come from the
+UI — are enforced by database triggers and constraints rather than by application
+code: tribe tags and session topics must exist in the skill catalogue, a session
+cannot be scheduled in the past or more than a year ahead, an in-person session
+must carry a public venue, and a meeting link is only valid for an online session.
+
+The database reports failures with **stable machine names** (`SESSION_FULL`,
+`HOST_CANNOT_JOIN_OWN_SESSION`, `BLOCKED_RELATIONSHIP`, …). The UI switches on
+those names (`src/lib/errors.ts`) and never on human-readable text, which may be
+reworded at any time.
+
+---
+
+## 5. Identity and sessions
+
+* Sessions are cookie-based, managed by `@supabase/ssr`. The cookie-bound client
+  in `src/lib/supabase/server.ts` authenticates as the signed-in member, so every
+  query it issues is subject to that member's RLS.
+* `public.profiles.id` is a foreign key to `auth.users (id)` with
+  `on delete cascade`, and an `auth.users` trigger creates the profile row. There
+  is never a member without a profile, and no email address is ever copied into
+  profile data.
+* The only personal data Tribly stores is what the member types into their own
+  profile, plus their e-mail address inside Supabase's `auth` schema, which the
+  application never reads.
+* Password recovery uses Supabase's hosted flow; `GET /auth/callback` exchanges
+  the returned code for a session and only accepts same-origin relative
+  destinations (see `loginPathFor` / `safeNextPath`), which closes the usual open
+  redirect hole.
+
+---
+
+## 6. Trust & safety
+
+* **Blocking** is stored one-directional in `user_blocks` but **treated as mutual
+  everywhere**: `blocks_exist_between()` makes the two members invisible to each
+  other in discovery, profile pages and sessions, and `join_cowork_session()`
+  refuses a join across a block.
+* Because `profiles_select_visible` hides a blocked profile *from the person who
+  blocked them*, the UI could not list or undo a block. Migration 0002 adds
+  `blocked_member_summaries()` and `blocked_member_username()`, both scoped to
+  `auth.uid()`, to close that gap **without weakening the profile policy**. Until
+  0002 is applied, the page reports the missing helper instead of showing an
+  empty list.
+* **Reports** are private: a member can insert a report as themselves and read
+  their own back, and nothing else. `subject_id` is intentionally polymorphic
+  (profile / tribe / session / post) rather than a foreign key, so a report
+  survives its subject being deleted. Reviewing reports is an operator task
+  performed with database credentials, not a product feature.
+* **Feed abuse** gets two cheap, honest guards: an hourly per-author cap on posts
+  and comments (a trigger, so a crafted request cannot skip it), and reporting of
+  any post through the same private flow. There is no content classifier and no
+  shadow-banning — the product says what it does.
+* **In-person sessions** must name a public venue. A trigger rejects values that
+  look like a private address (a street-type keyword, or a house-number-and-street
+  pattern) so the platform does not publish anybody's home address.
+
+---
+
+## 7. Known gaps and accepted risks (MVP)
+
+These are honest limitations, not oversights. Each one is a candidate for the next
+iteration.
+
+1. **Migrations 0002, 0003, 0004 and 0005 are applied by hand.** Until `0003` is
+   applied on a project without Supabase's default table grants, the app cannot
+   read any table while signed in (`permission denied`, 42501); until `0002` is
+   applied the blocked list is unavailable (and says so); until `0004` is applied
+   the feed reports that it could not load posts (it does not fake an empty feed);
+   until `0005` is applied there is no `avatars` bucket and no `avatar_path`
+   column, so `/settings/profile` shows a "needs a database update" warning in
+   place of the picture editor and every avatar stays initials.
+2. **No rate limiting or CAPTCHA on signup / report submission.** The only limiter
+   today is Supabase's own Auth rate limiting, which also throttles confirmation
+   e-mails. Posts and comments have their own hourly cap, but it is per-account
+   and coarse — it stops a script, not a determined person.
+3. **No operator UI for reports.** Reviewing is SQL-only.
+4. **No account-deletion flow for members.** Deletion is an operator action
+   (`delete from auth.users where ...`, which cascades to the profile and to
+   everything they wrote).
+5. **No moderation queue for private-tribe requests beyond the approve/reject
+   actions**, and no audit log of moderation decisions. The feed has no moderator
+   role at all: only an author can remove their own post.
+6. **`npm audit` reports 5 high-severity advisories** in the transitive dependency
+   tree. They have not been triaged yet.
+7. **No end-to-end tests.** Playwright is not installed and no specs are written,
+   so RLS behaviour is verified by reading the policies, by the SQL grammar
+   validator and by the live schema probe described in ARCHITECTURE.md — not by an
+   automated test that signs in as two different members. The feed's
+   `post_likes` / `post_bookmarks` policies in particular have **no** automated
+   regression test at all.
+8. **The `avatars` bucket policies have no automated test either.** The object-key
+   rule they depend on is unit-tested (`tests/unit/profile-avatar.test.ts`), and
+   the public-read choice means a picture is reachable by anyone who knows its URL.
+   Nobody has yet signed in as two members and tried to write into the other's
+   folder while the policies were live.
+
+---
+
+## 8. Reviewer checklist
+
+If you are auditing this MVP, these are the highest-value checks, in order:
+
+1. Confirm no service-role key is referenced: search the repo for
+   `SERVICE_ROLE` / `service_role`. It must not appear outside documentation.
+2. Confirm every table has RLS enabled and no policy uses `using (true)` on a
+   table that holds member data. (The only `using (true)` policies are
+   `skills_select_authenticated` and `cowork_sessions_select_authenticated` —
+   both intentional: the skill catalogue and sessions are public to members.)
+3. Confirm every `security definer` function has `set search_path = ''` and either
+   returns only a boolean/role, is scoped to `auth.uid()`, or is a public count.
+4. Confirm the grants match the policies: `authenticated` holds a privilege on a
+   table only where a policy allows that operation, and `anon` holds none
+   (migration `0003`; verify with the query in `docs/SETUP.md`).
+5. Confirm every `insert`/`update` policy pins the identity column to
+   `auth.uid()` (`id`, `owner_id`, `host_id`, `author_id`, `blocker_id`,
+   `reporter_id`, `user_id`).
+6. Apply the migrations to a local database and run the manual walkthrough:
+   sign in as two members and verify that neither can read the other's reports,
+   promote themselves in a tribe, join a full session, or read a meeting link they
+   are not entitled to.
+7. Confirm the storage side matches §3: exactly three `avatars` policies on
+   `storage.objects` (`insert`, `update`, `delete`), each pinned to
+   `(storage.foldername(name))[1] = (select auth.uid())::text`, and **no** `select`
+   policy. Then try to make them fail: as member A, upload to `avatars/<B's id>/…`
+   and attempt to write `<B's id>/x.jpg` into A's own `avatar_path` — both must be
+   refused, by the policy and by `profiles_avatar_path_owned_folder`
+   respectively.

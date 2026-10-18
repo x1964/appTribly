@@ -1,0 +1,233 @@
+# Tribly — Setup
+
+Everything a new contributor needs to run Tribly locally, plus how to point it at
+a real Supabase project.
+
+---
+
+## 1. Requirements
+
+| Tool | Version used | Notes |
+| --- | --- | --- |
+| Node.js | 24.21.0 | Any active LTS should work; `node --version` to check |
+| npm | 11.19.0 | The repo uses npm only — no monorepo, no workspace tooling |
+| Supabase CLI | any recent | Only needed for a **local** database (see §4) |
+| Docker | any recent | Required by the Supabase CLI for a local stack |
+
+The application itself has no other runtime dependencies. There is no build step
+for the database, no ORM and no code generation that must run before `npm run dev`.
+
+---
+
+## 2. Install and run
+
+```bash
+npm install
+cp .env.example .env.local     # PowerShell: Copy-Item .env.example .env.local
+npm run dev
+```
+
+Open <http://localhost:3000>. Without credentials the app still starts: the
+marketing landing page renders and every product page shows a "not connected to
+Supabase yet" notice instead of crashing (see §3).
+
+---
+
+## 3. Environment variables
+
+Tribly reads **exactly two** variables, and both are public by design:
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Find them in the Supabase dashboard under **Project Settings → API**. Older
+projects show the legacy `anon` JWT in the same place; either value is accepted.
+
+> **There is deliberately no service-role key.** Authorization is enforced by
+> Supabase Auth and Row Level Security, never by a privileged key held by the
+> Next.js server. Adding a service-role key would silently bypass every policy in
+> `supabase/migrations/` — see [SECURITY.md](./SECURITY.md).
+
+Values are read lazily at request time (`src/lib/supabase/env.ts`), not at module
+scope, so `next build` succeeds on a machine with no `.env.local`.
+
+---
+
+## 4. Database
+
+The schema lives in `supabase/migrations/` as plain SQL. There is no
+`supabase/config.toml` in the repository yet, so a first-time local database needs
+the CLI to create one:
+
+```bash
+npx supabase init          # creates supabase/config.toml (keeps existing migrations)
+npm run db:start           # boots the local Postgres/Auth/Studio stack in Docker
+npm run db:reset           # applies migrations/*.sql in order, then seed.sql
+```
+
+`npm run db:reset` loads `supabase/seed.sql`, which seeds the **curated skill
+catalogue** — real reference data the product depends on. It seeds no users, no
+metrics and no testimonials.
+
+Optional demo content (a few tribes and sessions to click through) lives in
+`supabase/seed.demo.sql`. It is never run automatically, it refuses to run
+without at least two real profiles, and it must only be used against a **local**
+database. See the header of that file for the exact command.
+
+Useful scripts:
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:start` | Start the local Supabase stack |
+| `npm run db:reset` | Recreate the local database from migrations + `seed.sql` |
+| `npm run db:types` | Regenerate `src/types/database.types.ts` from the local database |
+| `npm run db:validate` | Parse every SQL file with the real Postgres grammar (syntax only), plus one rule that needs no database: a replaced view may only append columns |
+
+### Applying migrations to a hosted project
+
+The live project's schema is managed by the same files:
+
+```bash
+npx supabase link --project-ref <project-ref>
+npx supabase db push            # applies supabase/migrations/*.sql in order
+```
+
+Or paste the files into **SQL Studio** in the dashboard, in filename order.
+
+> **Migrations 0002, 0003, 0004 and 0005 are not optional.**
+>
+> `0002_safety_read_models.sql` adds `blocked_member_summaries()` and
+> `blocked_member_username()`, which the `Settings → Trust & safety` page needs
+> in order to list the members you have blocked. Until it is applied the project
+> is fully usable — blocking, reporting and every other feature keep working —
+> but that one page shows an honest "needs a database update" warning. This is by
+> design; the page never pretends the list is empty.
+>
+> `0003_table_privileges.sql` grants `authenticated` the table privileges that
+> migration 0001 assumed Supabase would supply as a project default. On a project
+> without those defaults, **a signed-in member cannot read a single table** and
+> every product page fails with `permission denied for table …` (SQLSTATE 42501)
+> in the server logs. If that error appears, apply 0003 — see the troubleshooting
+> table in §7.
+>
+> `0004_post_feed.sql` adds the community feed: the `posts`, `post_likes`,
+> `post_comments` and `post_bookmarks` tables with their policies, privileges,
+> indexes and rate-limit triggers, the `v_post_feed`, `v_post_comments` and
+> `v_post_topic_counts` read models, and the `'post'` value for
+> `user_reports.subject_type`. It is **additive** — nothing in 0001–0003 is
+> changed or dropped — so it can be applied to a live project without downtime.
+> Until it is applied, `/feed` still renders as a page (the composer, the views
+> and the rail) but reports that it could not load the posts instead of showing a
+> fake empty feed. `alter table … add constraint` on `user_reports` requires no
+> table rewrite, so the migration is quick even on a busy project.
+>
+> `0005_profile_avatars.sql` adds profile pictures: the `avatars` Storage bucket
+> (public-read, 2 MiB, JPEG/PNG/WebP), the three `storage.objects` policies that
+> confine writes to the member's own folder, the `profiles.avatar_path` column and
+> its `check` constraint, and the picture column on every read model that carries a
+> member's identity. It is **additive** — `create or replace view` keeps each
+> view's grants — so it can be applied to a live project without downtime. Until it
+> is applied, `/settings/profile` shows a "needs a database update" warning where
+> the picture editor would be — it reads its own read model to tell, and every
+> avatar stays initials. It requires the `storage` schema, which every Supabase
+> project provides.
+
+### Checking the grants landed
+
+Run this once after `db push` to confirm the schema is correct end to end:
+
+```sql
+select
+  table_name,
+  grantee,
+  string_agg(privilege_type, ', ' order by privilege_type) as privileges
+from information_schema.role_table_grants
+where table_schema = 'public'
+  and grantee in ('anon', 'authenticated')
+group by table_name, grantee
+order by table_name, grantee;
+```
+
+Every table must be listed for `authenticated`, and **no** table may be listed
+for `anon`. If `authenticated` is missing, apply
+`supabase/migrations/0003_table_privileges.sql`.
+
+### Generating types
+
+`src/types/database.types.ts` is committed and hand-maintained. Regenerate it with
+`npm run db:types` after a schema change, then re-run `npm run verify`.
+
+---
+
+## 5. Auth configuration
+
+In the Supabase dashboard, **Authentication → Providers → Email**:
+
+* **Confirm email** — if you turn it on (the safer default), a new member must
+  click the link in the confirmation e-mail before they can sign in. This requires
+  working e-mail delivery.
+* **E-mail rate limit** — the built-in Supabase mailer sends only a couple of
+  messages per hour and is intended for testing. Configure custom SMTP before you
+  invite real people; otherwise signups will fail with
+  `over_email_send_rate_limit` once the hourly quota is used.
+* **Redirect URLs** — add `http://localhost:3000/auth/callback` (and your
+  production equivalent) to the allowed redirect list so password recovery and
+  e-mail confirmation can return to the app.
+
+The auth flow implemented in the app:
+
+| Flow | Route / action |
+| --- | --- |
+| Sign up | `/sign-up` → `signUpAction` |
+| Sign in | `/login` → `signInAction` |
+| Sign out | `signOutAction` (header menu) |
+| Forgot password | `/forgot-password` → `requestPasswordResetAction` |
+| Set new password | `/reset-password` → `updatePasswordAction` |
+| Code / link exchange | `GET /auth/callback` |
+
+---
+
+## 6. Verifying a checkout
+
+```bash
+npm run verify       # db:validate -> lint -> typecheck -> test
+```
+
+`verify` runs, in order:
+
+1. `npm run db:validate` — parse every SQL file with `libpg-query` (real Postgres
+   grammar). Catches syntax errors in migrations. It also replays every
+   `create or replace view` in file order and fails when a replacement reorders,
+   renames or drops a column instead of only appending to the end: Postgres
+   rejects that at apply time with `42P16`, halfway through the migration.
+2. `npm run lint` — ESLint (`eslint .`; Next 16 removed `next lint`).
+3. `npm run typecheck` — `next typegen && tsc --noEmit`, strict TypeScript.
+4. `npm run test` — the Vitest unit and integration suites.
+
+Optional quality passes:
+
+```bash
+npm run build        # production build (also catches Server/Client boundary mistakes)
+npm run test:watch   # watch mode
+npm run lint:fix     # autofix
+```
+
+`npm run e2e` is declared but the end-to-end specs are not written yet, and
+Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing).
+
+---
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| Every product page shows a "not connected to Supabase yet" notice | `.env.local` is missing or one of the two variables is empty. Restart `npm run dev` after editing it. |
+| `over_email_send_rate_limit` on signup | The project's built-in mailer quota for this hour is exhausted. Wait for the window to reset, or configure custom SMTP. |
+| `email_address_invalid` on signup | Supabase rejects some domains (for example `example.com`). Use a real, deliverable address. |
+| `Blocked list needs a database update` | Migration `0002_safety_read_models.sql` has not been applied to that project. See §4. |
+| `/feed` says "We could not load the feed" while everything else works | Migration `0004_post_feed.sql` has not been applied to that project, so `posts` and `v_post_feed` do not exist (PostgREST reports `PGRST205`/`PGRST202`). Apply 0004. See §4. |
+| `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
+| `supabase start` asks for `config.toml` | Run `npx supabase init` once, as shown in §4. |
+| Type errors after a schema change | Run `npm run db:types`, then `npm run typecheck`. |

@@ -1,0 +1,84 @@
+"use client";
+
+import { useActionState } from "react";
+import { signUpAction } from "@/features/auth/actions";
+import { Alert } from "@/components/ui/alert";
+import { TextField } from "@/components/ui/form";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { IDLE_ACTION_STATE } from "@/types/domain";
+
+export function SignUpForm() {
+  const [state, formAction] = useActionState(signUpAction, IDLE_ACTION_STATE);
+
+  if (state.status === "success") {
+    return (
+      <div className="flex flex-col gap-4">
+        <Alert tone="success" title="Almost there">
+          {state.message}
+        </Alert>
+        <p className="text-sm text-slate-600">
+          Nothing else happens until you confirm that address — we never activate an unverified
+          email account.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      {state.status === "error" && state.message ? <Alert tone="error">{state.message}</Alert> : null}
+
+      <TextField
+        id="displayName"
+        name="displayName"
+        label="Display name"
+        autoComplete="name"
+        required
+        placeholder="How other members will see you"
+        hint="Your name, or the name you work under."
+        error={state.fieldErrors?.displayName}
+      />
+
+      <TextField
+        id="email"
+        name="email"
+        type="email"
+        label="Email"
+        autoComplete="email"
+        required
+        placeholder="you@example.com"
+        error={state.fieldErrors?.email}
+      />
+
+      <TextField
+        id="password"
+        name="password"
+        type="password"
+        label="Password"
+        autoComplete="new-password"
+        required
+        hint="At least 8 characters, including a letter and a number."
+        error={state.fieldErrors?.password}
+      />
+
+      <TextField
+        id="confirmPassword"
+        name="confirmPassword"
+        type="password"
+        label="Confirm password"
+        autoComplete="new-password"
+        required
+        error={state.fieldErrors?.confirmPassword}
+      />
+
+      <SubmitButton pendingLabel="Creating your account…" className="w-full">
+        Create account
+      </SubmitButton>
+
+      <p className="text-xs leading-relaxed text-slate-500">
+        Tribly stores only what you choose to publish: your profile is private until you decide to
+        appear in discovery, and your email address is never shown to other members.
+      </p>
+    </form>
+  );
+}

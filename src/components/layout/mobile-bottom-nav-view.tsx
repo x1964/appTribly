@@ -1,0 +1,71 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  MOBILE_NAV_IDS,
+  activeNavItemId,
+  navigationItems,
+  type NavigationItem,
+  type ShellUser,
+} from "@/components/layout/navigation";
+import { cn } from "@/lib/utils";
+
+/**
+ * The mobile bottom navigation.
+ *
+ * Purpose-built for touch rather than a shrunken sidebar: five destinations,
+ * one tap each, an icon plus a readable label, and a 60px-tall target for every
+ * item. It renders from the same navigation configuration and the same
+ * active-state rule as the desktop sidebar, so the two can never disagree about
+ * where "Tribes" goes or which destination is current.
+ *
+ * It is only mounted below the `md` breakpoint (the tablet rail takes over from
+ * there), sits above page content in the stacking order, and the product layout
+ * reserves its height at the bottom of the page so no post, comment form or
+ * footer is ever hidden behind it.
+ */
+export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
+  const pathname = usePathname();
+  const items = navigationItems(user);
+  const activeId = activeNavItemId(pathname, items);
+
+  const destinations = MOBILE_NAV_IDS.map((id) =>
+    items.find((item) => item.id === id),
+  ).filter((item): item is NavigationItem => Boolean(item));
+
+  return (
+    <nav
+      aria-label="Primary"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 pb-[var(--shell-safe-bottom)] backdrop-blur md:hidden"
+    >
+      <ul className="mx-auto flex w-full max-w-6xl items-stretch">
+        {destinations.map((item) => {
+          const active = item.id === activeId;
+
+          return (
+            <li key={item.id} className="flex-1">
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex h-[var(--shell-bottom-nav-height)] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                  active ? "text-brand-800" : "text-slate-500 hover:text-slate-900",
+                )}
+              >
+                {active ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 mx-auto h-0.5 w-8 rounded-full bg-brand-600"
+                  />
+                ) : null}
+                <item.icon aria-hidden="true" className="size-5" />
+                <span className={cn(active && "font-semibold")}>{item.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

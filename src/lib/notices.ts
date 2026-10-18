@@ -1,0 +1,104 @@
+import { matchNamedError } from "@/lib/errors";
+
+/**
+ * Product feedback delivered through the query string.
+ *
+ * Server Actions that finish with a redirect cannot return a result object, so
+ * they pass a short machine code in the URL instead and the destination page
+ * renders the wording from here. Error codes are either product codes
+ * (`TRIBE_NOT_FOUND`) or the machine names the database raises (`NOT_AUTHORIZED`),
+ * which `matchNamedError` already knows how to phrase — so the same failure reads
+ * the same way whether it came from an action result or a redirect.
+ */
+
+export type NoticeTone = "info" | "success" | "warning" | "error";
+export type Notice = { tone: NoticeTone; message: string };
+
+export const PRODUCT_NOTICES: Record<string, Notice> = {
+  "onboarding-complete": {
+    tone: "success",
+    message: "Your profile is ready. Discover members, tribes and coworking sessions.",
+  },
+  "profile-saved": { tone: "success", message: "Your profile is saved." },
+  "tribe-created": {
+    tone: "success",
+    message: "Tribe created. You are its owner — invite the right people.",
+  },
+  "tribe-updated": { tone: "success", message: "Tribe details updated." },
+  "tribe-joined": { tone: "success", message: "You joined the tribe." },
+  "tribe-request-sent": {
+    tone: "info",
+    message: "Request sent. The tribe's moderators decide who gets in.",
+  },
+  "tribe-left": { tone: "info", message: "You left the tribe." },
+  "tribe-request-withdrawn": { tone: "info", message: "Your join request was withdrawn." },
+  "member-approved": { tone: "success", message: "Member approved." },
+  "member-declined": { tone: "info", message: "Request declined." },
+  "member-removed": { tone: "info", message: "Member removed from the tribe." },
+  "member-role-updated": { tone: "success", message: "Member role updated." },
+  "ownership-transferred": {
+    tone: "success",
+    message: "Ownership transferred. You are now a moderator of this tribe.",
+  },
+  "session-created": { tone: "success", message: "Session scheduled." },
+  "session-updated": { tone: "success", message: "Session updated." },
+  "session-cancelled": { tone: "info", message: "Session cancelled." },
+  "session-joined": { tone: "success", message: "You are in. The host can see you joined." },
+  "session-left": { tone: "info", message: "You left the session." },
+  "report-submitted": {
+    tone: "success",
+    message: "Report received. A human reviews every report.",
+  },
+  "post-deleted": {
+    tone: "info",
+    message: "Your post is gone, together with its comments and likes.",
+  },
+  "comment-deleted": { tone: "info", message: "Your comment is deleted." },
+  "member-blocked": { tone: "info", message: "Member blocked. You will not see each other." },
+  "member-unblocked": { tone: "info", message: "Member unblocked." },
+};
+
+/** Product-specific error codes (database errors are handled by name). */
+export const PRODUCT_ERRORS: Record<string, Notice> = {
+  "tribe-not-found": { tone: "error", message: "That tribe is no longer available." },
+  "session-not-found": { tone: "error", message: "That session is no longer available." },
+  "profile-not-found": { tone: "error", message: "That member is no longer available." },
+  "post-not-found": {
+    tone: "error",
+    message: "That post is no longer available. It may have been deleted.",
+  },
+  "not-configured": {
+    tone: "warning",
+    message:
+      "Tribly is not connected to Supabase yet. Add your credentials to .env.local (see docs/SETUP.md).",
+  },
+};
+
+export function firstParam(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return typeof raw === "string" && raw.length > 0 ? raw : null;
+}
+
+/** Resolves `?error=` first, then `?notice=`; returns null when neither is known. */
+export function productFeedbackFromSearchParams(params: {
+  notice?: string | string[];
+  error?: string | string[];
+}): Notice | null {
+  const error = firstParam(params.error);
+  if (error) {
+    const known = PRODUCT_ERRORS[error];
+    if (known) return known;
+
+    const named = matchNamedError(error);
+    if (named) return { tone: "error", message: named };
+
+    return {
+      tone: "error",
+      message: "Something went wrong with that action. Please try again.",
+    };
+  }
+
+  const notice = firstParam(params.notice);
+  if (!notice) return null;
+  return PRODUCT_NOTICES[notice] ?? null;
+}

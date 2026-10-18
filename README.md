@@ -1,0 +1,151 @@
+# Tribly
+
+**Find your people. Build your skills. Grow together.**
+
+Tribly is a platform for professional technology communities and peer
+collaboration. Members discover each other by the skills and goals they share,
+join small focused **tech tribes**, run time-boxed **coworking sessions**, and
+share what they are building in the **community feed**.
+
+Built with Next.js (App Router), React, strict TypeScript, Tailwind CSS and
+Supabase (PostgreSQL + Auth + Row Level Security).
+
+---
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env.local     # PowerShell: Copy-Item .env.example .env.local
+# put your Supabase URL + publishable key into .env.local
+npm run dev
+```
+
+Open <http://localhost:3000>. Without credentials the app still starts: the
+landing page renders and product pages show a "not connected to Supabase yet"
+notice instead of crashing.
+
+Set up the database (migrations, seed data, local stack) in
+[`docs/SETUP.md`](./docs/SETUP.md).
+
+---
+
+## What works today
+
+| Area | Status |
+| --- | --- |
+| Marketing landing page | ✅ |
+| Auth: sign up, sign in, sign out, password recovery, protected routes | ✅ |
+| Onboarding and editable profiles (skills from a curated catalogue, visibility) | ✅ |
+| Member profile pictures: upload, replace, remove, and shown wherever the member appears | ⚠️ Needs migration `0005` applied to the database (see below) |
+| Discovery: filters, pagination, transparent shared-skill / shared-goal ranking | ✅ |
+| Tech tribes: create, join, private-tribe requests, moderation, ownership transfer | ✅ |
+| Coworking sessions: host, capacity-safe join/leave, participant list, restricted meeting link | ✅ |
+| Trust & safety: blocking (mutually enforced) and private reporting | ✅ |
+| Dashboard aggregating your tribes, sessions and members to meet | ✅ |
+| Community feed: composer, topics, likes, private bookmarks, comments, edit/delete, reporting | ⚠️ Needs migration `0004` applied to the database (see below) |
+| Blocked-members list | ⚠️ Needs migration `0002` applied to the database (see below) |
+
+Everything above is enforced by Row Level Security in the database, not by the
+UI. See [`docs/SECURITY.md`](./docs/SECURITY.md).
+
+### Required database steps
+
+```bash
+npx supabase link --project-ref <project-ref>
+npx supabase db push
+```
+
+1. **Table privileges.** Migration `supabase/migrations/0003_table_privileges.sql`
+   grants the `authenticated` role the table privileges that `0001` assumed
+   Supabase would provide as a project default. On a project that lacks those
+   defaults, a signed-in member cannot read any table and every product page
+   fails with `permission denied for table …` — apply `0003`.
+2. **Community feed.** `supabase/migrations/0004_post_feed.sql` adds the `posts`,
+   `post_likes`, `post_comments` and `post_bookmarks` tables, their policies,
+   their rate-limit triggers, the read models the feed renders from, and the
+   `'post'` report subject. Until it is applied, `/feed` keeps working as a page
+   but says it could not load the posts rather than showing an empty feed.
+3. **Trust & safety read models.**
+   `supabase/migrations/0002_safety_read_models.sql` adds the two helpers the
+   `Settings → Trust & safety` page needs to list the members you have blocked.
+   Until it is applied, everything keeps working and that page shows an honest
+   "needs a database update" warning rather than a misleading empty list.
+4. **Profile pictures.** `supabase/migrations/0005_profile_avatars.sql` creates
+   the `avatars` Storage bucket, adds `profiles.avatar_path` with the constraint
+   that pins a picture to its owner's folder, and adds the write policies. Until
+   it is applied, `Settings → Profile` shows a "needs a database update" warning
+   where the picture editor would be, and every avatar stays initials.
+
+---
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `next typegen && tsc --noEmit` (strict) |
+| `npm test` | Vitest unit + integration suites |
+| `npm run db:validate` | Parse every `supabase/**/*.sql` with the real Postgres grammar, and check that a replaced view only appends columns |
+| `npm run db:start` / `db:reset` / `db:types` | Local Supabase stack / reapply migrations + seed / regenerate types |
+| `npm run verify` | `db:validate` → `lint` → `typecheck` → `test` |
+
+`npm run e2e` is declared but the end-to-end suite is **not written yet**, and
+Playwright is not installed.
+
+---
+
+## Project structure
+
+```
+src/
+  app/          # routes only — (marketing), (auth), (platform)
+  features/     # one folder per capability: schemas, rules, filters, queries, actions, components
+  components/   # ui primitives, layout, shared widgets
+  lib/          # supabase clients, errors, notices, datetime, constants
+  types/        # hand-maintained database types and view models
+  proxy.ts      # session refresh + optimistic routing (Next 16 successor of middleware)
+supabase/
+  migrations/   # 0001 schema, 0002 safety read models, 0003 table privileges,
+                # 0004 community feed, 0005 profile pictures
+  seed.sql      # curated skill catalogue
+  seed.demo.sql # optional local-only demo content
+tests/          # unit + integration
+```
+
+Full detail: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+
+---
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [`docs/PRODUCT_SPEC.md`](./docs/PRODUCT_SPEC.md) | Problem, personas, feature set, user flows, data model, non-goals |
+| [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Stack, layering, request path, Supabase access, testing, scope decisions |
+| [`docs/SETUP.md`](./docs/SETUP.md) | Environment, database, auth configuration, verification, troubleshooting |
+| [`docs/SECURITY.md`](./docs/SECURITY.md) | Enforcement layers, RLS policy table, atomic mutations, known gaps, reviewer checklist |
+| [`AGENTS.md`](./AGENTS.md) | Working conventions for contributors and coding agents |
+
+---
+
+## Scope
+
+This is an **MVP**. English/LTR only; Arabic and RTL support is explicitly
+deferred rather than half-built. Also out of scope for now: in-app chat,
+payments, AI matching, notifications, post image attachments, calendar sync and a
+native mobile app. None of them has a placeholder button in the UI. See
+[`docs/PRODUCT_SPEC.md`](./docs/PRODUCT_SPEC.md#7-non-goals-for-the-mvp).
+
+Members can set a **profile picture**, and that is the only image the app stores.
+A post still has no attachments of its own (that needs a bucket and policy set
+separate from the `avatars` bucket) and the feed has no "Following" view (there is
+no follow relationship in the data model) — both are documented as deferred rather
+than stubbed.
+
+Known gaps are listed honestly in
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md#10-known-gaps) and
+[`docs/SECURITY.md`](./docs/SECURITY.md#7-known-gaps-and-accepted-risks-mvp).

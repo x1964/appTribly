@@ -1,0 +1,473 @@
+# Tribly — Architecture
+
+How the code is organised, why it is organised that way, and what the request
+path actually looks like.
+
+---
+
+## 1. Stack
+
+| Concern | Choice | Version |
+| --- | --- | --- |
+| Framework | Next.js App Router (`src/app`) | 16.4.2 |
+| UI runtime | React | 19.3.0 |
+| Language | TypeScript (strict) | 5.x |
+| Styling | Tailwind CSS v4 (`@tailwindcss/turbopack`) | 4.x |
+| Typography | Manrope, variable and self-hosted by `next/font`; Geist Mono for code | bundled with Next |
+| Icons | `lucide-react` | 1.59.0 |
+| Database / Auth | Supabase (PostgreSQL, Auth, RLS) | `@supabase/supabase-js` 2.118.0, `@supabase/ssr` 0.12.7 |
+| Validation | Zod | 4.x |
+| Tests | Vitest | 5.x |
+
+The repository is a plain single Next.js app — **no monorepo, no workspace
+packages**, npm only, with `src/app` as the single App Router location.
+
+### Notable Next.js 16 behaviours this codebase depends on
+
+* `params` and `searchParams` are **Promises** — every page awaits them.
+* `cookies()` / `headers()` are async.
+* **Cache Components** (`cacheComponents: true`) are enabled, so anything that
+  reads request state must render inside a `<Suspense>` boundary. That is why
+  every product page is a thin wrapper around a `async function …Screen()` child.
+* **A clock read during a prerender is an error, not a warning.** `Date.now()`,
+  `new Date()` and friends are reported as *unstable values* ("Blocking Route")
+  when they run in the prerender pass of a route. `createSupabaseServerClient()`
+  therefore opens with `await io()`: `@supabase/auth-js` reads the clock while it
+  loads the stored session, so the suspension point is placed at the single
+  doorway to the database. Every render-time clock read in the app sits after it
+  (for example `new Date()` in `features/sessions/queries.ts`), which is why no
+  page reads the clock before its session does.
+* **`middleware.ts` is gone** — request interception lives in `src/proxy.ts`
+  (Node runtime only).
+* `next lint` was removed, so linting is `eslint .`.
+
+---
+
+## 2. Directory layout
+
+```
+src/
+  app/                       # routes only — thin, no business logic
+    (marketing)/             # public landing page
+    (auth)/                  # login, sign-up, forgot/reset password
+    (platform)/              # the signed-in product
+      feed/  dashboard/  discover/  tribes/  sessions/  members/  settings/  onboarding/
+    auth/callback/route.ts   # exchange the auth code for a session
+    layout.tsx  error.tsx  not-found.tsx  loading.tsx
+  proxy.ts                   # session refresh + optimistic routing
+
+  features/<name>/           # one folder per product capability
+    schemas.ts               # Zod input validation
+    rules.ts                 # pure business rules (unit-testable)
+    filters.ts               # URL <-> filter-state parsing
+    queries.ts               # server-only reads (RLS-scoped)
+    actions.ts               # "use server" mutations
+    components/              # feature UI
+
+  components/
+    ui/                      # design-system primitives (button, card, alert, …)
+    layout/                  # headers, nav, footer, logo
+    shared/                  # cross-feature widgets (tag picker, setup notice)
+
+  lib/
+    supabase/{env,server,update-session}.ts
+    constants.ts  labels.ts  errors.ts  notices.ts  datetime.ts
+    redirects.ts  request-origin.ts  utils.ts
+
+  types/
+    database.types.ts        # hand-maintained types for the SQL schema
+    domain.ts                # view models + ActionState
+```
+
+### The dependency rule
+
+```
+app/ (routes)  ->  features/ (capability)  ->  lib/ + types/ (shared)
+```
+
+* `app/` composes features. It holds no queries, no validation and no business
+  rules; a page reads its inputs, guards the viewer and renders feature
+  components.
+* `features/` never import from each other's `components/`, and never from
+  `app/`. Cross-feature reuse goes through `components/shared/` or `lib/`.
+* `lib/` and `types/` import from nothing above them.
+
+This is what keeps a feature deletable: removing `features/safety/` and its
+routes removes the capability, and nothing else breaks.
+
+### The five files inside a feature
+
+The same shape repeats for every capability, which is why an unfamiliar feature
+is still navigable:
+
+| File | Contains | Tested by |
+| --- | --- | --- |
+| `schemas.ts` | Zod schemas, and the raw value types forms send | `tests/unit/schemas.test.ts` |
+| `rules.ts` | Pure functions: state machines, permission decisions, labels | `tests/unit/*-rules.test.ts` |
+| `filters.ts` | URL search params ↔ typed filter state, and back | `tests/unit/filters.test.ts` |
+| `queries.ts` | `import "server-only"` reads through the RLS client | integration tests / live probe |
+| `actions.ts` | `"use server"` mutations | integration tests |
+
+Splitting `rules.ts` out of `actions.ts` is deliberate: it makes the interesting
+decisions (can this member join? is this transition legal? what does this button
+say?) testable as plain functions, without a database or a request.
+
+---
+
+## 3. Request path
+
+```
+Browser
+  |
+  |  GET /tribes?category=backend
+  v
+src/proxy.ts  ── updateSession(): refresh Supabase cookies, read verified claims
+  |              unsigned + product path  ->  307 /login?next=/tribes
+  |              signed in + auth page    ->  307 /dashboard
+  v
+app/(platform)/tribes/page.tsx
+  |  awaits searchParams, wraps the real screen in <Suspense>
+  v
+TribesScreen()
+  |  requireViewer("/tribes")   -> redirect to /login if there is no session,
+  |                                or return "setup-required" if there is no
+  |                                .env.local (page renders a setup notice)
+  |  parseTribesFilters(searchParams)
+  |  getTribes(filters)          -> Supabase JS query, executed with the
+  v                                member's JWT => RLS decides what comes back
+  <TribeCard/> …
+```
+
+Mutations take the same route, ending in a Server Action instead of a query:
+
+```
+<TribeForm action={createTribeAction}>
+  POST (Server Action)
+    |
+    requireViewerId()             who is this, verified
+    schema.safeParse(formData)    is the input well-formed
+    supabase.from("tribes").insert(...)   does RLS allow it
+    |  error -> errorState(toUserMessage(error))   rendered inline
+    v  ok    -> revalidatePath(); redirect(`/tribes/${slug}?notice=tribe-created`)
+```
+
+Two conventions make feedback consistent:
+
+* **Server Actions return `ActionState`** when the form stays on the page; the
+  form renders field errors from `fieldErrors` and the message from `message`.
+* **Redirecting actions pass a machine code in the query string**
+  (`?notice=…` / `?error=…`), and the destination page resolves it through
+  `src/lib/notices.ts`. Redirecting actions cannot return a value, so this keeps
+  the wording in one registry instead of scattered across pages. Any code that is
+  a database error name resolves through the same registry
+  (`src/lib/errors.ts`), so the same failure reads identically whether it arrived
+  from an action result or a redirect.
+
+---
+
+## 4. Supabase access
+
+There is **one** client constructor: `createSupabaseServerClient()` in
+`src/lib/supabase/server.ts`.
+
+* It is bound to the request's cookies and authenticates as the signed-in member.
+* Every query it issues is subject to RLS with that member's JWT.
+* It is `server-only`; there is no browser-side Supabase client and no
+  service-role client anywhere.
+
+`src/lib/supabase/env.ts` is the configuration boundary. It reads the two public
+variables lazily and exposes `isSupabaseConfigured()`, which lets a page render
+`<SetupNotice/>` instead of throwing when a developer has not created
+`.env.local` yet. That is why `next build` works on a fresh clone.
+
+The same client reaches Supabase Storage for the one bucket the product uses
+(`avatars`, migration `0005`). Uploads happen inside Server Actions, so the file
+never touches a browser-side client and there is no signed-URL path to configure —
+the policies that scope writes to the member's own folder are in
+[SECURITY.md](./SECURITY.md).
+
+### Where authorization actually happens
+
+`src/proxy.ts` and `requireViewer()` are guards for *user experience*. The
+authority is the database: RLS policies plus `security definer` functions that
+re-derive the caller from `auth.uid()`. See [SECURITY.md](./SECURITY.md).
+
+---
+
+## 5. Data model and types
+
+`src/types/database.types.ts` mirrors the SQL schema by hand (no code generation
+is required to build). `src/types/domain.ts` holds the view models the UI uses
+and the shared `ActionState` union.
+
+Reads that join several tables go through the `security_invoker` views in the
+migration (`v_profile_discovery`, `v_tribe_listing`, `v_cowork_session_listing`,
+`v_post_feed`, …). Because they are `security_invoker`, the caller's table
+policies still apply, so a view is never a way around RLS — it is only a
+convenient shape.
+
+The feed leans on that shape heavily: `v_post_feed` carries the author, the real
+like and comment counts, the viewer's own like/bookmark state and the two
+relevance signals (`tag_matches`, `in_viewer_tribe`) in one row, so a page of
+posts costs one round trip instead of one query per card. Counts and
+"did *I* like this" come from narrowly scoped `security definer` helpers rather
+than from a policy on `post_likes`, because a like list is not something the
+product ever needs to show.
+
+Two things are intentionally *not* modelled as foreign keys:
+
+* `user_reports.subject_id` — polymorphic (profile / tribe / session / post), so
+  a report outlives its subject.
+* Nothing else. Ownership everywhere is a real FK with an explicit
+  `on delete` behaviour (a deleted post takes its comments, likes and bookmarks
+  with it; a deleted tribe only clears a post's attribution).
+
+`profiles.avatar_path` is the one member-owned file reference. It stores a
+**relative object key** (`<user-id>/<random>.<ext>`), never a URL, and a `check`
+constraint pins the folder to the profile's own id — so a row cannot be pointed at
+somebody else's object even by writing the column directly. Every view that carries
+a member's identity carries their picture with it (`avatar_path`, or
+`author_avatar_path` in the feed and comment views), so no page needs a second
+query to draw a face. `src/lib/supabase/storage.ts` turns a key into the public URL
+the components render, and `null` — no picture, or an unconfigured project — falls
+back to the initials avatar.
+
+---
+
+## 6. Product rules and where they live
+
+A rule is enforced in exactly one authoritative place, chosen by what happens if
+it is violated:
+
+| Kind of rule | Enforced by | Example |
+| --- | --- | --- |
+| Must never be violable, even by a crafted request | Database constraint / trigger / defier function | capacity, "owner cannot be removed", past sessions, private-address venue, one owner per tribe, a like cannot be doubled, an hourly post/comment cap |
+| Shapes and types of user input | Zod schema in `features/*/schemas.ts` | bio length, URL format, tag count |
+| Presentation and navigation decisions | Pure function in `features/*/rules.ts` | which membership button to show, seat labels, which transitions are offered |
+
+The database is the source of truth for anything with a security consequence. The
+application never "trusts itself" to enforce a rule that a direct API call could
+bypass.
+
+---
+
+## 7. UI conventions
+
+* **Server Components by default.** `"use client"` is used only where interaction
+  requires it: forms, the tag picker, the date-time field, the confirm dialog.
+* **One design-system surface.** Feature components compose
+  `src/components/ui/*`; they do not restyle raw HTML.
+* **Feedback is never invented.** Every message comes from
+  `src/lib/notices.ts` or `src/lib/errors.ts`. Buttons always do something real —
+  there are no placeholder or disabled "coming soon" actions.
+* **No fabricated data.** Nothing in the UI claims a metric, testimonial or user
+  count that does not come from the database.
+* **Member text is never HTML.** Post and comment content is rendered as text:
+  the only transformation is a `https://`-only link splitter
+  (`features/feed/rules.ts`), which produces React elements. No
+  `dangerouslySetInnerHTML` anywhere in the codebase, so a post cannot inject
+  markup or a `javascript:` URL.
+* **One typeface.** Manrope carries the whole product. It is declared once, in
+  `globals.css` (`--font-sans` → `var(--font-manrope)`), and `next/font`
+  self-hosts it, so no request reaches Google and the metric-adjusted fallback
+  prevents a layout shift. `Geist Mono` (`--font-mono`) is reserved for code and
+  diagnostics. No component sets a font family of its own.
+* **The brand mark is one asset, rendered in one place.**
+  `components/layout/logo.tsx` loads `public/logo.webp` (500×500, transparent
+  background) through `next/image`, so the bar cannot shift while it loads and
+  no component has to know the intrinsic size. There is no second wordmark and
+  no inline copy of the mark.
+  The browser-tab icon is derived from that same file: `app/icon.png` is
+  `logo.webp` with its transparent padding trimmed, re-encoded at 192×192 (the
+  `icon` file convention accepts only `.ico/.jpg/.jpeg/.png/.svg`, so the WebP has
+  to be converted), and there is deliberately no `favicon.ico` — a second icon
+  file would just race the first one. Re-generate `app/icon.png` from
+  `logo.webp` whenever the mark changes.
+* **Every page is titled with the product name alone.** `app/layout.tsx` sets
+  `title: APP_NAME` and no `template`, and no route declares a `title` of its
+  own, so the tab, the history entry and a shared link all read "Tribly" whatever
+  the visitor is looking at. No route sets a per-page `description` either: if
+  link previews ever matter, add `description`/`openGraph` to a route — not a
+  competing `title`.
+* **Light theme, English, LTR only.** See §10.
+
+---
+
+## 8. Navigation shell
+
+The signed-in chrome is one system with three views, and all three render from a
+single configuration.
+
+### Where things live
+
+| File | Responsibility |
+| --- | --- |
+| `components/layout/app-shell.tsx` | Assembles the shell; owns the Suspense boundaries and the two loading placeholders |
+| `components/layout/navigation.ts` | The single source of truth for destinations, groups, active-state rules and route titles |
+| `components/layout/sidebar-provider.tsx` | The only shared shell state: expanded / collapsed |
+| `components/layout/app-sidebar.tsx` / `app-sidebar-view.tsx` | Server boundary, then the desktop sidebar |
+| `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar |
+| `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
+| `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
+| `components/layout/shell-user.ts` | `server-only`; maps `getViewer()` onto what the shell may show |
+| `components/layout/platform-footer.tsx` | Static product footer |
+
+`app/(platform)/layout.tsx` is a thin wrapper around `<AppShell>`. The shell does
+not leak: `(marketing)` keeps `SiteHeader`/`SiteFooter` and `(auth)` keeps its
+focused layout, so neither shows product navigation.
+
+### Route definitions
+
+`navigationItems(user)` is the only place a destination is described: an id, a
+label, an href, a `lucide-react` icon, a group and a match mode. The sidebar, the
+top bar and the bottom bar all read it, and none of them keeps a second list.
+
+Only routes that exist are listed. Notifications, saved posts and messages have
+no entry because the MVP did not build them (see §10) — a navigation link to a
+page that does not exist is a broken promise, not a placeholder. The one
+destination that depends on the viewer is *Profile*, which needs their username,
+so a viewer without a profile gets the core destinations only rather than a link
+that could not resolve.
+
+### Active state
+
+`activeNavItemId(pathname, items)` returns at most one id.
+
+* `match: "prefix"` owns a section and its children (`/tribes` also owns
+  `/tribes/new` and `/tribes/<slug>`), with a segment boundary so
+  `/tribesomething` does not match `/tribes`.
+* `match: "exact"` owns one page. That is what keeps someone else's profile at
+  `/members/<their-username>` from lighting up *your* Profile item.
+* `owns` separates the two when they differ: the Settings link goes to
+  `/settings/profile` (there is no `/settings` page), but the item owns the whole
+  `/settings` section, so `/settings/safety` highlights it too.
+
+Selection is never colour-only: the active item also carries
+`aria-current="page"`, a heavier weight and a brand indicator bar.
+
+### Responsive behaviour
+
+| Width | Layout |
+| --- | --- |
+| < 768px | No sidebar; mobile bottom navigation; compact top bar |
+| 768–1023px | Icon rail sidebar; bottom navigation retired |
+| ≥ 1024px | Full sidebar, collapsible from the top bar |
+
+Every size comes from the `--shell-*` custom properties in `src/app/globals.css`,
+so the three views cannot drift apart. Below 768px the content column reserves the
+bottom bar's height plus the device safe-area inset, so the bar never covers the
+last post, a comment form or the footer.
+
+The collapsed state lives in `<SidebarProvider>` and survives client-side
+navigation because the layout stays mounted. It is deliberately not persisted to
+`localStorage`: that keeps server-rendered markup free of a browser-only value,
+and therefore free of hydration mismatches.
+
+Spacing uses logical properties (`ps-*`, `start-*`, `-ms-*`) where the direction
+is neutral, so the shell would survive a future RTL pass; Arabic/RTL itself is
+still deferred (see §10).
+
+### Accessibility notes
+
+The bottom bar and the sidebar are `<nav aria-label="Primary">` regions; the
+account menu is a disclosure (not an ARIA menu) with `aria-expanded`,
+`aria-controls`, Escape-to-close and click-outside-to-close, and Escape returns
+focus to its trigger. Icon-only links keep their accessible name from visually
+hidden text, and the site-wide `:focus-visible` ring is left in place.
+
+### Adding a destination
+
+1. Make sure the route exists under `src/app/(platform)/`.
+2. Add one entry to `navigationItems()` with an id, label, href, icon, group and
+   match mode.
+3. Add the id to `MOBILE_NAV_IDS` only if it belongs in the five-item bottom bar.
+4. Add a route title to `PAGE_TITLES` if the top bar should name it.
+5. Extend `tests/unit/navigation.test.ts`.
+
+The `NavItemId` union and the `LucideIcon` type on `icon` turn a typo into a
+typecheck failure instead of a dead link. Icons come from `lucide-react` only —
+note that this version ships no brand icons and no `Home` icon.
+
+### Session handling
+
+`components/layout/shell-user.ts` is `server-only` and exposes only the display
+name, the username and the published role label. It goes through the
+request-cached `getViewer()`, so the sidebar, the top bar, the bottom bar *and*
+the page share one session lookup per request. Client navigation components never
+import it; they receive the member as a prop.
+
+---
+
+## 9. Testing
+
+| Layer | Tool | Location | What it covers |
+| --- | --- | --- | --- |
+| SQL syntax | `libpg-query` (real Postgres grammar) | `scripts/validate-sql.mjs` | every `supabase/**/*.sql` file, including plpgsql function bodies |
+| View column order | the same script, parsing only | `scripts/validate-sql.mjs` | that every `create or replace view` keeps the columns of the definition it replaces and only appends at the end (`42P16` otherwise) |
+| Unit | Vitest | `tests/unit/` | schemas, rules, filters, error/notice wording, datetime, utils |
+| Integration | Vitest | `tests/integration/` | membership lifecycle, session lifecycle and feed lifecycle across the feature modules, with a stubbed Supabase client |
+| Live schema | `verify-live-readonly.mjs` (ad-hoc, not committed) | — | that the deployed project really exposes every table, view and function the app calls, and that the anonymous role is denied |
+| E2E | *not written* | — | Playwright is not installed and no specs exist |
+
+`npm run verify` runs db:validate → lint → typecheck → test.
+
+The integration tests use a hand-built fake for the Supabase client rather than a
+running database, so they verify **our logic**, not Postgres. RLS itself is
+verified by reading the policies in the migration, by the SQL grammar validator,
+and by probing the live project. That distinction matters and is why
+[SECURITY.md](./SECURITY.md#8-reviewer-checklist) ends with a manual walkthrough:
+until end-to-end tests exist, RLS has no automated regression test.
+
+---
+
+## 10. Deliberate scope decisions
+
+The MVP is scoped. These are **not built**, and are documented rather than
+half-implemented:
+
+| Deferred | Why |
+| --- | --- |
+| **Arabic / RTL** | The product is English/LTR only. No translation layer, no `dir` switching, no Arabic strings. Adding RTL properly means auditing every layout and component, so it is a project, not a flag. |
+| In-app chat / direct messages | Moderation and abuse surface far larger than the MVP's trust & safety can support. |
+| Payments / subscriptions | No billing model decided. |
+| AI member matching | The MVP ranks by transparent, explainable signals (shared skills, shared goals) instead. |
+| Notifications (e-mail or push) | Needs infrastructure and a preference model. Nobody is told that a post was liked or answered. |
+| Post images / media | The feed takes text and topics only. Profile pictures have a bucket of their own (migration `0005`), scoped to the owner's folder and to exactly one picture per member; post media would need per-post policy on top of that, plus a moderation story. A picker that could not upload would be a lie, so there is none. |
+| A "Following" feed view | There is no follow relationship in the data model, so no view pretends to have one. For You and Tribes are built from data that really exists. |
+| Nested comment threads | Replies stay flat, which is what keeps a thread readable at MVP scale. |
+| A saved-posts page | Bookmarks are stored privately and reflected on the post they belong to, but there is no list view of them yet. |
+| Calendar sync (.ics, Google) | Needs OAuth scopes and a persistence model. |
+| Mobile app | Responsive web only. |
+| Full-text search ranking | Discovery uses structured filters and trigram indexes today. |
+
+Each deferred item is a candidate for the next iteration; none of them has a
+placeholder button in the UI.
+
+---
+
+## 11. Known gaps
+
+1. `supabase/config.toml` is not committed, so `npm run db:start` requires a
+   one-time `npx supabase init` first (see [SETUP.md](./SETUP.md#4-database)).
+2. Migrations are applied by hand, and the hosted project is behind. Until
+   `0003_table_privileges.sql` is applied on a project without Supabase's default
+   table grants, a signed-in member cannot read any table (`permission denied`,
+   42501); until `0002` is applied the blocked-members list shows a "needs a
+   database update" warning; until `0004_post_feed.sql` is applied, `/feed`
+   renders its normal shell but reports that it could not load the posts rather
+   than showing an empty feed. `0005_profile_avatars.sql` adds the `avatars`
+   bucket, the `profiles.avatar_path` column and the picture columns on the read
+   models: until it is applied, `/settings/profile` shows a "needs a database
+   update" warning where the picture editor would be, and every avatar is
+   initials. The page detects it from the read model rather than guessing, so the
+   warning is never shown on a database that has the migration.
+3. No E2E suite (see §9).
+4. No operator interface for reviewing reports; it is SQL-only.
+5. `npm audit` reports 5 high-severity transitive advisories, untriaged.
+6. Locally generated types: `src/types/database.types.ts` is kept in step with the
+   SQL schema by hand, or regenerated against a local database with
+   `npm run db:types`. Nothing in `npm run verify` checks that it still matches.
+7. The `avatars` bucket and its three `storage.objects` policies have no automated
+   test. `npm run db:validate` parses them and the unit suite covers the object-key
+   rule they depend on, but nothing signs in as one member and attempts to write
+   into another member's folder.

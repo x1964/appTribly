@@ -1,0 +1,142 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Plus } from "lucide-react";
+import { AccountMenu } from "@/components/layout/account-menu";
+import { Logo } from "@/components/layout/logo";
+import {
+  COMPOSER_HREF,
+  NAV_GROUPS,
+  activeNavItemId,
+  groupItems,
+  navigationItems,
+  type ShellUser,
+} from "@/components/layout/navigation";
+import { useSidebar } from "@/components/layout/sidebar-provider";
+import { buttonClasses } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+/**
+ * The desktop sidebar.
+ *
+ * Client-side only because it reads the pathname for the active state and the
+ * shared collapse state. It never fetches: the signed-in member arrives as a
+ * prop from the server.
+ *
+ * Three sizes, all from the same markup:
+ *   * >= 1024px, expanded — full labels, collapsible from the top navbar.
+ *   * >= 1024px, collapsed — icons with a tooltip and an accessible name.
+ *   * 768–1023px — always the icon rail; the toggle is not offered because
+ *     there is nothing to expand into.
+ */
+export function AppSidebarView({ user }: { user: ShellUser | null }) {
+  const pathname = usePathname();
+  const { collapsed } = useSidebar();
+  const items = navigationItems(user);
+  const activeId = activeNavItemId(pathname, items);
+  const textVisibility = collapsed ? "sr-only" : "sr-only lg:not-sr-only";
+
+  return (
+    <aside
+      aria-label="Product"
+      data-collapsed={collapsed ? "true" : "false"}
+      className={cn(
+        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-200 md:flex",
+        collapsed
+          ? "w-[var(--shell-sidebar-collapsed-width)]"
+          : "w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]",
+      )}
+    >
+      <div
+        className={cn(
+          "flex shrink-0 items-center py-4",
+          collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-4",
+        )}
+      >
+        <Logo href="/dashboard" size="md" wordmarkClassName={textVisibility} />
+      </div>
+
+      <div className={cn("shrink-0 pb-3", collapsed ? "px-2" : "px-2 lg:px-3")}>
+        <Link
+          href={COMPOSER_HREF}
+          className={buttonClasses(
+            "primary",
+            "md",
+            cn("w-full", collapsed ? "gap-0 px-0" : "gap-0 px-0 lg:gap-2 lg:px-4"),
+          )}
+          aria-label="Write a new post"
+          title={collapsed ? "Write a post" : undefined}
+        >
+          <Plus aria-hidden="true" className="size-4 shrink-0" />
+          <span className={textVisibility}>New post</span>
+        </Link>
+      </div>
+
+      <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 lg:px-3">
+        {NAV_GROUPS.map((group) => {
+          const grouped = groupItems(items, group.id);
+          if (grouped.length === 0) return null;
+
+          return (
+            <div key={group.id} className="pb-4">
+              <p
+                className={cn(
+                  "px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400",
+                  textVisibility,
+                )}
+              >
+                {group.label}
+              </p>
+
+              <ul className="flex flex-col gap-0.5">
+                {grouped.map((item) => {
+                  const active = item.id === activeId;
+
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        title={collapsed ? item.label : undefined}
+                        className={cn(
+                          "relative flex h-10 items-center gap-3 rounded-lg text-sm transition-colors",
+                          collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-3",
+                          active
+                            ? "bg-brand-50 font-semibold text-brand-800"
+                            : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                        )}
+                      >
+                        {active ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-y-1.5 start-0 w-1 rounded-full bg-brand-600"
+                          />
+                        ) : null}
+                        <item.icon aria-hidden="true" className="size-[18px] shrink-0" />
+                        <span className={cn("truncate", textVisibility)}>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </nav>
+
+      <div className={cn("shrink-0 border-t border-slate-200 p-2 lg:p-3")}>
+        {user ? (
+          <AccountMenu user={user} variant="sidebar" />
+        ) : (
+          <Link
+            href="/login"
+            className={cn(buttonClasses("outline", "md", "w-full"), "px-2")}
+          >
+            Sign in
+          </Link>
+        )}
+      </div>
+    </aside>
+  );
+}

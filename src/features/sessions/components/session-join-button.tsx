@@ -1,0 +1,89 @@
+"use client";
+
+import { useActionState } from "react";
+import { CalendarClock, LogIn, LogOut, Users } from "lucide-react";
+import { joinSessionAction, leaveSessionAction } from "@/features/sessions/actions";
+import {
+  canJoinSession,
+  canLeaveSession,
+  SESSION_STATE_LABELS,
+  type SessionState,
+} from "@/features/sessions/rules";
+import { Alert } from "@/components/ui/alert";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { IDLE_ACTION_STATE } from "@/types/domain";
+
+/**
+ * Join / leave control for one session.
+ *
+ * Which button appears comes from the pure `sessionState()` rule; what is
+ * *allowed* is enforced again inside `join_cowork_session()`, which locks the
+ * session row so a seat is never oversold by two people joining at once.
+ */
+export function SessionJoinButton({
+  sessionId,
+  state,
+}: {
+  sessionId: string;
+  state: SessionState;
+}) {
+  const [joinState, joinAction] = useActionState(joinSessionAction, IDLE_ACTION_STATE);
+  const [leaveState, leaveAction] = useActionState(leaveSessionAction, IDLE_ACTION_STATE);
+
+  const showLeave = canLeaveSession(state);
+  const showJoin = canJoinSession(state);
+
+  if (!showJoin && !showLeave) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-slate-600">
+        {state === "hosting" ? (
+          <Users aria-hidden="true" className="size-4" />
+        ) : (
+          <CalendarClock aria-hidden="true" className="size-4" />
+        )}
+        {state === "hosting"
+          ? "You are hosting this session — your place is already reserved."
+          : state === "cancelled"
+            ? "This session was cancelled by the host."
+            : state === "past"
+              ? "This session has already finished."
+              : `${SESSION_STATE_LABELS[state]} — no seats left, but you can host your own.`}
+      </p>
+    );
+  }
+
+  const action = showLeave ? leaveAction : joinAction;
+  const actionState = showLeave ? leaveState : joinState;
+
+  return (
+    <div className="flex flex-col gap-3">
+      {actionState.status === "error" && actionState.message ? (
+        <Alert tone="error">{actionState.message}</Alert>
+      ) : null}
+      {actionState.status === "success" && actionState.message ? (
+        <Alert tone="success">{actionState.message}</Alert>
+      ) : null}
+
+      <form action={action} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="sessionId" value={sessionId} />
+        {showLeave ? (
+          <>
+            <SubmitButton variant="outline" pendingLabel="Leaving…">
+              <LogOut aria-hidden="true" className="size-4" />
+              Leave session
+            </SubmitButton>
+            <span className="text-xs text-slate-500">You free your seat for someone else.</span>
+          </>
+        ) : (
+          <>
+            <SubmitButton pendingLabel="Joining…">
+              <LogIn aria-hidden="true" className="size-4" />
+              Join session
+            </SubmitButton>
+            <span className="text-xs text-slate-500">Seats are first come, first served.</span>
+          </>
+        )}
+      </form>
+    </div>
+  );
+}

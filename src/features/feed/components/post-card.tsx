@@ -1,0 +1,155 @@
+import Link from "next/link";
+import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
+import { PostContent } from "@/features/feed/components/post-content";
+import { PostEngagement } from "@/features/feed/components/post-engagement";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { LocalDateTime } from "@/components/shared/local-date-time";
+import { roleLabel } from "@/lib/labels";
+import type { FeedPost } from "@/types/domain";
+
+/**
+ * One post in the feed.
+ *
+ * Everything it shows comes from the row: the author, the real like and comment
+ * counts, the real topic tags. There is no engagement placeholder and no
+ * "sponsored" slot. A missing author (a profile the viewer may not read) is shown
+ * as such instead of being silently dropped.
+ *
+ * The byline only says what the row actually has. A member who never set a role
+ * and a city gets a shorter line rather than the words "Not specified" on every
+ * one of their posts.
+ *
+ * `detail` renders the post on its own page: the text is not collapsed and the
+ * heading level is higher, because there it is the page subject.
+ */
+export function PostCard({
+  post,
+  tagLabels,
+  detail = false,
+}: {
+  post: FeedPost;
+  /** Catalogue slug → human name, so a tag reads "Next.js" rather than "nextjs". */
+  tagLabels?: Map<string, string>;
+  detail?: boolean;
+}) {
+  const authorName = post.authorDisplayName ?? post.authorUsername ?? "A member";
+  const authorHref = post.authorUsername ? `/members/${post.authorUsername}` : null;
+  const Heading = detail ? "h1" : "h2";
+
+  const about = [
+    post.authorPrimaryRole ? roleLabel(post.authorPrimaryRole) : null,
+    post.authorCity,
+  ].filter((value): value is string => Boolean(value));
+
+  return (
+    <Card className="transition-colors hover:border-slate-300">
+      <article className="flex flex-col p-4 sm:p-5">
+        <header className="flex items-start gap-3">
+          <Avatar
+            name={authorName}
+            src={post.authorAvatarUrl}
+            className="ring-1 ring-slate-900/5"
+          />
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <Heading className="text-sm font-semibold text-slate-900">
+                {authorHref ? (
+                  <Link
+                    href={authorHref}
+                    className="decoration-slate-300 underline-offset-2 hover:text-brand-800 hover:underline"
+                  >
+                    {authorName}
+                  </Link>
+                ) : (
+                  authorName
+                )}
+              </Heading>
+
+              {post.authorUsername ? (
+                <span className="text-xs text-slate-500">@{post.authorUsername}</span>
+              ) : null}
+
+              <MetaDot />
+              <LocalDateTime
+                value={post.createdAt}
+                mode="relative"
+                className="text-xs text-slate-500"
+              />
+              {post.isEdited ? (
+                <>
+                  <MetaDot />
+                  <span className="text-xs text-slate-500">
+                    edited <LocalDateTime value={post.updatedAt} mode="relative" />
+                  </span>
+                </>
+              ) : null}
+            </div>
+
+            {about.length > 0 || (post.tribeName && post.tribeSlug) ? (
+              <p className="mt-0.5 truncate text-xs text-slate-500">
+                {about.join(" · ")}
+                {about.length > 0 && post.tribeName && post.tribeSlug ? " · " : null}
+                {post.tribeName && post.tribeSlug ? (
+                  <>
+                    in{" "}
+                    <Link
+                      href={`/tribes/${post.tribeSlug}`}
+                      className="font-medium text-brand-800 hover:underline"
+                    >
+                      {post.tribeName}
+                    </Link>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+          </div>
+
+          <PostActionsMenu post={post} />
+        </header>
+
+        <div className="mt-3">
+          <PostContent content={post.content} collapsible={!detail} />
+        </div>
+
+        {post.topicTags.length > 0 ? (
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {post.topicTags.map((tag) => (
+              <li key={tag}>
+                <Link
+                  href={`/feed?tag=${encodeURIComponent(tag)}`}
+                  className="inline-flex rounded-full transition-colors hover:bg-brand-100"
+                >
+                  <Badge tone="brand" className="transition-colors">
+                    {tagLabels?.get(tag) ?? tag}
+                  </Badge>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <footer className="mt-4 border-t border-slate-100">
+          <PostEngagement
+            postId={post.id}
+            likeCount={post.likeCount}
+            isLiked={post.isLiked}
+            isBookmarked={post.isBookmarked}
+            commentCount={post.commentCount}
+          />
+        </footer>
+      </article>
+    </Card>
+  );
+}
+
+/** The separator between byline facts, kept out of the accessible name. */
+function MetaDot() {
+  return (
+    <span aria-hidden="true" className="text-slate-300">
+      ·
+    </span>
+  );
+}

@@ -1,0 +1,107 @@
+"use client";
+
+import Form from "next/form";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
+import { AccountMenu } from "@/components/layout/account-menu";
+import { Logo } from "@/components/layout/logo";
+import {
+  COMPOSER_HREF,
+  DISCOVER_HREF,
+  pageTitleFor,
+  type ShellUser,
+} from "@/components/layout/navigation";
+import { useSidebar } from "@/components/layout/sidebar-provider";
+import { buttonClasses } from "@/components/ui/button";
+
+/**
+ * The top navbar.
+ *
+ * One bar for every width, with the controls that belong at that width:
+ * the sidebar toggle on desktop only, the brand mark where the sidebar is not
+ * shown, a context label derived from the real route, and a member search that
+ * submits to the discovery page (the only text search the MVP has).
+ *
+ * There is no search box on the narrowest widths and no "New post" label there
+ * either — both would crowd the bar — but the composer stays reachable from the
+ * bottom bar's Feed destination, so nothing is lost.
+ */
+export function AppTopNavbarView({ user }: { user: ShellUser | null }) {
+  const pathname = usePathname();
+  const { collapsed, toggle } = useSidebar();
+  const title = pageTitleFor(pathname);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-pressed={collapsed}
+          aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+          className="-ms-1 hidden size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:inline-flex"
+        >
+          {collapsed ? (
+            <PanelLeftOpen aria-hidden="true" className="size-5" />
+          ) : (
+            <PanelLeftClose aria-hidden="true" className="size-5" />
+          )}
+        </button>
+
+        <Logo
+          href="/dashboard"
+          size="sm"
+          wordmarkClassName="hidden sm:inline"
+          className="shrink-0 md:hidden"
+        />
+
+        {title ? (
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 lg:ps-1">
+            {title}
+          </p>
+        ) : (
+          <span className="flex-1" />
+        )}
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <Form action={DISCOVER_HREF} className="relative hidden md:block">
+            <label htmlFor="shell-search" className="sr-only">
+              Search members
+            </label>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              id="shell-search"
+              name="q"
+              type="search"
+              placeholder="Search members"
+              className="h-9 w-48 rounded-lg border border-slate-300 bg-white ps-9 pe-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 xl:w-64"
+            />
+          </Form>
+
+          <Link
+            href={COMPOSER_HREF}
+            aria-label="Write a new post"
+            className={buttonClasses("primary", "sm", "md:hidden")}
+          >
+            <Plus aria-hidden="true" className="size-4 shrink-0" />
+            <span className="hidden sm:inline">New post</span>
+          </Link>
+
+          <div className="md:hidden">
+            {user ? (
+              <AccountMenu user={user} variant="navbar" />
+            ) : (
+              <Link href="/login" className={buttonClasses("outline", "sm")}>
+                Sign in
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,46 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { formatLocalDate, formatLocalDateTime, formatRelativeTime } from "@/lib/datetime";
+import { formatUtcDateTime } from "@/lib/utils";
+
+/**
+ * Renders a timestamp in the member's own locale and time zone.
+ *
+ * The server (and the first client render during hydration) print the exact UTC
+ * instant, then the browser swaps in the local value. `useSyncExternalStore` is
+ * the supported way to express "server snapshot vs client snapshot": React
+ * re-renders with the client value right after hydration, so no effect and no
+ * hydration mismatch. `title` always keeps the exact UTC instant.
+ */
+
+/** Nothing to subscribe to: the value only depends on the browser's clock/locale. */
+const subscribe = () => () => {};
+
+export function LocalDateTime({
+  value,
+  mode = "datetime",
+  className,
+}: {
+  value: string;
+  mode?: "datetime" | "date" | "relative";
+  className?: string;
+}) {
+  const utcText = formatUtcDateTime(value);
+
+  const text = useSyncExternalStore(
+    subscribe,
+    () => {
+      if (mode === "date") return formatLocalDate(value);
+      if (mode === "relative") return formatRelativeTime(value);
+      return formatLocalDateTime(value);
+    },
+    () => utcText,
+  );
+
+  return (
+    <time dateTime={value} title={utcText} className={className}>
+      {text}
+    </time>
+  );
+}

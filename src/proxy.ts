@@ -1,0 +1,92 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { updateSession } from "@/lib/supabase/update-session";
+
+/**
+ * Next.js 16 request proxy (the successor of `middleware.ts`).
+ *
+ * Two jobs, in this order:
+ *   1. Refresh the Supabase session cookies so an active member is not logged
+ *      out when their access token expires mid-browsing.
+ *   2. Do *optimistic* routing: bounce unsigned visitors away from the product
+ *      and signed-in members away from the auth pages.
+ *
+ * It is deliberately NOT the authorization boundary. Claims are only used to
+ * decide where to send someone; the actual decision is re-made from the
+ * verified session on every protected page, in every Server Action and in
+ * every RLS policy (docs/SECURITY.md).
+ */
+
+const PUBLIC_AUTH_PATHS = new Set([
+  "/login",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+]);
+
+const PRODUCT_PREFIXES = [
+  "/feed",
+  "/dashboard",
+  "/discover",
+  "/tribes",
+  "/sessions",
+  "/members",
+  "/settings",
+  "/onboarding",
+];
+
+function isProductPath(pathname: string): boolean {
+  return PRODUCT_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/** Only same-origin, absolute paths are accepted as post-login destinations. */
+function safeNextPath(request: NextRequest): string | null {
+  const next = request.nextUrl.searchParams.get("next");
+  if (!next) return null;
+  if (!next.startsWith("/") || next.startsWith("//")) return null;
+  return next;
+}
+
+export async function proxy(request: NextRequest) {
+  const { response, claims } = await updateSession(request);
+  const { pathname } = request.nextUrl;
+
+  if (claims) {
+    if (PUBLIC_AUTH_PATHS.has(pathname)) {
+      const destination = safeNextPath(request) ?? "/dashboard";
+      const redirect = NextResponse.redirect(new URL(destination, request.url));
+      copyCookies(response, redirect);
+      return redirect;
+    }
+    return response;
+  }
+
+  if (isProductPath(pathname)) {
+    const loginUrl = new URL("/login", request.url);
+    const target = `${pathname}${request.nextUrl.search}`;
+    if (target !== "/dashboard") loginUrl.searchParams.set("next", target);
+    const redirect = NextResponse.redirect(loginUrl);
+    copyCookies(response, redirect);
+    return redirect;
+  }
+
+  return response;
+}
+
+/** Keeps refreshed session cookies when we answer with a redirect instead. */
+function copyCookies(from: NextResponse, to: NextResponse) {
+  for (const cookie of from.cookies.getAll()) {
+    to.cookies.set(cookie);
+  }
+}
+
+export const config = {
+  matcher: [
+    /*
+     * Everything except Next.js internals, the image optimizer and static
+     * metadata/asset files.
+     */
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+  ],
+};

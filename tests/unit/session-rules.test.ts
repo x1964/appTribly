@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import {
+  canJoinSession,
+  canLeaveSession,
+  canSeeMeetingLink,
+  isSessionFinished,
+  seatsLabel,
+  sessionState,
+  sessionStateLabel,
+} from "@/features/sessions/rules";
+
+const NOW = new Date("2026-04-18T09:00:00.000Z");
+
+function state(input: Partial<Parameters<typeof sessionState>[0]> = {}) {
+  return sessionState({
+    status: "scheduled",
+    startsAt: "2026-04-18T10:00:00.000Z",
+    isHost: false,
+    isJoined: false,
+    availablePlaces: 4,
+    now: NOW,
+    ...input,
+  });
+}
+
+describe("sessionState", () => {
+  it("is cancelled whenever the status says so", () => {
+    expect(state({ status: "cancelled" })).toBe("cancelled");
+  });
+
+  it("is hosting for the host, even once it has started", () => {
+    expect(state({ isHost: true })).toBe("hosting");
+    expect(state({ isHost: true, startsAt: "2026-04-18T08:00:00.000Z" })).toBe("hosting");
+  });
+
+  it("is past once the start time has passed", () => {
+    expect(state({ startsAt: "2026-04-18T08:59:59.000Z" })).toBe("past");
+  });
+
+  it("is joined for a participant who is still inside", () => {
+    expect(state({ isJoined: true })).toBe("joined");
+  });
+
+  it("is full when no seats remain", () => {
+    expect(state({ availablePlaces: 0 })).toBe("full");
+  });
+
+  it("is open otherwise", () => {
+    expect(state()).toBe("open");
+  });
+
+  it("prefers 'joined' over 'full' for somebody already in", () => {
+    expect(state({ isJoined: true, availablePlaces: 0 })).toBe("joined");
+  });
+});
+
+describe("session state labels and controls", () => {
+  it("labels each state", () => {
+    expect(sessionStateLabel("open")).toBe("Open");
+    expect(sessionStateLabel("past")).toBe("Finished");
+    expect(sessionStateLabel("hosting")).toBe("You are hosting");
+  });
+
+  it("only open sessions can be joined", () => {
+    expect(canJoinSession("open")).toBe(true);
+    expect(canJoinSession("full")).toBe(false);
+    expect(canJoinSession("joined")).toBe(false);
+    expect(canJoinSession("hosting")).toBe(false);
+    expect(canJoinSession("past")).toBe(false);
+  });
+
+  it("only joined sessions can be left", () => {
+    expect(canLeaveSession("joined")).toBe(true);
+    expect(canLeaveSession("open")).toBe(false);
+  });
+
+  it("cancelled and past sessions are finished", () => {
+    expect(isSessionFinished("past")).toBe(true);
+    expect(isSessionFinished("cancelled")).toBe(true);
+    expect(isSessionFinished("open")).toBe(false);
+  });
+});
+
+describe("seatsLabel", () => {
+  it("describes open seats with the taken count", () => {
+    expect(seatsLabel(4, 6)).toBe("4 of 6 seats left (2 joined)");
+  });
+
+  it("is explicit when full", () => {
+    expect(seatsLabel(0, 6)).toBe("Full — 6 of 6 seats taken");
+  });
+});
+
+describe("canSeeMeetingLink", () => {
+  it("is limited to the host and joined members", () => {
+    expect(canSeeMeetingLink(true, false)).toBe(true);
+    expect(canSeeMeetingLink(false, true)).toBe(true);
+    expect(canSeeMeetingLink(false, false)).toBe(false);
+  });
+});
