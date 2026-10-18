@@ -4,8 +4,9 @@ import { Plus, Users } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { TribeCard } from "@/features/tribes/components/tribe-card";
 import { TribeFilterBar } from "@/features/tribes/components/tribe-filter-bar";
+import { TribeInvitationList } from "@/features/tribes/components/tribe-invitation-list";
 import { hasActiveTribeFilters, parseTribeFilters, tribeQueryString } from "@/features/tribes/filters";
-import { searchTribes } from "@/features/tribes/queries";
+import { getMyTribeInvitations, searchTribes } from "@/features/tribes/queries";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
@@ -32,7 +33,11 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="Tribes" />;
 
   const filters = parseTribeFilters(params);
-  const [result, catalogue] = await Promise.all([searchTribes(filters), getSkillCatalogue()]);
+  const [result, catalogue, invitations] = await Promise.all([
+    searchTribes(filters),
+    getSkillCatalogue(),
+    getMyTribeInvitations(),
+  ]);
   const feedback = productFeedbackFromSearchParams(params);
   const isFiltered = hasActiveTribeFilters(filters);
 
@@ -60,6 +65,8 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
       </header>
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
+
+      <TribeInvitationList invitations={invitations} />
 
       <TribeFilterBar filters={filters} tagGroups={groupSkillsByCategory(catalogue)} />
 

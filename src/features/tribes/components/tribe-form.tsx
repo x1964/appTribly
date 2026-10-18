@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { createTribeAction, updateTribeAction } from "@/features/tribes/actions";
 import type { TribeFormDefaults } from "@/features/tribes/schemas";
 import { slugifyTribeName } from "@/features/tribes/rules";
-import { TRIBE_CATEGORIES } from "@/lib/constants";
+import { TRIBE_CATEGORIES, TRIBE_VISIBILITY_OPTIONS } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -119,20 +119,7 @@ export function TribeForm({
 
       <fieldset className="flex flex-col gap-3">
         <legend className="text-sm font-medium text-slate-800">Who can join?</legend>
-        {(
-          [
-            {
-              value: "public",
-              label: "Public tribe",
-              hint: "Anyone can see the tribe and join instantly.",
-            },
-            {
-              value: "private",
-              label: "Private tribe",
-              hint: "Only members see the tribe. Joining sends a request to the moderators.",
-            },
-          ] as const
-        ).map((option) => (
+        {TRIBE_VISIBILITY_OPTIONS.map((option) => (
           <label
             key={option.value}
             className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-300 bg-white p-3 hover:border-slate-400"

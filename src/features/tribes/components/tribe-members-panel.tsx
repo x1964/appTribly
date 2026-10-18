@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Check, Crown, ShieldCheck, UserMinus, X } from "lucide-react";
+import { Check, Crown, MailPlus, ShieldCheck, UserMinus, X } from "lucide-react";
 import {
   approveTribeMembershipAction,
   rejectTribeMembershipAction,
   removeTribeMemberAction,
   setTribeMemberRoleAction,
   transferTribeOwnershipAction,
+  withdrawTribeInvitationAction,
 } from "@/features/tribes/actions";
 import { canManageRoles, canModerate, canRemoveMember } from "@/features/tribes/rules";
 import type { TribeMemberLists } from "@/features/tribes/queries";
@@ -14,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LocalDateTime } from "@/components/shared/local-date-time";
 import { experienceLabel, membershipRoleLabel, roleLabel } from "@/lib/labels";
 
 /**
@@ -61,9 +63,7 @@ export function TribeMembersPanel({
                   </p>
                   <p className="text-xs text-slate-500">
                     {roleLabel(member.primaryRole)} · requested{" "}
-                    {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(
-                      new Date(member.joinedAt),
-                    )}
+                    <LocalDateTime value={member.joinedAt} mode="date" />
                   </p>
                 </div>
 
@@ -82,6 +82,50 @@ export function TribeMembersPanel({
                   <SubmitButton variant="outline" size="sm" pendingLabel="Declining…">
                     <X aria-hidden="true" className="size-4" />
                     Decline
+                  </SubmitButton>
+                </form>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {showModeration && members.invited.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <MailPlus aria-hidden="true" className="size-4 text-brand-700" />
+              Invitations waiting ({members.invited.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-sm text-slate-600">
+              These members have an invitation they have not answered yet. They can already see this
+              tribe, and nothing else, until they accept.
+            </p>
+            {members.invited.map((member) => (
+              <div
+                key={member.userId}
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 p-3"
+              >
+                <Avatar name={member.displayName} src={member.avatarUrl} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-slate-900">
+                    <Link href={`/members/${member.username}`} className="hover:text-brand-800">
+                      {member.displayName}
+                    </Link>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Invited <LocalDateTime value={member.joinedAt} mode="relative" />
+                  </p>
+                </div>
+
+                <form action={withdrawTribeInvitationAction}>
+                  <input type="hidden" name="tribeId" value={tribeId} />
+                  <input type="hidden" name="userId" value={member.userId} />
+                  <SubmitButton variant="outline" size="sm" pendingLabel="Withdrawing…">
+                    <X aria-hidden="true" className="size-4" />
+                    Withdraw
                   </SubmitButton>
                 </form>
               </div>

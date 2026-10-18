@@ -1,30 +1,29 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Lock, Settings2, Users } from "lucide-react";
+import { ArrowRight, MessageSquare, Settings2, Users } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
-import { TribeForm } from "@/features/tribes/components/tribe-form";
-import { TribeMembersPanel } from "@/features/tribes/components/tribe-members-panel";
 import { TribeMembershipButton } from "@/features/tribes/components/tribe-membership-button";
 import { getTribeBySlug, getTribeMembers } from "@/features/tribes/queries";
-import { canEditTribe, canModerate, isActiveMember } from "@/features/tribes/rules";
+import { canModerate, isActiveMember } from "@/features/tribes/rules";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
-import { MAX_TRIBE_TAGS } from "@/lib/constants";
+import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
-import { tribeCategoryLabel, tribeVisibilityLabel } from "@/lib/labels";
+import { pluralize } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
+import { LocalDateTime } from "@/components/shared/local-date-time";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import type { RawSearchParams } from "@/features/discovery/filters";
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
 
-export default function TribePage({
+export default function TribeOverviewPage({
   params,
   searchParams,
 }: {
@@ -32,13 +31,19 @@ export default function TribePage({
   searchParams: SearchParams;
 }) {
   return (
-    <Suspense fallback={<TribeFallback />}>
-      <TribeScreen params={params} searchParams={searchParams} />
+    <Suspense fallback={<TribeOverviewFallback />}>
+      <TribeOverviewScreen params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function TribeScreen({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+async function TribeOverviewScreen({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   const { slug } = await params;
   const query = await searchParams;
 
@@ -51,144 +56,167 @@ async function TribeScreen({ params, searchParams }: { params: Params; searchPar
   const [members, catalogue] = await Promise.all([getTribeMembers(tribe.id), getSkillCatalogue()]);
   const feedback = productFeedbackFromSearchParams(query);
   const isMember = isActiveMember(tribe.viewerRole, tribe.viewerStatus);
-  const showMembersPanel = isMember || canModerate(tribe.viewerRole);
+  const skillNames = skillNameBySlug(catalogue);
+  const preview = members.active.slice(0, 6);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className="flex flex-col gap-4">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{tribe.name}</h1>
-              <Badge tone="neutral">{tribeCategoryLabel(tribe.category)}</Badge>
-              {tribe.visibility === "private" ? (
-                <Badge tone="outline">
-                  <Lock aria-hidden="true" className="size-3" />
-                  {tribeVisibilityLabel(tribe.visibility)}
+      <Card>
+        <CardHeader>
+          <CardTitle>About this tribe</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed whitespace-pre-line text-slate-700">
+            {tribe.description}
+          </p>
+
+          {tribe.tags.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {tribe.tags.map((tag) => (
+                <Badge key={tag} tone="brand">
+                  {skillNames.get(tag) ?? tag}
                 </Badge>
-              ) : null}
-              {tribe.isOwner ? <Badge tone="brand">You own this tribe</Badge> : null}
+              ))}
             </div>
+          ) : null}
+        </CardContent>
+      </Card>
 
-            <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-              <span className="flex items-center gap-1">
-                <Users aria-hidden="true" className="size-3.5" />
-                {tribe.memberCount} {tribe.memberCount === 1 ? "member" : "members"}
-              </span>
-              {tribe.ownerUsername ? (
-                <span>
-                  Founded by{" "}
-                  <Link
-                    href={`/members/${tribe.ownerUsername}`}
-                    className="underline hover:text-slate-700"
-                  >
-                    {tribe.ownerDisplayName ?? tribe.ownerUsername}
-                  </Link>
-                </span>
-              ) : null}
-              <span>
-                Since{" "}
-                {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(
-                  new Date(tribe.createdAt),
-                )}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
-          {tribe.description}
-        </p>
-
-        {tribe.tags.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-4">
-            {tribe.tags.map((tag) => (
-              <Badge key={tag} tone="brand">
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="border-t border-slate-100 pt-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Your membership</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
           <TribeMembershipButton
             tribeId={tribe.id}
             visibility={tribe.visibility}
             viewerRole={tribe.viewerRole}
             viewerStatus={tribe.viewerStatus}
           />
-        </div>
+        </CardContent>
+      </Card>
 
-        {!tribe.isOwner ? (
-          <div className="flex justify-end">
-            <ReportDialog subjectType="tribe" subjectId={tribe.id} subjectLabel={tribe.name} />
-          </div>
-        ) : null}
-      </header>
-
-      {canModerate(tribe.viewerRole) && tribe.pendingRequestCount > 0 ? (
-        <p className="text-sm text-amber-800">
-          {tribe.pendingRequestCount} join{" "}
-          {tribe.pendingRequestCount === 1 ? "request needs" : "requests need"} your review.
-        </p>
-      ) : null}
-
-      {canEditTribe(tribe.viewerRole) ? (
-        <details className="rounded-xl border border-slate-200 bg-white p-5">
-          <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-800">
-            <Settings2 aria-hidden="true" className="size-4" />
-            Edit tribe details
-          </summary>
-          <div className="mt-4">
-            <TribeForm
-              mode="edit"
-              tribeId={tribe.id}
-              maxTags={MAX_TRIBE_TAGS}
-              tagGroups={groupSkillsByCategory(catalogue)}
-              submitLabel="Save changes"
-              defaults={{
-                name: tribe.name,
-                slug: tribe.slug,
-                description: tribe.description,
-                category: tribe.category,
-                tags: tribe.tags,
-                visibility: tribe.visibility,
-              }}
-            />
-          </div>
-        </details>
-      ) : null}
-
-      {showMembersPanel && viewer.userId ? (
-        <TribeMembersPanel
-          tribeId={tribe.id}
-          members={members}
-          viewerRole={tribe.viewerRole}
-          viewerId={viewer.userId}
-        />
-      ) : (
+      {isMember ? (
         <Card>
           <CardHeader>
-            <CardTitle>Members</CardTitle>
+            <CardTitle>Activity</CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-slate-600">
-              Join this tribe to see who is in it and what they are working on.
-            </p>
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <MessageSquare aria-hidden="true" className="mt-0.5 size-4 text-slate-500" />
+              <div>
+                <p className="text-sm text-slate-700">
+                  {tribe.messageCount === 0
+                    ? "Nobody has written in the chat yet."
+                    : pluralize(tribe.messageCount, "message") + " in the chat."}
+                </p>
+                {tribe.lastMessageAt ? (
+                  <p className="text-xs text-slate-500">
+                    Last message <LocalDateTime value={tribe.lastMessageAt} mode="relative" />
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href={`/tribes/${tribe.slug}/projects`} variant="outline" size="sm">
+                Projects
+              </ButtonLink>
+              <ButtonLink href={`/tribes/${tribe.slug}/chat`} size="sm">
+                Open the chat
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </ButtonLink>
+            </div>
           </CardContent>
         </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-3">
+          <CardTitle>Members</CardTitle>
+          {isMember ? (
+            <Link
+              href={`/tribes/${tribe.slug}/members`}
+              className="text-sm font-medium text-brand-700 hover:text-brand-800"
+            >
+              See all {tribe.memberCount}
+            </Link>
+          ) : null}
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {canModerate(tribe.viewerRole) && tribe.pendingRequestCount > 0 ? (
+            <Alert tone="warning">
+              {pluralize(tribe.pendingRequestCount, "join request")}{" "}
+              {tribe.pendingRequestCount === 1 ? "needs" : "need"} your review —{" "}
+              <Link href={`/tribes/${tribe.slug}/members`} className="underline">
+                review them
+              </Link>
+              .
+            </Alert>
+          ) : null}
+
+          {!isMember ? (
+            <p className="flex items-center gap-2 text-sm text-slate-600">
+              <Users aria-hidden="true" className="size-4" />
+              Join this tribe to see who is in it and what they are working on.
+            </p>
+          ) : preview.length === 0 ? (
+            <p className="text-sm text-slate-500">No active members yet.</p>
+          ) : (
+            <ul className="flex flex-wrap gap-3">
+              {preview.map((member) => (
+                <li key={member.userId} className="flex items-center gap-2">
+                  <Avatar name={member.displayName} src={member.avatarUrl} size="sm" />
+                  <span className="text-sm text-slate-800">
+                    <Link href={`/members/${member.username}`} className="hover:text-brand-800">
+                      {member.displayName}
+                    </Link>
+                    {member.role === "owner" ? (
+                      <Badge tone="brand" className="ms-2">
+                        Owner
+                      </Badge>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {tribe.isOwner ? (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
+            <p className="text-sm text-slate-600">
+              Change the name, visibility or tags of this tribe, or hand it over.
+            </p>
+            <ButtonLink href={`/tribes/${tribe.slug}/settings`} variant="outline" size="sm">
+              <Settings2 aria-hidden="true" className="size-4" />
+              Tribe settings
+            </ButtonLink>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="flex justify-end">
+          <ReportDialog subjectType="tribe" subjectId={tribe.id} subjectLabel={tribe.name} />
+        </div>
       )}
     </div>
   );
 }
 
-function TribeFallback() {
+function TribeOverviewFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <Skeleton className="h-64 w-full rounded-xl" />
-      <Skeleton className="h-40 w-full rounded-xl" />
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardContent className="flex flex-col gap-3 pt-5">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-4 w-2/3" />
+        </CardContent>
+      </Card>
     </div>
   );
 }

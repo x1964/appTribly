@@ -73,6 +73,13 @@ npm run db:types       # regenerate src/types/database.types.ts (needs a local D
   second route list to a component. `docs/ARCHITECTURE.md` §8 ("Navigation
   shell") records the active-state rules, the breakpoints and the steps to add an
   item. `(marketing)` and `(auth)` deliberately keep their own headers.
+* **A tribe is a workspace with a second navigation level.**
+  `app/(platform)/tribes/[slug]/layout.tsx` owns the tribe's identity strip and
+  its tabs; a new tab is one entry in `tribeTabs()` in
+  `src/features/tribes/rules.ts` plus a route under `tribes/[slug]/` — never a
+  second list inside a page. The workspace's own capabilities (`chat`,
+  `projects`, `tasks`) live in their own `src/features/<name>/` folders and reach
+  the tribe's membership only through the database.
 
 ## Next.js 16 specifics
 

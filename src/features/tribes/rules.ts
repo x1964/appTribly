@@ -8,7 +8,7 @@
  */
 
 export type TribeRole = "owner" | "moderator" | "member";
-export type MembershipStatus = "active" | "pending";
+export type MembershipStatus = "active" | "pending" | "invited";
 
 export function isTribeRole(value: string | null | undefined): value is TribeRole {
   return value === "owner" || value === "moderator" || value === "member";
@@ -55,11 +55,47 @@ export function canEditTribe(role: string | null | undefined): boolean {
   return role === "owner";
 }
 
-export type JoinOutcome = "join" | "request" | "already_active" | "already_pending";
+/** Active members first (owner, moderators, members), then pending requests. */
+export function memberSortWeight(role: string, status: string): number {
+  const roleWeight = role === "owner" ? 0 : role === "moderator" ? 1 : 2;
+  return (status === "active" ? 0 : 10) + roleWeight;
+}
+
+// ---------------------------------------------------------------------------
+// Visibility and invitations
+// ---------------------------------------------------------------------------
+
+/** Visibility values the product knows. Mirrors `tribes_visibility_valid`. */
+export function isTribeVisibility(value: string | null | undefined): boolean {
+  return value === "public" || value === "private" || value === "invite_only";
+}
+
+/** A tribe that only a moderator can let somebody into. */
+export function isInviteOnly(visibility: string | null | undefined): boolean {
+  return visibility === "invite_only";
+}
+
+export function isInvitedMember(role: string | null, status: string | null): boolean {
+  return status === "invited" && role === "member";
+}
+
+/**
+ * A tribe has four ways in, and the difference is what the *member* does: they
+ * are already in, they join, they ask, or a moderator invites them.
+ */
+export type JoinOutcome =
+  | "join"
+  | "request"
+  | "already_active"
+  | "already_pending"
+  | "invited"
+  | "invitation_required";
 
 /**
  * What pressing "Join" does for this viewer, given the tribe's visibility and
- * their current membership row (if any). This mirrors `tribe_memberships_insert_self`.
+ * their current membership row (if any). This mirrors
+ * `tribe_memberships_insert_self`, which accepts a self-service row for a public
+ * tribe only, and a request for a private one.
  */
 export function joinOutcome(
   visibility: string,
@@ -68,14 +104,68 @@ export function joinOutcome(
 ): JoinOutcome {
   if (isActiveMember(role, status)) return "already_active";
   if (isPendingRequest(role, status)) return "already_pending";
-  return visibility === "public" ? "join" : "request";
+  if (isInvitedMember(role, status)) return "invited";
+  if (visibility === "public") return "join";
+  if (visibility === "invite_only") return "invitation_required";
+  return "request";
 }
 
-/** Active members first (owner, moderators, members), then pending requests. */
-export function memberSortWeight(role: string, status: string): number {
-  const roleWeight = role === "owner" ? 0 : role === "moderator" ? 1 : 2;
-  return (status === "active" ? 0 : 10) + roleWeight;
+/** Who may send invitations: the owner and the moderators. */
+export function canInvite(role: string | null | undefined): boolean {
+  return canModerate(role);
 }
+
+// ---------------------------------------------------------------------------
+// Workspace tabs
+// ---------------------------------------------------------------------------
+
+export type TribeTabId = "overview" | "chat" | "members" | "projects" | "tasks" | "settings";
+
+export type TribeTab = { id: TribeTabId; label: string; href: string };
+
+/**
+ * The tabs a viewer may use, in order. Members get the workspace; the owner gets
+ * the settings tab. The database decides what each of those pages may read — this
+ * only decides what is worth showing.
+ */
+export function tribeTabs(
+  slug: string,
+  viewerRole: string | null,
+  viewerStatus: string | null,
+): TribeTab[] {
+  if (!isActiveMember(viewerRole, viewerStatus)) return [];
+
+  const base = `/tribes/${slug}`;
+  const tabs: TribeTab[] = [
+    { id: "overview", label: "Overview", href: base },
+    { id: "chat", label: "Chat", href: `${base}/chat` },
+    { id: "members", label: "Members", href: `${base}/members` },
+    { id: "projects", label: "Projects", href: `${base}/projects` },
+    { id: "tasks", label: "Tasks", href: `${base}/tasks` },
+  ];
+
+  if (canEditTribe(viewerRole)) {
+    tabs.push({ id: "settings", label: "Settings", href: `${base}/settings` });
+  }
+
+  return tabs;
+}
+
+/** Which tab a pathname belongs to. Nested paths (`…/chat`) belong to their tab. */
+export function activeTribeTab(pathname: string, slug: string): TribeTabId {
+  const base = `/tribes/${slug}`;
+  if (!pathname.startsWith(base)) return "overview";
+
+  const rest = pathname.slice(base.length).replace(/^\//, "");
+  const segment = rest.split("/")[0];
+
+  if (segment === "chat" || segment === "members" || segment === "projects" || segment === "tasks") {
+    return segment;
+  }
+  if (segment === "settings") return "settings";
+  return "overview";
+}
+
 
 /**
  * Turns a tribe name into a URL slug. Returns an empty string when nothing

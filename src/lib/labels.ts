@@ -4,9 +4,11 @@ import {
   INTEREST_OPTIONS,
   PRIMARY_ROLES,
   PROFILE_VISIBILITY_OPTIONS,
+  PROJECT_STATUSES,
   REPORT_REASONS,
   SESSION_FORMATS,
   SKILL_CATEGORIES,
+  TASK_STATUSES,
   TRIBE_CATEGORIES,
   TRIBE_VISIBILITY_OPTIONS,
 } from "@/lib/constants";
@@ -80,7 +82,14 @@ export const membershipStatusLabel = (value: string | null | undefined) =>
     [
       { value: "active", label: "Member" },
       { value: "pending", label: "Request pending" },
+      { value: "invited", label: "Invitation pending" },
     ],
     value,
     "Not a member",
   );
+
+export const projectStatusLabel = (value: string | null | undefined) =>
+  findLabel(PROJECT_STATUSES, value, "Status not set");
+
+export const taskStatusLabel = (value: string | null | undefined) =>
+  findLabel(TASK_STATUSES, value, "Status not set");

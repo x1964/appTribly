@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { formatLocalDate, formatLocalDateTime, formatRelativeTime } from "@/lib/datetime";
+import { formatLocalDate, formatLocalDateTime, formatLocalTime, formatRelativeTime } from "@/lib/datetime";
 import { formatUtcDateTime } from "@/lib/utils";
 
 /**
@@ -23,7 +23,7 @@ export function LocalDateTime({
   className,
 }: {
   value: string;
-  mode?: "datetime" | "date" | "relative";
+  mode?: "datetime" | "date" | "relative" | "time";
   className?: string;
 }) {
   const utcText = formatUtcDateTime(value);
@@ -32,6 +32,7 @@ export function LocalDateTime({
     subscribe,
     () => {
       if (mode === "date") return formatLocalDate(value);
+      if (mode === "time") return formatLocalTime(value);
       if (mode === "relative") return formatRelativeTime(value);
       return formatLocalDateTime(value);
     },

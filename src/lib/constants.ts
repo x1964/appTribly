@@ -146,7 +146,12 @@ export const TRIBE_VISIBILITY_OPTIONS = [
   {
     value: "private",
     label: "Private tribe",
-    hint: "Only members see the tribe. Joining sends a request to the owner.",
+    hint: "Anyone can see the tribe exists and ask to join. A moderator decides.",
+  },
+  {
+    value: "invite_only",
+    label: "Invite only",
+    hint: "Only members see the tribe. Nobody can ask to join: a moderator invites them.",
   },
 ] as const;
 
@@ -292,5 +297,69 @@ export const POST_RATE_LIMITS = {
 /** How many comments one post page loads before it says so. */
 export const POST_COMMENT_PAGE_SIZE = 50;
 
-/** Tribe slugs live at /tribes/<slug>, so route names are off limits. */
+/**
+ * Tribe slugs live at /tribes/<slug>, so route names are off limits.
+ *
+ * The workspace tabs sit *below* the slug (`/tribes/<slug>/chat`), so they are
+ * not reserved: a tribe called "chat" at /tribes/chat cannot shadow them.
+ */
 export const RESERVED_TRIBE_SLUGS = new Set(["new"]);
+
+/**
+ * Tribe chat limits. Mirrors the CHECK constraint and the rate-limit trigger in
+ * supabase/migrations/0007_tribe_workspace.sql — change one and you must change
+ * the other.
+ */
+export const TRIBE_MESSAGE_LENGTH = { min: 1, max: 2000 } as const;
+
+/** Messages the chat loads first, and per "load older" step. */
+export const TRIBE_MESSAGE_PAGE_SIZE = 30;
+
+export const CHAT_RATE_LIMITS = {
+  /** `tribe_messages_enforce_rate_limit` rejects the 21st message in a minute. */
+  messagesPerMinute: 20,
+} as const;
+
+/**
+ * Shared projects inside a tribe. Mirrors the CHECK constraints in
+ * supabase/migrations/0007_tribe_workspace.sql.
+ */
+export const PROJECT_STATUSES = [
+  { value: "planning", label: "Planning" },
+  { value: "active", label: "In progress" },
+  { value: "shipped", label: "Shipped" },
+  { value: "paused", label: "Paused" },
+] as const;
+
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number]["value"];
+
+export const PROJECT_STATUS_VALUES = PROJECT_STATUSES.map((status) => status.value) as [
+  ProjectStatus,
+  ...ProjectStatus[],
+];
+
+export const TRIBE_PROJECT_TITLE_LENGTH = { min: 3, max: 80 } as const;
+export const TRIBE_PROJECT_SUMMARY_LENGTH = { min: 10, max: 1000 } as const;
+export const MAX_PROJECT_TECH_TAGS = 8;
+export const PROJECT_REPO_URL_MAX = 200;
+
+/**
+ * Lightweight shared tasks. Mirrors the CHECK constraints in
+ * supabase/migrations/0007_tribe_workspace.sql.
+ */
+export const TASK_STATUSES = [
+  { value: "todo", label: "To do" },
+  { value: "in_progress", label: "In progress" },
+  { value: "done", label: "Done" },
+] as const;
+
+export type TaskStatus = (typeof TASK_STATUSES)[number]["value"];
+
+export const TASK_STATUS_VALUES = TASK_STATUSES.map((status) => status.value) as [
+  TaskStatus,
+  ...TaskStatus[],
+];
+
+export const TRIBE_TASK_TITLE_LENGTH = { min: 3, max: 120 } as const;
+export const TRIBE_TASK_DETAILS_LENGTH = { min: 1, max: 500 } as const;
+

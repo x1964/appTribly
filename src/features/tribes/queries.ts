@@ -7,7 +7,7 @@ import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { likePattern, paginationRange, totalPages } from "@/lib/utils";
 import { memberSortWeight } from "@/features/tribes/rules";
 import type { Tables } from "@/types/database.types";
-import type { Paginated, TribeFilters, TribeMember, TribeSummary } from "@/types/domain";
+import type { Paginated, TribeFilters, TribeInvitation, TribeMember, TribeSummary } from "@/types/domain";
 
 /**
  * Tribe reads.
@@ -36,6 +36,8 @@ function mapTribe(row: Tables<"v_tribe_listing">): TribeSummary {
     ownerUsername: row.owner_username,
     ownerDisplayName: row.owner_display_name,
     createdAt: row.created_at,
+    messageCount: row.message_count,
+    lastMessageAt: row.last_message_at,
   };
 }
 
@@ -59,6 +61,9 @@ export async function searchTribes(filters: TribeFilters): Promise<TribeSearchRe
     query = query.eq("viewer_status", "active");
   }
   if (filters.membership === "owned") query = query.eq("is_owner", true);
+  // An invitation is a membership row with status `invited`; the view already
+  // resolves the viewer's own status, so this is a filter, not a join.
+  if (filters.membership === "invited") query = query.eq("viewer_status", "invited");
 
   if (filters.sort === "members") {
     query = query.order("member_count", { ascending: false }).order("created_at", { ascending: false });
@@ -107,14 +112,39 @@ export const getTribeBySlug = cache(async (slug: string): Promise<TribeSummary |
   return data ? mapTribe(data) : null;
 });
 
+/**
+ * The address of a tribe, by id.
+ *
+ * Used to build a redirect or a `revalidatePath` from a row that only knows the
+ * tribe's id. It returns null rather than throwing: a missing slug means the
+ * tribe is gone (or not readable), and every caller has a sane fallback.
+ */
+export async function getTribeSlug(tribeId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("tribes")
+    .select("slug")
+    .eq("id", tribeId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[tribes] failed to resolve a tribe slug:", error.message);
+    return null;
+  }
+
+  return data?.slug ?? null;
+}
+
 export type TribeMemberLists = {
   active: TribeMember[];
   pending: TribeMember[];
+  invited: TribeMember[];
 };
 
 /**
- * Members of a tribe. RLS shows pending requests to moderators only, so a plain
- * member simply gets an empty `pending` list — the page does not have to know.
+ * Members of a tribe. RLS shows pending requests and unanswered invitations to
+ * moderators only, so a plain member simply gets empty lists — the page does not
+ * have to know.
  */
 export const getTribeMembers = cache(async (tribeId: string): Promise<TribeMemberLists> => {
   const supabase = await createSupabaseServerClient();
@@ -125,7 +155,7 @@ export const getTribeMembers = cache(async (tribeId: string): Promise<TribeMembe
 
   if (error) {
     console.error("[tribes] failed to load tribe members:", error.message);
-    return { active: [], pending: [] };
+    return { active: [], pending: [], invited: [] };
   }
 
   const members = (data ?? []).map(
@@ -152,5 +182,37 @@ export const getTribeMembers = cache(async (tribeId: string): Promise<TribeMembe
   return {
     active: members.filter((member) => member.status === "active"),
     pending: members.filter((member) => member.status === "pending"),
+    invited: members.filter((member) => member.status === "invited"),
   };
+});
+
+/**
+ * The tribe invitations waiting for the viewer, newest first.
+ *
+ * Read through `v_tribe_invitation_list`, whose RLS limits it to the viewer's own
+ * membership rows — there is no parameter to get somebody else's invitations.
+ */
+export const getMyTribeInvitations = cache(async (): Promise<TribeInvitation[]> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_tribe_invitation_list")
+    .select("*")
+    .order("invited_at", { ascending: false });
+
+  if (error) {
+    console.error("[tribes] failed to load tribe invitations:", error.message);
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({
+    tribeId: row.tribe_id,
+    tribeSlug: row.tribe_slug,
+    tribeName: row.tribe_name,
+    tribeCategory: row.tribe_category,
+    visibility: row.visibility,
+    memberCount: row.member_count,
+    invitedAt: row.invited_at,
+    invitedByUsername: row.invited_by_username,
+    invitedByDisplayName: row.invited_by_display_name,
+  }));
 });

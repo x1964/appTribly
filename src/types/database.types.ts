@@ -307,6 +307,7 @@ export type Database = {
           user_id: string;
           role: string;
           status: string;
+          invited_by: string | null;
           joined_at: string;
           updated_at: string;
         };
@@ -315,6 +316,7 @@ export type Database = {
           user_id: string;
           role?: string;
           status?: string;
+          invited_by?: string | null;
           joined_at?: string;
           updated_at?: string;
         };
@@ -323,7 +325,119 @@ export type Database = {
           user_id?: string;
           role?: string;
           status?: string;
+          invited_by?: string | null;
           joined_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tribe_messages: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          author_id: string;
+          body: string;
+          client_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          tribe_id: string;
+          author_id: string;
+          body: string;
+          client_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          tribe_id?: string;
+          author_id?: string;
+          body?: string;
+          client_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      tribe_projects: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          title: string;
+          summary: string;
+          status: string;
+          repo_url: string | null;
+          tech_tags: string[];
+          owner_id: string;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tribe_id: string;
+          title: string;
+          summary: string;
+          status?: string;
+          repo_url?: string | null;
+          tech_tags?: string[];
+          owner_id: string;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          tribe_id?: string;
+          title?: string;
+          summary?: string;
+          status?: string;
+          repo_url?: string | null;
+          tech_tags?: string[];
+          owner_id?: string;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tribe_tasks: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          project_id: string | null;
+          title: string;
+          details: string | null;
+          status: string;
+          assignee_id: string | null;
+          due_on: string | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tribe_id: string;
+          project_id?: string | null;
+          title: string;
+          details?: string | null;
+          status?: string;
+          assignee_id?: string | null;
+          due_on?: string | null;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          tribe_id?: string;
+          project_id?: string | null;
+          title?: string;
+          details?: string | null;
+          status?: string;
+          assignee_id?: string | null;
+          due_on?: string | null;
+          created_by?: string;
+          created_at?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -557,6 +671,20 @@ export type Database = {
         };
         Relationships: [];
       };
+      v_tribe_invitation_list: {
+        Row: {
+          tribe_id: string;
+          invited_at: string;
+          tribe_slug: string;
+          tribe_name: string;
+          tribe_category: string;
+          visibility: string;
+          member_count: number;
+          invited_by_username: string | null;
+          invited_by_display_name: string | null;
+        };
+        Relationships: [];
+      };
       v_tribe_listing: {
         Row: {
           id: string;
@@ -576,6 +704,8 @@ export type Database = {
           is_owner: boolean;
           owner_username: string | null;
           owner_display_name: string | null;
+          message_count: number;
+          last_message_at: string | null;
         };
         Relationships: [];
       };
@@ -592,6 +722,63 @@ export type Database = {
           primary_role: string;
           experience_level: string | null;
           city: string | null;
+        };
+        Relationships: [];
+      };
+      v_tribe_message_list: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          author_id: string;
+          client_id: string | null;
+          body: string;
+          created_at: string;
+          author_username: string | null;
+          author_display_name: string | null;
+          author_avatar_path: string | null;
+          is_author: boolean;
+        };
+        Relationships: [];
+      };
+      v_tribe_project_list: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          title: string;
+          summary: string;
+          status: string;
+          repo_url: string | null;
+          tech_tags: string[];
+          owner_id: string;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+          owner_username: string | null;
+          owner_display_name: string | null;
+          owner_avatar_path: string | null;
+          is_owner: boolean;
+        };
+        Relationships: [];
+      };
+      v_tribe_task_list: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          project_id: string | null;
+          title: string;
+          details: string | null;
+          status: string;
+          assignee_id: string | null;
+          created_by: string;
+          due_on: string | null;
+          created_at: string;
+          updated_at: string;
+          project_title: string | null;
+          assignee_username: string | null;
+          assignee_display_name: string | null;
+          assignee_avatar_path: string | null;
+          is_creator: boolean;
+          is_assigned_to_viewer: boolean;
         };
         Relationships: [];
       };
@@ -616,6 +803,14 @@ export type Database = {
         Returns: string | null;
       };
       can_post_to_tribe: {
+        Args: { tribe: string; member: string };
+        Returns: boolean;
+      };
+      invite_tribe_member: {
+        Args: { p_tribe_id: string; p_username: string };
+        Returns: undefined;
+      };
+      is_invited_to_tribe: {
         Args: { tribe: string; member: string };
         Returns: boolean;
       };
@@ -659,6 +854,10 @@ export type Database = {
         Args: { p_tribe_id: string; p_user_id: string };
         Returns: undefined;
       };
+      respond_tribe_invitation: {
+        Args: { p_tribe_id: string; p_accept: boolean };
+        Returns: undefined;
+      };
       remove_tribe_member: {
         Args: { p_tribe_id: string; p_user_id: string };
         Returns: undefined;
@@ -675,9 +874,21 @@ export type Database = {
         Args: { p_tribe_id: string; p_new_owner_id: string };
         Returns: undefined;
       };
+      tribe_last_message_at: {
+        Args: { tribe: string };
+        Returns: string | null;
+      };
+      tribe_message_count: {
+        Args: { tribe: string };
+        Returns: number;
+      };
       tribe_viewable_by: {
         Args: { tribe: string; member: string };
         Returns: boolean;
+      };
+      tribe_visibility: {
+        Args: { tribe: string };
+        Returns: string | null;
       };
       username_available: {
         Args: { candidate: string };
@@ -686,6 +897,10 @@ export type Database = {
       viewer_skill_tag_matches: {
         Args: { p_tags: string[] };
         Returns: number;
+      };
+      withdraw_tribe_invitation: {
+        Args: { p_tribe_id: string; p_user_id: string };
+        Returns: undefined;
       };
     };
     Enums: {

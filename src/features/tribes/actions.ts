@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { ZodError } from "zod";
 import { getViewer } from "@/features/auth/queries";
 import {
+  inviteUsernameSchema,
   memberIdSchema,
   tribeFormValues,
   tribeIdSchema,
@@ -12,6 +13,7 @@ import {
   tribeMemberRoleSchema,
   tribeSchema,
 } from "@/features/tribes/schemas";
+import { isInviteOnly } from "@/features/tribes/rules";
 import { resolveSkillSlugs } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
 import {
@@ -79,7 +81,9 @@ function feedbackSuffix(params: { notice?: string; error?: string }): string {
 function revalidateTribe(slug?: string) {
   revalidatePath("/tribes");
   revalidatePath("/dashboard");
-  if (slug) revalidatePath(`/tribes/${slug}`);
+  // "layout" also revalidates the workspace tabs below the slug (chat, members,
+  // projects, tasks), which a membership change affects as much as the overview.
+  if (slug) revalidatePath(`/tribes/${slug}`, "layout");
 }
 
 // ---------------------------------------------------------------------------
@@ -210,6 +214,14 @@ export async function joinTribeAction(
 
   if (tribeError) return errorState(toUserMessage(tribeError, "We could not load that tribe."));
   if (!tribe) return errorState("That tribe no longer exists.");
+
+  // An invite-only tribe has no self-service row at all. Saying so here gives a
+  // readable answer instead of the permission error the policy would raise.
+  if (isInviteOnly(tribe.visibility)) {
+    return errorState(
+      "This tribe is invite only. A moderator has to invite you before you can join.",
+    );
+  }
 
   const { error } = await supabase.from("tribe_memberships").insert({
     tribe_id: tribeId.data,
@@ -371,5 +383,99 @@ export async function transferTribeOwnershipAction(formData: FormData): Promise<
         p_new_owner_id: userId,
       }),
     "ownership-transferred",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Invitations
+// ---------------------------------------------------------------------------
+
+/**
+ * Invites an existing member by username (owner or moderator).
+ *
+ * The username is the *target*, never a permission: the function behind this
+ * re-checks the caller's role and can only ever create a row with the `member`
+ * role.
+ */
+export async function inviteTribeMemberAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await requireViewerId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
+  if (!tribeId.success) return errorState("That tribe reference is not valid.");
+
+  const username = inviteUsernameSchema.safeParse(formData.get("username"));
+  if (!username.success) return invalid(username.error);
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("invite_tribe_member", {
+    p_tribe_id: tribeId.data,
+    p_username: username.data,
+  });
+
+  if (error) {
+    return errorState(toUserMessage(error, "We could not send that invitation. Please try again."));
+  }
+
+  const slug = await tribeSlugFor(tribeId.data);
+  revalidateTribe(slug ?? undefined);
+  return successState("Invitation sent. They will see it on their dashboard.");
+}
+
+/** Cancels an invitation that has not been answered (owner or moderator). */
+export async function withdrawTribeInvitationAction(formData: FormData): Promise<void> {
+  await runMembershipFunction(
+    formData,
+    async (tribeId, userId) =>
+      await (await createSupabaseServerClient()).rpc("withdraw_tribe_invitation", {
+        p_tribe_id: tribeId,
+        p_user_id: userId,
+      }),
+    "tribe-invitation-withdrawn",
+  );
+}
+
+/**
+ * The invitee answers their own invitation. The accepting member comes from the
+ * verified session inside the database function, so a tampered form cannot
+ * accept an invitation addressed to somebody else.
+ */
+export async function respondTribeInvitationAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await requireViewerId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
+  if (!tribeId.success) return errorState("That tribe reference is not valid.");
+
+  const accept = formData.get("accept") === "true";
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("respond_tribe_invitation", {
+    p_tribe_id: tribeId.data,
+    p_accept: accept,
+  });
+
+  if (error) {
+    return errorState(toUserMessage(error, "We could not answer that invitation."));
+  }
+
+  const slug = await tribeSlugFor(tribeId.data);
+  revalidateTribe(slug ?? undefined);
+  revalidatePath("/feed");
+
+  return successState(
+    accept
+      ? "You joined the tribe. Say hello in the chat."
+      : "Invitation declined. No one is told why.",
   );
 }

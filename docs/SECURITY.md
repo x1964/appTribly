@@ -39,8 +39,8 @@ file itself so nobody "optimizes" an authorization check into it.
 
 ## 3. Row Level Security
 
-RLS is enabled on **all ten tables**. There are no permissive "allow everything"
-policies, and no table is readable by the `anon` role.
+RLS is enabled on **all seventeen tables**. There are no permissive "allow
+everything" policies, and no table is readable by the `anon` role.
 
 ```sql
 alter table public.profiles          enable row level security;
@@ -53,6 +53,14 @@ alter table public.session_participants  enable row level security;
 alter table public.session_meeting_links enable row level security;
 alter table public.user_blocks       enable row level security;
 alter table public.user_reports      enable row level security;
+alter table public.posts             enable row level security;
+alter table public.post_likes        enable row level security;
+alter table public.post_comments     enable row level security;
+alter table public.post_bookmarks    enable row level security;
+-- 0007, the tribe workspace
+alter table public.tribe_messages    enable row level security;
+alter table public.tribe_projects    enable row level security;
+alter table public.tribe_tasks       enable row level security;
 ```
 
 ### Policy summary
@@ -62,8 +70,8 @@ alter table public.user_reports      enable row level security;
 | `profiles` | own row + non-private rows of people who have not blocked you (either way) | own row only | own row only | — (no policy) |
 | `skills` | any signed-in member | — | — | — |
 | `profile_skills` | when the profile is readable | own row | — | own rows |
-| `tribes` | public, or your own, or you are an active member | `owner_id = auth.uid()` | owner only | owner only |
-| `tribe_memberships` | own row, all rows if you moderate, or active rows of a public tribe | self-join a public tribe (`role = 'member'`, `status = 'active'`) or request a private one (`status = 'pending'`) | — (no policy) | own row, and never the owner's |
+| `tribes` | public, or your own, or you are an active member, **or you have been invited** (so an invitee can open the page to answer) | `owner_id = auth.uid()` | owner only | owner only |
+| `tribe_memberships` | own row, all rows if you moderate, or active rows of a public tribe | self-join a public tribe (`role = 'member'`, `status = 'active'`) or request a private one (`status = 'pending'`) — **invite-only tribes have no self-service path at all** | — (no policy) | own row, and never the owner's |
 | `cowork_sessions` | any signed-in member | `host_id = auth.uid()` | host only | host only |
 | `session_participants` | yourself, the host, or a fellow participant | — (revoked) | — (revoked) | — (revoked) |
 | `session_meeting_links` | host or joined participant | host only | host only | host only |
@@ -73,6 +81,9 @@ alter table public.user_reports      enable row level security;
 | `post_bookmarks` | — (no policy) | own row, and only on a visible post | — | own row |
 | `user_blocks` | rows you are part of | `blocker_id = auth.uid()` | — | your own blocks |
 | `user_reports` | your own reports | `reporter_id = auth.uid()` | — (revoked) | — (revoked) |
+| `tribe_messages` | active members of the tribe | own row, and only as an active member | — (revoked; append-only) | own message, or any message if you moderate |
+| `tribe_projects` | active members of the tribe | own row (`created_by = auth.uid()`), only as an active member, and only with an owner who is one | the project's owner, the member who added it, or a moderator — through **column-level grants**, so `tribe_id`/`created_by` cannot be rewritten | the same three |
+| `tribe_tasks` | active members of the tribe | own row (`created_by = auth.uid()`), only as an active member | any active member (a shared board, so moving somebody's task is the point) — `tribe_id`/`created_by` are not writable | the member who added it, or a moderator |
 
 Four deliberate omissions are worth calling out:
 
@@ -91,6 +102,81 @@ Four deliberate omissions are worth calling out:
   comment can be deleted by its author but not rewritten. There is also no
   moderation override anywhere in the feed: a tribe moderator cannot delete
   another member's post, because no policy grants it.
+* **No UPDATE privilege on `tribe_messages`.** The chat is append-only, so there is
+  no way to rewrite what somebody said — not by the author and not by a moderator.
+  Deleting is allowed instead, and a deleted message is gone rather than edited.
+
+### The tribe workspace (migration 0007)
+
+The workspace is the part of the product where members act on each other's rows, so
+it is worth reading the rules in order.
+
+**Invitations are rows, and the only way in to an invite-only tribe.** A moderator
+calls `invite_tribe_member(p_tribe_id, p_username)`; the function re-derives the
+caller, checks they moderate, resolves the username itself, refuses anybody who is
+already a member (or is the owner), and inserts a `status = 'invited'` row with
+`invited_by = auth.uid()`. Nothing about the invitee is taken from the request
+beyond the name they typed. The invitee answers with
+`respond_tribe_invitation(p_tribe_id, p_accept)`, which only ever touches
+`auth.uid()`'s own row — so a tampered form cannot accept somebody else's
+invitation. Declining deletes the row and records nothing about why.
+
+`tribe_memberships_insert_self` asks `tribe_visibility(tribe)` first: `public`
+self-joins, `private` files a request, and `invite_only` has **no** self-service
+branch at all. A crafted `INSERT` into an invite-only tribe fails the policy, not
+the form.
+
+`tribes_select_visible` additionally admits a member who has an invitation to the
+tribe — that is what lets them open the page and answer it. It grants sight of the
+*tribe row*, and nothing else: every content policy (`tribe_messages_select_member`
+and friends) still requires an **active** membership, so an invitee sees the name,
+the description and the category, and no message, project, task or member list.
+
+**Removing a member takes effect immediately.** There is no token, cache or
+session copy of a membership: every read re-evaluates `is_active_tribe_member()`
+against `tribe_memberships` at query time. A removed member's next query returns
+nothing, including the chat backlog — the page they already have open keeps what
+was rendered, and Realtime stops delivering because the policy stops matching.
+
+**The chat is one write path in, one delete path out.** `tribe_messages` has an
+`INSERT` policy (an active member, as themselves) and two `DELETE` policies (your
+own message, or any message if you moderate). `UPDATE` is not only policyless but
+**privilege-less**: `revoke update on public.tribe_messages from authenticated`, so
+even a future policy could not enable editing by accident. A per-member rate-limit
+trigger (`tribe_messages_enforce_rate_limit`) caps how fast a member can post.
+
+**Projects and tasks use column-level grants, not just policies.** Both tables
+revoke blanket `UPDATE` and grant it per column:
+
+```sql
+grant update (title, summary, status, repo_url, tech_tags, owner_id)
+  on public.tribe_projects to authenticated;
+grant update (title, details, status, assignee_id, project_id, due_on)
+  on public.tribe_tasks to authenticated;
+```
+
+`tribe_id` and `created_by` are simply not updateable, so no `PATCH` can move a
+row into another tribe or rewrite who created it — which is what makes it safe for
+`tribe_tasks_update_member` to let *any* active member move a task: they can change
+what the task says and who owns it, never whose tribe it is in.
+
+Two invariants cannot be expressed as a policy or a foreign key, so they are
+`security definer` triggers that raise a named exception:
+
+| Invariant | Trigger | Exception |
+| --- | --- | --- |
+| A project's owner must be an active member of the project's tribe | `tribe_projects_validate_owner` | `PROJECT_OWNER_NOT_MEMBER` |
+| A task's project must belong to the task's tribe, and its assignee must be an active member of it | `tribe_tasks_validate_references` | `TASK_PROJECT_MISMATCH`, `TASK_ASSIGNEE_NOT_MEMBER` |
+
+The names are what the application switches on (`matchNamedError()` in
+`src/lib/errors.ts`), never the English text, so the message can be reworded
+without breaking a check.
+
+**Realtime is a read path.** The subscription in `src/lib/supabase/browser.ts`
+carries the member's own JWT, so Postgres decides what to broadcast exactly as it
+decides what a `SELECT` returns. A member who is removed stops receiving rows.
+There is no topic or channel to authorize separately, and no service-role key
+anywhere in the flow.
 
 ### Why `security definer` helpers instead of policies that reference each other
 
@@ -110,10 +196,14 @@ can_moderate_tribe(tribe, member)
 is_session_host(session, member)
 is_session_participant(session, member)
 tribe_viewable_by(tribe, member)       -- may this member read the tribe at all
+tribe_visibility(tribe)                -- public / private / invite_only, for the insert policy
+is_invited_to_tribe(tribe, member)     -- does this member have an invitation waiting
 can_post_to_tribe(tribe, member)       -- may this member attribute a post to it
 post_is_visible(post)                  -- mirrors the posts_select_visible policy
 post_is_liked_by(post, member)
 post_is_bookmarked_by(post, member)
+tribe_message_count(tribe)             -- a count, never a message
+tribe_last_message_at(tribe)           -- the directory's activity line
 ```
 
 Each is `stable`, has `set search_path = ''` (so a caller cannot hijack name
@@ -330,6 +420,12 @@ reworded at any time.
   and comments (a trigger, so a crafted request cannot skip it), and reporting of
   any post through the same private flow. There is no content classifier and no
   shadow-banning — the product says what it does.
+* **Tribe chat** is scoped to a room whose members are known to each other, and it
+  is append-only with a per-member rate limit. Deleting your own message is
+  allowed; deleting somebody else's needs a moderator of that tribe. A member can
+  be removed from the tribe by a moderator, which cuts their access on their next
+  query. There is no direct messaging between individuals, so there is no private
+  inbox to moderate (see [ARCHITECTURE.md](./ARCHITECTURE.md#10-deliberate-scope-decisions)).
 * **In-person sessions** must name a public venue. A trigger rejects values that
   look like a private address (a street-type keyword, or a house-number-and-street
   pattern) so the platform does not publish anybody's home address.
@@ -341,17 +437,28 @@ reworded at any time.
 These are honest limitations, not oversights. Each one is a candidate for the next
 iteration.
 
-1. **Migrations 0002, 0003, 0004, 0005 and 0006 are applied by hand.** Until `0003`
-   is applied on a project without Supabase's default table grants, the app cannot
-   read any table while signed in (`permission denied`, 42501); until `0002` is
-   applied the blocked list is unavailable (and says so); until `0004` is applied
+1. **Migrations 0002, 0003, 0004, 0005, 0006 and 0007 are applied by hand.** Until
+   `0003` is applied on a project without Supabase's default table grants, the app
+   cannot read any table while signed in (`permission denied`, 42501); until `0002`
+   is applied the blocked list is unavailable (and says so); until `0004` is applied
    the feed reports that it could not load posts (it does not fake an empty feed);
    until `0005` is applied there is no `avatars` bucket and no `avatar_path`
    column, so `/settings/profile` shows a "needs a database update" warning in
    place of the picture editor and every avatar stays initials; until `0006` is
    applied the username availability check has nothing to call, so the sign-up
    field says the database needs that migration and registration is refused rather
-   than quietly assigning a different username.
+   than quietly assigning a different username; until `0007` is applied the
+   workspace tabs (chat, projects, tasks, invitations and the directory's activity
+   line) are unavailable, because they read tables that do not exist yet. `0007`
+   also rewrites one policy (`tribe_memberships_insert_self`) — the only migration
+   so far that changes how an existing table behaves.
+2. **`0007` has been parsed, not executed.** `npm run db:validate` proves the SQL is
+   valid PostgreSQL and that no view replacement loses or reorders a column. It
+   proves nothing about *behaviour*: the invitation flow, the chat's policies, the
+   two reference triggers and the Realtime subscription have never run against a
+   database in this environment. Reading the policies is the whole of the review so
+   far, so treat the workspace's RLS as **unverified until somebody applies it and
+   walks the checklist at the end of this document**.
 2. **No rate limiting or CAPTCHA on signup / report submission.** The only limiter
    today is Supabase's own Auth rate limiting, which also throttles confirmation
    e-mails. Posts and comments have their own hourly cap, but it is per-account
@@ -410,7 +517,7 @@ If you are auditing this MVP, these are the highest-value checks, in order:
    (migration `0003`; verify with the query in `docs/SETUP.md`).
 5. Confirm every `insert`/`update` policy pins the identity column to
    `auth.uid()` (`id`, `owner_id`, `host_id`, `author_id`, `blocker_id`,
-   `reporter_id`, `user_id`).
+   `reporter_id`, `user_id`, `created_by`).
 6. Apply the migrations to a local database and run the manual walkthrough:
    sign in as two members and verify that neither can read the other's reports,
    promote themselves in a tribe, join a full session, or read a meeting link they
@@ -422,3 +529,20 @@ If you are auditing this MVP, these are the highest-value checks, in order:
    and attempt to write `<B's id>/x.jpg` into A's own `avatar_path` — both must be
    refused, by the policy and by `profiles_avatar_path_owned_folder`
    respectively.
+8. Walk the workspace, because nothing automated has (see §7.2). With three
+   accounts — an owner, a member and a stranger — check, in order:
+   * the stranger cannot see an `invite_only` tribe in `/tribes`, cannot `INSERT`
+     into `tribe_memberships` for it, and cannot read a single `tribe_messages` row
+     from it;
+   * after `select public.invite_tribe_member(<tribe>, '<stranger>')` as the owner,
+     the stranger sees the tribe's name and description **and nothing else** —
+     `select * from v_tribe_message_list` for that tribe must return zero rows;
+   * accepting flips their row to `active` and the chat, projects and tasks appear;
+   * `update public.tribe_messages set body = 'x'` must fail with `42501` (no
+     privilege), not with a policy violation;
+   * `update public.tribe_projects set tribe_id = '<another tribe>'` must fail with
+     `42501` (the column is not granted), not succeed;
+   * assigning a task to a member of a different tribe must raise
+     `TASK_ASSIGNEE_NOT_MEMBER`;
+   * with the chat page open, removing the member from the tribe must stop new
+     messages appearing and, on reload, show the "Join this tribe" panel instead.

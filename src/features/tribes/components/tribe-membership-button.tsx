@@ -1,20 +1,26 @@
 "use client";
 
 import { useActionState } from "react";
-import { Clock, LogIn, LogOut, X } from "lucide-react";
-import { joinTribeAction, leaveTribeAction } from "@/features/tribes/actions";
-import { joinOutcome } from "@/features/tribes/rules";
+import { Clock, Lock, LogIn, LogOut, UserPlus, X } from "lucide-react";
+import {
+  joinTribeAction,
+  leaveTribeAction,
+  respondTribeInvitationAction,
+} from "@/features/tribes/actions";
+import { canLeaveTribe, joinOutcome } from "@/features/tribes/rules";
 import { Alert } from "@/components/ui/alert";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { IDLE_ACTION_STATE } from "@/types/domain";
 
 /**
- * Join / leave / withdraw control for a tribe.
+ * The one place a member's relationship with a tribe is decided: join it, ask to
+ * join it, withdraw the ask, accept or decline an invitation, or leave.
  *
- * Which button is shown comes from the pure `joinOutcome()` rule; what is
- * *allowed* is decided again by the insert/delete policies in the database, so a
- * tampered form cannot make someone a member of a private tribe, and a pending
- * request can only be withdrawn by its owner.
+ * Which control is shown comes from the pure `joinOutcome()` rule; what is
+ * *allowed* is decided again by the insert/delete policies and by the
+ * `security definer` invitation functions, so a tampered form cannot make
+ * somebody a member of a private tribe, cannot accept an invitation addressed to
+ * another member, and cannot turn a membership row into a moderator's.
  */
 export function TribeMembershipButton({
   tribeId,
@@ -28,66 +34,120 @@ export function TribeMembershipButton({
   viewerStatus: string | null;
 }) {
   const outcome = joinOutcome(visibility, viewerRole, viewerStatus);
-  const [joinState, joinAction] = useActionState(joinTribeAction, IDLE_ACTION_STATE);
-  const [leaveState, leaveAction] = useActionState(leaveTribeAction, IDLE_ACTION_STATE);
+  const [joinState, join, joining] = useActionState(joinTribeAction, IDLE_ACTION_STATE);
+  const [leaveState, leave, leaving] = useActionState(leaveTribeAction, IDLE_ACTION_STATE);
+  const [inviteState, respond, responding] = useActionState(
+    respondTribeInvitationAction,
+    IDLE_ACTION_STATE,
+  );
 
-  if (viewerRole === "owner") {
+  if (outcome === "invitation_required") {
     return (
-      <p className="text-sm text-slate-600">
-        You own this tribe. Transfer ownership if you want to step away.
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Lock aria-hidden="true" className="size-4 text-slate-500" />
+        <p className="text-sm text-slate-600">
+          This tribe is invite only. A moderator has to invite you before you can read it.
+        </p>
+      </div>
     );
   }
 
-  const isRemoval = outcome === "already_active" || outcome === "already_pending";
-  const action = isRemoval ? leaveAction : joinAction;
-  const state = isRemoval ? leaveState : joinState;
+  if (outcome === "invited") {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-slate-700">
+          You have an invitation to join this tribe. Accepting adds you to the members and opens the
+          chat.
+        </p>
+        {inviteState.status === "error" ? (
+          <Alert tone="error">{inviteState.message}</Alert>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <form action={respond}>
+            <input type="hidden" name="tribeId" value={tribeId} />
+            <input type="hidden" name="accept" value="true" />
+            <SubmitButton pendingLabel="Joining…" disabled={responding}>
+              Accept invitation
+            </SubmitButton>
+          </form>
+          <form action={respond}>
+            <input type="hidden" name="tribeId" value={tribeId} />
+            <input type="hidden" name="accept" value="false" />
+            <SubmitButton variant="outline" pendingLabel="Declining…" disabled={responding}>
+              <X aria-hidden="true" className="size-4" />
+              Decline
+            </SubmitButton>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  if (outcome === "already_pending") {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="flex items-center gap-2 text-sm text-slate-600">
+          <Clock aria-hidden="true" className="size-4" />
+          Your request is waiting for a moderator.
+        </p>
+        {leaveState.status === "error" ? <Alert tone="error">{leaveState.message}</Alert> : null}
+        <form action={leave}>
+          <input type="hidden" name="tribeId" value={tribeId} />
+          <SubmitButton variant="outline" pendingLabel="Withdrawing…" disabled={leaving}>
+            <X aria-hidden="true" className="size-4" />
+            Withdraw request
+          </SubmitButton>
+        </form>
+      </div>
+    );
+  }
+
+  if (outcome === "already_active") {
+    if (!canLeaveTribe(viewerRole)) {
+      return (
+        <p className="text-sm text-slate-600">
+          You own this tribe. Transfer ownership if you want to leave it.
+        </p>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-3">
+        {leaveState.status === "error" ? <Alert tone="error">{leaveState.message}</Alert> : null}
+        <form action={leave}>
+          <input type="hidden" name="tribeId" value={tribeId} />
+          <SubmitButton variant="outline" pendingLabel="Leaving…" disabled={leaving}>
+            <LogOut aria-hidden="true" className="size-4" />
+            Leave tribe
+          </SubmitButton>
+        </form>
+      </div>
+    );
+  }
+
+  const isRequest = outcome === "request";
 
   return (
     <div className="flex flex-col gap-3">
-      {state.status === "error" && state.message ? (
-        <Alert tone="error">{state.message}</Alert>
+      {joinState.status === "error" ? <Alert tone="error">{joinState.message}</Alert> : null}
+      {joinState.status === "success" ? (
+        <Alert tone="success">{joinState.message}</Alert>
       ) : null}
-      {state.status === "success" && state.message ? (
-        <Alert tone="success">{state.message}</Alert>
-      ) : null}
-
-      <form action={action} className="flex flex-wrap items-center gap-2">
+      <form action={join} className="flex flex-wrap items-center gap-3">
         <input type="hidden" name="tribeId" value={tribeId} />
-
-        {outcome === "already_active" ? (
-          <>
-            <SubmitButton variant="outline" pendingLabel="Leaving…">
-              <LogOut aria-hidden="true" className="size-4" />
-              Leave tribe
-            </SubmitButton>
-            <span className="text-xs text-slate-500">You can rejoin later.</span>
-          </>
-        ) : outcome === "already_pending" ? (
-          <>
-            <SubmitButton variant="outline" pendingLabel="Withdrawing…">
-              <X aria-hidden="true" className="size-4" />
-              Withdraw request
-            </SubmitButton>
-            <span className="flex items-center gap-1 text-xs text-slate-500">
-              <Clock aria-hidden="true" className="size-3.5" />
-              Waiting for a moderator to review your request.
-            </span>
-          </>
-        ) : (
-          <>
-            <SubmitButton
-              variant={outcome === "request" ? "outline" : "primary"}
-              pendingLabel={outcome === "request" ? "Sending request…" : "Joining…"}
-            >
-              <LogIn aria-hidden="true" className="size-4" />
-              {outcome === "request" ? "Request to join" : "Join tribe"}
-            </SubmitButton>
-            {outcome === "request" ? (
-              <span className="text-xs text-slate-500">This tribe is private.</span>
-            ) : null}
-          </>
-        )}
+        <SubmitButton pendingLabel={isRequest ? "Sending…" : "Joining…"} disabled={joining}>
+          {isRequest ? (
+            <UserPlus aria-hidden="true" className="size-4" />
+          ) : (
+            <LogIn aria-hidden="true" className="size-4" />
+          )}
+          {isRequest ? "Ask to join" : "Join tribe"}
+        </SubmitButton>
+        {isRequest ? (
+          <span className="text-sm text-slate-500">
+            A moderator decides who gets in, so this sends a request.
+          </span>
+        ) : null}
       </form>
     </div>
   );

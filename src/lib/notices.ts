@@ -32,6 +32,22 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   },
   "tribe-left": { tone: "info", message: "You left the tribe." },
   "tribe-request-withdrawn": { tone: "info", message: "Your join request was withdrawn." },
+  "tribe-invited": {
+    tone: "success",
+    message: "Invitation sent. They will see it on their dashboard.",
+  },
+  "tribe-invitation-accepted": {
+    tone: "success",
+    message: "You joined the tribe. Say hello in the chat.",
+  },
+  "tribe-invitation-declined": { tone: "info", message: "Invitation declined." },
+  "tribe-invitation-withdrawn": { tone: "info", message: "Invitation withdrawn." },
+  "project-created": { tone: "success", message: "Project added to the tribe." },
+  "project-updated": { tone: "success", message: "Project updated." },
+  "project-deleted": { tone: "info", message: "Project removed." },
+  "task-created": { tone: "success", message: "Task added." },
+  "task-updated": { tone: "success", message: "Task updated." },
+  "task-deleted": { tone: "info", message: "Task removed." },
   "member-approved": { tone: "success", message: "Member approved." },
   "member-declined": { tone: "info", message: "Request declined." },
   "member-removed": { tone: "info", message: "Member removed from the tribe." },
@@ -66,6 +82,14 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
   "post-not-found": {
     tone: "error",
     message: "That post is no longer available. It may have been deleted.",
+  },
+  "project-not-found": {
+    tone: "error",
+    message: "That project is no longer available. It may have been deleted.",
+  },
+  "task-not-found": {
+    tone: "error",
+    message: "That task is no longer available. It may have been deleted.",
   },
   "not-configured": {
     tone: "warning",

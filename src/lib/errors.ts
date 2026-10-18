@@ -23,6 +23,26 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   MEMBER_NOT_FOUND: "That member is no longer part of this tribe.",
   REQUEST_NOT_FOUND: "That join request has already been handled.",
   CANNOT_REMOVE_OWNER: "Transfer ownership before leaving this tribe.",
+  // Tribe workspace: invitations
+  INVITE_TARGET_REQUIRED: "Type the username of the member you want to invite.",
+  CANNOT_INVITE_SELF: "You are already in this tribe.",
+  ALREADY_MEMBER: "They are already a member of this tribe.",
+  ALREADY_INVITED: "They already have an invitation waiting.",
+  INVITATION_NOT_FOUND: "That invitation is no longer waiting.",
+  CANNOT_INVITE_TO_PUBLIC_TRIBE:
+    "This tribe is public — anyone can join it, so there is nothing to invite them to.",
+  // Tribe workspace: chat
+  MESSAGE_RATE_LIMITED:
+    "You are sending messages very fast. Wait a moment, then send the next one.",
+  MESSAGE_NOT_FOUND: "That message is already gone.",
+  // Tribe workspace: projects
+  PROJECT_NOT_FOUND: "That project no longer exists.",
+  PROJECT_TAG_UNKNOWN: "One of the selected technologies is not in the skill catalogue.",
+  PROJECT_OWNER_NOT_MEMBER: "A project owner must be an active member of the tribe.",
+  // Tribe workspace: tasks
+  TASK_NOT_FOUND: "That task no longer exists.",
+  TASK_ASSIGNEE_NOT_MEMBER: "Assign a task only to an active member of the tribe.",
+  TASK_PROJECT_MISMATCH: "That project belongs to a different tribe.",
   MODERATORS_CANNOT_REMOVE_MODERATORS: "Only the owner can remove a moderator.",
   CANNOT_CHANGE_OWNER_ROLE: "Transfer ownership instead of changing the owner's role.",
   ALREADY_OWNER: "You already own this tribe.",

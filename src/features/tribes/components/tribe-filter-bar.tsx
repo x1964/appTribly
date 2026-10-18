@@ -72,6 +72,7 @@ export function TribeFilterBar({
           options={[
             { value: "all", label: "All tribes" },
             { value: "joined", label: "Tribes I am in" },
+            { value: "invited", label: "Invitations to answer" },
             { value: "owned", label: "Tribes I own" },
           ]}
           defaultValue={filters.membership}

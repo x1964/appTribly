@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formList, formValue } from "@/lib/form-data";
 import {
   MAX_TRIBE_TAGS,
   RESERVED_TRIBE_SLUGS,
@@ -66,14 +67,25 @@ export type TribeFormDefaults = {
 export const tribeIdSchema = z.uuid("That tribe reference is not valid.");
 export const memberIdSchema = z.uuid("That member reference is not valid.");
 
-function formValue(formData: FormData, key: string): string {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : "";
-}
-
-function formList(formData: FormData, key: string): string[] {
-  return formData.getAll(key).filter((value): value is string => typeof value === "string");
-}
+/**
+ * The username a moderator types to invite somebody.
+ *
+ * Deliberately *wider* than the current username policy: it mirrors
+ * `profiles_username_format` (3–30 characters of lowercase letters, digits,
+ * underscore and dash), because members registered before the policy existed can
+ * still hold a username with a dash, and they must be invitable. The lookup is
+ * the database's job; this only stops obvious nonsense.
+ */
+export const inviteUsernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "Type the username of the member you want to invite.")
+  .max(30, "That username is too long.")
+  .regex(
+    /^[a-z0-9][a-z0-9_-]*[a-z0-9]$/,
+    "Use the username exactly as it appears on their profile.",
+  );
 
 export function tribeFormValues(formData: FormData) {
   return {

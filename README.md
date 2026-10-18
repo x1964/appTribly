@@ -40,6 +40,7 @@ Set up the database (migrations, seed data, local stack) in
 | Member profile pictures: upload, replace, remove, and shown wherever the member appears | ⚠️ Needs migration `0005` applied to the database (see below) |
 | Discovery: filters, pagination, transparent shared-skill / shared-goal ranking | ✅ |
 | Tech tribes: create, join, private-tribe requests, moderation, ownership transfer | ✅ |
+| Tribe workspace: invitation-only tribes and invitations, tribe chat with live updates, projects, a task board | ⚠️ Needs migration `0007` applied to the database (see below) |
 | Coworking sessions: host, capacity-safe join/leave, participant list, restricted meeting link | ✅ |
 | Trust & safety: blocking (mutually enforced) and private reporting | ✅ |
 | Dashboard aggregating your tribes, sessions and members to meet | ✅ |
@@ -76,6 +77,23 @@ npx supabase db push
    that pins a picture to its owner's folder, and adds the write policies. Until
    it is applied, `Settings → Profile` shows a "needs a database update" warning
    where the picture editor would be, and every avatar stays initials.
+5. **Usernames.** `supabase/migrations/0006_username_registration.sql` makes the
+   username the member's own choice: `public.username_available(candidate)` is the
+   boolean question the sign-up form asks before an account exists (granted to
+   `anon`, because the caller is not signed in yet), and `handle_new_user()` uses
+   the chosen username instead of deriving one from the e-mail address, refusing
+   the registration if it has just been taken. It changes no table and no row.
+   Until it is applied, the sign-up field says the database needs that migration
+   rather than silently assigning a different username.
+6. **Tribe workspace.** `supabase/migrations/0007_tribe_workspace.sql` adds
+   invitation-only tribes and invitations, the tribe chat (`tribe_messages`, and a
+   publication guarded so plain PostgreSQL still applies the file), projects, the
+   task board, four read models and the directory's activity columns. It is
+   additive for data, and it rewrites one policy
+   (`tribe_memberships_insert_self`) so an invitation-only tribe has no
+   self-service way in. Until it is applied, `/tribes` works as it does today and
+   the workspace tabs are unavailable — the code asks for tables that do not exist
+   yet rather than pretending the tribe is empty.
 
 ---
 
@@ -110,7 +128,8 @@ src/
   proxy.ts      # session refresh + optimistic routing (Next 16 successor of middleware)
 supabase/
   migrations/   # 0001 schema, 0002 safety read models, 0003 table privileges,
-                # 0004 community feed, 0005 profile pictures
+                # 0004 community feed, 0005 profile pictures,
+                # 0006 username registration, 0007 tribe workspace
   seed.sql      # curated skill catalogue
   seed.demo.sql # optional local-only demo content
 tests/          # unit + integration
@@ -135,9 +154,10 @@ Full detail: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 ## Scope
 
 This is an **MVP**. English/LTR only; Arabic and RTL support is explicitly
-deferred rather than half-built. Also out of scope for now: in-app chat,
-payments, AI matching, notifications, post image attachments, calendar sync and a
-native mobile app. None of them has a placeholder button in the UI. See
+deferred rather than half-built. Also out of scope for now: direct messages
+between members, payments, AI matching, notifications, post image attachments,
+calendar sync and a native mobile app. None of them has a placeholder button in
+the UI. See
 [`docs/PRODUCT_SPEC.md`](./docs/PRODUCT_SPEC.md#7-non-goals-for-the-mvp).
 
 Members can set a **profile picture**, and that is the only image the app stores.

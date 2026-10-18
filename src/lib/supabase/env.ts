@@ -81,3 +81,23 @@ export function supabaseDashboardUrl(path: string): string | null {
     return null;
   }
 }
+
+/**
+ * The same two public variables, read in a way a *browser* bundle can see them.
+ *
+ * `read()` above looks the value up by a computed name, which only works where
+ * `process.env` is a real object. In client code only a literal
+ * `process.env.NEXT_PUBLIC_X` reference is substituted when the bundle is built,
+ * so a dynamic lookup returns `undefined` in the browser. This function is that
+ * literal reference, kept in this file so the configuration boundary is still
+ * described in one place.
+ *
+ * Only the Realtime subscriber uses it (see `src/lib/supabase/browser.ts`).
+ * Everything else in the product reads and writes through the server client.
+ */
+export function getSupabaseBrowserEnv(): SupabaseEnv | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !publishableKey) return null;
+  return { url, publishableKey };
+}

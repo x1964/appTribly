@@ -70,14 +70,21 @@ src/
     shared/                  # cross-feature widgets (tag picker, setup notice)
 
   lib/
-    supabase/{env,server,update-session}.ts
+    supabase/{env,server,browser,storage,update-session}.ts
     constants.ts  labels.ts  errors.ts  notices.ts  datetime.ts
-    redirects.ts  request-origin.ts  utils.ts
+    form-data.ts  username.ts  rate-limit.ts  redirects.ts  request-origin.ts  utils.ts
 
   types/
     database.types.ts        # hand-maintained types for the SQL schema
     domain.ts                # view models + ActionState
 ```
+
+The capabilities today are `auth`, `profiles`, `discovery`, `tribes`, `chat`,
+`projects`, `tasks`, `sessions`, `feed`, `safety` and `skills`. `chat`,
+`projects` and `tasks` are the three that belong to a tribe rather than to the
+product as a whole: they are separate folders because they own their own
+schemas, rules and mutations, and they read the tribe's membership only through
+the database (see §5).
 
 ### The dependency rule
 
@@ -172,8 +179,9 @@ There is **one** client constructor: `createSupabaseServerClient()` in
 
 * It is bound to the request's cookies and authenticates as the signed-in member.
 * Every query it issues is subject to RLS with that member's JWT.
-* It is `server-only`; there is no browser-side Supabase client and no
-  service-role client anywhere.
+* It is `server-only`; there is no browser-side client that can read or write, and
+  no service-role client anywhere. The single exception is the Realtime
+  subscription described below, which can only *subscribe*.
 
 `src/lib/supabase/env.ts` is the configuration boundary. It reads the two public
 variables lazily and exposes `isSupabaseConfigured()`, which lets a page render
@@ -185,6 +193,31 @@ The same client reaches Supabase Storage for the one bucket the product uses
 never touches a browser-side client and there is no signed-URL path to configure —
 the policies that scope writes to the member's own folder are in
 [SECURITY.md](./SECURITY.md).
+
+### The one browser-side client (Realtime only)
+
+`src/lib/supabase/browser.ts` exists, and it has exactly one permitted use:
+`getSupabaseRealtimeClient()` hands the tribe chat a client to **subscribe** with.
+A websocket belongs to the browser tab, so no server render can do it for them.
+
+It is not a way around the server, and the file says so:
+
+* it carries the member's own JWT (the same auth cookie the server client wrote)
+  and never a service-role key, so Realtime evaluates the same RLS policies a
+  query would — the chat page renders from the server and the subscription only
+  *adds* rows the member is already allowed to read;
+* it may not call `.from()`, `.rpc()`, `.storage` or `.auth.signIn*`. Every send,
+  edit and delete is a Server Action; if a page needs data, it needs a query in
+  `features/<name>/queries.ts`;
+* it is client-safe by construction: `getSupabaseBrowserEnv()` in
+  `lib/supabase/env.ts` reads the two public variables through literal
+  `process.env.NEXT_PUBLIC_*` references, because Next only inlines those when
+  the property access is statically visible;
+* it can be absent at any moment (`null` when the project is unconfigured), and
+  every caller must keep working without it. See §5 for how the chat degrades.
+
+Everything else — including the notification-free, Realtime-free path — is
+unchanged: one `createSupabaseServerClient()`, RLS as the authority.
 
 ### Where authorization actually happens
 
@@ -231,6 +264,44 @@ a member's identity carries their picture with it (`avatar_path`, or
 query to draw a face. `src/lib/supabase/storage.ts` turns a key into the public URL
 the components render, and `null` — no picture, or an unconfigured project — falls
 back to the initials avatar.
+
+### The tribe workspace (migration 0007)
+
+A tribe grows into a workspace without a second entity: everything below hangs off
+`tribes.id`, and the authorization boundary is the same membership row.
+
+| Piece | Table / view | Notes |
+| --- | --- | --- |
+| Invitations | `tribe_memberships.status = 'invited'` + `invited_by` | An invitation **is** a membership row, not a second entity. Accepting flips it to `active`; declining deletes it. There is no `invited_at` column: `joined_at` records when the row was created, in both cases. |
+| Chat | `tribe_messages` → `v_tribe_message_list` | Append-only. `client_id` plus a partial unique index on `(tribe_id, client_id)` makes a send idempotent, which is what lets the composer echo optimistically and deduplicate the Realtime row against it. |
+| Projects | `tribe_projects` → `v_tribe_project_list` | An owner who must be an active member, a status, an https-only link, and up to eight **catalogue** technology tags. |
+| Tasks | `tribe_tasks` → `v_tribe_task_list` | Optionally on a project, optionally assigned, optionally due. Three statuses. |
+| Discovery | `v_tribe_listing` (extended) | Appended `message_count` and `last_message_at`, so the directory can show real activity instead of an invented "active" badge. |
+
+Two rules are cross-row and therefore live in `security definer` triggers rather
+than in a policy, a Zod schema or a cascading foreign key:
+
+* `tribe_projects_validate_owner` — the project's owner must be an active member
+  of the project's own tribe (`PROJECT_OWNER_NOT_MEMBER`).
+* `tribe_tasks_validate_references` — a task's project must belong to the same
+  tribe (`TASK_PROJECT_MISMATCH`) and its assignee must be an active member of it
+  (`TASK_ASSIGNEE_NOT_MEMBER`).
+
+Both are also backed by column-level `update` grants: `tribe_id` and `created_by`
+are not writable by anybody, so a crafted `PATCH` cannot move a project or a task
+into a tribe the caller does not belong to, nor rewrite who did what. The
+application checks the same things to give a good error message — the trigger is
+what makes it true.
+
+The chat's live updates are an **enhancement**. The page is rendered from the
+database; the subscription adds rows on top. When it is unavailable the component
+says "Live updates unavailable — messages still send" and keeps a manual refresh.
+That is why `getSupabaseRealtimeClient()` returning `null` is not an error path.
+
+Everything a member reads in the workspace goes through the RLS client with their
+own JWT, so a removed member loses the data at the same moment they lose the
+membership row — not on their next page load (see
+[SECURITY.md](./SECURITY.md#3-row-level-security)).
 
 ---
 
@@ -374,6 +445,26 @@ that could not resolve.
 Selection is never colour-only: the active item also carries
 `aria-current="page"`, a heavier weight and a brand indicator bar.
 
+### The tribe workspace tabs
+
+A tribe has a second, smaller navigation system of its own, and it follows the
+same rule as the shell: one list, read by one component.
+
+| File | Responsibility |
+| --- | --- |
+| `features/tribes/rules.ts` → `tribeTabs(slug, viewerRole, viewerStatus)` | The only list of workspace destinations, in order, for this viewer |
+| `features/tribes/components/tribe-tabs.tsx` | Draws that list; resolves the active tab from the pathname |
+| `app/(platform)/tribes/[slug]/layout.tsx` | The shared shell for every tab: the tribe's identity strip, the tabs, and the 404 for a tribe the viewer may not see |
+
+Adding a tab is one entry in `tribeTabs()` plus a route under
+`app/(platform)/tribes/[slug]/` — never a second list inside a page.
+
+The tab strip is built from the *viewer's* membership, so a pending requester sees
+none of it, and only the owner sees **Settings**. That is presentation: each page
+re-checks membership before it reads anything, and every row it reads is filtered
+by the policies again. `activeTribeTab(pathname, slug)` owns the active state, so
+`…/projects/new` highlights **Projects** without the page knowing the strip exists.
+
 ### Responsive behaviour
 
 | Width | Layout |
@@ -464,8 +555,11 @@ half-implemented:
 
 | Deferred | Why |
 | --- | --- |
-| **Arabic / RTL** | The product is English/LTR only. No translation layer, no `dir` switching, no Arabic strings. Adding RTL properly means auditing every layout and component, so it is a project, not a flag. |
-| In-app chat / direct messages | Moderation and abuse surface far larger than the MVP's trust & safety can support. |
+| **Arabic / RTL** | The product is English/LTR only. No translation layer, no `dir` switching, no Arabic strings. Adding RTL properly means auditing every layout and component, so it is a project, not a flag. The shell and the tribe workspace use logical properties (`ps-*`, `start-*`) where the direction is neutral, so the direction-sensitive work that remains is real layout, not a rename. |
+| Direct messages between members | The tribe chat is scoped to a tribe, where the members are known to each other and a moderator can remove a message. A private inbox has a moderation and abuse surface the MVP's trust & safety cannot support. |
+| Editing a chat message | Messages are append-only: there is no `updated_at` on `tribe_messages`, no `update` privilege and no update policy. Saying something and then changing it silently is worse than saying it again, and an append-only log is what makes a delete auditable. Deleting is offered instead. |
+| Chat replies, reactions, threads, attachments | Each needs its own table, its own policy and its own moderation story. Flat chronological messages are what the MVP can keep honest. |
+| Task dependencies, estimates, sprints | The board is three statuses and one assignee, which is what a small tribe can keep up to date without a project-management ritual. |
 | Payments / subscriptions | No billing model decided. |
 | AI member matching | The MVP ranks by transparent, explainable signals (shared skills, shared goals) instead. |
 | Notifications (e-mail or push) | Needs infrastructure and a preference model. Nobody is told that a post was liked or answered. |
@@ -498,6 +592,10 @@ placeholder button in the UI.
    update" warning where the picture editor would be, and every avatar is
    initials. The page detects it from the read model rather than guessing, so the
    warning is never shown on a database that has the migration.
+   Migration `0007_tribe_workspace.sql` is authored and unapplied: until it is
+   applied, the workspace tabs (chat, projects, tasks, members' invitations) are
+   unavailable, because the code asks the database for tables that do not exist
+   yet. See [SETUP.md](./SETUP.md#4-database).
 3. No E2E suite (see §9).
 4. No operator interface for reviewing reports; it is SQL-only.
 5. `npm audit` reports 5 high-severity transitive advisories, untriaged.
@@ -508,3 +606,9 @@ placeholder button in the UI.
    test. `npm run db:validate` parses them and the unit suite covers the object-key
    rule they depend on, but nothing signs in as one member and attempts to write
    into another member's folder.
+8. `0007_tribe_workspace.sql` has been parsed, not executed. No local Supabase
+   stack is available in this environment, so the chat, the invitation flow, the
+   project board and the task board have **no** database-level verification: the
+   unit suite covers the pure rules that decide what to offer, and the RLS
+   behaviour is only read from the SQL. The Realtime path in particular cannot be
+   exercised here at all — the subscription is never opened in a test.

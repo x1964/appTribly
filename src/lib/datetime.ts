@@ -99,6 +99,39 @@ export function formatLocalDate(value: string | Date, locale?: string): string {
   }).format(date);
 }
 
+/**
+ * Clock time in the reader's zone, e.g. `09:30`. Used by the tribe chat, where
+ * the day is carried by the message group rather than by every line.
+ */
+export function formatLocalTime(value: string | Date, locale?: string): string {
+  const date = toDate(value);
+  if (Number.isNaN(date.getTime())) return "Unknown time";
+  return new Intl.DateTimeFormat(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+/**
+ * A calendar date, e.g. `18 Oct 2026`.
+ *
+ * `due_on` on a task is a date, not an instant: it means "that day", and nobody
+ * owns a timezone for it. Rendering it through `new Date("2026-10-18")` would
+ * parse it as UTC midnight and show the *previous* day to anybody west of
+ * Greenwich, so the day is anchored at noon UTC instead — a time that exists in
+ * every real timezone.
+ */
+export function formatCalendarDate(value: string | null | undefined, locale?: string): string {
+  if (!value) return "No date";
+  const date = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "No date";
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
 /** Ends-at label for a session, given its start and duration. */
 export function addMinutes(value: string | Date, minutes: number): Date {
   return new Date(toDate(value).getTime() + minutes * MINUTE);

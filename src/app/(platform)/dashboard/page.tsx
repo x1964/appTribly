@@ -7,7 +7,8 @@ import { profileCompleteness } from "@/features/profiles/rules";
 import { MemberCard } from "@/features/profiles/components/member-card";
 import { searchProfiles } from "@/features/discovery/queries";
 import { TribeCard } from "@/features/tribes/components/tribe-card";
-import { searchTribes } from "@/features/tribes/queries";
+import { TribeInvitationList } from "@/features/tribes/components/tribe-invitation-list";
+import { getMyTribeInvitations, searchTribes } from "@/features/tribes/queries";
 import { SessionCard } from "@/features/sessions/components/session-card";
 import { searchSessions } from "@/features/sessions/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
@@ -36,7 +37,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
   const viewer = await requireViewer("/dashboard");
   if (viewer.status === "setup-required") return <SetupNotice area="The dashboard" />;
 
-  const [own, tribes, joined, hosting, members] = await Promise.all([
+  const [own, tribes, joined, hosting, members, invitations] = await Promise.all([
     getOwnProfileDetail(),
     searchTribes({ q: null, category: null, tags: [], membership: "joined", sort: "newest", page: 1 }),
     searchSessions({ q: null, format: null, tags: [], when: "joined", page: 1 }),
@@ -50,6 +51,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
       city: null,
       page: 1,
     }),
+    getMyTribeInvitations(),
   ]);
 
   const feedback = productFeedbackFromSearchParams(params);
@@ -128,6 +130,8 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
           </CardContent>
         </Card>
       ) : null}
+
+      <TribeInvitationList invitations={invitations} />
 
       <DashboardSection
         title="Your tribes"

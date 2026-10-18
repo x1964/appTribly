@@ -1,0 +1,194 @@
+import { describe, expect, it } from "vitest";
+import {
+  MESSAGE_GROUP_WINDOW_MS,
+  canDeleteMessage,
+  isGroupedWithPrevious,
+  messageKey,
+  mergeMessages,
+  pendingMessage,
+  toTribeMessage,
+} from "@/features/chat/rules";
+import type { ChatAuthor, TribeMessage } from "@/types/domain";
+
+/**
+ * The chat's client-side rules.
+ *
+ * `mergeMessages` is the only thing standing between three sources of the same
+ * sentence — the server render, Realtime, and the optimistic echo — and a
+ * duplicated or resurrected message, so it is tested from both directions: a
+ * stored row must replace an echo, and an echo must never replace a stored row.
+ */
+
+const VIEWER_ID = "11111111-1111-4111-8111-111111111111";
+const OTHER_ID = "22222222-2222-4222-8222-222222222222";
+
+function message(overrides: Partial<TribeMessage> & Pick<TribeMessage, "id">): TribeMessage {
+  return {
+    tribeId: "tribe-1",
+    authorId: VIEWER_ID,
+    clientId: null,
+    body: "hello",
+    createdAt: "2026-10-18T10:00:00.000Z",
+    authorUsername: "kareem",
+    authorDisplayName: "Kareem",
+    authorAvatarUrl: null,
+    isAuthor: true,
+    ...overrides,
+  };
+}
+
+describe("messageKey", () => {
+  it("prefers the composer's client id and falls back to the row id", () => {
+    expect(messageKey({ id: "row-1", clientId: "c-1" })).toBe("c-1");
+    expect(messageKey({ id: "row-1", clientId: null })).toBe("row-1");
+  });
+});
+
+describe("mergeMessages", () => {
+  it("keeps messages oldest first, breaking ties on the row id", () => {
+    const merged = mergeMessages(
+      [message({ id: "b", createdAt: "2026-10-18T10:01:00.000Z" })],
+      [
+        message({ id: "a", createdAt: "2026-10-18T10:01:00.000Z" }),
+        message({ id: "z", createdAt: "2026-10-18T09:00:00.000Z" }),
+      ],
+    );
+    expect(merged.map((entry) => entry.id)).toEqual(["z", "a", "b"]);
+  });
+
+  it("replaces the optimistic echo with the stored row that shares its client id", () => {
+    const echo = message({ id: "c-1", clientId: "c-1", pending: true });
+    const stored = message({
+      id: "row-1",
+      clientId: "c-1",
+      createdAt: "2026-10-18T10:00:01.000Z",
+    });
+
+    const merged = mergeMessages([echo], [stored]);
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0].id).toBe("row-1");
+    expect(merged[0].pending).toBeUndefined();
+  });
+
+  it("never lets a late echo push a stored message back to sending", () => {
+    const stored = message({ id: "row-1", clientId: "c-1" });
+    const echo = message({ id: "c-1", clientId: "c-1", pending: true });
+
+    const merged = mergeMessages([stored], [echo]);
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0].id).toBe("row-1");
+    expect(merged[0].pending).toBeUndefined();
+  });
+
+  it("does not duplicate a Realtime row that the server render already had", () => {
+    const row = message({ id: "row-1", clientId: "c-1" });
+    const merged = mergeMessages([row], [row]);
+    expect(merged).toHaveLength(1);
+  });
+
+  it("appends genuinely new messages from any source", () => {
+    const merged = mergeMessages(
+      [message({ id: "row-1", createdAt: "2026-10-18T10:00:00.000Z" })],
+      [message({ id: "row-2", createdAt: "2026-10-18T10:05:00.000Z" })],
+    );
+    expect(merged.map((entry) => entry.id)).toEqual(["row-1", "row-2"]);
+  });
+});
+
+describe("isGroupedWithPrevious", () => {
+  it("groups one author's consecutive messages inside the window", () => {
+    const first = message({ id: "a", createdAt: "2026-10-18T10:00:00.000Z" });
+    const inside = message({ id: "b", createdAt: "2026-10-18T10:04:00.000Z" });
+    const outside = message({
+      id: "c",
+      createdAt: new Date(Date.parse("2026-10-18T10:00:00.000Z") + MESSAGE_GROUP_WINDOW_MS).toISOString(),
+    });
+
+    expect(isGroupedWithPrevious(first, inside)).toBe(true);
+    expect(isGroupedWithPrevious(first, outside)).toBe(false);
+  });
+
+  it("never groups across authors or without a previous message", () => {
+    const first = message({ id: "a" });
+    const other = message({ id: "b", authorId: OTHER_ID });
+    expect(isGroupedWithPrevious(first, other)).toBe(false);
+    expect(isGroupedWithPrevious(undefined, first)).toBe(false);
+  });
+});
+
+describe("toTribeMessage", () => {
+  const row = {
+    id: "row-1",
+    tribe_id: "tribe-1",
+    author_id: VIEWER_ID,
+    client_id: "c-1",
+    body: "hello",
+    created_at: "2026-10-18T10:00:00.000Z",
+  };
+
+  it("resolves the author from the directory and marks the viewer's own message", () => {
+    const authors = new Map<string, ChatAuthor>([
+      [VIEWER_ID, { userId: VIEWER_ID, username: "kareem", displayName: "Kareem", avatarUrl: null }],
+    ]);
+
+    const mapped = toTribeMessage(
+      { ...row, deleted_at: null, tribe_id: "tribe-1" } as unknown as Parameters<
+        typeof toTribeMessage
+      >[0],
+      authors,
+      VIEWER_ID,
+    );
+
+    expect(mapped.authorDisplayName).toBe("Kareem");
+    expect(mapped.isAuthor).toBe(true);
+  });
+
+  it("leaves an unknown author unnamed instead of inventing one", () => {
+    const mapped = toTribeMessage(
+      { ...row, author_id: OTHER_ID, deleted_at: null } as unknown as Parameters<
+        typeof toTribeMessage
+      >[0],
+      new Map(),
+      VIEWER_ID,
+    );
+
+    expect(mapped.authorDisplayName).toBeNull();
+    expect(mapped.authorUsername).toBeNull();
+    expect(mapped.isAuthor).toBe(false);
+  });
+});
+
+describe("pendingMessage", () => {
+  it("marks the echo as pending and shares the client id with the row it will become", () => {
+    const echo = pendingMessage({
+      clientId: "c-9",
+      tribeId: "tribe-1",
+      author: { userId: VIEWER_ID, username: "kareem", displayName: "Kareem", avatarUrl: null },
+      body: "on its way",
+      now: new Date("2026-10-18T10:00:00.000Z"),
+    });
+
+    expect(echo.pending).toBe(true);
+    expect(echo.id).toBe("c-9");
+    expect(messageKey(echo)).toBe("c-9");
+    expect(echo.createdAt).toBe("2026-10-18T10:00:00.000Z");
+    expect(echo.isAuthor).toBe(true);
+  });
+});
+
+describe("canDeleteMessage", () => {
+  it("lets an author remove their own message", () => {
+    expect(canDeleteMessage({ authorId: VIEWER_ID, isAuthor: true }, "member", false)).toBe(true);
+  });
+
+  it("lets a moderator remove somebody else's", () => {
+    expect(canDeleteMessage({ authorId: OTHER_ID, isAuthor: false }, "moderator", true)).toBe(true);
+    expect(canDeleteMessage({ authorId: OTHER_ID, isAuthor: false }, "owner", true)).toBe(true);
+  });
+
+  it("does not let a plain member remove another member's message", () => {
+    expect(canDeleteMessage({ authorId: OTHER_ID, isAuthor: false }, "member", false)).toBe(false);
+  });
+});

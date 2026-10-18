@@ -146,6 +146,33 @@ Or paste the files into **SQL Studio** in the dashboard, in filename order.
 > supabase/migrations/0006_username_registration.sql" rather than silently
 > assigning a different username. Accounts registered before it keep the username
 > they already have.
+>
+> **`0007_tribe_workspace.sql` turns a tribe into a workspace, and it is the one
+> migration that changes how an existing table behaves.** It adds the third
+> visibility `invite_only`, the `invited` membership status with its
+> `invited_by`, the `tribe_messages` chat, the `tribe_projects` and `tribe_tasks`
+> tables, four read models, and a replacement `tribe_memberships_insert_self`
+> policy that routes every self-service join through a new helper. It is
+> **additive for data** — no table or row is dropped, no existing membership or
+> tribe is rewritten — but it is not a no-op: until it is applied, `/tribes`
+> works exactly as it does today (no chat tab, no projects, no tasks, no
+> invitations) because the code asks the database for those and gets a "relation
+> does not exist" error back. Two things to expect when applying it:
+>
+> * **`alter publication supabase_realtime add table public.tribe_messages` is
+>   wrapped in a guarded block.** It runs only if the publication exists, so the
+>   file applies cleanly to a plain PostgreSQL server too. On a hosted project it
+>   is what turns the chat's live updates on; without it the chat still works and
+>   simply reloads.
+> * **It rewrites one policy** (`tribe_memberships_insert_self`) and replaces
+>   `v_tribe_listing` by appending two columns. `create or replace view` keeps the
+>   existing grants and the appended columns sit after the old ones, so no reader
+>   breaks.
+>
+> Afterwards, `select pg_get_publication_tables('supabase_realtime');` should
+> list `public.tribe_messages`. If the chat says "Live updates unavailable" while
+> messages still send, that is the line to check first — the composer never needs
+> Realtime, so the feature degrades rather than failing.
 
 ### Checking the grants landed
 
@@ -262,6 +289,8 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | `Blocked list needs a database update` | Migration `0002_safety_read_models.sql` has not been applied to that project. See §4. |
 | The sign-up username field says "Usernames are not switched on for this database yet", or sign-up is refused with the same wording | Migration `0006_username_registration.sql` has not been applied, so `public.username_available()` does not exist (PostgREST reports `PGRST202`). Apply 0006. See §4. |
 | `/feed` says "We could not load the feed" while everything else works | Migration `0004_post_feed.sql` has not been applied to that project, so `posts` and `v_post_feed` do not exist (PostgREST reports `PGRST205`/`PGRST202`). Apply 0004. See §4. |
+| The tribe workspace tabs are missing, or the chat/projects/board report that they could not load | Migration `0007_tribe_workspace.sql` has not been applied, so `tribe_messages`, `tribe_projects`, `tribe_tasks` and their views do not exist (PostgREST reports `PGRST205`/`PGRST202`). The tribe page, the directory and the dashboard keep working. Apply 0007. See §4. |
+| The chat says "Live updates unavailable — messages still send" | The Realtime publication does not include `tribe_messages`, or the browser client could not be created. Check `select pg_get_publication_tables('supabase_realtime');` — `0007` adds the table to that publication, guarded, so a project that renamed it keeps applying the file but never receives live inserts. Messages still send and the manual refresh still works. |
 | `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
 | `supabase start` asks for `config.toml` | Run `npx supabase init` once, as shown in §4. |
 | Type errors after a schema change | Run `npm run db:types`, then `npm run typecheck`. |

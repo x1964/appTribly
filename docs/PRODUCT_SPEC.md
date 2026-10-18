@@ -94,15 +94,24 @@ what a changed one may become. Nothing is renamed on the member's behalf.
 
 ### 4.5 Tech tribes
 
+A tribe is a **workspace**, not just a directory entry: the page has tabs for the
+overview, the chat, the members, the projects and the board, and the owner gets a
+settings tab. Everything is built on the same membership row.
+
 | Capability | Criteria |
 | --- | --- |
 | Create | Any member can create a tribe and immediately becomes its **owner** (created by a database trigger, not by the client). |
-| Find | Directory with search, category, visibility and tag filters; pagination. |
+| Find | Directory with search, category, membership and tag filters; pagination; each card shows the real member count and, once there is one, the real message count and when the last one was sent. |
 | Join a public tribe | Instant, and only ever as `role = 'member'`, `status = 'active'`. Self-promotion is impossible — the policy pins the role and there is no UPDATE policy on memberships. |
 | Request a private tribe | Creates a `pending` request; only a moderator can approve or reject it. |
+| Invitation-only tribe | The third visibility. There is **no** self-service path at all: a moderator invites by username, the invitee is told on their dashboard and in `/tribes`, and accepts or declines. An invitation is a membership row with `status = 'invited'`, so accepting is a status change, not a second kind of membership. |
 | Ownership rule | Exactly one active owner per tribe (enforced by a partial unique index). The owner cannot be removed and cannot have their role changed; ownership must be **transferred**, which demotes the outgoing owner to moderator. |
-| Moderation | Owner and moderators approve/reject requests and remove members. A moderator cannot remove another moderator. |
+| Moderation | Owner and moderators approve/reject requests, invite and withdraw invitations, remove members and delete any chat message. A moderator cannot remove another moderator. |
 | Categories and tags | 12 categories; tags are catalogue skill slugs validated by a trigger. |
+| Chat | Flat, chronological, append-only messages with an optimistic send and live updates. A message can be deleted by its author or by a moderator, never edited. Paging back through history is a keyset walk. |
+| Projects | What the tribe is building: a title, a description, a status (planning / active / shipped / paused), an optional https-only link, up to eight catalogue technologies, and an owner who must be a member. |
+| Board | Three columns (to do / in progress / done), an optional project, an optional assignee who must be a member, an optional due date, and an honest "Overdue" marker. Any member can move a task; only its creator or a moderator can delete it. |
+| Activity | Shown only from real data: the last message time on the directory card, and the message count on the overview. There is no invented "active" badge. |
 
 ### 4.6 Coworking sessions
 
@@ -123,13 +132,14 @@ what a changed one may become. Nothing is renamed on the member's behalf.
 | --- | --- |
 | Block | One-directional in storage, **mutual in effect**: after a block the two members cannot see each other in discovery, cannot open each other's profiles, and cannot join each other's sessions. |
 | Undo a block | Requires listing your own blocked members, which the profile policy deliberately prevents. Served by a helper scoped to `auth.uid()` (migration 0002). Until 0002 is applied, the page reports the missing helper instead of showing a false empty list. |
-| Report | A member can report a profile, tribe or session with a reason and optional details. A report is insertable only as the reporter and readable only by the reporter. |
+| Report | A member can report a profile, tribe, session or post with a reason and optional details. A report is insertable only as the reporter and readable only by the reporter. |
 | My reports | Members can see the reports they filed and their status. |
 
 ### 4.8 Dashboard
 
-One page that answers "what now?": profile-completeness nudge, the tribes you
-joined, the sessions you joined or host, and members worth meeting.
+One page that answers "what now?": profile-completeness nudge, any tribe
+invitations waiting for an answer, the tribes you joined, the sessions you joined
+or host, and members worth meeting.
 
 ### 4.9 Community feed
 
@@ -168,6 +178,27 @@ tribes -> create tribe (public) -> you are the owner
    -> grant moderator -> later transfer ownership
 ```
 
+**Work inside a tribe**
+
+```
+tribes -> open a tribe -> Chat tab -> say hello (the message appears
+   immediately, then becomes the stored row)
+   -> Projects tab -> add what the tribe is building, with its owner
+   -> Tasks tab -> break the next piece of work into a task, assign it,
+      give it a due date -> move it across the board as it progresses
+   -> Members tab -> invite somebody by username (invitation-only tribes
+      have no other way in)
+```
+
+**Answer an invitation**
+
+```
+a moderator invites you by username
+   -> your dashboard and /tribes both show "1 invitation waiting"
+   -> you accept -> the row becomes active and the workspace opens
+   -> or you decline -> the row is deleted and nobody is told why
+```
+
 **Run a working session**
 
 ```
@@ -193,7 +224,9 @@ feed -> write a post ("stuck on the import pipeline")
 ```
 auth.users ──1:1── profiles ──< profile_skills >── skills
                      │
-                     ├──< tribe_memberships >── tribes
+                     ├──< tribe_memberships >── tribes ──< tribe_messages
+                     │                                     ├──< tribe_projects
+                     │                                     └──< tribe_tasks
                      ├──< session_participants >── cowork_sessions ──1:1── session_meeting_links
                      ├──< posts ──< post_likes
                      │        ├──< post_comments
@@ -206,13 +239,23 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
 * `profiles.id` **is** the `auth.users.id` (`on delete cascade`), so a member
   always has exactly one profile and no email is duplicated into product data.
 * `tribe_memberships` carries both membership and the moderation role, with a
-  partial unique index guaranteeing one active owner.
+  partial unique index guaranteeing one active owner. Its `status` covers the whole
+  life of a relationship with a tribe: `active`, `pending` (a request) and
+  `invited`. There is no separate invitations table.
 * `post_likes` and `post_bookmarks` are keyed on `(post_id, user_id)`, so a
   duplicate like or bookmark is impossible even under concurrent requests.
   Bookmarks have **no** select policy: they are private to their owner.
+* `tribe_messages` is append-only (no `updated_at`, no UPDATE privilege). Its
+  `client_id` plus a partial unique index on `(tribe_id, client_id)` makes a send
+  idempotent, which is what lets the composer show the message before the server
+  has answered and then replace it with the stored row.
+* `tribe_tasks.project_id` and `tribe_tasks.assignee_id` are nullable and check
+  nothing by themselves: a trigger refuses a project from another tribe and an
+  assignee who is not a member, because neither can be expressed as a foreign key.
 * Delegated reads (`v_profile_discovery`, `v_tribe_listing`,
-  `v_cowork_session_listing`, `v_post_feed`, …) are `security_invoker` views, so
-  RLS still applies.
+  `v_cowork_session_listing`, `v_post_feed`, `v_tribe_message_list`,
+  `v_tribe_project_list`, `v_tribe_task_list`, `v_tribe_invitation_list`, …) are
+  `security_invoker` views, so RLS still applies.
 * A profile picture is a row in `profiles` (`avatar_path`) plus one object in the
   `avatars` bucket. The column holds a relative key, and a `check` constraint ties
   it to the member's own folder — the file and the row cannot be separated.
@@ -227,7 +270,10 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Out of scope | Note |
 | --- | --- |
 | Arabic / RTL | The product is English / LTR only. RTL is a project, not a flag; documented as deferred in ARCHITECTURE.md. |
-| In-app chat or direct messages | |
+| Direct messages between members | The tribe chat is scoped to a tribe, where a moderator can act on it. A private inbox needs a moderation story the MVP does not have. |
+| Editing a chat message | The chat is append-only. Deleting is offered; rewriting what somebody said is not. |
+| Chat replies, reactions, threads, attachments | Each needs its own table, policy and moderation story. |
+| Task dependencies, estimates, sprints | Three statuses and one assignee is what a small tribe keeps up to date. |
 | Payments or subscriptions | |
 | AI member matching | Relevance is transparent: shared skills and goals, and — in the feed — a count of shared topics. |
 | Notifications (e-mail or push) | Nobody is told that their post was liked or answered. |

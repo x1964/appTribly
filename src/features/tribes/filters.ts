@@ -9,7 +9,7 @@ import type { TribeFilters } from "@/types/domain";
  */
 
 const SKILL_SLUG_PATTERN = /^[a-z0-9][a-z0-9+#.-]{0,38}$/;
-const MEMBERSHIP_VALUES = ["all", "joined", "owned"] as const;
+const MEMBERSHIP_VALUES = ["all", "joined", "invited", "owned"] as const;
 const SORT_VALUES = ["newest", "members", "name"] as const;
 
 function first(value: string | string[] | undefined): string | null {
