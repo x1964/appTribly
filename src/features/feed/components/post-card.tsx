@@ -21,7 +21,7 @@ import type { FeedPost } from "@/types/domain";
  * "sponsored" slot. A missing author (a profile the viewer may not read) is shown
  * as such instead of being silently dropped.
  *
- * The byline is the name plus the handle · time · audience line. It deliberately
+ * The byline is the name plus the handle, time and audience pill. It deliberately
  * does not restate the author's role or city on every post — those belong on the
  * profile — so the feed stays scannable and a post never turns into a résumé.
  *
@@ -78,12 +78,21 @@ export function PostCard({
               )}
             </Heading>
 
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+            {/*
+              The byline is the design reference's: three facts held apart by
+              space, with no `·` between them. The handle is a step lighter than
+              the time, which is the one place the byline says what matters —
+              when — without saying it twice as loudly.
+
+              `slate-400` is the reference's own value and it is faint: 2.6:1 on
+              white, where AA wants 4.5:1. It is kept because the handle is the
+              one fact here that the name above it already gives, so nothing is
+              lost if it reads as a whisper — but `slate-500` (4.8:1) is the
+              accessible substitute if that judgement is ever revisited.
+            */}
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
               {post.authorUsername ? (
-                <>
-                  <span>@{post.authorUsername}</span>
-                  <MetaDot />
-                </>
+                <span className="text-slate-400">@{post.authorUsername}</span>
               ) : null}
 
               {/*
@@ -105,15 +114,20 @@ export function PostCard({
               )}
 
               {post.isEdited ? (
-                <>
-                  <MetaDot />
-                  <span>
-                    edited <LocalDateTime value={post.updatedAt} mode="relative" />
-                  </span>
-                </>
+                <span>
+                  edited <LocalDateTime value={post.updatedAt} mode="relative" />
+                </span>
               ) : null}
 
-              <Badge tone="brand" className="ms-0.5">
+              {/*
+                The audience badge, and the app's one exception to the `brand`
+                chip: the reference draws it as a mint pill with mid-green text
+                and no ring, because it states a fact about the post rather than
+                offering something to tap. `text-brand-700` is a shade darker
+                than the reference's green, which measures 3.6:1 on brand-50 and
+                would fail WCAG AA at this size; brand-700 is 5.3:1.
+              */}
+              <Badge tone="brand" className="ms-1.5 ring-0 text-brand-700">
                 <Globe aria-hidden="true" className="size-3" />
                 {POST_AUDIENCE_LABEL}
               </Badge>
@@ -163,14 +177,5 @@ export function PostCard({
         </footer>
       </article>
     </Card>
-  );
-}
-
-/** The separator between byline facts, kept out of the accessible name. */
-function MetaDot() {
-  return (
-    <span aria-hidden="true" className="text-slate-300">
-      ·
-    </span>
   );
 }
