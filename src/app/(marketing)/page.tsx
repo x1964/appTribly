@@ -261,7 +261,7 @@ export default function LandingPage() {
           <div className="rounded-xl border border-brand-200 bg-brand-50 p-6">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-brand-900">
               <HandHeart aria-hidden="true" className="size-5" />
-              In this first version
+              What you can do today
             </h2>
             <ul className="mt-4 flex flex-col gap-2">
               {INCLUDED.map((item) => (
@@ -274,7 +274,7 @@ export default function LandingPage() {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-6">
-            <h2 className="text-lg font-semibold text-slate-900">Deliberately not built yet</h2>
+            <h2 className="text-lg font-semibold text-slate-900">What Tribly does not do</h2>
             <p className="mt-1 text-sm text-slate-600">
               We would rather ship four complete journeys than ten half-finished ones.
             </p>

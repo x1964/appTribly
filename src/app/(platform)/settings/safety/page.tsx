@@ -34,8 +34,8 @@ async function SafetyScreen({ searchParams }: { searchParams: SearchParams }) {
       <Alert tone="info" title="How safety works here">
         <p>
           Blocking hides the two of you from each other everywhere — discovery, profiles and shared
-          sessions. Reporting sends a private note to the operator. Neither tells the other person
-          who acted.
+          sessions. Reporting sends a private note to the people who run Tribly. Neither tells the
+          other person who acted.
         </p>
       </Alert>
 

@@ -35,7 +35,7 @@ export default function GlobalError({
       </h1>
       <p className="text-slate-600">
         This page failed to render. Your data was not changed. Try again, and if it keeps happening
-        the detail below is safe to share with the operator.
+        the detail below is safe to share with the people who run Tribly.
       </p>
       <pre className="max-h-40 w-full overflow-auto rounded-lg bg-slate-900 p-3 text-left font-mono text-xs text-slate-100">
         {error instanceof Error ? error.message : String(error)}

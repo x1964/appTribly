@@ -22,8 +22,8 @@ export function SiteFooter() {
           <Logo size="sm" />
           <p className="max-w-xs text-sm text-slate-600">{APP_TAGLINE}</p>
           <p className="max-w-xs text-xs text-slate-500">
-            {APP_NAME} is an MVP. It reports what it does and does not do — there are no
-            invented statistics, testimonials or partnerships on this site.
+            {APP_NAME} reports what it does and does not do — there are no invented
+            statistics, testimonials or partnerships on this site.
           </p>
         </div>
 
