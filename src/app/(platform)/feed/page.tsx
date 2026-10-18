@@ -2,7 +2,6 @@ import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
-import { FeedSidebar } from "@/features/feed/components/feed-sidebar";
 import { FeedDiscovery } from "@/features/feed/components/feed-discovery";
 import { FeedFilters } from "@/features/feed/components/feed-filters";
 import { PostCard } from "@/features/feed/components/post-card";
@@ -37,6 +36,26 @@ import { Pagination } from "@/components/ui/pagination";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import type { RawSearchParams } from "@/features/discovery/filters";
 import type { FeedTab } from "@/types/domain";
+
+/**
+ * The feed is **one column**, not a column plus a rail.
+ *
+ * That is the design reference (`docs/design-references/tribly-feed-reference.png.png`):
+ * discovery strip, composer, filter pills, the meetup strip, then posts with a
+ * tribe recommendation dropped in between, all in a single centred column of the
+ * same measure as the cards. There is no right-hand rail — an earlier revision
+ * had one, and the only unique thing in it (the topic counts) is already the
+ * topic filter row below. A rail would have been a second place to read the same
+ * facts, and would have squeezed the posts to pay for it.
+ *
+ * 42rem (`max-w-2xl`) is measured from that reference rather than guessed: in
+ * its 1440px-wide shot the cards run from x=595 to x=1434, which is 630 CSS
+ * pixels once the shot's 4/3 scale is divided out — 630 plus this page's own
+ * `px-6` padding is 678, and 672 is the nearest width Tailwind already names.
+ * The same division makes the reference's avatars 44px and its post text 15px
+ * with a 24px line height, which is exactly what `PostCard` renders, so the
+ * column is the one number that was wrong.
+ */
 
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
 
@@ -101,133 +120,125 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   const lastResult = Math.min(result.page * result.pageSize, result.total);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-5">
-          {!discovery.failed ? (
-            <FeedDiscovery total={discovery.total} members={discovery.items} />
-          ) : null}
+      {!discovery.failed ? (
+        <FeedDiscovery total={discovery.total} members={discovery.items} />
+      ) : null}
 
-          {viewer.profile ? (
-            <PostComposer
-              viewer={{
-                displayName: viewer.profile.display_name,
-                username: viewer.profile.username,
-                avatarUrl: avatarPublicUrl(viewer.profile.avatar_path),
-              }}
-              tagGroups={groupSkillsByCategory(catalogue)}
-              tribeOptions={myTribes.items.map((tribe) => ({
-                value: tribe.id,
-                label: tribe.name,
-              }))}
-            />
-          ) : (
-            <Alert tone="info" title="Finish your profile before you post">
-              <p>
-                A post is attached to your profile, so Tribly needs it first.{" "}
-                <Link href="/onboarding" className="font-medium underline">
-                  Continue setup
-                </Link>
-                .
-              </p>
-            </Alert>
-          )}
+      {viewer.profile ? (
+        <PostComposer
+          viewer={{
+            displayName: viewer.profile.display_name,
+            username: viewer.profile.username,
+            avatarUrl: avatarPublicUrl(viewer.profile.avatar_path),
+          }}
+          tagGroups={groupSkillsByCategory(catalogue)}
+          tribeOptions={myTribes.items.map((tribe) => ({
+            value: tribe.id,
+            label: tribe.name,
+          }))}
+        />
+      ) : (
+        <Alert tone="info" title="Finish your profile before you post">
+          <p>
+            A post is attached to your profile, so Tribly needs it first.{" "}
+            <Link href="/onboarding" className="font-medium underline">
+              Continue setup
+            </Link>
+            .
+          </p>
+        </Alert>
+      )}
 
-          <FeedFilters
-            filters={filters}
-            tagLabel={filters.tag ? (tagLabels.get(filters.tag) ?? filters.tag) : undefined}
-            topics={topics}
+      <FeedFilters
+        filters={filters}
+        tagLabel={filters.tag ? (tagLabels.get(filters.tag) ?? filters.tag) : undefined}
+        topics={topics}
+      />
+
+      {!sessions.failed ? <SessionStrip sessions={sessions.items.slice(0, 6)} /> : null}
+
+      {result.failed ? (
+        <Alert tone="error" title="We could not load the feed">
+          <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
+        </Alert>
+      ) : result.items.length === 0 ? (
+        <EmptyState
+          icon={
+            <span className="flex size-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-200">
+              <Newspaper aria-hidden="true" className="size-5" />
+            </span>
+          }
+          title={isFiltered ? "No posts match this filter" : EMPTY_TITLE[filters.tab]}
+          description={emptyDescription(filters.tab, filters.tag !== null)}
+          action={
+            filters.tag ? (
+              <ButtonLink
+                href={`/feed${feedQueryString(filters, { tag: null, page: 1 })}`}
+                variant="outline"
+              >
+                Clear the topic filter
+              </ButtonLink>
+            ) : filters.tab === "for-you" ? (
+              <>
+                <ButtonLink href="/settings/profile">Add your skills</ButtonLink>
+                <ButtonLink href="/tribes" variant="outline">
+                  Browse tribes
+                </ButtonLink>
+              </>
+            ) : filters.tab === "tribes" ? (
+              <ButtonLink href="/tribes" variant="outline">
+                Browse tribes
+              </ButtonLink>
+            ) : (
+              <a href="#composer" className={buttonClasses("primary", "md")}>
+                Write the first post
+              </a>
+            )
+          }
+        />
+      ) : (
+        <>
+          <div className="flex items-center gap-3">
+            <p className="shrink-0 text-xs font-medium text-slate-500">
+              Showing {firstResult}–{lastResult} of {result.total}{" "}
+              {pluralize(result.total, "post")}
+              {filters.tag ? " with this topic" : ""}.
+            </p>
+            <span aria-hidden="true" className="h-px flex-1 bg-slate-200" />
+          </div>
+
+          <ul className="flex flex-col gap-4">
+            {result.items.map((post, index) => {
+              const recommendation = recommendationByPost.get(index);
+
+              return (
+                <Fragment key={post.id}>
+                  <li>
+                    <PostCard post={post} tagLabels={tagLabels} />
+                  </li>
+                  {recommendation !== undefined ? (
+                    <li>
+                      <TribeRecommendationCard
+                        recommendation={recommendations[recommendation]}
+                        tagLabels={tagLabels}
+                      />
+                    </li>
+                  ) : null}
+                </Fragment>
+              );
+            })}
+          </ul>
+
+          <Pagination
+            page={result.page}
+            totalPages={result.totalPages}
+            hrefFor={(page) => `/feed${feedQueryString(filters, { page })}`}
           />
-
-          {!sessions.failed ? <SessionStrip sessions={sessions.items.slice(0, 6)} /> : null}
-
-          {result.failed ? (
-            <Alert tone="error" title="We could not load the feed">
-              <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
-            </Alert>
-          ) : result.items.length === 0 ? (
-            <EmptyState
-              icon={
-                <span className="flex size-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-200">
-                  <Newspaper aria-hidden="true" className="size-5" />
-                </span>
-              }
-              title={isFiltered ? "No posts match this filter" : EMPTY_TITLE[filters.tab]}
-              description={emptyDescription(filters.tab, filters.tag !== null)}
-              action={
-                filters.tag ? (
-                  <ButtonLink
-                    href={`/feed${feedQueryString(filters, { tag: null, page: 1 })}`}
-                    variant="outline"
-                  >
-                    Clear the topic filter
-                  </ButtonLink>
-                ) : filters.tab === "for-you" ? (
-                  <>
-                    <ButtonLink href="/settings/profile">Add your skills</ButtonLink>
-                    <ButtonLink href="/tribes" variant="outline">
-                      Browse tribes
-                    </ButtonLink>
-                  </>
-                ) : filters.tab === "tribes" ? (
-                  <ButtonLink href="/tribes" variant="outline">
-                    Browse tribes
-                  </ButtonLink>
-                ) : (
-                  <a href="#composer" className={buttonClasses("primary", "md")}>
-                    Write the first post
-                  </a>
-                )
-              }
-            />
-          ) : (
-            <>
-              <div className="flex items-center gap-3">
-                <p className="shrink-0 text-xs font-medium text-slate-500">
-                  Showing {firstResult}–{lastResult} of {result.total}{" "}
-                  {pluralize(result.total, "post")}
-                  {filters.tag ? " with this topic" : ""}.
-                </p>
-                <span aria-hidden="true" className="h-px flex-1 bg-slate-200" />
-              </div>
-
-              <ul className="flex flex-col gap-4">
-                {result.items.map((post, index) => {
-                  const recommendation = recommendationByPost.get(index);
-
-                  return (
-                    <Fragment key={post.id}>
-                      <li>
-                        <PostCard post={post} tagLabels={tagLabels} />
-                      </li>
-                      {recommendation !== undefined ? (
-                        <li>
-                          <TribeRecommendationCard
-                            recommendation={recommendations[recommendation]}
-                            tagLabels={tagLabels}
-                          />
-                        </li>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </ul>
-
-              <Pagination
-                page={result.page}
-                totalPages={result.totalPages}
-                hrefFor={(page) => `/feed${feedQueryString(filters, { page })}`}
-              />
-            </>
-          )}
-        </div>
-
-        <Suspense fallback={<SidebarFallback />}>
-          <FeedSidebar filters={filters} tagLabels={tagLabels} />
-        </Suspense>
-      </div>
+        </>
+      )}
     </div>
   );
 }
@@ -276,26 +287,12 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
 
 function FeedFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-5">
-          <Skeleton className="h-44 w-full rounded-xl" />
-          <Skeleton className="h-11 w-72 rounded-xl" />
-          {[0, 1, 2].map((key) => (
-            <Skeleton key={key} className="h-40 w-full rounded-xl" />
-          ))}
-        </div>
-        <SidebarFallback />
-      </div>
-    </div>
-  );
-}
-
-function SidebarFallback() {
-  return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
+      <Skeleton className="h-20 w-full rounded-2xl" />
+      <Skeleton className="h-16 w-full rounded-xl" />
+      <Skeleton className="h-11 w-72 rounded-xl" />
       {[0, 1, 2].map((key) => (
-        <Skeleton key={key} className="h-36 w-full rounded-xl" />
+        <Skeleton key={key} className="h-40 w-full rounded-2xl" />
       ))}
     </div>
   );

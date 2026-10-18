@@ -151,14 +151,14 @@ with the smallest set of controls that makes it useful rather than noisy.
 | Composer | Text post up to 2000 characters with a live character counter, up to four topics from the same skill catalogue as profiles, tribes and sessions, and optional attribution to a tribe the author belongs to. There is no image attachment (see §7). |
 | Pending / success / error | The publish button reflects the in-flight state; success clears the composer and says so; a failure keeps the text and the chosen topics and says why. |
 | Views | **For You** (posts sharing a topic with the viewer's own skills, or from a tribe they belong to, or their own — most shared topics first), **Latest** (newest first) and **Tribes** (posts shared inside a visible tribe). Three genuinely different result sets, each a shareable URL. |
-| Topic filter | One optional topic narrows the current view; the topic counts shown in the rail are real counts of visible posts, not a ranking. |
+| Topic filter | One optional topic narrows the current view; the counts shown with each topic pill are real counts of visible posts, not a ranking. |
 | Post card | Author, role, city, the post's age (`now`, `5m`, `3h`, `2d`, then the date — re-rendered in place as time passes, with no refresh), an "edited" marker, the post text with real line breaks and `https://` links made clickable, the topics, the tribe it was shared in, and the engagement row. Long posts collapse behind an accessible expand control. |
 | Engagement | Like and private bookmark are optimistic and roll back if the write fails; the like count and comment count are read from the database. A like can never be doubled (composite primary key). |
 | Comments | Every post has its own page with the thread (first 50, and it says when there are more) and a comment form. You may delete your own comment; the post author may not delete yours. |
 | Edit / delete | Only the author can edit or delete their own post, enforced by policy and re-checked in the Server Action. Deleting asks first and cascades to the post's comments, likes and bookmarks. |
 | Reporting | Any post can be reported through the same private trust & safety flow as profiles, tribes and sessions. |
 | Abuse guard | A trigger rejects the 11th post and the 31st comment inside an hour per member. |
-| Empty and error states | Every view has its own honest empty state with a next step, the rail omits modules with no real data, and a failed read says so instead of showing an empty feed. |
+| Empty and error states | Every view has its own honest empty state with a next step, a section with no real data is not rendered at all (the meetup strip disappears when nothing is upcoming), and a failed read says so instead of showing an empty feed. |
 
 ## 5. Core user flows
 

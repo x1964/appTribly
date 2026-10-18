@@ -118,10 +118,11 @@ Or paste the files into **SQL Studio** in the dashboard, in filename order.
 > `v_post_topic_counts` read models, and the `'post'` value for
 > `user_reports.subject_type`. It is **additive** — nothing in 0001–0003 is
 > changed or dropped — so it can be applied to a live project without downtime.
-> Until it is applied, `/feed` still renders as a page (the composer, the views
-> and the rail) but reports that it could not load the posts instead of showing a
-> fake empty feed. `alter table … add constraint` on `user_reports` requires no
-> table rewrite, so the migration is quick even on a busy project.
+> Until it is applied, `/feed` still renders as a page (the composer, the views,
+> the filter row and the meetup strip) but reports that it could not load the
+> posts instead of showing a fake empty feed. `alter table … add constraint` on
+> `user_reports` requires no table rewrite, so the migration is quick even on a
+> busy project.
 >
 > `0005_profile_avatars.sql` adds profile pictures: the `avatars` Storage bucket
 > (public-read, 2 MiB, JPEG/PNG/WebP), the three `storage.objects` policies that

@@ -1,17 +1,25 @@
 import Link from "next/link";
-import { Compass, Users } from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { pluralize } from "@/lib/utils";
 import type { ProfileSummary } from "@/types/domain";
 
 /**
- * The compact community discovery strip at the top of the feed.
+ * The community discovery strip above the feed.
  *
- * It is deliberately one line tall: the reference puts discovery *above* the
- * feed without letting it dominate, and a reader who only wants to read should
- * not have to scroll past a dashboard first.
+ * One row, and the row *is* the link. The design reference draws this module as
+ * a leader glyph, a title, a supporting line and a trailing arrow — an
+ * invitation to step into discovery, not a call to action competing with the
+ * composer directly below it. So there is no button here: the whole strip is one
+ * target, which is both a bigger thing to click and the reason it can stay this
+ * quiet.
+ *
+ * The glyph is drawn bare, without the tinted tile other surfaces use, because
+ * that tile makes a module read as a feature card; here it is a signpost above
+ * the posts. The supporting line is brand-coloured for the same reason the
+ * reference colours it: it is the one line that says what discovery will do for
+ * this reader, and it should not look like a de-emphasised footnote.
  *
  * The count and the faces are real. `total` is the number of members the viewer
  * can actually reach in discovery (the database counted it, and the view already
@@ -28,53 +36,47 @@ export function FeedDiscovery({
   members: ProfileSummary[];
 }) {
   const faces = members.slice(0, 4);
+  const hasMembers = total > 0;
 
   return (
-    <Card className="flex flex-wrap items-center gap-3 rounded-2xl p-3">
-      <span
-        aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100"
+    <Card className="rounded-2xl transition-colors hover:border-slate-300">
+      <Link
+        href={hasMembers ? "/discover" : "/settings/profile"}
+        className="group flex items-center gap-3 p-3 sm:p-4"
       >
-        <Compass className="size-4" />
-      </span>
+        <Compass aria-hidden="true" className="size-4 shrink-0 text-brand-700" />
 
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-slate-900">Members to meet</p>
-        <p className="truncate text-xs text-slate-500">
-          {total > 0
-            ? `${total} ${pluralize(total, "member")} listed in discovery, ordered by what you share.`
-            : "Nobody is listed in discovery yet — be the first to appear."}
-        </p>
-      </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-slate-900">Members to meet</p>
+          <p className="mt-0.5 text-xs text-brand-700">
+            {hasMembers
+              ? `${total} ${pluralize(total, "member")} listed in discovery, ordered by what you share.`
+              : "Nobody is listed in discovery yet. Check your profile visibility to appear."}
+          </p>
+        </div>
 
-      {faces.length > 0 ? (
-        <ul className="hidden items-center -space-x-2 sm:flex" aria-hidden="true">
-          {faces.map((member) => (
-            <li key={member.id}>
-              <Avatar
-                name={member.displayName}
-                src={member.avatarUrl}
-                size="sm"
-                className="size-8 ring-2 ring-white"
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
+        {faces.length > 0 ? (
+          <ul className="hidden items-center -space-x-2 sm:flex" aria-hidden="true">
+            {faces.map((member) => (
+              <li key={member.id}>
+                <Avatar
+                  name={member.displayName}
+                  src={member.avatarUrl}
+                  size="sm"
+                  className="ring-2 ring-white"
+                />
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-      {total > 0 ? (
-        <ButtonLink href="/discover" size="sm" variant="outline" className="shrink-0">
-          <Users aria-hidden="true" className="size-4" />
-          Discover
-        </ButtonLink>
-      ) : (
-        <Link
-          href="/settings/profile"
-          className="shrink-0 text-sm font-medium text-brand-800 underline"
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors group-hover:bg-brand-50 group-hover:text-brand-800"
         >
-          Check your visibility
-        </Link>
-      )}
+          <ArrowRight className="size-4" />
+        </span>
+      </Link>
     </Card>
   );
 }
