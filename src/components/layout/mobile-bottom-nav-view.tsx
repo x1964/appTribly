@@ -22,8 +22,8 @@ import { cn } from "@/lib/utils";
  *
  * It is only mounted below the `md` breakpoint (the tablet rail takes over from
  * there), sits above page content in the stacking order, and the product layout
- * reserves its height at the bottom of the page so no post, comment form or
- * footer is ever hidden behind it.
+ * reserves its height at the bottom of the page so no post or comment form is
+ * ever hidden behind it.
  */
 export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
   const pathname = usePathname();

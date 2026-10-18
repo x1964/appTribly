@@ -425,11 +425,16 @@ single configuration.
 | `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
 | `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
 | `components/layout/shell-user.ts` | `server-only`; maps `getViewer()` onto what the shell may show |
-| `components/layout/platform-footer.tsx` | Static product footer |
 
 `app/(platform)/layout.tsx` is a thin wrapper around `<AppShell>`. The shell does
 not leak: `(marketing)` keeps `SiteHeader`/`SiteFooter` and `(auth)` keeps its
 focused layout, so neither shows product navigation.
+
+The shell has **no footer**: a signed-in page ends with the page. A product
+footer repeated under every screen is chrome, and what one carries — who runs
+the product, and where the authorization boundary sits — is said once, on the
+public pages. Trust & safety is reached from the account menu and the settings
+navigation, so nothing depends on a link at the bottom of every screen.
 
 ### Route definitions
 
@@ -491,7 +496,7 @@ by the policies again. `activeTribeTab(pathname, slug)` owns the active state, s
 Every size comes from the `--shell-*` custom properties in `src/app/globals.css`,
 so the three views cannot drift apart. Below 768px the content column reserves the
 bottom bar's height plus the device safe-area inset, so the bar never covers the
-last post, a comment form or the footer.
+last post or a comment form.
 
 The collapsed state lives in `<SidebarProvider>` and survives client-side
 navigation because the layout stays mounted. It is deliberately not persisted to

@@ -4,7 +4,7 @@ import { AppShell } from "@/components/layout/app-shell";
  * Product shell.
  *
  * Everything about the signed-in chrome — sidebar, top navbar, mobile bottom
- * bar, footer — lives in `<AppShell>`. See `docs/ARCHITECTURE.md` ("Navigation
+ * bar — lives in `<AppShell>`. See `docs/ARCHITECTURE.md` ("Navigation
  * shell") for where navigation destinations and shell components belong.
  *
  * The session-dependent parts of the shell declare their own Suspense

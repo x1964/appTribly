@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopNavbar } from "@/components/layout/app-top-navbar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
-import { PlatformFooter } from "@/components/layout/platform-footer";
 import { ProfileReminder } from "@/components/layout/profile-reminder";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
 
@@ -17,6 +16,12 @@ import { SidebarProvider } from "@/components/layout/sidebar-provider";
  * `children` deliberately sits outside every boundary: each page owns its own
  * loading state, and a page that reads request state without declaring one
  * still fails the build instead of shipping a silently static screen.
+ *
+ * There is deliberately no footer here: a signed-in page ends with the page.
+ * A product footer repeated under every screen is chrome, and what one carries
+ * — who runs the product, and where the authorization boundary sits — belongs
+ * once, on the public pages. Trust & safety is reached from the account menu
+ * and the settings navigation, not from the bottom of every screen.
  *
  * Breakpoints, from the same markup:
  *   * < 768px  — no sidebar, bottom navigation, compact top bar.
@@ -43,8 +48,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <main id="main" className="flex-1">
             {children}
           </main>
-
-          <PlatformFooter />
         </div>
       </div>
 
