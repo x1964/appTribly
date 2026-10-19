@@ -522,7 +522,7 @@ single configuration.
 | `components/layout/app-shell.tsx` | Assembles the shell; owns the Suspense boundaries and the two loading placeholders |
 | `components/layout/navigation.ts` | The single source of truth for destinations, groups, active-state rules and route titles |
 | `components/layout/sidebar-provider.tsx` | The only shared shell state: expanded / collapsed |
-| `components/layout/app-sidebar.tsx` / `app-sidebar-view.tsx` | Server boundary, then the desktop sidebar |
+| `components/layout/app-sidebar.tsx` / `app-sidebar-view.tsx` | Server boundary, then the desktop sidebar: the destinations, their groups and the account row, and nothing else |
 | `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count the bell renders and the profile-setup nudge it carries |
 | `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
 | `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
@@ -560,6 +560,21 @@ sidebar and in the account menu, and it is deliberately **not** in the mobile
 bottom bar: that bar has five slots, already at its limit at 320px, and *Profile*
 is the personal destination a phone needs most. The account menu is how a phone
 reaches it.
+
+The sidebar carries **navigation and the member, and nothing else**. It used to
+open with a *New post* button and a second focus-timer trigger, and both were
+removed: a rail that also tries to be a toolbar makes the one thing it is for —
+where am I, and where can I go — harder to read. The timer opens from the top bar
+at every width (`features/focus/`), and the composer lives at the top of the feed
+(`COMPOSER_HREF` is `/feed#composer`), which the bar's own composer button also
+points at below `md`. So on desktop the way to write a post is the feed, which is
+where the composer is; there was never a second posting flow, only a second door
+to it.
+
+In the rail (below `lg`, or collapsed) a group's name does not fit, so each group
+after the first is marked with a hairline instead. Whatever hides the label draws
+the line, so exactly one of the two is on screen and the rail never runs two
+groups together.
 
 ### Active state
 
@@ -611,10 +626,11 @@ bottom bar's height plus the device safe-area inset, so the bar never covers the
 last post or a comment form.
 
 The sidebar's brand band is exactly `--shell-topbar-height` tall, so the mark and
-the top bar share one vertical centre across the seam and the rail's first action
-starts level with the page beside it. The top bar carries the page title from `md`
-up and the brand mark below it, so exactly one of the two is on screen at every
-width — the two are the same fact, stated where the sidebar is or is not.
+the top bar share one vertical centre across the seam and the rail's first
+destination starts level with the page beside it. The top bar carries the page
+title from `md` up and the brand mark below it, so exactly one of the two is on
+screen at every width — the two are the same fact, stated where the sidebar is or
+is not.
 
 The collapsed state lives in `<SidebarProvider>` and survives client-side
 navigation because the layout stays mounted. It is deliberately not persisted to
