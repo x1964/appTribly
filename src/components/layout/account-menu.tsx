@@ -50,7 +50,20 @@ const PANEL_POSITION: Record<AccountMenuVariant, string> = {
 };
 
 const ITEM_CLASS =
-  "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-900";
+  "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900";
+
+/**
+ * The trigger's own surface, per variant.
+ *
+ * The two sit on different surfaces — the sidebar is white, the top bar is lime —
+ * so the hover cannot be shared: a slate hover that reads as a wash on white
+ * reads as a grey stain on lime. The navbar trigger is a white chip on the bar
+ * instead, which is also what makes the avatar legible there.
+ */
+const TRIGGER_CLASS: Record<AccountMenuVariant, string> = {
+  sidebar: "w-full py-2 text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+  navbar: "border border-black/10 bg-white/60 p-1.5 hover:bg-white",
+};
 
 export function AccountMenu({
   user,
@@ -111,13 +124,10 @@ export function AccountMenu({
         aria-label={variant === "sidebar" ? `${user.displayName} — account menu` : "Account menu"}
         title={variant === "sidebar" ? user.displayName : undefined}
         className={cn(
-          "flex items-center gap-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900",
-          variant === "sidebar"
-            ? cn(
-                "w-full py-2",
-                collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-3",
-              )
-            : "border border-slate-200 p-1.5",
+          "flex items-center gap-2 rounded-lg text-sm font-medium transition-colors",
+          TRIGGER_CLASS[variant],
+          variant === "sidebar" &&
+            (collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-3"),
         )}
       >
         <Avatar name={user.displayName} src={user.avatarUrl} size="sm" className="size-7" />

@@ -93,11 +93,27 @@ body {
   font-family: var(--font-sans);
 }
 
-/* One consistent, high-contrast focus ring for keyboard users. */
+/*
+ * One consistent, high-contrast focus ring for keyboard users.
+ *
+ * The outline follows the element's own corner radius, so this rule does not set
+ * one. It used to carry `border-radius: 4px`, which did not round the ring — it
+ * changed the *element's* shape while the keyboard was on it, snapping an 8px
+ * pill or a 12px button to a 4px box for as long as it held focus.
+ */
 :focus-visible {
   outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
-  border-radius: 4px;
+}
+
+/*
+ * The ring follows its surface. On the lime bar the emerald outline is a mid-tone
+ * against a mid-tone; `lime-ink` is the near-black the bar already writes its own
+ * text in, so the ring is unmistakable there. Everywhere else keeps the ring
+ * above. Nothing else about focus changes — it is still one ring, made once.
+ */
+.app-topbar :focus-visible {
+  outline-color: var(--color-lime-ink);
 }
 
 /* Respect people who ask for less motion. */

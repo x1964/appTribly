@@ -27,9 +27,20 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * the focus timer, the notification bell, and — below `md`, where the sidebar is
  * not on screen — the composer and the account menu.
  *
+ * The brand mark and the context label are the same fact from two sides: below
+ * `md` the bar carries the mark, because no sidebar is on screen to carry it, and
+ * from `md` up it carries the page title instead. They are hidden in each other's
+ * range, so exactly one of the two is on screen at every width — before this, the
+ * mark went at `md` and the title only arrived at `lg`, which left a tablet with
+ * neither.
+ *
  * The header is the *one* large surface that carries the lime. Everything below
  * stays neutral and keeps the brand green for actions, so the bar reads as a
- * frame around the product rather than as decoration competing with it.
+ * frame around the product rather than as decoration competing with it. Focus
+ * rings on this surface are drawn in `lime-ink` rather than the brand emerald
+ * (`globals.css`), and the search field is a white chip on the lime rather than a
+ * translucent panel, so its border, its placeholder and its icon all read at the
+ * same weight.
  *
  * The bell is drawn only for a signed-in member and only where the session
  * exists: `unreadCount` is the server's count, and `null` means the inbox could
@@ -52,14 +63,14 @@ export function AppTopNavbarView({
   const title = pageTitleFor(pathname);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-lime-brand-strong bg-lime-brand">
+    <header className="app-topbar sticky top-0 z-40 border-b border-lime-brand-strong bg-lime-brand">
       <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-5">
         <button
           type="button"
           onClick={toggle}
           aria-pressed={collapsed}
           aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
-          className="-ms-1 hidden size-8 shrink-0 items-center justify-center rounded-lg text-lime-ink/70 hover:bg-black/10 hover:text-lime-ink lg:inline-flex"
+          className="-ms-1 hidden size-8 shrink-0 items-center justify-center rounded-lg text-lime-ink/70 transition-colors hover:bg-black/10 hover:text-lime-ink active:bg-black/20 lg:inline-flex"
         >
           {collapsed ? (
             <PanelLeftOpen aria-hidden="true" className="size-5" />
@@ -76,7 +87,7 @@ export function AppTopNavbarView({
         />
 
         {title ? (
-          <p className="hidden min-w-0 truncate text-sm font-semibold text-lime-ink lg:block">
+          <p className="hidden min-w-0 truncate text-sm font-semibold text-lime-ink md:block">
             {title}
           </p>
         ) : null}
@@ -90,14 +101,14 @@ export function AppTopNavbarView({
             </label>
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-lime-ink/50"
+              className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-500"
             />
             <input
               id="shell-search"
               name="q"
               type="search"
               placeholder="Search members"
-              className="h-8 w-44 rounded-lg border border-black/10 bg-white/70 ps-8 pe-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 xl:w-60"
+              className="h-8 w-44 rounded-lg border border-black/15 bg-white/85 ps-8 pe-3 text-sm text-slate-900 transition-colors placeholder:text-slate-500 hover:bg-white focus:border-lime-ink/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-ink/20 xl:w-60"
             />
           </Form>
 

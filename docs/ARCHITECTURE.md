@@ -610,6 +610,12 @@ so the three views cannot drift apart. Below 768px the content column reserves t
 bottom bar's height plus the device safe-area inset, so the bar never covers the
 last post or a comment form.
 
+The sidebar's brand band is exactly `--shell-topbar-height` tall, so the mark and
+the top bar share one vertical centre across the seam and the rail's first action
+starts level with the page beside it. The top bar carries the page title from `md`
+up and the brand mark below it, so exactly one of the two is on screen at every
+width — the two are the same fact, stated where the sidebar is or is not.
+
 The collapsed state lives in `<SidebarProvider>` and survives client-side
 navigation because the layout stays mounted. It is deliberately not persisted to
 `localStorage`: that keeps server-rendered markup free of a browser-only value,
@@ -626,6 +632,19 @@ account menu is a disclosure (not an ARIA menu) with `aria-expanded`,
 `aria-controls`, Escape-to-close and click-outside-to-close, and Escape returns
 focus to its trigger. Icon-only links keep their accessible name from visually
 hidden text, and the site-wide `:focus-visible` ring is left in place.
+
+Two details of that ring are deliberate. Its **colour follows the surface**: on
+the lime bar it is drawn in `lime-ink` (`.app-topbar` in `globals.css`) rather
+than the brand emerald, because an emerald outline on lime is a mid-tone against
+a mid-tone. And it **follows the element's own corner radius**: the global rule
+does not set one, because setting it changed the *element's* shape while the
+keyboard was on it — an 8px pill snapped to a 4px box for as long as it held
+focus — rather than rounding the ring.
+
+Contrast in the chrome is not colour-only: the active destination carries
+`aria-current`, a heavier weight, a tinted surface and an indicator bar, and the
+sidebar's 12px group labels use `slate-500` (4.8:1 on white) rather than the
+lighter grey that measured 2.6:1.
 
 ### Adding a destination
 

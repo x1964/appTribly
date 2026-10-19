@@ -49,9 +49,16 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
           : "w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]",
       )}
     >
+      {/*
+        The brand band is exactly as tall as the top bar, so the mark's centre is
+        the bar's centre across the seam and the rail's own content — the composer
+        button and the destinations — starts level with the page beside it. A
+        band sized by its own padding put the two halves of the chrome a few
+        pixels out of step at every width.
+      */}
       <div
         className={cn(
-          "flex shrink-0 items-center py-4",
+          "flex h-[var(--shell-topbar-height)] shrink-0 items-center",
           collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-4",
         )}
       >
@@ -90,7 +97,10 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
             <div key={group.id} className="pb-4">
               <p
                 className={cn(
-                  "px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400",
+                  // `slate-500`, not `slate-400`: these are 12px labels, and at
+                  // that size the lighter grey measured 2.6:1 on white — under
+                  // the 4.5:1 a small label needs. This one is 4.8:1.
+                  "px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-500",
                   textVisibility,
                 )}
               >
