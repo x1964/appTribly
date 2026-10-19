@@ -65,6 +65,8 @@ alter table public.tribe_tasks       enable row level security;
 alter table public.follows           enable row level security;
 -- 0010, notifications
 alter table public.notifications     enable row level security;
+-- 0011, friendship
+alter table public.friendships       enable row level security;
 ```
 
 ### Policy summary
@@ -85,6 +87,7 @@ alter table public.notifications     enable row level security;
 | `post_bookmarks` | — (no policy) | own row, and only on a visible post | — | own row |
 | `follows` | — (no policy) | own edge, and only towards a member whose profile is readable — which already excludes a private profile and either direction of a block | — (no policy) | own edge |
 | `notifications` | your own inbox (`recipient_id = auth.uid()`) | — (no policy: the only writer is the `security definer` helper the 0010 triggers call) | your own rows, and through a **column-level grant `read_at` only**, so the kind, actor, subject and recipient cannot be rewritten | — (no policy) |
+| `friendships` | the rows you are part of (`requester_id = auth.uid() or addressee_id = auth.uid()`) — so "are those two friends?" is not a question anybody can ask about somebody else | — (no policy: the four `security definer` functions in 0011 are the only writers) | — (no policy: `pending` → `accepted` happens inside `respond_friend_request` / `send_friend_request`, so a member cannot write consent for the other one) | — (no policy: deleting a request or a friendship is `respond_friend_request`, `cancel_friend_request` or `remove_friend`) |
 | `user_blocks` | rows you are part of | `blocker_id = auth.uid()` | — | your own blocks |
 | `user_reports` | your own reports | `reporter_id = auth.uid()` | — (revoked) | — (revoked) |
 | `tribe_messages` | active members of the tribe | own row, and only as an active member | — (revoked; append-only) | own message, or any message if you moderate |
@@ -229,6 +232,83 @@ viewer's id is never sent from the application. The counts are counts of stored
 edges, exactly like `post_like_count`, and no list sits behind them: the two
 numbers and one yes/no answer are the entire read surface of the table.
 
+### Friendship (migration 0011)
+
+Following already made the point that a relationship is **not a permission**.
+Friendship is the one relationship in Tribly that *is* one, and only because both
+members agree to it — so it is the only place where the database has to hold a
+consent of one member that was given in answer to the other. That is why
+`public.friendships` has **no write policy at all**.
+
+* A direct `insert` could write `status = 'accepted'`, which is one member
+  forging the other member's consent. So there is no INSERT, UPDATE or DELETE
+  policy on the table: the four functions in `0011` are the only writers, and
+  `create_notification` (0010) is the same shape.
+* `friendships_select_involved` returns the rows the caller is part of and
+  nothing else. "Are those two friends?" is therefore not a question anybody can
+  ask about two other members — `friendship_status(p_viewer, p_member)` returns
+  `'none'` unless `p_viewer = auth.uid()`, which is the same principle as
+  `is_following` answering for one pair only.
+* The pair index over `least(...)`/`greatest(...)` is a security control as well
+  as a data-integrity one: it is what makes a duplicate request impossible *in
+  either direction*, so a member cannot end up with two contradictory rows about
+  the same pair, one of which says `accepted`.
+
+**Every function re-derives the caller.** `send_friend_request`,
+`respond_friend_request`, `cancel_friend_request` and `remove_friend` take a
+member id and nothing else — no actor argument exists to tamper with — and each
+one starts from `auth.uid()`, locks the row it is about to change with
+`for update`, and re-checks that the caller is the side of the row that is
+allowed to make that particular move. `respond_friend_request` reaches its
+`update`/`delete` only for a row whose `addressee_id` is the caller, so a member
+cannot accept a request addressed to somebody else, and cannot answer a request
+they sent. `remove_friend` matches an `accepted` row from either side, because
+either friend may end it.
+
+**Asking is not a way around privacy.** `send_friend_request` goes through the
+same `profile_is_readable` gate a follow does, so a request to a private profile,
+to somebody on either side of a block, or to a member who does not exist is
+refused. `0011` then extends `profile_is_readable` by exactly two clauses, and
+both are narrow by design:
+
+* an **accepted** friendship makes each member readable to the other — that is
+  what accepting means, and it is the only way a private member can have a
+  friend;
+* a **pending** request makes the *requester* readable to the **addressee**, and
+  to nobody else. Without it the person asked cannot see who is asking, and
+  cannot answer. It deliberately does not work the other way: asking to be
+  somebody's friend must never be a way of reading their private profile.
+
+A block still wins over both, in either direction, and it is checked first.
+
+**The status is derived once.** `public.friendship_status(p_viewer, p_member)`
+returns `none`, `pending_outgoing`, `pending_incoming` or `friends`, and every
+surface reads it from a view column rather than deciding for itself: the profile
+page and the discovery card from `v_profile_detail` / `v_profile_discovery`, a
+post's author menu from `v_post_feed`, and `/friends` from `v_friend_list`. So
+there is one answer about a pair, not four, and no interface can hold an opinion
+the database would refuse.
+
+**`v_friend_list` is caller-scoped twice.** Its rows come from RLS on
+`public.friendships` (only the caller's own friendships), and every derived
+column is computed with `auth.uid()`. It never returns a friendship the caller is
+not part of, so it is not a way to enumerate a member's friends — and the only
+thing a third member can read about somebody's friendships is
+`friend_count(p_member)`, a number.
+
+Two consequences are deliberate and worth stating:
+
+* **A private member who received a request is readable to the requester only
+  while the row is pending and only for the addressee**, so a request does not
+  leak a private profile.
+* **A decline leaves no row.** So there is no `declined` state to read back, and
+  a member cannot tell "they declined" from "they never answered" — which also
+  means a declined request may be sent again. The mitigation is the 0010
+  de-duplication (one unread notification per actor and kind) plus blocking,
+  which is the real answer to a member who keeps asking. This is a recorded gap,
+  not an accident: a `declined` status would have to be readable by the person
+  who was declined, and that is a worse disclosure than the one it prevents.
+
 ### Notifications (migration 0010)
 
 A notification is a fact about a member, written into their inbox by somebody
@@ -269,9 +349,13 @@ about them. `v_notification_list` is `security_invoker` and returns a row only
 while its actor is still readable (which excludes a private profile and either
 direction of a block, exactly as the comment count does) and its subject is still
 open to the viewer: a post through `post_is_visible`, a tribe through active
-membership or a live invitation. The bell's badge is `count(*)` over that same
-view with `read_at is null`, so the number on the bell cannot claim a row the
-panel would not draw, and a block takes an old notification out of both at once.
+membership or a live invitation, a **friend request** only while it is still
+`pending_incoming` for the viewer, and **accepted your friend request** only while
+the two are still friends — so answering, withdrawing, declining or removing a
+friend takes the item out of the list and out of the count together. The bell's
+badge is `count(*)` over that same view with `read_at is null`, so the number on
+the bell cannot claim a row the panel would not draw, and a block takes an old
+notification out of both at once.
 
 Rows cascade with the profiles they name, so a deleted member takes both the
 inbox they owned and the notifications that were about them; no row can ever name
@@ -303,6 +387,12 @@ post_is_liked_by(post, member)
 post_is_bookmarked_by(post, member)
 tribe_message_count(tribe)             -- a count, never a message
 tribe_last_message_at(tribe)           -- the directory's activity line
+-- 0009 / 0011, relationships
+is_following(follower, following)      -- one pair, for the caller
+follower_count(member)
+following_count(member)
+friendship_status(viewer, member)      -- answers only about auth.uid()
+friend_count(member)
 ```
 
 Each is `stable`, has `set search_path = ''` (so a caller cannot hijack name
@@ -351,6 +441,15 @@ Migration `0003_table_privileges.sql` makes those privileges explicit, and
   single column. Its writer, `create_notification`, is the one function in the
   schema whose `execute` is revoked from `authenticated` as well: it is
   internal, and a member who could call it could forge an inbox.
+* `0011_friendship.sql` goes one step further than `0009` and grants
+  `authenticated` **no write privilege at all** on `friendships` — only `select`,
+  and the four functions' `execute`. There is no `insert`, `update` or `delete`
+  to be reached even by a hand-crafted PostgREST call, which is what makes
+  "consent cannot be forged" a property of the schema rather than of the
+  interface. (The one reminder this leaves: the privilege block is the last
+  section of every migration, so a migration that stopped early is missing
+  exactly its grants, and a missing grant is invisible to any check that only
+  asks whether a table or a policy exists. `docs/SETUP.md` §4 has the check.)
 
 Relying on Supabase's implicit project defaults for this was a real defect: on a
 project without those defaults, a signed-in member can authenticate but cannot
@@ -575,7 +674,13 @@ iteration.
    state: until it runs, the navbar's bell is drawn but its count cannot be read
    and opening it says the database needs the update — rather than showing a zero
    it cannot back up — and no like, comment, follow or invitation writes a
-   notification anywhere.
+   notification anywhere. `0011_friendship.sql` is authored and unapplied too:
+   until it runs, `/friends` says the database needs the update, and
+   `/members/<username>` draws the follow control but no friend control and no
+   friend count — it never draws an *Add friend* button that could only fail,
+   because the read model reports no friendship column at all. Note that `0011`
+   extends `profile_is_readable` and rebuilds `v_notification_list`, so it is not
+   purely additive in behaviour even though no column is removed or reordered.
 2. **`0007` has been parsed, not executed.** `npm run db:validate` proves the SQL is
    valid PostgreSQL and that no view replacement loses or reorders a column. It
    proves nothing about *behaviour*: the invitation flow, the chat's policies, the
@@ -594,6 +699,17 @@ iteration.
    all unverified — walked only on paper, in item 10 below. The unit suite covers
    the wording and destination rules in `features/notifications/rules.ts`, which
    is all it can cover.
+   `0011_friendship.sql` is in the same position, and it is the migration where
+   that matters most: `friendship_status`, the four life-cycle functions,
+   `profile_is_readable`'s two new clauses and the two notification triggers have
+   been read line by line and parsed by `npm run db:validate`, but **no request
+   has ever been sent, accepted, declined, withdrawn or removed in this
+   environment**, and no trigger has fired. So "can a member accept a request
+   addressed to somebody else?" is answered by reading
+   `respond_friend_request`'s `where` clause, not by a test. The unit suite
+   (`tests/unit/friend-rules.test.ts`) covers only the wording, the labels, the
+   four states and the tab parsing — it proves nothing about the database. See
+   item 11 below.
 2. **No rate limiting or CAPTCHA on signup / report submission.** The only limiter
    today is Supabase's own Auth rate limiting, which also throttles confirmation
    e-mails. Posts and comments have their own hourly cap, but it is per-account
@@ -719,3 +835,39 @@ If you are auditing this MVP, these are the highest-value checks, in order:
      same through `post_is_visible`, and so must withdrawing an invitation to an
      invite-only tribe;
    * as C, `select * from public.notifications` must return zero rows.
+11. Walk the friendship path, because nothing automated does (§3, "Friendship").
+    Three accounts are enough: A, B and C.
+    * `insert into public.friendships (requester_id, addressee_id, status) values
+      ('<A>', '<B>', 'accepted')` must fail with `42501` (no privilege) — the
+      forged-consent case, and the reason the table has no write policy at all;
+    * `select public.send_friend_request('<B>')` as A then
+      `select public.friendship_status('<A>', '<B>')` returns
+      `pending_outgoing`, while as **C**
+      `select public.friendship_status('<A>', '<B>')` must return `none` — the
+      status only ever answers about the caller;
+    * as B, `select public.respond_friend_request('<C>', true)` must raise
+      `FRIEND_REQUEST_NOT_FOUND`: B cannot accept a request addressed to somebody
+      else, and cannot answer a request they sent;
+    * as B, `select public.respond_friend_request('<A>', true)` returns `friends`,
+      and `select * from v_friend_list` returns **one** row for each of them with
+      `status = 'accepted'`; as C it must return zero rows;
+    * a second pair-wise request in the other direction (B asks A after A asked B)
+      must land on the same row, not a second one — the
+      `least()/greatest()` unique index is the thing under test;
+    * a request to A's `private` profile must be refused, and after A accepts a
+      friend request from B, B must be able to read A's private profile while C
+      still cannot — that is the one place a friendship widens a read;
+    * `delete from public.friendships where id = '<row>'` as either member must
+      fail with `42501`, while `select public.remove_friend('<A>')` as B returns
+      `none` and ends it for both;
+    * `select public.remove_friend('<A>')` again must raise `NOT_FRIENDS`, and
+      `select public.send_friend_request(auth.uid()::uuid)` must raise
+      `FRIEND_REQUEST_SELF`;
+    * after the request/accept pair, `select kind, read_at from
+      public.v_notification_list` must show `friend_request` for B and
+      `friend_accepted` for A; after B answers, the `friend_request` row must be
+      **gone** from B's list (and from the bell's count) without any row being
+      deleted — the staleness clause doing its work;
+    * blocking must still win: after B blocks A, B's `v_friend_list` must lose A,
+      the friend notification must leave both list and count, and A must not be
+      able to read B's profile even though the friendship row still exists.

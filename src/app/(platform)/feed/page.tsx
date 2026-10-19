@@ -306,7 +306,7 @@ function FeedFallback() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
       <Skeleton className="h-20 w-full rounded-2xl" />
       <Skeleton className="h-16 w-full rounded-xl" />
-      <Skeleton className="h-11 w-72 rounded-xl" />
+      <Skeleton className="h-11 w-full max-w-72 rounded-xl" />
       {[0, 1, 2].map((key) => (
         <Skeleton key={key} className="h-40 w-full rounded-2xl" />
       ))}

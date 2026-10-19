@@ -81,6 +81,7 @@ export async function setFollowAction(input: {
 
     // 23505 means the follow is already there, which is the requested end state.
     if (error && error.code !== "23505") {
+      console.error("[follows] insert failed:", error.code, error.message);
       return {
         status: "error",
         message: toUserMessage(error, "We could not save that follow. Please try again."),
@@ -94,6 +95,10 @@ export async function setFollowAction(input: {
       .eq("following_id", targetId.data);
 
     if (error) {
+      // Logged with its code because the code is the diagnosis: 42501 is the
+      // database refusing the statement itself (a missing grant or policy in
+      // 0009_follows.sql), not the member's request being wrong.
+      console.error("[follows] delete failed:", error.code, error.message);
       return {
         status: "error",
         message: toUserMessage(error, "We could not remove that follow. Please try again."),

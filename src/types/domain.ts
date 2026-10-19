@@ -1,5 +1,5 @@
 import type { Tables } from "@/types/database.types";
-import type { NotificationKind } from "@/lib/constants";
+import type { FriendshipStatus, NotificationKind } from "@/lib/constants";
 
 /**
  * Domain view models.
@@ -28,6 +28,12 @@ export type ProfileSummary = {
   /** Number of skills the viewer shares with this member (discovery only). */
   sharedSkills?: number;
   sharedGoals?: number;
+  /**
+   * Where the viewer stands with this member (discovery only, and only on a
+   * database that has `0011_friendship.sql`): optional because a card that had
+   * no status to read must offer nothing rather than guess "not friends".
+   */
+  friendshipStatus?: FriendshipStatus;
 };
 
 export type ProfileDetail = ProfileSummary & {
@@ -54,6 +60,20 @@ export type FollowState = {
   isFollowedByViewer: boolean;
   followerCount: number;
   followingCount: number;
+};
+
+/**
+ * The viewer's own friendship with one member, read from `v_profile_detail`.
+ *
+ * Separate from `FollowState` because the two relationships are separate: one
+ * implies nothing about the other, and a screen can have one without the other.
+ * Like `FollowState` it is `null` before `0011_friendship.sql` has been applied,
+ * and the interface then says so instead of drawing zeroed counts.
+ */
+export type FriendshipState = {
+  status: FriendshipStatus;
+  /** Accepted friendships this member has, counted from their own side. */
+  friendCount: number;
 };
 
 export type TribeSummary = {
@@ -259,6 +279,12 @@ export type FeedPost = {
   inViewerTribe: boolean;
   /** Non-null only for a post that started a live focus session. */
   focusDurationMinutes: number | null;
+  /**
+   * Where the viewer stands with the author, derived by the database. Absent on
+   * a project that has not had `0011_friendship.sql` applied — the author menu
+   * then draws no relationship row rather than guessing one.
+   */
+  authorFriendshipStatus?: FriendshipStatus;
 };
 
 /** One comment on a post (read through `v_post_comments`). */

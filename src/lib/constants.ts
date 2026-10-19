@@ -390,9 +390,58 @@ export const NOTIFICATION_KINDS = [
   "post_comment",
   "tribe_invitation",
   "membership_approved",
+  "friend_request",
+  "friend_accepted",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/**
+ * How a member stands with another member.
+ *
+ * Unlike every other list in this file, these are *derived* rather than stored:
+ * `public.friendship_status()` in supabase/migrations/0011_friendship.sql reads
+ * the one stored state (`public.friendships.status`, which is only ever
+ * 'pending' or 'accepted') and turns it into the four answers the interface
+ * needs about the viewer:
+ *
+ *   * `none`             — nothing between them.
+ *   * `pending_outgoing` — the viewer asked and is waiting.
+ *   * `pending_incoming` — the other member asked and the viewer has not answered.
+ *   * `friends`          — both said yes.
+ *
+ * Change a value here and the switch arms in `features/friends/rules.ts` stop
+ * compiling, which is the point: a new state has to be given a button.
+ */
+export const FRIENDSHIP_STATUSES = [
+  "none",
+  "pending_outgoing",
+  "pending_incoming",
+  "friends",
+] as const;
+
+export type FriendshipStatus = (typeof FRIENDSHIP_STATUSES)[number];
+
+/** What a member can decide to do about a relationship, in one word. */
+export const FRIENDSHIP_INTENTS = [
+  "request",
+  "cancel",
+  "accept",
+  "decline",
+  "remove",
+] as const;
+
+export type FriendshipIntent = (typeof FRIENDSHIP_INTENTS)[number];
+
+/**
+ * How many rows a list on /friends loads at once.
+ *
+ * Requests are capped rather than paged — a member with hundreds of unanswered
+ * requests is a problem the list should not hide, so the panel says how many it
+ * is not showing instead of pretending the list ended.
+ */
+export const FRIEND_PAGE_SIZE = 12;
+export const FRIEND_REQUEST_LIST_LIMIT = 50;
 
 /**
  * How many notifications the bell panel loads in one go.

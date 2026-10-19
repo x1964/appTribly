@@ -2,10 +2,11 @@ import "server-only";
 
 import { cache } from "react";
 import { getViewerUserId } from "@/features/auth/queries";
+import { isFriendshipStatus } from "@/features/friends/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import type { ProfileDetailResult } from "@/features/profiles/types";
-import type { FollowState, ProfileDetail } from "@/types/domain";
+import type { FollowState, FriendshipState, ProfileDetail } from "@/types/domain";
 import type { Tables } from "@/types/database.types";
 
 /**
@@ -57,6 +58,21 @@ function mapFollowState(row: Tables<"v_profile_detail">): FollowState {
   };
 }
 
+/**
+ * The viewer's own friendship with this profile.
+ *
+ * Same argument as the follow state above: it is a column of the row the page
+ * has already read, so a second query would re-read one view to answer a
+ * question the first read already carried. The status itself is computed by the
+ * database (`public.friendship_status`, 0011), never here.
+ */
+function mapFriendshipState(row: Tables<"v_profile_detail">): FriendshipState {
+  return {
+    status: isFriendshipStatus(row.friendship_status) ? row.friendship_status : "none",
+    friendCount: row.friend_count,
+  };
+}
+
 async function loadProfileDetail(
   match: { column: "username" | "id"; value: string },
 ): Promise<ProfileDetailResult> {
@@ -83,12 +99,17 @@ async function loadProfileDetail(
   // Same question for 0009: without it the view has no follow columns at all, and
   // a zeroed count would be a claim the database cannot support.
   const followState = "follower_count" in data ? mapFollowState(data) : null;
+  // And once more for 0011. An unrecognised status is treated as "none" — the
+  // same thing the database's own helper answers for a pair it knows nothing
+  // about — rather than as a status this build has no button for.
+  const friendshipState = "friendship_status" in data ? mapFriendshipState(data) : null;
 
   return {
     status: "found",
     profile: mapProfileDetail(data, viewerId),
     picturesAvailable,
     followState,
+    friendshipState,
   };
 }
 

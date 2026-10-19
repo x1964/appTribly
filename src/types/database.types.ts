@@ -91,6 +91,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      friendships: {
+        Row: {
+          id: string;
+          requester_id: string;
+          addressee_id: string;
+          status: string;
+          created_at: string;
+          responded_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          requester_id: string;
+          addressee_id: string;
+          status?: string;
+          created_at?: string;
+          responded_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          requester_id?: string;
+          addressee_id?: string;
+          status?: string;
+          created_at?: string;
+          responded_at?: string | null;
+        };
+        Relationships: [];
+      };
       notifications: {
         Row: {
           id: string;
@@ -615,6 +642,26 @@ export type Database = {
         };
         Relationships: [];
       };
+      v_friend_list: {
+        Row: {
+          friendship_id: string;
+          status: string;
+          created_at: string;
+          responded_at: string | null;
+          is_outgoing: boolean;
+          member_id: string;
+          username: string;
+          display_name: string;
+          primary_role: string;
+          experience_level: string | null;
+          city: string | null;
+          bio: string | null;
+          avatar_path: string | null;
+          friendship_status: string;
+          friend_count: number;
+        };
+        Relationships: [];
+      };
       v_notification_list: {
         Row: {
           id: string;
@@ -674,6 +721,7 @@ export type Database = {
           in_viewer_tribe: boolean;
           focus_duration_minutes: number | null;
           is_followed_author: boolean;
+          author_friendship_status: string;
         };
         Relationships: [];
       };
@@ -708,6 +756,8 @@ export type Database = {
           is_followed_by_viewer: boolean;
           follower_count: number;
           following_count: number;
+          friendship_status: string;
+          friend_count: number;
         };
         Relationships: [];
       };
@@ -731,6 +781,7 @@ export type Database = {
           skill_names: string[];
           shared_skills: number;
           shared_goals: number;
+          friendship_status: string;
         };
         Relationships: [];
       };
@@ -878,6 +929,10 @@ export type Database = {
         Args: { p_user_id: string };
         Returns: string | null;
       };
+      cancel_friend_request: {
+        Args: { p_member: string };
+        Returns: string;
+      };
       can_post_to_tribe: {
         Args: { tribe: string; member: string };
         Returns: boolean;
@@ -899,6 +954,14 @@ export type Database = {
       following_count: {
         Args: { p_member: string };
         Returns: number;
+      };
+      friend_count: {
+        Args: { p_member: string };
+        Returns: number;
+      };
+      friendship_status: {
+        Args: { p_viewer: string; p_member: string };
+        Returns: string;
       };
       invite_tribe_member: {
         Args: { p_tribe_id: string; p_username: string };
@@ -952,13 +1015,25 @@ export type Database = {
         Args: { p_tribe_id: string; p_user_id: string };
         Returns: undefined;
       };
+      respond_friend_request: {
+        Args: { p_member: string; p_accept: boolean };
+        Returns: string;
+      };
       respond_tribe_invitation: {
         Args: { p_tribe_id: string; p_accept: boolean };
         Returns: undefined;
       };
+      remove_friend: {
+        Args: { p_member: string };
+        Returns: string;
+      };
       remove_tribe_member: {
         Args: { p_tribe_id: string; p_user_id: string };
         Returns: undefined;
+      };
+      send_friend_request: {
+        Args: { p_member: string };
+        Returns: string;
       };
       set_profile_skills: {
         Args: { p_skill_ids: string[] };

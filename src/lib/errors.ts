@@ -21,6 +21,10 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   HOST_CANNOT_JOIN_OWN_SESSION: "You are hosting this session.",
   BLOCKED_RELATIONSHIP: "You cannot interact with this member.",
   MEMBER_NOT_FOUND: "That member is no longer part of this tribe.",
+  // Friendship (0011)
+  FRIEND_REQUEST_SELF: "You cannot add yourself as a friend.",
+  FRIEND_REQUEST_NOT_FOUND: "That friend request is no longer waiting.",
+  NOT_FRIENDS: "You are not friends with that member.",
   REQUEST_NOT_FOUND: "That join request has already been handled.",
   CANNOT_REMOVE_OWNER: "Transfer ownership before leaving this tribe.",
   // Tribe workspace: invitations

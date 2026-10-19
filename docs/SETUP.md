@@ -200,6 +200,30 @@ again. See "When `db push` says a table already exists" below.
 > triggers — so it is **additive** and safe on a live project. Until it is
 > applied, the navbar draws its bell but no badge (rather than a zero it cannot
 > back up) and opening the bell says the database needs the update.
+>
+> `0011_friendship.sql` adds the mutual relationship: `public.friendships` holds
+> one row per pair (`pending` or `accepted`) with a canonical unique index that
+> makes a duplicate impossible in either direction, and — like
+> `notifications` — **nobody writes it from the application**. That is stronger
+> here than anywhere else in the schema: the table has no `insert`, `update` or
+> `delete` policy *and* no write privilege at all, because a direct write could
+> set `status = 'accepted'` and forge one member's consent. The four functions
+> (`send_friend_request`, `respond_friend_request`, `cancel_friend_request`,
+> `remove_friend`) re-derive the caller from `auth.uid()`, and the status is read
+> back from one derived helper (`friendship_status`) on every surface.
+>
+> It is **strictly additive in schema** — one table, three indexes, one policy, two
+> functions, two notification triggers, one new view (`v_friend_list`) and new
+> columns appended to four existing views — but **not purely additive in
+> behaviour**, and that is worth knowing before applying it: it *replaces*
+> `public.profile_is_readable` (adding two clauses: an accepted friend's private
+> profile is readable, and a pending requester is readable by the addressee only)
+> and it *replaces* `v_notification_list` (adding a staleness test for the two
+> friendship kinds). It also widens `notifications_kind_valid` to two more kinds.
+> A block still wins over all of it. Until it is applied, `/friends` says the
+> database needs the update, and `/members/<username>` draws the follow control
+> but no friend control and no friend count — the profile read reports `null`
+> rather than `none`, so nothing claims "not friends" on an absent migration.
 
 ### Checking the grants landed
 
@@ -244,6 +268,10 @@ select
   to_regclass('public.follows') is not null as follows_table,
   (select count(*) from pg_policies
      where schemaname = 'public' and tablename = 'follows') as follows_policies,
+  (select string_agg(privilege_type, ', ' order by privilege_type)
+     from information_schema.role_table_grants
+     where table_schema = 'public' and table_name = 'follows'
+       and grantee = 'authenticated') as follows_authenticated_grants,
   to_regprocedure('public.is_following(uuid, uuid)') is not null as is_following_fn,
   to_regprocedure('public.follower_count(uuid)') is not null as follower_count_fn,
   to_regprocedure('public.following_count(uuid)') is not null as following_count_fn,
@@ -256,8 +284,9 @@ select
        and column_name = 'is_followed_author') as feed_follow_column;
 ```
 
-`follows_table` true, `follows_policies` 2, the three functions true,
-`profile_follow_columns` 3 and `feed_follow_column` 1 means the whole file
+`follows_table` true, `follows_policies` 2, `follows_authenticated_grants` exactly
+`delete, insert` — **not null, and not just one of the two** — the three functions
+true, `profile_follow_columns` 3 and `feed_follow_column` 1 means the whole file
 landed — record it and push again (these need the `supabase link` from above):
 
 ```bash
@@ -274,10 +303,40 @@ there. (`insert into supabase_migrations.schema_migrations (version, name) value
 `select version, name from supabase_migrations.schema_migrations order by version;`
 lists the result, if the CLI is unavailable.)
 
-If any of the seven answers is wrong, the file was interrupted partway. A follow
-edge is a relationship rather than authored content, and the feature has never
-been live, so the cheapest recovery is to remove what the interrupted attempt
-created and run the file again:
+If any of the eight answers is wrong, the file was interrupted partway. `0009` is
+not idempotent — `create table`, `create policy` and `create index` all fail on a
+second run — so the recovery depends on how far it got.
+
+**The table exists and the policies are there, but the grants are not** (this is
+the case that produces *You do not have permission to do that.* when a member
+unfollows: the table, its policies and its helpers all landed, and the push
+stopped before §8, so `authenticated` was never given `delete`). Only the guard
+statements need to run, and they are safe to re-run:
+
+```sql
+alter table public.follows enable row level security;
+
+drop policy if exists follows_insert_own on public.follows;
+create policy follows_insert_own on public.follows
+  for insert to authenticated
+  with check (follower_id = auth.uid() and public.profile_is_readable(following_id));
+
+drop policy if exists follows_delete_own on public.follows;
+create policy follows_delete_own on public.follows
+  for delete to authenticated
+  using (follower_id = auth.uid());
+
+grant insert, delete on public.follows to authenticated;
+revoke all on public.follows from anon;
+grant execute on function public.is_following(uuid, uuid) to authenticated;
+grant execute on function public.follower_count(uuid) to authenticated;
+grant execute on function public.following_count(uuid) to authenticated;
+```
+
+**Anything else missing** — the table, a policy, a function or a view column: a
+follow edge is a relationship rather than authored content, and following has
+never been live, so the cheapest recovery is to remove what the interrupted
+attempt created and run the file again:
 
 ```sql
 drop table if exists public.follows cascade;
@@ -287,6 +346,11 @@ drop table if exists public.follows cascade;
 and both read models. Do not record it as applied until the query above is all
 green. The same applies to `0010_notifications.sql` if it is ever applied by hand
 — the ledger and the database have to agree, or the next push will try again.
+
+The lesson generalises: **every table-privilege statement in these migrations sits
+in the file's last section**, so a migration that stopped early is most likely
+missing exactly its grants, and a missing grant is invisible to every check that
+only asks whether a table, a policy or a function exists.
 
 ### Generating types
 
@@ -379,8 +443,10 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | The tribe workspace tabs are missing, or the chat/projects/board report that they could not load | Migration `0007_tribe_workspace.sql` has not been applied, so `tribe_messages`, `tribe_projects`, `tribe_tasks` and their views do not exist (PostgREST reports `PGRST205`/`PGRST202`). The tribe page, the directory and the dashboard keep working. Apply 0007. See §4. |
 | A profile shows `Following needs a database update`, or the Following feed view reports that it could not load | Migration `0009_follows.sql` has not been applied, so `public.follows` and the follow columns on `v_profile_detail`/`v_post_feed` do not exist (PostgREST reports `PGRST205`/`42703`). Every other page keeps working, and the profile deliberately renders no counts rather than zeroes. Apply 0009. See §4. |
 | The bell shows no badge, and opening it says `Notifications need a database update` | Migration `0010_notifications.sql` has not been applied, so `public.notifications` and `v_notification_list` do not exist (PostgREST reports `PGRST205`/`42P01`). Every page keeps working, and the bell deliberately shows no count rather than a zero it cannot back up. Apply 0010. See §4. |
+| `/friends` says it needs a database update, and a profile draws a follow button but no friend control | Migration `0011_friendship.sql` has not been applied, so `public.friendships` and `v_friend_list` do not exist and the friendship columns are missing from `v_profile_detail`/`v_post_feed`/`v_profile_discovery` (PostgREST reports `PGRST205`/`42P01`, and the read model reports no friendship column). Every other page keeps working: the profile draws no friend count rather than a zero, and no *Add friend* button that could only fail. Apply 0011. See §4. |
 | The chat says "Live updates unavailable — messages still send" | The Realtime publication does not include `tribe_messages`, or the browser client could not be created. Check `select pg_get_publication_tables('supabase_realtime');` — `0007` adds the table to that publication, guarded, so a project that renamed it keeps applying the file but never receives live inserts. Messages still send and the manual refresh still works. |
 | `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
+| **Following** a member works but **unfollowing** is refused with *You do not have permission to do that.* | `public.follows` exists with its policies and helpers, but `0009_follows.sql` stopped before its last section, so `authenticated` was never granted `delete` on the table. The message is Postgres `42501` (`permission denied for table follows`), which `src/lib/errors.ts` translates; the app logs the code as `[follows] delete failed: 42501` in the server terminal. Run the guard statements in §4 under "The table exists and the policies are there, but the grants are not". The same shape applies to any migration — the privilege block is always last — so check `follows_authenticated_grants` in the §4 query before recording anything as applied. |
 | `supabase db push` fails with `42P07: relation "follows" already exists` (or the same for another object), and the migrations after it never ran | That migration's objects are already in the project — it was pasted into SQL Studio, or an earlier attempt committed part of it — but it is not in the CLI's ledger, so the push starts it again and stops. Confirm it completed, then `npx supabase migration repair --status applied 0009` and push again; see "When `db push` says a table already exists" in §4. |
 | `supabase start` asks for `config.toml` | Run `npx supabase init` once, as shown in §4. |
 | Type errors after a schema change | Run `npm run db:types`, then `npm run typecheck`. |

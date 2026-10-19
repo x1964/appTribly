@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { POST_COMMENT_PAGE_SIZE } from "@/lib/constants";
 import { feedTabShowsOwnPosts } from "@/features/feed/rules";
+import { isFriendshipStatus } from "@/features/friends/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { paginationRange, totalPages } from "@/lib/utils";
@@ -63,6 +64,12 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     tagMatches: row.tag_matches,
     inViewerTribe: row.in_viewer_tribe,
     focusDurationMinutes: row.focus_duration_minutes,
+    // `select *` returns whatever the view really holds: this column only exists
+    // once 0011 is applied, so an absent one means "this build has no status to
+    // draw" rather than "not friends".
+    authorFriendshipStatus: isFriendshipStatus(row.author_friendship_status)
+      ? row.author_friendship_status
+      : undefined,
   };
 }
 

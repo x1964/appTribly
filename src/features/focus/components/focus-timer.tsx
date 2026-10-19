@@ -26,6 +26,7 @@ import {
   useFocusTimer,
 } from "@/features/focus/store";
 import { Button } from "@/components/ui/button";
+import { PANEL_SURFACE, RAIL_PANEL, TOPBAR_PANEL } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 /**
@@ -42,9 +43,18 @@ import { cn } from "@/lib/utils";
 
 type TimerVariant = "navbar" | "rail";
 
+/**
+ * The two places the panel can be opened from.
+ *
+ * Both come from `@/components/ui/panel` so the timer and the notification bell
+ * — the two panels side by side in the top bar — cannot disagree about where a
+ * panel under the bar goes. The timer's own panel is 18rem wide, which is more
+ * than a 320px phone has to the left of its trigger, which is why `TOPBAR_PANEL`
+ * pins it to the viewport's gutters below `sm` instead.
+ */
 const PANEL_POSITION: Record<TimerVariant, string> = {
-  navbar: "end-0 top-full mt-2",
-  rail: "bottom-0 start-full ms-2",
+  navbar: TOPBAR_PANEL,
+  rail: RAIL_PANEL,
 };
 
 export function FocusTimerControl({ variant }: { variant: TimerVariant }) {
@@ -157,8 +167,11 @@ function FocusPanel({
       role="dialog"
       aria-label="Focus timer"
       className={cn(
-        "absolute z-50 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl",
+        PANEL_SURFACE,
         PANEL_POSITION[variant],
+        // Scrolls rather than clips when the cap bites on a short screen: every
+        // preset and the custom field stay reachable.
+        "overflow-y-auto overscroll-contain rounded-xl p-3 shadow-xl sm:w-72",
       )}
     >
       <div className="flex items-center justify-between gap-2">

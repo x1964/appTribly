@@ -86,7 +86,7 @@ function SessionStripCard({ session }: { session: CoworkSessionSummary }) {
   return (
     <Card className="flex h-full flex-col gap-2 rounded-2xl p-3">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 text-sm font-semibold leading-snug text-slate-900">
+        <h3 className="min-w-0 break-words text-sm font-semibold leading-snug text-slate-900">
           <Link href={`/sessions/${session.id}`} className="hover:text-brand-800">
             {session.title}
           </Link>

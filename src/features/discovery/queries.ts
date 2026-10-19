@@ -1,6 +1,7 @@
 import "server-only";
 
 import { PAGINATION } from "@/lib/constants";
+import { isFriendshipStatus } from "@/features/friends/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { likePattern, paginationRange, totalPages } from "@/lib/utils";
@@ -36,6 +37,9 @@ function mapSummary(row: Tables<"v_profile_discovery">): ProfileSummary {
     collaborationGoals: row.collaboration_goals,
     sharedSkills: row.shared_skills,
     sharedGoals: row.shared_goals,
+    // Absent until 0011 is applied: a card with no status draws no relationship
+    // control rather than claiming the viewer is not a friend.
+    friendshipStatus: isFriendshipStatus(row.friendship_status) ? row.friendship_status : undefined,
   };
 }
 

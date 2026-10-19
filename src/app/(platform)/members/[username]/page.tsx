@@ -4,6 +4,7 @@ import { Ban, Pencil, Search } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { AuthorPosts } from "@/features/feed/components/author-posts";
 import { FollowControl } from "@/features/follows/components/follow-control";
+import { FriendControl } from "@/features/friends/components/friend-control";
 import { ProfileHeader } from "@/features/profiles/components/profile-header";
 import { getProfileByUsername } from "@/features/profiles/queries";
 import { blockMemberAction } from "@/features/safety/actions";
@@ -79,16 +80,29 @@ async function MemberProfileScreen({
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <ProfileHeader
         profile={profile}
-        follow={
-          result.followState ? (
-            <FollowControl
-              userId={profile.id}
-              displayName={profile.displayName}
-              isSelf={profile.isSelf}
-              isFollowing={result.followState.isFollowedByViewer}
-              followerCount={result.followState.followerCount}
-              followingCount={result.followState.followingCount}
-            />
+        relationship={
+          result.friendshipState || result.followState ? (
+            <>
+              {result.friendshipState ? (
+                <FriendControl
+                  userId={profile.id}
+                  displayName={profile.displayName}
+                  isSelf={profile.isSelf}
+                  status={result.friendshipState.status}
+                  friendCount={result.friendshipState.friendCount}
+                />
+              ) : null}
+              {result.followState ? (
+                <FollowControl
+                  userId={profile.id}
+                  displayName={profile.displayName}
+                  isSelf={profile.isSelf}
+                  isFollowing={result.followState.isFollowedByViewer}
+                  followerCount={result.followState.followerCount}
+                  followingCount={result.followState.followingCount}
+                />
+              ) : null}
+            </>
           ) : null
         }
         actions={
@@ -141,6 +155,18 @@ async function MemberProfileScreen({
             Following feed view has nothing to read. Apply{" "}
             <code className="rounded bg-amber-100 px-1 py-0.5 text-xs">
               supabase/migrations/0009_follows.sql
+            </code>{" "}
+            to turn it on.
+          </p>
+        </Alert>
+      )}
+
+      {result.friendshipState ? null : (
+        <Alert tone="warning" title="Friends need a database update">
+          <p>
+            This database has no friendship yet, so nobody can be added as a friend. Apply{" "}
+            <code className="rounded bg-amber-100 px-1 py-0.5 text-xs">
+              supabase/migrations/0011_friendship.sql
             </code>{" "}
             to turn it on.
           </p>
@@ -202,7 +228,7 @@ function ProfileFallback() {
           <Skeleton className="h-4 w-full max-w-sm" />
         </div>
       </div>
-      <Skeleton className="h-4 w-72" />
+      <Skeleton className="h-4 w-full max-w-72" />
     </div>
   );
 }

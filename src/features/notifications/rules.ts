@@ -1,4 +1,5 @@
 import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/constants";
+import { FRIEND_REQUESTS_HREF } from "@/features/friends/rules";
 
 /**
  * Notification rules.
@@ -39,6 +40,10 @@ export function notificationAction(item: {
   switch (item.kind) {
     case "follow":
       return "started following you";
+    case "friend_request":
+      return "asked to be your friend";
+    case "friend_accepted":
+      return "accepted your friend request";
     case "post_like":
       return "liked your post";
     case "post_comment":
@@ -58,7 +63,10 @@ export function notificationAction(item: {
  *
  * A follow leads to the follower's profile — which is also the only way to learn
  * who follows you, since the follower count deliberately exposes no list. A post
- * notification leads to the post and a tribe notification to the tribe.
+ * notification leads to the post and a tribe notification to the tribe. A friend
+ * request leads to the requests list on /friends rather than to the asker's
+ * profile: the asker's profile can only offer the same two answers, and standing
+ * on the member page to answer a request leaves every other request unanswered.
  */
 export function notificationPath(item: {
   kind: NotificationKind;
@@ -68,7 +76,10 @@ export function notificationPath(item: {
 }): string | null {
   switch (item.kind) {
     case "follow":
+    case "friend_accepted":
       return `/members/${item.actorUsername}`;
+    case "friend_request":
+      return FRIEND_REQUESTS_HREF;
     case "post_like":
     case "post_comment":
       return item.subjectId ? `/feed/${item.subjectId}` : null;

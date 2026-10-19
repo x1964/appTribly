@@ -22,17 +22,19 @@ import type { ProfileDetail } from "@/types/domain";
  */
 export function ProfileHeader({
   profile,
-  follow,
+  relationship,
   actions,
 }: {
   profile: ProfileDetail;
   /**
-   * The follow control, supplied by the page. It sits with the identity block
-   * rather than in `actions` on purpose: following is the primary action of this
-   * page and blocking is the most destructive one, and two buttons that opposite
-   * would be one mis-tap apart in a row.
+   * The relationship controls, supplied by the page: the friend control and the
+   * follow control, in whatever combination this database can support. They sit
+   * with the identity block rather than in `actions` on purpose — both are
+   * actions a member takes *about this person*, while `actions` holds the ones
+   * about the page itself (block, report, edit), and two buttons that opposite
+   * should not be one mis-tap apart in a row.
    */
-  follow?: ReactNode;
+  relationship?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
@@ -75,7 +77,7 @@ export function ProfileHeader({
             </li>
           </ul>
 
-          {follow ? <div className="mt-3">{follow}</div> : null}
+          {relationship ? <div className="mt-3 flex flex-col gap-3">{relationship}</div> : null}
         </div>
 
         {actions ? (

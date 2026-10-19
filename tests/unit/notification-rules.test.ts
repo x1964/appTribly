@@ -28,6 +28,15 @@ describe("what a notification says", () => {
     );
   });
 
+  it("describes the two friendship kinds", () => {
+    expect(notificationAction({ kind: "friend_request", subjectTribeName: null })).toBe(
+      "asked to be your friend",
+    );
+    expect(notificationAction({ kind: "friend_accepted", subjectTribeName: null })).toBe(
+      "accepted your friend request",
+    );
+  });
+
   it("names the tribe for the two tribe kinds", () => {
     expect(notificationAction({ kind: "tribe_invitation", subjectTribeName: "Rust Guild" })).toBe(
       "invited you to Rust Guild",
@@ -80,6 +89,25 @@ describe("where a notification leads", () => {
     ).toBe("/tribes/rust-guild");
   });
 
+  it("sends a friend request to the screen where it is answered", () => {
+    expect(
+      notificationPath({
+        kind: "friend_request",
+        actorUsername: "lina",
+        subjectId: null,
+        subjectTribeSlug: null,
+      }),
+    ).toBe("/friends?tab=requests");
+    expect(
+      notificationPath({
+        kind: "friend_accepted",
+        actorUsername: "lina",
+        subjectId: null,
+        subjectTribeSlug: null,
+      }),
+    ).toBe("/members/lina");
+  });
+
   it("has nowhere to go when the read model did not resolve the subject", () => {
     expect(
       notificationPath({
@@ -101,13 +129,15 @@ describe("where a notification leads", () => {
 });
 
 describe("which stored kinds this build can speak", () => {
-  it("accepts the five kinds the database is allowed to write", () => {
+  it("accepts every kind the database is allowed to write", () => {
     for (const kind of [
       "follow",
       "post_like",
       "post_comment",
       "tribe_invitation",
       "membership_approved",
+      "friend_request",
+      "friend_accepted",
     ]) {
       expect(isNotificationKind(kind)).toBe(true);
     }

@@ -69,7 +69,7 @@ function TribeShellFallback() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
         <Skeleton className="h-7 w-64" />
-        <Skeleton className="h-4 w-80" />
+        <Skeleton className="h-4 w-full max-w-80" />
       </div>
       <Skeleton className="h-9 w-full max-w-md" />
       <EmptyState title="Loading this tribe…" />

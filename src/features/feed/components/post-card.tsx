@@ -74,7 +74,7 @@ export function PostCard({
           />
 
           <div className="min-w-0 flex-1">
-            <Heading className="text-[15px] font-semibold text-slate-900">
+            <Heading className="break-words text-[15px] font-semibold text-slate-900">
               {authorHref ? (
                 <Link
                   href={authorHref}

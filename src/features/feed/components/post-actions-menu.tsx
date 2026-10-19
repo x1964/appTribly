@@ -3,6 +3,7 @@ import { Ellipsis, Pencil, Trash } from "lucide-react";
 import { deletePostAction } from "@/features/feed/actions";
 import { canManagePost, postPath } from "@/features/feed/rules";
 import { CopyLinkButton } from "@/features/feed/components/copy-link-button";
+import { FriendControl } from "@/features/friends/components/friend-control";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { FeedPost } from "@/types/domain";
@@ -11,9 +12,17 @@ import type { FeedPost } from "@/types/domain";
  * The contextual menu on a post.
  *
  * It only ever offers what the viewer is allowed to do: the author gets edit and
- * delete (both re-checked in the database), everybody else gets report and a copy
- * of the link. Deleting always goes through a confirmation step, because a post
- * takes its comments and likes with it.
+ * delete (both re-checked in the database), everybody else gets the relationship
+ * they have with the author, report and a copy of the link. Deleting always goes
+ * through a confirmation step, because a post takes its comments and likes with
+ * it.
+ *
+ * The relationship row is the same control the author's profile draws, fed by
+ * the same derived status (`v_post_feed.author_friendship_status`, computed by
+ * the database from the viewer), so the menu cannot offer to add somebody the
+ * profile already calls a friend. Following is not repeated here: it is the one
+ * relationship with a dedicated view of its own in the feed, and the author's
+ * name in the card is already a link to the profile where it lives.
  */
 export function PostActionsMenu({ post }: { post: FeedPost }) {
   const canManage = canManagePost(post.isAuthor);
@@ -56,12 +65,26 @@ export function PostActionsMenu({ post }: { post: FeedPost }) {
             />
           </>
         ) : (
-          <ReportDialog
-            subjectType="post"
-            subjectId={post.id}
-            subjectLabel="this post"
-            triggerLabel="Report post"
-          />
+          <>
+            {post.authorFriendshipStatus ? (
+              <div className="mt-0.5 flex flex-col gap-0.5 border-t border-slate-100 pt-1.5">
+                <FriendControl
+                  userId={post.authorId}
+                  displayName={post.authorDisplayName ?? "this member"}
+                  isSelf={false}
+                  status={post.authorFriendshipStatus}
+                  variant="compact"
+                />
+              </div>
+            ) : null}
+
+            <ReportDialog
+              subjectType="post"
+              subjectId={post.id}
+              subjectLabel="this post"
+              triggerLabel="Report post"
+            />
+          </>
         )}
       </div>
     </details>

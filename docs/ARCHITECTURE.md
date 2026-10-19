@@ -309,6 +309,39 @@ own JWT, so a removed member loses the data at the same moment they lose the
 membership row — not on their next page load (see
 [SECURITY.md](./SECURITY.md#3-row-level-security)).
 
+### Friendship: the one relationship that is a permission (migration 0011)
+
+`0009` gave the product a one-way relationship. `0011` adds the mutual one, and
+the two are deliberately separate at every layer — a table each, a helper each,
+a control each on the profile — because accepting a friend must not follow
+anybody and unfollowing must not end a friendship.
+
+| Piece | Table / view | Notes |
+| --- | --- | --- |
+| The relationship | `public.friendships` | One row per pair in either direction, `pending` or `accepted`. A unique index over `least(requester_id, addressee_id)` / `greatest(...)` is what makes a duplicate impossible **in either direction**, so a request crossing with a request collapses onto one row instead of two contradictory ones. |
+| The status | `public.friendship_status(viewer, member)` | One word, derived in one place, read from a view column on every surface. It answers only about `auth.uid()`: asking about two other members returns `none`. |
+| The life cycle | `send_friend_request`, `respond_friend_request`, `cancel_friend_request`, `remove_friend` | Four `security definer` functions, all called from one Server Action that passes *who* and *what* and nothing about the caller. `public.friendships` has **no write policy and no write privilege**, so a forged `status = 'accepted'` is not reachable from the application at all. |
+| The list | `v_friend_list` | The caller's own friendships with the other member's summary; caller-scoped twice over (RLS on the table, `auth.uid()` in every derived column). |
+
+Two decisions are worth recording because they are visible in the interface:
+
+* **Nothing is optimistic.** Asking somebody who had already asked you completes
+  the friendship rather than leaving two requests open, and a refused action can
+  leave the relationship exactly as it was — so the action reads the status back
+  from `v_profile_detail` after every attempt and the control adopts it, on
+  success *and* on failure. There is one answer about a pair, and the interface
+  cannot hold an opinion the database would refuse.
+* **A relationship control is not drawn where it could not work.** On a database
+  without `0011` the profile response carries no friendship state (`null`, not
+  `none`) and the page draws no friend button and no friend count — the same
+  degradation `0009` uses for following. "Not friends" would be a claim, and an
+  absent migration is not evidence for it.
+
+The `friends` feature folder follows the house split (`schemas.ts`, `rules.ts`,
+`queries.ts`, `actions.ts`, `components/`), and the app layer composes: the member
+page renders `FriendControl` and `FollowControl` side by side, because the choice
+of which relationships to show belongs to the page, not to either feature.
+
 ---
 
 ## 6. Product rules and where they live
@@ -458,6 +491,13 @@ point at. The one destination that depends on the viewer is *Profile*, which nee
 their username, so a viewer without a profile gets the core destinations only
 rather than a link that could not resolve.
 
+*Friends* (`/friends`) is the newest entry and the first one that is a signed-in
+member's own screen rather than a shared one. It sits in the *You* group in the
+sidebar and in the account menu, and it is deliberately **not** in the mobile
+bottom bar: that bar has five slots, already at its limit at 320px, and *Profile*
+is the personal destination a phone needs most. The account menu is how a phone
+reaches it.
+
 ### Active state
 
 `activeNavItemId(pathname, items)` returns at most one id.
@@ -601,14 +641,14 @@ half-implemented:
 | Task dependencies, estimates, sprints | The board is three statuses and one assignee, which is what a small tribe can keep up to date without a project-management ritual. |
 | Payments / subscriptions | No billing model decided. |
 | AI member matching | The MVP ranks by transparent, explainable signals (shared skills, shared goals) instead. |
-| E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql` — the bell, the five kinds, the unread count. Nothing leaves the product: e-mail needs a provider, a per-member preference model and an unsubscribe story. |
+| E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql` — the bell, the seven kinds, the unread count. Nothing leaves the product: e-mail needs a provider, a per-member preference model and an unsubscribe story. |
 | Realtime notification delivery | The bell's count is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. The chat is the one place with a Realtime subscription; a second one for the bell would need its own fan-out and its own reconnection behaviour, for a badge. |
 | A notifications page | The bell is a disclosure in the top bar, not a route: it loads the newest 20 and says how many more there are. Filters, paging and an archive are deferred until an inbox is large enough to need them. |
-| A notification for a join request, a decline or a removal | A request waiting on a moderator is already the pending count on the tribe page and in the directory; declining deliberately records nothing (see `0001_initial_schema.sql`); and a removed member learns by opening a tribe they can no longer enter. Each would be a second copy of something the product already says. |
+| A notification for a join request, a decline or a removal | A request waiting on a moderator is already the pending count on the tribe page and in the directory; declining deliberately records nothing (see `0001_initial_schema.sql`); and a removed member learns by opening a tribe they can no longer enter. Each would be a second copy of something the product already says. (A **friend** request and a friend acceptance do notify — `0011` — because a request addressed to one member is not visible anywhere else, and there is no page that would otherwise show it.) |
 | Post images / media | The feed takes text and topics only. Profile pictures have a bucket of their own (migration `0005`), scoped to the owner's folder and to exactly one picture per member; post media would need per-post policy on top of that, plus a moderation story. A picker that could not upload would be a lie, so there is none. |
 | A "Following" feed view | Shipped in `0009_follows.sql`: the follow relationship exists now, so the view is built from data that really exists. |
-| A list of followers, or of who somebody follows | The counts are public; the lists are not. Publishing a relationship graph for every member is a privacy decision nobody has made, so the read surface of `follows` is two counts and one yes/no answer. |
-| Friends (a mutual relationship with a request and an answer) | Following is one-way and needs no approval. Friendship needs an invitation, a pending state and an end on either side — its own table, its own policies, its own migration. |
+| A list of followers, or of who somebody follows | The counts are public; the lists are not. Publishing a relationship graph for every member is a privacy decision nobody has made, so the read surface of `follows` is two counts and one yes/no answer. (The member's **own** friend list is a different thing and shipped in `0011`: `v_friend_list` returns only rows the caller is part of. Publishing *somebody else's* friend list is still not built, and the profile shows a friend count instead.) |
+| Friends (a mutual relationship with a request and an answer) | Shipped in `0011_friendship.sql`: one row per pair, four functions for the life cycle, one derived status, and `/friends` for the member's own list and requests. |
 | Nested comment threads | Replies stay flat, which is what keeps a thread readable at MVP scale. |
 | A saved-posts page | Bookmarks are stored privately and reflected on the post they belong to, but there is no list view of them yet. |
 | Calendar sync (.ics, Google) | Needs OAuth scopes and a persistence model. |
@@ -678,3 +718,12 @@ placeholder button in the UI.
     covers `features/notifications/rules.ts` (the wording, the destinations and
     the badge), which is all it can cover. The manual checks are
     [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 10.
+11. `0011_friendship.sql` has been parsed, not executed. Nothing here has ever
+    sent, accepted, declined, withdrawn or removed a friendship, and no
+    friendship trigger has fired. The four life-cycle functions, the derived
+    status helper, the two new clauses on `profile_is_readable` and the rebuilt
+    `v_notification_list` have only been read (and checked by `npm run db:validate`
+    for grammar and for the append-only view rule). `tests/unit/friend-rules.test.ts`
+    covers the labels, the four states, the summaries and the tab parsing — the
+    wording rules only, never the database. The manual checks are
+    [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 11.

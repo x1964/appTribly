@@ -34,8 +34,8 @@ describe("navigationItems", () => {
 
   it("adds the personal destinations only for a signed-in member", () => {
     const personal = groupItems(SIGNED_IN, "personal");
-    expect(personal.map((item) => item.id)).toEqual(["profile", "settings"]);
-    expect(personal[0]?.href).toBe(profileHref("sara"));
+    expect(personal.map((item) => item.id)).toEqual(["friends", "profile", "settings"]);
+    expect(personal[1]?.href).toBe(profileHref("sara"));
   });
 
   it("keeps every id unique and every label non-empty", () => {
@@ -87,6 +87,7 @@ describe("activeNavItemId", () => {
     ["/sessions", "sessions"],
     ["/sessions/new", "sessions"],
     ["/sessions/42", "sessions"],
+    ["/friends", "friends"],
     ["/settings/profile", "settings"],
     ["/settings/safety", "settings"],
   ])("resolves %s to %s", (pathname, expected) => {
@@ -138,6 +139,7 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/sessions/new")).toBe("Host a session");
     expect(pageTitleFor("/sessions/42")).toBe("Session");
     expect(pageTitleFor("/members/sara")).toBe("Profile");
+    expect(pageTitleFor("/friends")).toBe("Friends");
     expect(pageTitleFor("/settings/safety")).toBe("Settings");
     expect(pageTitleFor("/onboarding")).toBe("Set up your profile");
   });

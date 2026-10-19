@@ -91,6 +91,7 @@ what a changed one may become. Nothing is renamed on the member's behalf.
 | Filters | Search by name/username, primary role, experience level, interest, skill, city. |
 | Pagination | 12 per page (max 24), with the filter state carried in the URL so a result page is shareable and back/forward works. |
 | Ranking signal | Each card shows **shared skills** and **shared goals** with the viewer, and how to explain them. Never a hidden score. |
+| Relationship | Where the viewer stands with that member is read from the database's own derived status, so the card cannot disagree with their profile: **Add friend**, *Request sent* with the way to withdraw it, *Wants to be friends* with the two answers, or **Friends** with the way to remove. A database without `0011_friendship.sql` draws no relationship control at all rather than an *Add friend* button that would fail. |
 
 ### 4.5 Tech tribes
 
@@ -151,7 +152,7 @@ with the smallest set of controls that makes it useful rather than noisy.
 | Composer | Text post up to 2000 characters with a live character counter, up to four topics from the same skill catalogue as profiles, tribes and sessions, and optional attribution to a tribe the author belongs to. There is no image attachment (see §7). |
 | Pending / success / error | The publish button reflects the in-flight state; success clears the composer and says so; a failure keeps the text and the chosen topics and says why. |
 | Views | **For You** (posts sharing a topic with the viewer's own skills, or from a tribe they belong to — most shared topics first, and never the viewer's own posts: a post is usually tagged with its author's skills, so their own posts would otherwise sit at the top of their own feed), **Latest** (newest first), **Following** (posts by the members the viewer follows, newest first) and **Tribes** (posts shared inside a visible tribe). A member's own posts live on their profile and in Latest and Tribes. Four genuinely different result sets, each a shareable URL. |
-| Following | Any member can follow any member whose profile they can see, from that profile. Following is one-way and needs no approval, and it is **not a permission**: it grants nothing beyond putting that member's posts in the viewer's **Following** view. The button flips to *Following* and the real follower count moves with it; the profile states both counts. There is deliberately no list of who follows whom — see [SECURITY.md](./SECURITY.md#following-migration-0009). |
+| Following | Any member can follow any member whose profile they can see, from that profile. Following is one-way and needs no approval, and it is **not a permission**: it grants nothing beyond putting that member's posts in the viewer's **Following** view. The button flips to *Following* and the real follower count moves with it; the profile states both counts. There is deliberately no list of who follows whom — see [SECURITY.md](./SECURITY.md#following-migration-0009). Following and **friendship** (§4.11) are separate relationships: a friend is not automatically followed, following somebody does not ask them anything, and unfollowing never ends a friendship. |
 | Topic filter | One optional topic narrows the current view; the counts shown with each topic pill are real counts of visible posts, not a ranking. |
 | Post card | Author, role, city, the post's age (`now`, `5m`, `3h`, `2d`, then the date — re-rendered in place as time passes, with no refresh), an "edited" marker, the post text with real line breaks and `https://` links made clickable, the topics, the tribe it was shared in, and the engagement row. Long posts collapse behind an accessible expand control. |
 | Engagement | Like and private bookmark are optimistic and roll back if the write fails; the like count and comment count are read from the database. A like can never be doubled (composite primary key). |
@@ -171,12 +172,34 @@ that exists only to justify an icon.
 | Capability | Criteria |
 | --- | --- |
 | Where it lives | A bell in the top navbar, next to the focus timer, on every breakpoint. The unread count comes from the server (a count over the notification read model), so the badge is never a number the interface invented; it is refreshed on each navigation (see §7 for the deliberate absence of Realtime). |
-| What produces one | Five real events, and only these: somebody **follows** you, **likes** your post, **comments** on your post, a moderator **invites** you to a tribe, and a moderator **approves** your request to join one. Each is written by a database trigger on the row that was really written, never by the interface — so a member cannot forge a notification or write into somebody else's inbox. |
+| What produces one | Seven real events, and only these: somebody **follows** you, **likes** your post, **comments** on your post, a moderator **invites** you to a tribe, a moderator **approves** your request to join one, somebody **asks to be your friend** (`0011`), and somebody **accepts** your friend request (`0011`). Each is written by a database trigger on the row that was really written, never by the interface — so a member cannot forge a notification or write into somebody else's inbox. |
 | Reading it | Opening the bell loads the newest 20 and marks what it showed as read; the badge clears because the database was told so, not because the interface assumed it. Rows that were still unread when the panel opened keep a dot for that opening, so a member can see what was new. |
 | The list | Each row: the actor's picture and name, what they did, and a relative timestamp. A row links to the follower's profile, the post, or the tribe. The panel says "showing the newest 20 of 34" whenever it is showing less than the member has. |
 | Nothing to open, nothing drawn | A notification whose actor the member may no longer read (a block, a private profile) and one whose subject they may no longer open (a deleted post, a withdrawn invitation) are not in the list and not in the count. The badge is counted through the same read model, so the two can never disagree. |
 | Repeats | A like taken back and given again, or a script looping over it, does not stack: while the member has not opened the panel, the same actor repeating the same act on the same subject is one row. After they have read it, the next act is news again. |
 | Empty and error states | An inbox with nothing in it says what will land there. A database that has not had `0010_notifications.sql` applied says the database needs the update when the bell is opened — it does not draw a zero count it cannot back up. |
+| A request that stops being news | A friend request leaves the bell the moment it is answered or withdrawn, and *accepted your friend request* leaves it if either member later ends the friendship. Both are tested against the relationship as it stands — the same way a tribe invitation is tested against membership — so an item the member can no longer act on is not in the list and not in the count. |
+
+### 4.11 Friends and friend requests
+
+Friendship is the **mutual** half of the social graph, and it is deliberately not
+the same thing as following: following is one-way and needs no answer, a
+friendship exists only once both members have said yes. Accepting a friend does
+not follow anybody and unfollowing does not end a friendship.
+
+| Capability | Criteria |
+| --- | --- |
+| Ask | Any member can ask any member they are allowed to see, from that profile, a discovery card, or a post's author menu. Asking is refused for a private profile, for somebody on either side of a block, and for yourself — re-checked in the database, not only in the interface. |
+| Answer | The person asked gets `Accept` and `Decline`, both real and both one click. Accepting makes the two of them friends on both sides at once; declining removes the request with no trace kept of the refusal. Asking somebody who had already asked you completes the friendship rather than leaving two requests open — the interface says so instead of appearing to do nothing. |
+| Withdraw | A request the member sent can be withdrawn at any time before it is answered. Withdrawing removes it, so the member can ask again later. |
+| Remove | Either friend can end an accepted friendship, from either side. Removing is not `unfollow` and does not touch following. |
+| One status, everywhere | The relationship is *derived once*, in the database (`public.friendship_status`), and read from a view column everywhere it is drawn: the profile page, a discovery card, a post's author menu and `/friends` cannot each hold a different opinion about the same pair. The four answers are `none`, `pending_outgoing`, `pending_incoming` and `friends`. |
+| `/friends` | The member's own screen, in two sections: **Friends** (accepted, newest first, 12 a page with the real total) and **Requests** (waiting for the member, and waiting on somebody else). The tabs carry the real counts, so an empty section says it is empty because the count is zero. |
+| The buttons never lie | Every action writes through one `security definer` function that re-derives the caller from their session, then the status is **read back** and adopted — including after a failure — so a refused action can only ever restore the truth. There is no optimistic guess, because asking can legitimately end in *friends* rather than *request sent*. |
+| Private profiles | An accepted friendship lets two members read each other's private profile — that is what accepting means. A pending request lets the person **asked** read the person asking (they cannot answer a request from somebody they cannot see); it never lets the asker read the addressee, so asking is not a way around privacy. A block wins over both. |
+| Counts | A profile shows the member's real friend count, and `0 friends` is drawn as zero rather than hidden. There is no list of somebody else's friends to browse: a friendship is between two members, and the only thing a third member can read about one is that count. |
+| Empty and error states | Each section says what will appear there and how to start. A database without `0011_friendship.sql` says it needs the update — on the profile and on `/friends` — instead of drawing an *Add friend* button that could only fail, and draws no friend count it cannot back up. |
+| Wording | Every string the member reads about friendship lives in `src/features/friends/rules.ts` (labels, relationship sentences, summaries) and the database exception names in `src/lib/errors.ts`; nothing is written twice. |
 
 ## 5. Core user flows
 
@@ -272,6 +295,8 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
                      │                                     └──< tribe_tasks
                      ├──< session_participants >── cowork_sessions ──1:1── session_meeting_links
                      ├──< follows         (one-way; a self-follow is refused)
+                     ├──< friendships     (mutual; one row per pair, whichever way
+                     │                     round it was asked)
                      ├──< notifications   (written only by triggers; read_at is the
                      │                     one column the recipient may change)
                      ├──< posts ──< post_likes
@@ -296,6 +321,17 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
   `select` policy either: the only things readable from it are the two counts
   and one yes/no question ("does this viewer follow them"), through the definer
   helpers in `0009_follows.sql`.
+* `friendships` is the mutual relationship, and it is the one table in the schema
+  with **no write policy and no write privilege at all**: a direct write could set
+  `status = 'accepted'` and forge the other member's consent, so the four
+  functions in `0011_friendship.sql` are the only writers. It holds one row per
+  pair — a unique index over `least(requester_id, addressee_id)` /
+  `greatest(...)` makes a duplicate impossible *in either direction*, so a
+  request crossing with a request collapses onto one row — and its `status` is
+  either `pending` or `accepted`. There is deliberately no `declined` row: a
+  decline deletes the request, so a member cannot tell a refusal from silence.
+  Its `select` policy returns only the rows the caller is part of, so "are those
+  two friends?" is not a question anybody can ask about two other members.
 * `notifications` records one fact per row: the recipient, the actor, the kind
   and the subject (a post or a tribe, or neither when the actor *is* the subject,
   as in a follow). It has no `insert` policy at all — the only writer is the
@@ -333,7 +369,7 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Task dependencies, estimates, sprints | Three statuses and one assignee is what a small tribe keeps up to date. |
 | Payments or subscriptions | |
 | AI member matching | Relevance is transparent: shared skills and goals, and — in the feed — a count of shared topics. |
-| E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql`: likes, comments, new followers and tribe invitations arrive in the bell. Nothing leaves the product — e-mail needs a provider, a per-member preference and an unsubscribe story. |
+| E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql`: likes, comments, new followers, friend requests and acceptances, and tribe invitations arrive in the bell. Nothing leaves the product — e-mail needs a provider, a per-member preference and an unsubscribe story. |
 | Realtime notification delivery | The badge is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. No subscription to keep alive, and no badge that changes under the pointer. |
 | A notifications page | The bell is a disclosure, not a route: it loads the newest 20 and says how many more there are. A full page — filters, paging, an archive — is deferred until an inbox is big enough to need one. |
 | A notification for a join request, a decline or a removal | A request waiting on a moderator is the pending count on the tribe page and in the directory; declining a request deliberately records nothing (see 0001); and a removed member finds out by opening a tribe they can no longer enter. Copying any of those into the inbox would say it twice. |
@@ -341,7 +377,8 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Post images or media | The feed accepts text and topics only. Profile pictures have a bucket of their own; post media would need per-post policy and a moderation story on top. The feed deliberately ships without a preview that could not upload. |
 | A "Following" feed view | Shipped in `0009_follows.sql`: the follow relationship now exists, so there is a Following view to fill. |
 | A list of followers, or of who somebody follows | The counts are public, the lists are not. A "who follows whom" list is a relationship graph, and publishing one for every member is a privacy decision nobody has made. |
-| Friends (a mutual relationship, with a request and an answer) | Following is one-way and unconditional. Friendship needs an invitation, a pending state and a way to end it on either side — a different authorization story, authored separately. |
+| Listing another member's friends | The count is public, the list is not. `0011` built the member's **own** friend list (`/friends`), which is caller-scoped; publishing somebody else's is the same privacy decision as publishing a follower list, and it has not been made. |
+| Friends (a mutual relationship, with a request and an answer) | Shipped in `0011_friendship.sql`: one row per pair, four functions for the life cycle, one derived status and `/friends` for the member's own list and requests. |
 | Nested comment threads | Replies are a flat list, which keeps a thread readable at MVP scale. |
 | Editing comments | A comment can be deleted by its author, not rewritten. |
 | Saved-posts page | Bookmarks are stored privately and reflected on the post, but there is no "my bookmarks" list yet. |

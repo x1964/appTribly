@@ -61,8 +61,8 @@ export function ProjectCard({
     <Card>
       <CardContent className="flex flex-col gap-3 pt-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <h3 className="text-base font-semibold text-slate-900">{project.title}</h3>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h3 className="break-words text-base font-semibold text-slate-900">{project.title}</h3>
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={STATUS_TONES[project.status] ?? "neutral"}>
                 {projectStatusLabel(project.status)}

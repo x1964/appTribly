@@ -1,6 +1,7 @@
 import {
   CalendarClock,
   Compass,
+  Handshake,
   LayoutDashboard,
   Newspaper,
   Settings,
@@ -8,6 +9,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { FRIENDS_HREF } from "@/features/friends/rules";
 
 /**
  * The single source of truth for Tribly's product navigation.
@@ -33,6 +35,7 @@ export type NavItemId =
   | "discover"
   | "tribes"
   | "sessions"
+  | "friends"
   | "profile"
   | "settings";
 
@@ -151,6 +154,14 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
   if (user) {
     items.push(
       {
+        id: "friends",
+        label: "Friends",
+        href: FRIENDS_HREF,
+        icon: Handshake,
+        group: "personal",
+        match: "exact",
+      },
+      {
         id: "profile",
         label: "Profile",
         href: profileHref(user.username),
@@ -226,6 +237,7 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/feed", title: "Post" },
   { path: "/dashboard", title: "Dashboard" },
   { path: "/discover", title: "Discover members" },
+  { path: "/friends", title: "Friends", exact: true },
   { path: "/tribes", title: "Tech tribes", exact: true },
   { path: "/tribes/new", title: "Start a tribe" },
   { path: "/tribes", title: "Tribe" },

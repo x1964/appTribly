@@ -46,7 +46,8 @@ Set up the database (migrations, seed data, local stack) in
 | Dashboard aggregating your tribes, sessions and members to meet | ✅ |
 | Community feed: composer, topics, likes, private bookmarks, comments, edit/delete, reporting | ⚠️ Needs migration `0004` applied to the database (see below) |
 | Following a member, and a Following feed view of the people you follow | ⚠️ Needs migration `0009` applied to the database (see below) |
-| Notifications: a bell in the top navbar, an unread count, and one row per follow, like, comment and tribe invitation | ⚠️ Needs migration `0010` applied to the database (see below) |
+| Notifications: a bell in the top navbar, an unread count, and one row per follow, like, comment, friend request, friend acceptance and tribe invitation | ⚠️ Needs migration `0010` applied to the database (see below) |
+| Friends: ask, accept, decline, withdraw, remove, and a `/friends` screen for your own friends and requests | ⚠️ Needs migration `0011` applied to the database (see below) |
 | Blocked-members list | ⚠️ Needs migration `0002` applied to the database (see below) |
 
 Everything above is enforced by Row Level Security in the database, not by the
@@ -113,6 +114,19 @@ npx supabase db push
    member may change is `read_at`. It is additive and safe on a live project.
    Until it is applied, the navbar draws the bell but no badge (rather than a zero
    it cannot back up) and opening it says the database needs the update.
+9. **Friends.** `supabase/migrations/0011_friendship.sql` adds
+   `public.friendships` (one row per pair, `pending` or `accepted`, with a
+   canonical unique index so a duplicate is impossible in either direction), the
+   four functions of the life cycle, the derived `friendship_status`, the
+   `v_friend_list` read model, `/friends`, and two more notification kinds. It is
+   additive in schema, **but it is the migration that changes the most
+   behaviour**: the table deliberately has no write policy *and* no write
+   privilege — a direct write could set `status = 'accepted'` and forge consent —
+   and it replaces `profile_is_readable` (an accepted friend may read a private
+   profile; a pending requester is readable by the addressee only) and
+   `v_notification_list`. Until it is applied, `/friends` says the database needs
+   the update, and a profile draws the follow control but no friend control and no
+   friend count.
 
 ---
 
@@ -149,7 +163,8 @@ supabase/
   migrations/   # 0001 schema, 0002 safety read models, 0003 table privileges,
                 # 0004 community feed, 0005 profile pictures,
                 # 0006 username registration, 0007 tribe workspace,
-                # 0008 focus posts, 0009 following, 0010 notifications
+                # 0008 focus posts, 0009 following, 0010 notifications,
+                # 0011 friendship
   seed.sql      # curated skill catalogue
   seed.demo.sql # optional local-only demo content
 tests/          # unit + integration

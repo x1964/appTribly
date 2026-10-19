@@ -3,6 +3,7 @@ import { MapPin } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { FriendControl } from "@/features/friends/components/friend-control";
 import { experienceLabel, goalLabel, roleLabel } from "@/lib/labels";
 import { excerpt } from "@/lib/utils";
 import type { ProfileSummary } from "@/types/domain";
@@ -78,8 +79,20 @@ export function MemberCard({
         </p>
       ) : null}
 
+      {profile.friendshipStatus ? (
+        <div className="mt-auto border-t border-slate-100 pt-3">
+          <FriendControl
+            userId={profile.id}
+            displayName={profile.displayName}
+            isSelf={false}
+            status={profile.friendshipStatus}
+            variant="compact"
+          />
+        </div>
+      ) : null}
+
       {showShared ? (
-        <div className="mt-auto flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
           {(profile.sharedSkills ?? 0) > 0 ? (
             <Badge tone="brand">
               {profile.sharedSkills} shared {profile.sharedSkills === 1 ? "skill" : "skills"}

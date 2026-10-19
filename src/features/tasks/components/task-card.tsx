@@ -44,7 +44,7 @@ export function TaskCard({
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-medium text-slate-900">{task.title}</h3>
+        <h3 className="min-w-0 break-words text-sm font-medium text-slate-900">{task.title}</h3>
         {overdue ? <Badge tone="danger">Overdue</Badge> : null}
       </div>
 

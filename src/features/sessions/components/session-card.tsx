@@ -43,7 +43,7 @@ export function SessionCard({ session }: { session: CoworkSessionSummary }) {
     <Card className="flex h-full flex-col gap-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold text-slate-900">
+          <h3 className="break-words text-base font-semibold text-slate-900">
             <Link href={`/sessions/${session.id}`} className="hover:text-brand-800">
               {session.title}
             </Link>

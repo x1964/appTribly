@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   ChevronDown,
+  Handshake,
   LogOut,
   Settings,
   ShieldCheck,
@@ -12,7 +13,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction } from "@/features/auth/actions";
+import { FRIENDS_HREF } from "@/features/friends/rules";
 import { Avatar } from "@/components/ui/avatar";
+import { SIDEBAR_PANEL, PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
 import { useSidebar } from "@/components/layout/sidebar-provider";
 import { profileHref, type ShellUser } from "@/components/layout/navigation";
 import { cn } from "@/lib/utils";
@@ -33,10 +36,17 @@ import { cn } from "@/lib/utils";
 
 type AccountMenuVariant = "sidebar" | "navbar";
 
+/**
+ * Where the panel opens.
+ *
+ * The sidebar variant opens to the inside of the sidebar so the profile area
+ * stays anchored; the navbar variant uses the shared top-bar placement, so the
+ * account menu, the timer and the bell all sit in the same place at the same
+ * widths (`@/components/ui/panel`).
+ */
 const PANEL_POSITION: Record<AccountMenuVariant, string> = {
-  // Opens to the inside of the sidebar so the profile area stays anchored.
-  sidebar: "bottom-0 left-full ml-2 w-60",
-  navbar: "right-0 top-full mt-2 w-60",
+  sidebar: SIDEBAR_PANEL,
+  navbar: TOPBAR_PANEL,
 };
 
 const ITEM_CLASS =
@@ -134,8 +144,12 @@ export function AccountMenu({
           id={panelId}
           aria-label="Account"
           className={cn(
-            "absolute z-50 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg",
+            PANEL_SURFACE,
             PANEL_POSITION[variant],
+            "p-1.5",
+            // Below `sm` the top-bar placement owns the width (it spans the
+            // viewport's gutters); the sidebar panel keeps its own 15rem.
+            variant === "navbar" && "sm:w-60",
           )}
         >
           <div className="px-2.5 pb-1.5 pt-1">
@@ -150,6 +164,7 @@ export function AccountMenu({
             label="Your profile"
             onSelect={close}
           />
+          <MenuLink href={FRIENDS_HREF} icon={Handshake} label="Friends" onSelect={close} />
           <MenuLink href="/settings/profile" icon={UserCog} label="Edit profile" onSelect={close} />
           <MenuLink
             href="/settings/safety"

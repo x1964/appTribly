@@ -1,4 +1,4 @@
-import type { FollowState, ProfileDetail } from "@/types/domain";
+import type { FollowState, FriendshipState, ProfileDetail } from "@/types/domain";
 
 /**
  * Profile view types shared by the server queries and the profile components.
@@ -23,6 +23,14 @@ export type ProfileDetailResult =
        * absent migration is not evidence for it.
        */
       followState: FollowState | null;
+      /**
+       * Null on a project that has not had `0011_friendship.sql` applied: the
+       * view carries no friendship column, so there is no relationship to
+       * describe and no button that could be drawn honestly. Null rather than
+       * "none", because "not friends" is a claim and an absent migration is not
+       * evidence for it.
+       */
+      friendshipState: FriendshipState | null;
     }
   | { status: "missing" }
   | { status: "error" };

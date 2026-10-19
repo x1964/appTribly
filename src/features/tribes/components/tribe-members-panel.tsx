@@ -224,7 +224,11 @@ export function TribeMembersPanel({
                 .map((member) => (
                   <ConfirmDialog
                     key={member.userId}
-                    trigger={`Make ${member.displayName} owner`}
+                    // A display name is up to 60 characters and the button does
+                    // not wrap, so the label truncates inside the row instead of
+                    // pushing the button past the edge of a phone screen.
+                    trigger={<span className="truncate">Make {member.displayName} owner</span>}
+                    triggerClassName="max-w-full"
                     icon={<Crown aria-hidden="true" className="size-4" />}
                     title={`Transfer ownership to ${member.displayName}?`}
                     description="You will become a moderator of this tribe. Only they will be able to transfer it back."
