@@ -94,7 +94,9 @@ npx supabase link --project-ref <project-ref>
 npx supabase db push            # applies supabase/migrations/*.sql in order
 ```
 
-Or paste the files into **SQL Studio** in the dashboard, in filename order.
+Or paste the files into **SQL Studio** in the dashboard, in filename order — but
+then `db push` no longer knows they ran, and the next push will try to apply them
+again. See "When `db push` says a table already exists" below.
 
 > **Migrations 0002, 0003, 0004, 0005 and 0006 are not optional.**
 >
@@ -226,6 +228,66 @@ never an error:
 select public.username_available('kareem_dev');
 ```
 
+### When `db push` says a table already exists
+
+`supabase db push` applies the migrations that are **not** in its ledger
+(`supabase_migrations.schema_migrations`) and stops at the first failure. A
+migration whose objects are already in the project — because it was pasted into
+the SQL editor, or applied by an earlier attempt — therefore fails the push with
+`42P07: relation "…" already exists` (or `42710` for an existing policy, `42P07`
+for a view), and **every migration after it is skipped**.
+
+Before recording anything, confirm the migration actually completed. For `0009`:
+
+```sql
+select
+  to_regclass('public.follows') is not null as follows_table,
+  (select count(*) from pg_policies
+     where schemaname = 'public' and tablename = 'follows') as follows_policies,
+  to_regprocedure('public.is_following(uuid, uuid)') is not null as is_following_fn,
+  to_regprocedure('public.follower_count(uuid)') is not null as follower_count_fn,
+  to_regprocedure('public.following_count(uuid)') is not null as following_count_fn,
+  (select count(*) from information_schema.columns
+     where table_schema = 'public' and table_name = 'v_profile_detail'
+       and column_name in ('is_followed_by_viewer', 'follower_count', 'following_count'))
+       as profile_follow_columns,
+  (select count(*) from information_schema.columns
+     where table_schema = 'public' and table_name = 'v_post_feed'
+       and column_name = 'is_followed_author') as feed_follow_column;
+```
+
+`follows_table` true, `follows_policies` 2, the three functions true,
+`profile_follow_columns` 3 and `feed_follow_column` 1 means the whole file
+landed — record it and push again (these need the `supabase link` from above):
+
+```bash
+npx supabase migration list --linked                          # Local vs Remote
+npx supabase migration repair --status applied 0009 --linked  # record it, run nothing
+npx supabase db push                                          # now starts at 0010
+```
+
+`migration list` shows a `Remote` column with an empty neighbour where the ledger
+is behind — exactly the entry the push will try to run. `repair` only edits that
+history; it never executes the file, which is the point: the objects are already
+there. (`insert into supabase_migrations.schema_migrations (version, name) values
+('0009', 'follows') on conflict (version) do nothing;` is what it does, and
+`select version, name from supabase_migrations.schema_migrations order by version;`
+lists the result, if the CLI is unavailable.)
+
+If any of the seven answers is wrong, the file was interrupted partway. A follow
+edge is a relationship rather than authored content, and the feature has never
+been live, so the cheapest recovery is to remove what the interrupted attempt
+created and run the file again:
+
+```sql
+drop table if exists public.follows cascade;
+```
+
+`0009_follows.sql` then re-creates the table, its two policies, the three helpers
+and both read models. Do not record it as applied until the query above is all
+green. The same applies to `0010_notifications.sql` if it is ever applied by hand
+— the ledger and the database have to agree, or the next push will try again.
+
 ### Generating types
 
 `src/types/database.types.ts` is committed and hand-maintained. Regenerate it with
@@ -319,5 +381,6 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | The bell shows no badge, and opening it says `Notifications need a database update` | Migration `0010_notifications.sql` has not been applied, so `public.notifications` and `v_notification_list` do not exist (PostgREST reports `PGRST205`/`42P01`). Every page keeps working, and the bell deliberately shows no count rather than a zero it cannot back up. Apply 0010. See §4. |
 | The chat says "Live updates unavailable — messages still send" | The Realtime publication does not include `tribe_messages`, or the browser client could not be created. Check `select pg_get_publication_tables('supabase_realtime');` — `0007` adds the table to that publication, guarded, so a project that renamed it keeps applying the file but never receives live inserts. Messages still send and the manual refresh still works. |
 | `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
+| `supabase db push` fails with `42P07: relation "follows" already exists` (or the same for another object), and the migrations after it never ran | That migration's objects are already in the project — it was pasted into SQL Studio, or an earlier attempt committed part of it — but it is not in the CLI's ledger, so the push starts it again and stops. Confirm it completed, then `npx supabase migration repair --status applied 0009` and push again; see "When `db push` says a table already exists" in §4. |
 | `supabase start` asks for `config.toml` | Run `npx supabase init` once, as shown in §4. |
 | Type errors after a schema change | Run `npm run db:types`, then `npm run typecheck`. |
