@@ -16,6 +16,7 @@ import { signOutAction } from "@/features/auth/actions";
 import { FRIENDS_HREF } from "@/features/friends/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { SIDEBAR_PANEL, PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
+import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { useSidebar } from "@/components/layout/sidebar-provider";
 import { profileHref, type ShellUser } from "@/components/layout/navigation";
 import { cn } from "@/lib/utils";
@@ -57,12 +58,14 @@ const ITEM_CLASS =
  *
  * The two sit on different surfaces — the sidebar is white, the top bar is lime —
  * so the hover cannot be shared: a slate hover that reads as a wash on white
- * reads as a grey stain on lime. The navbar trigger is a white chip on the bar
- * instead, which is also what makes the avatar legible there.
+ * reads as a grey stain on lime. The navbar trigger is the bar's own white tile
+ * (`TOPBAR_CONTROL`), the same one the timer, the bell and the composer use and
+ * the same shape the design reference gives them, which is also what makes the
+ * avatar legible on the lime.
  */
 const TRIGGER_CLASS: Record<AccountMenuVariant, string> = {
   sidebar: "w-full py-2 text-slate-700 hover:bg-slate-100 hover:text-slate-900",
-  navbar: "border border-black/10 bg-white/60 p-1.5 hover:bg-white",
+  navbar: cn(TOPBAR_CONTROL, "p-1"),
 };
 
 export function AccountMenu({
@@ -124,13 +127,21 @@ export function AccountMenu({
         aria-label={variant === "sidebar" ? `${user.displayName} — account menu` : "Account menu"}
         title={variant === "sidebar" ? user.displayName : undefined}
         className={cn(
-          "flex items-center gap-2 rounded-lg text-sm font-medium transition-colors",
+          "flex items-center gap-2 rounded-xl text-sm font-medium transition-colors",
           TRIGGER_CLASS[variant],
           variant === "sidebar" &&
             (collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-3"),
         )}
       >
-        <Avatar name={user.displayName} src={user.avatarUrl} size="sm" className="size-7" />
+        <Avatar
+          name={user.displayName}
+          src={user.avatarUrl}
+          size="sm"
+          // On the bar the tile is 40px, so the picture fills it at 32 + 4 + 4;
+          // in the sidebar the row is wider and 28 keeps the two lines beside it
+          // from being pushed down.
+          className={cn(variant === "sidebar" && "size-7")}
+        />
         {variant === "sidebar" ? (
           <span className={cn("min-w-0 flex-1 text-left", textVisibility)}>
             <span className="block truncate text-sm font-medium text-slate-900">
@@ -139,11 +150,19 @@ export function AccountMenu({
             <span className="block truncate text-xs text-slate-500">@{user.username}</span>
           </span>
         ) : null}
+        {/*
+          The panel is a disclosure, not a menu, so the chevron says so on the
+          sidebar row, where there is room for it. On the bar the trigger is a
+          square tile like the controls beside it, and a caret inside a tile is
+          the one mark that would make it look unlike them; `aria-expanded` still
+          reports the state.
+        */}
         <ChevronDown
           aria-hidden="true"
           className={cn(
             "size-4 shrink-0 text-slate-400 transition-transform",
             open && "rotate-180",
+            variant === "navbar" && "hidden",
             variant === "sidebar" && (collapsed ? "hidden" : "hidden lg:block"),
           )}
         />

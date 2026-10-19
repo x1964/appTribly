@@ -10,6 +10,8 @@ import {
   notificationIndicator,
 } from "@/features/notifications/rules";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
+import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
+import { cn } from "@/lib/utils";
 import type { NotificationItem } from "@/types/domain";
 
 /**
@@ -138,7 +140,7 @@ export function NotificationBell({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={notificationBellLabel(badge, setupPending)}
-        className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-lime-ink/70 hover:bg-black/10 hover:text-lime-ink"
+        className={cn(TOPBAR_CONTROL, "relative")}
       >
         <Bell aria-hidden="true" className="size-5" />
         {indicator === "unread" && badge !== null ? (

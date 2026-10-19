@@ -33,10 +33,11 @@
    * stays the colour of actions (a button, a chip, a link), while the header is
    * the one large surface that carries the lime. `--color-lime-ink` is the dark
    * green the header's own text and icons use — it is what keeps a bright bar
-   * readable instead of flattening contrast.
+   * readable instead of flattening contrast. The bar has no edge line of its
+   * own: it ends in a shadow, as it does in the reference, so there is no second
+   * lime tone to keep in step with it.
    */
   --color-lime-brand: #ccf23f;
-  --color-lime-brand-strong: #bce62a;
   --color-lime-ink: #1c2a06;
 
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
@@ -73,9 +74,15 @@
  */
 :root {
   --shell-sidebar-width: 15rem;
-  /* The icon rail: narrow on purpose, so the central column gets the width. */
-  --shell-sidebar-collapsed-width: 3.75rem;
-  --shell-topbar-height: 3.25rem;
+  /*
+   * The shell's measurements, read off the design references
+   * (`docs/design-references/`): the rail in `sidebar.png` is 240px wide with a
+   * 44px destination, an 8px gap between them and a 12px inset, and the bar in
+   * `navbar.png` is 63px tall with a 42px tile. The rail's icon state is
+   * `feed-reference`'s ~72px strip.
+   */
+  --shell-sidebar-collapsed-width: 4.5rem;
+  --shell-topbar-height: 4rem;
   --shell-bottom-nav-height: 3.75rem;
   --shell-safe-bottom: env(safe-area-inset-bottom, 0px);
   /* The readable width of a Feed column, from the design reference. */

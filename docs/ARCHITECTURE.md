@@ -468,16 +468,20 @@ deployment has to be fixed). They read differently on purpose.
   self-hosts it, so no request reaches Google and the metric-adjusted fallback
   prevents a layout shift. `Geist Mono` (`--font-mono`) is reserved for code and
   diagnostics. No component sets a font family of its own.
-* **The brand mark is one asset, rendered in one place.**
+* **The brand mark is one asset, rendered by one component.**
   `components/layout/logo.tsx` loads `public/logo.webp` (500×500) through
   `next/image`, so the bar cannot shift while it loads and no component has to
   know the intrinsic size. There is no second wordmark and no inline copy of the
   mark. The mark carries its own dark ground instead of a transparent
   background, so it is drawn as a rounded tile on every surface — it does not
-  take the colour of what is behind it and needs no plate of its own. The corner
-  radius lives in that component (`rounded-[22%]`, a percentage so both sizes are
-  one shape) rather than in the file, because the file is also the source of the
-  tab icon.
+  take the colour of what is behind it and needs no plate of its own to stay
+  legible. The lime top bar is the one exception to the last part, and not for
+  legibility: it gives the mark a white plate (`TOPBAR_CONTROL`, the same tile
+  the bar's controls use) so the brand reads as the first of a row of buttons in
+  the design reference, rather than as the only dark square on a bright bar. The
+  corner radius lives in that component (`rounded-[22%]`, a percentage so both
+  sizes are one shape) rather than in the file, because the file is also the
+  source of the tab icon.
   The browser-tab icon is derived from that same file: `app/icon.png` is
   `logo.webp` re-encoded at 192×192 as a palette PNG, with the same 22% radius
   baked into its alpha channel (a tab icon cannot be styled with CSS; the
@@ -526,6 +530,7 @@ single configuration.
 | `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count the bell renders and the profile-setup nudge it carries |
 | `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
 | `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
+| `components/ui/topbar-control.ts` | `TOPBAR_CONTROL` — the white square tile the bar's four owners (the bar itself, the focus timer, the bell, the account menu) draw their control with |
 | `features/notifications/components/notification-bell.tsx` | The bell and its disclosure; a feature component the top bar owns, exactly as it owns the focus timer |
 | `components/layout/shell-user.ts` | `server-only`; maps `getViewer()` onto what the shell may show |
 
@@ -576,6 +581,25 @@ after the first is marked with a hairline instead. Whatever hides the label draw
 the line, so exactly one of the two is on screen and the rail never runs two
 groups together.
 
+The chrome's shape is taken from the design references in
+`docs/design-references/`, and the measurements come from them rather than from
+taste: `sidebar.png` is 240px wide with a 44px destination, 12px of inset and 8px
+between rows, and `navbar.png`'s bar is 63px tall with a 42px tile — which is why
+a destination fills the rail as a tile with its icon centred, and why the bar
+carries the brand mark as a white tile at its start at every width, with the
+controls at its end in the same tile. That tile is `TOPBAR_CONTROL`, declared once
+in `components/ui/topbar-control.ts` so its four owners cannot drift. Those two
+shapes are the shell's whole visual vocabulary, so nothing in the chrome invents a
+third, and the metrics they imply live in `--shell-*` (`globals.css`) rather than
+in any component.
+
+The reference shows more than the product has, and none of it is drawn: a
+dark-mode toggle and a live "N people on Tribly" counter have nothing behind them
+(§10), messages are deferred (§10), and the *Your communities* section and the
+*Feedback* row are a shortcut rail this sidebar deliberately does not have — it
+carries navigation and the member, and nothing else. A control with nothing behind
+it is a broken promise, not a placeholder.
+
 ### Active state
 
 `activeNavItemId(pathname, items)` returns at most one id.
@@ -589,8 +613,11 @@ groups together.
   `/settings/profile` (there is no `/settings` page), but the item owns the whole
   `/settings` section, so `/settings/safety` highlights it too.
 
-Selection is never colour-only: the active item also carries
-`aria-current="page"`, a heavier weight and a brand indicator bar.
+Selection is never colour-only. In the rail the current destination is a tinted
+tile — a change of *surface*, which survives greyscale — with a brand-green icon
+and a heavier label; in the mobile bottom bar it is a heavier label under a brand
+indicator bar. Both carry `aria-current="page"`, which is what makes the state
+reachable without seeing the tile at all.
 
 ### The tribe workspace tabs
 
@@ -617,20 +644,22 @@ by the policies again. `activeTribeTab(pathname, slug)` owns the active state, s
 | Width | Layout |
 | --- | --- |
 | < 768px | No sidebar; mobile bottom navigation; compact top bar |
-| 768–1023px | Icon rail sidebar; bottom navigation retired |
-| ≥ 1024px | Full sidebar, collapsible from the top bar |
+| 768–1023px | Icon rail sidebar; bottom navigation retired; the rail cannot expand |
+| ≥ 1024px | Full sidebar, collapsible from the band at the top of the rail itself |
 
 Every size comes from the `--shell-*` custom properties in `src/app/globals.css`,
 so the three views cannot drift apart. Below 768px the content column reserves the
 bottom bar's height plus the device safe-area inset, so the bar never covers the
 last post or a comment form.
 
-The sidebar's brand band is exactly `--shell-topbar-height` tall, so the mark and
+The sidebar's brand band is exactly `--shell-topbar-height` tall, so the rail and
 the top bar share one vertical centre across the seam and the rail's first
-destination starts level with the page beside it. The top bar carries the page
-title from `md` up and the brand mark below it, so exactly one of the two is on
-screen at every width — the two are the same fact, stated where the sidebar is or
-is not.
+destination starts level with the page beside it. It holds the fold control and
+not the brand mark: the mark stays on the lime at every width, and the page title
+is added beside it from `md` up, so the brand is drawn by exactly one component
+instead of being handed across at a breakpoint. Below `lg` the band is empty on
+purpose — the rail has nothing to expand into, so it offers no control that would
+do nothing.
 
 The collapsed state lives in `<SidebarProvider>` and survives client-side
 navigation because the layout stays mounted. It is deliberately not persisted to
@@ -658,9 +687,15 @@ keyboard was on it — an 8px pill snapped to a 4px box for as long as it held
 focus — rather than rounding the ring.
 
 Contrast in the chrome is not colour-only: the active destination carries
-`aria-current`, a heavier weight, a tinted surface and an indicator bar, and the
-sidebar's 12px group labels use `slate-500` (4.8:1 on white) rather than the
-lighter grey that measured 2.6:1.
+`aria-current`, a heavier label and a tile whose surface changes from white to
+`slate-100` with the label and its icon in `brand-700`, and the sidebar's 12px
+group labels use `slate-500` (4.8:1 on white) rather than the lighter grey that
+measured 2.6:1. Both greens in the rail were measured rather than eyeballed: the
+reference's brighter green on `slate-100` is 3.5:1, under the 4.5:1 small text
+needs, so the tile uses the darker step (5.2:1) and the icon takes the label's
+colour rather than a second green beside it. A tile is also a bigger target than
+the 18px glyph it holds, which is the other reason the reference's rail is built
+from them.
 
 ### Adding a destination
 
@@ -734,6 +769,8 @@ half-implemented:
 | --- | --- |
 | **Arabic / RTL** | The product is English/LTR only. No translation layer, no `dir` switching, no Arabic strings. Adding RTL properly means auditing every layout and component, so it is a project, not a flag. The shell and the tribe workspace use logical properties (`ps-*`, `start-*`) where the direction is neutral, so the direction-sensitive work that remains is real layout, not a rename. |
 | Direct messages between members | The tribe chat is scoped to a tribe, where the members are known to each other and a moderator can remove a message. A private inbox has a moderation and abuse surface the MVP's trust & safety cannot support. |
+| A dark theme, and the control that would switch it | The product is light-only — `color-scheme: light` in `globals.css`, one palette, no theme state. The Feed design reference draws a moon control in the top bar; it is not drawn here, because there is nothing for it to switch. A dark palette is a second pass over every surface, not a flag. |
+| A live presence counter ("N people on Tribly") | The reference's pill counts *presence* — who is here now — which needs a presence model of its own (heartbeats, a table to hold them, a story for the tab that closes). Counting `profiles` would be a different and much less interesting number wearing the same sentence, and the chrome does not draw a number it cannot stand behind. |
 | Editing a chat message | Messages are append-only: there is no `updated_at` on `tribe_messages`, no `update` privilege and no update policy. Saying something and then changing it silently is worse than saying it again, and an append-only log is what makes a delete auditable. Deleting is offered instead. |
 | Chat replies, reactions, threads, attachments | Each needs its own table, its own policy and its own moderation story. Flat chronological messages are what the MVP can keep honest. |
 | Task dependencies, estimates, sprints | The board is three statuses and one assignee, which is what a small tribe can keep up to date without a project-management ritual. |

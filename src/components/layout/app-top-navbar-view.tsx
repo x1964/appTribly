@@ -3,7 +3,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { Logo } from "@/components/layout/logo";
 import {
@@ -12,34 +12,43 @@ import {
   pageTitleFor,
   type ShellUser,
 } from "@/components/layout/navigation";
-import { useSidebar } from "@/components/layout/sidebar-provider";
 import { FocusTimerControl } from "@/features/focus/components/focus-timer";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
-import { buttonClasses } from "@/components/ui/button";
+import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
+import { cn } from "@/lib/utils";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
 
 /**
  * The top navbar — the lime bar.
  *
  * One bar for every width, with the controls that belong at that width: the
- * sidebar toggle on desktop only, the brand mark where the sidebar is not shown,
- * a quiet context label, the member search that submits to the discovery page,
- * the focus timer, the notification bell, and — below `md`, where the sidebar is
- * not on screen — the composer and the account menu.
+ * brand mark, a quiet context label, the member search that submits to the
+ * discovery page, the focus timer, the notification bell, and — below `md`,
+ * where the sidebar is not on screen — the composer and the account menu.
  *
- * The brand mark and the context label are the same fact from two sides: below
- * `md` the bar carries the mark, because no sidebar is on screen to carry it, and
- * from `md` up it carries the page title instead. They are hidden in each other's
- * range, so exactly one of the two is on screen at every width — before this, the
- * mark went at `md` and the title only arrived at `lg`, which left a tablet with
- * neither.
+ * The bar follows the Feed design reference (`docs/design-references/`): the
+ * mark is a white tile at the start of the bar at *every* width, and every
+ * control at the end is the same white tile, so the chrome reads as one row of
+ * buttons on the lime rather than as a field of mixed shapes. That tile is
+ * `TOPBAR_CONTROL` (`@/components/ui/topbar-control`), declared once and shared
+ * with the focus timer, the bell and the account menu, which are its other three
+ * owners.
+ *
+ * The mark used to move between components: below `md` the bar carried it
+ * because no sidebar was on screen to carry it, and from `md` up the sidebar
+ * drew it while the bar showed the page title instead. Now the mark stays where
+ * it is and the title is simply added beside it once there is room, so exactly
+ * one component owns the brand and the title is never traded for it. The fold
+ * control is not here either: it belongs to the rail it folds, so it lives in
+ * the rail's band (`app-sidebar-view.tsx`) and is offered only where the rail can
+ * actually expand.
  *
  * The header is the *one* large surface that carries the lime. Everything below
  * stays neutral and keeps the brand green for actions, so the bar reads as a
  * frame around the product rather than as decoration competing with it. Focus
  * rings on this surface are drawn in `lime-ink` rather than the brand emerald
- * (`globals.css`), and the search field is a white chip on the lime rather than a
- * translucent panel, so its border, its placeholder and its icon all read at the
+ * (`globals.css`), and the search field is a white chip on the lime like the
+ * tiles beside it, so its border, its placeholder and its icon all read at the
  * same weight.
  *
  * The bell is drawn only for a signed-in member and only where the session
@@ -59,31 +68,21 @@ export function AppTopNavbarView({
   setup: ProfileSetupNudge | null;
 }) {
   const pathname = usePathname();
-  const { collapsed, toggle } = useSidebar();
   const title = pageTitleFor(pathname);
 
   return (
-    <header className="app-topbar sticky top-0 z-40 border-b border-lime-brand-strong bg-lime-brand">
+    <header className="app-topbar sticky top-0 z-40 bg-lime-brand shadow-sm">
       <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-5">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-pressed={collapsed}
-          aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
-          className="-ms-1 hidden size-8 shrink-0 items-center justify-center rounded-lg text-lime-ink/70 transition-colors hover:bg-black/10 hover:text-lime-ink active:bg-black/20 lg:inline-flex"
-        >
-          {collapsed ? (
-            <PanelLeftOpen aria-hidden="true" className="size-5" />
-          ) : (
-            <PanelLeftClose aria-hidden="true" className="size-5" />
-          )}
-        </button>
-
+        {/*
+          A tile rather than a bare mark, and the same size as the controls at
+          the end — which is the reference's proportion, and what makes a dark
+          mark on a bright bar read as a brand rather than as a stain.
+        */}
         <Logo
           href="/feed"
           size="sm"
-          className="shrink-0 gap-1.5 text-lime-ink md:hidden"
-          wordmarkClassName="hidden sm:inline"
+          className={cn(TOPBAR_CONTROL, "p-1")}
+          wordmarkClassName="sr-only"
         />
 
         {title ? (
@@ -94,21 +93,21 @@ export function AppTopNavbarView({
 
         <span className="flex-1" />
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Form action={DISCOVER_HREF} className="relative hidden md:block">
             <label htmlFor="shell-search" className="sr-only">
               Search members
             </label>
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-500"
+              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-500"
             />
             <input
               id="shell-search"
               name="q"
               type="search"
               placeholder="Search members"
-              className="h-8 w-44 rounded-lg border border-black/15 bg-white/85 ps-8 pe-3 text-sm text-slate-900 transition-colors placeholder:text-slate-500 hover:bg-white focus:border-lime-ink/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-ink/20 xl:w-60"
+              className="h-10 w-44 rounded-xl border border-black/5 bg-white ps-9 pe-3 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-ink/20 xl:w-60"
             />
           </Form>
 
@@ -119,16 +118,16 @@ export function AppTopNavbarView({
           <Link
             href={COMPOSER_HREF}
             aria-label="Write a new post"
-            className={buttonClasses("secondary", "sm", "h-8 md:hidden")}
+            className={cn(TOPBAR_CONTROL, "md:hidden")}
           >
-            <Plus aria-hidden="true" className="size-4 shrink-0" />
+            <Plus aria-hidden="true" className="size-5 shrink-0" />
           </Link>
 
           <div className="md:hidden">
             {user ? (
               <AccountMenu user={user} variant="navbar" />
             ) : (
-              <Link href="/login" className={buttonClasses("outline", "sm", "h-8")}>
+              <Link href="/login" className={cn(TOPBAR_CONTROL, "w-auto px-3 text-sm font-medium")}>
                 Sign in
               </Link>
             )}

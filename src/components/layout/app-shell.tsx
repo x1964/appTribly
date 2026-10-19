@@ -67,7 +67,9 @@ export function AppSidebarFallback() {
       aria-hidden="true"
       className="sticky top-0 hidden h-screen shrink-0 border-r border-slate-200 bg-white md:flex md:w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]"
     >
-      <span className="m-4 h-9 w-9 animate-pulse rounded-lg bg-slate-200/70" />
+      <div className="flex h-[var(--shell-topbar-height)] w-full shrink-0 items-center px-2.5 lg:px-3">
+        <span className="h-10 w-full animate-pulse rounded-xl bg-slate-200/70" />
+      </div>
     </div>
   );
 }
@@ -77,11 +79,11 @@ export function AppTopNavbarFallback() {
   return (
     <div
       aria-hidden="true"
-      className="app-topbar sticky top-0 z-40 border-b border-lime-brand-strong bg-lime-brand"
+      className="app-topbar sticky top-0 z-40 bg-lime-brand shadow-sm"
     >
       <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-3 px-3 sm:px-5">
-        <span className="h-6 w-24 animate-pulse rounded-md bg-black/10" />
-        <span className="ms-auto h-8 w-32 animate-pulse rounded-lg bg-black/10" />
+        <span className="size-10 animate-pulse rounded-xl bg-white/70" />
+        <span className="ms-auto h-10 w-32 animate-pulse rounded-xl bg-white/70" />
       </div>
     </div>
   );

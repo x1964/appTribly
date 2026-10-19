@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AccountMenu } from "@/components/layout/account-menu";
-import { Logo } from "@/components/layout/logo";
 import {
   NAV_GROUPS,
   activeNavItemId,
@@ -30,8 +30,17 @@ import { cn } from "@/lib/utils";
  * below `md`. A rail that also tries to be a toolbar makes the one thing it is
  * for — where am I, and where can I go — harder to read.
  *
+ * The shape follows the Feed design reference (`docs/design-references/`), where
+ * every destination is a full-width tile with its icon centred in it and the
+ * current one is a light grey tile with a brand-green icon and a heavier label.
+ * The tint is a change of *surface*, not of hue, so "you are here" survives
+ * without colour — and it still carries `aria-current="page"` for anything that
+ * cannot see the tile at all. The band at the top is the bar's height and holds
+ * the one control that is not a destination: the chevron that folds the rail
+ * away, which the reference keeps in the rail rather than on the lime.
+ *
  * Three sizes, all from the same markup:
- *   * >= 1024px, expanded — full labels, collapsible from the top navbar.
+ *   * >= 1024px, expanded — full labels, collapsible from the band at the top.
  *   * >= 1024px, collapsed — icons with a tooltip and an accessible name, and a
  *     hairline in place of each group's name.
  *   * 768–1023px — always the icon rail; the toggle is not offered because
@@ -39,7 +48,7 @@ import { cn } from "@/lib/utils";
  */
 export function AppSidebarView({ user }: { user: ShellUser | null }) {
   const pathname = usePathname();
-  const { collapsed } = useSidebar();
+  const { collapsed, toggle } = useSidebar();
   const items = navigationItems(user);
   const activeId = activeNavItemId(pathname, items);
   const textVisibility = collapsed ? "sr-only" : "sr-only lg:not-sr-only";
@@ -63,23 +72,41 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
       )}
     >
       {/*
-        The brand band is exactly as tall as the top bar, so the mark's centre is
-        the bar's centre across the seam and the first destination starts level
-        with the page beside it. A band sized by its own padding put the two
-        halves of the chrome a few pixels out of step at every width.
+        The band is exactly as tall as the top bar, so the rail and the bar share
+        one vertical centre across the seam and the rail's first destination
+        starts level with the page beside it.
+
+        It holds the fold control and not the brand mark: the mark lives on the
+        lime at every width, which is where the reference puts it, so the rail
+        does not draw a second copy of it. Below `lg` the rail cannot expand, so
+        the band is deliberately empty rather than offering a control that would
+        do nothing.
       */}
       <div
         className={cn(
           "flex h-[var(--shell-topbar-height)] shrink-0 items-center",
-          collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-4",
+          collapsed ? "px-2.5" : "px-2.5 lg:px-3",
         )}
       >
-        <Logo href="/feed" size="md" wordmarkClassName={textVisibility} />
+        <button
+          type="button"
+          onClick={toggle}
+          aria-pressed={collapsed}
+          aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+          title={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+          className="hidden h-10 w-full items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:inline-flex"
+        >
+          {collapsed ? (
+            <ChevronRight aria-hidden="true" className="size-5" />
+          ) : (
+            <ChevronLeft aria-hidden="true" className="size-5" />
+          )}
+        </button>
       </div>
 
       <nav
         aria-label="Primary"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 pt-2 lg:px-3"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-3 pt-2 lg:px-3"
       >
         {groups.map(({ group, items: grouped }, index) => (
           <div key={group.id} className="pb-4">
@@ -111,7 +138,7 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
               {group.label}
             </p>
 
-            <ul className="flex flex-col gap-0.5">
+            <ul className="flex flex-col gap-2">
               {grouped.map((item) => {
                 const active = item.id === activeId;
 
@@ -122,19 +149,19 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        "relative flex h-10 items-center gap-3 rounded-lg text-sm transition-colors",
+                        "flex h-11 items-center gap-3 rounded-xl text-sm transition-colors",
                         collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-3",
                         active
-                          ? "bg-brand-50 font-semibold text-brand-800"
+                          ? // `brand-700` and not the reference's brighter green:
+                            // these are 14px or 18px marks on `slate-100`, and at
+                            // that size the brighter tone measured 3.5:1 —
+                            // under the 4.5:1 small text needs. This one is
+                            // 5.2:1, and the icon takes the label's colour
+                            // rather than a second green beside it.
+                            "bg-slate-100 font-semibold text-brand-700"
                           : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                       )}
                     >
-                      {active ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-y-1.5 start-0 w-1 rounded-full bg-brand-600"
-                        />
-                      ) : null}
                       <item.icon aria-hidden="true" className="size-[18px] shrink-0" />
                       <span className={cn("truncate", textVisibility)}>{item.label}</span>
                     </Link>
@@ -146,7 +173,12 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
         ))}
       </nav>
 
-      <div className={cn("shrink-0 border-t border-slate-200 p-2 lg:p-3")}>
+      {/*
+        No rule above the foot: in the reference the account row is simply the
+        last row, and a separator there would say the account is not part of the
+        navigation when it is the row a member reaches most often.
+      */}
+      <div className={cn("shrink-0 p-2 lg:p-3")}>
         {user ? (
           <AccountMenu user={user} variant="sidebar" />
         ) : (

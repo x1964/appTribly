@@ -27,6 +27,7 @@ import {
 } from "@/features/focus/store";
 import { Button } from "@/components/ui/button";
 import { PANEL_SURFACE, RAIL_PANEL, TOPBAR_PANEL } from "@/components/ui/panel";
+import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { cn } from "@/lib/utils";
 
 /**
@@ -115,12 +116,12 @@ export function FocusTimerControl({ variant }: { variant: TimerVariant }) {
         className={cn(
           "inline-flex items-center gap-1.5 rounded-lg text-xs font-medium transition-colors",
           variant === "navbar"
-            ? "h-8 px-2 text-lime-ink/80 hover:bg-black/10 hover:text-lime-ink"
+            ? // The bar's own tile, widened: it is the one control up there that
+              // carries a word (or a countdown), so it keeps the tile's material
+              // and drops its square shape rather than inventing a third one.
+              cn(TOPBAR_CONTROL, "h-10 w-auto gap-1.5 px-3")
             : "h-10 w-full justify-center px-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-          (running || paused) &&
-            (variant === "navbar"
-              ? "bg-black/10 text-lime-ink"
-              : "bg-brand-50 text-brand-800"),
+          (running || paused) && "bg-brand-50 text-brand-800",
         )}
       >
         {running ? (

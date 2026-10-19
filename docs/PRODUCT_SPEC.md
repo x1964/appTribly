@@ -373,6 +373,8 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | --- | --- |
 | Arabic / RTL | The product is English / LTR only. RTL is a project, not a flag; documented as deferred in ARCHITECTURE.md. |
 | Direct messages between members | The tribe chat is scoped to a tribe, where a moderator can act on it. A private inbox needs a moderation story the MVP does not have. |
+| A dark theme, and the control that would switch it | Light-only by decision: one palette, `color-scheme: light`. The design reference's moon control is not drawn, because there is nothing for it to switch. |
+| A live presence counter ("N people on Tribly") | The reference's pill counts who is here *now*, which needs a presence model of its own. A count of profiles is a different number wearing the same sentence, so the chrome draws neither. |
 | Editing a chat message | The chat is append-only. Deleting is offered; rewriting what somebody said is not. |
 | Chat replies, reactions, threads, attachments | Each needs its own table, policy and moderation story. |
 | Task dependencies, estimates, sprints | Three statuses and one assignee is what a small tribe keeps up to date. |
