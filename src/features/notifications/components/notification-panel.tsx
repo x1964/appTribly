@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { BellOff } from "lucide-react";
+import { ArrowRight, BellOff, Sparkles } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { PANEL_SCROLL, PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
 import { notificationAction, notificationOverflow, notificationPath } from "@/features/notifications/rules";
+import type { ProfileSetupNudge } from "@/features/profiles/rules";
 import { cn } from "@/lib/utils";
 import type { NotificationItem } from "@/types/domain";
 
@@ -22,6 +23,11 @@ import type { NotificationItem } from "@/types/domain";
  * what the database returned, and the footer line says so when the panel is
  * showing less than the member has.
  *
+ * `setup` is the one thing in the panel that is not from the inbox. It is a
+ * standing invitation derived from the member's own profile, drawn above the list
+ * and counted by nothing: it has no actor, no timestamp and no unread state, so
+ * it cannot be confused with news and cannot move the badge.
+ *
  * Placement comes from `@/components/ui/panel`: on a phone the panel spans the
  * viewport's gutters under the top bar instead of hanging off a trigger that has
  * no room for it. The panel is a column — the title and the "showing 20 of N"
@@ -33,6 +39,7 @@ export function NotificationPanel({
   items,
   total,
   error,
+  setup,
   onSelect,
 }: {
   id: string;
@@ -40,6 +47,14 @@ export function NotificationPanel({
   items: NotificationItem[] | null;
   total: number;
   error: string | null;
+  /**
+   * The profile-setup nudge, or null when the member has nothing left to set up.
+   *
+   * It is not a notification and is not counted as one: it is derived from the
+   * member's own profile on the server (see `profileSetupNudge`), so it is drawn
+   * above the list without an actor, a timestamp or a read state.
+   */
+  setup: ProfileSetupNudge | null;
   onSelect: () => void;
 }) {
   const overflow = items ? notificationOverflow(total, items.length) : null;
@@ -51,6 +66,8 @@ export function NotificationPanel({
       className={cn(PANEL_SURFACE, TOPBAR_PANEL, "p-1.5 sm:w-[22rem]")}
     >
       <p className="px-2.5 pb-2 pt-1.5 text-sm font-semibold text-slate-900">Notifications</p>
+
+      {setup ? <ProfileSetupCard setup={setup} onSelect={onSelect} /> : null}
 
       {error ? (
         <div className="p-1.5">
@@ -71,7 +88,7 @@ export function NotificationPanel({
           icon={<BellOff className="size-6" />}
           title="Nothing yet"
           description="Likes, comments, new followers, friend requests and tribe invitations land here."
-          className="rounded-md border-0 bg-transparent px-4 py-8"
+          className={cn("rounded-md border-0 bg-transparent px-4", setup ? "py-5" : "py-8")}
         />
       ) : null}
 
@@ -139,5 +156,63 @@ function NotificationRow({ item, onSelect }: { item: NotificationItem; onSelect:
     </Link>
   ) : (
     <div className={className}>{content}</div>
+  );
+}
+
+/**
+ * The profile-setup nudge, drawn above the inbox.
+ *
+ * Deliberately not a notification row: no actor, no timestamp, no unread dot and
+ * no place in the count. It is a standing invitation derived from the member's
+ * own profile, so it reads as an action card rather than as news, and it
+ * disappears on its own the moment the essentials are filled in — there is
+ * nothing to read, dismiss or mark.
+ */
+function ProfileSetupCard({
+  setup,
+  onSelect,
+}: {
+  setup: ProfileSetupNudge;
+  onSelect: () => void;
+}) {
+  const { progress } = setup;
+
+  return (
+    <div className="mx-1.5 mb-1.5 rounded-lg border border-brand-200 bg-brand-50 p-3">
+      <div className="flex items-start gap-2.5">
+        <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium leading-snug text-brand-900">{setup.title}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-brand-800/80">{setup.description}</p>
+
+          {progress ? (
+            <div className="mt-2.5">
+              <div
+                className="h-1.5 w-full overflow-hidden rounded-full bg-brand-200"
+                role="progressbar"
+                aria-valuenow={progress.percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Profile completeness"
+              >
+                <div className="h-full rounded-full bg-brand-600" style={{ width: `${progress.percent}%` }} />
+              </div>
+              <p className="mt-1 text-[11px] font-medium text-brand-800">
+                {progress.completed} of {progress.total} essentials done
+              </p>
+            </div>
+          ) : null}
+
+          <Link
+            href={setup.href}
+            onClick={onSelect}
+            className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand-800 underline underline-offset-2"
+          >
+            {setup.actionLabel}
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopNavbar } from "@/components/layout/app-top-navbar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
-import { ProfileReminder } from "@/components/layout/profile-reminder";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
 
 /**
@@ -12,6 +11,13 @@ import { SidebarProvider } from "@/components/layout/sidebar-provider";
  * navbar and the mobile bottom bar — assembled here and nothing else. Each
  * session-dependent piece streams inside its own `<Suspense>` boundary, so a
  * slow session lookup delays the chrome rather than the page.
+ *
+ * There is deliberately no strip under the top bar. A member who has not
+ * finished their profile is nudged from the notification bell, where the message
+ * was asked for and where it sits beside the other things that need them
+ * (`features/profiles/rules.ts` → `profileSetupNudge`), and the dashboard and the
+ * composer each carry their own honest prompt. The same sentence in a bar on
+ * every screen and in the bell would be one message drawn twice.
  *
  * `children` deliberately sits outside every boundary: each page owns its own
  * loading state, and a page that reads request state without declaring one
@@ -39,10 +45,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-full w-full min-w-0 flex-1 flex-col pb-[calc(var(--shell-bottom-nav-height)+var(--shell-safe-bottom)+1rem)] md:pb-0">
           <Suspense fallback={<AppTopNavbarFallback />}>
             <AppTopNavbar />
-          </Suspense>
-
-          <Suspense fallback={null}>
-            <ProfileReminder />
           </Suspense>
 
           <main id="main" className="flex-1">

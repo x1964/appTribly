@@ -1,7 +1,12 @@
 import "server-only";
 
 import { cache } from "react";
-import { getViewerUserId } from "@/features/auth/queries";
+import { getViewer, getViewerUserId } from "@/features/auth/queries";
+import {
+  profileCompleteness,
+  profileSetupNudge,
+  type ProfileSetupNudge,
+} from "@/features/profiles/rules";
 import { isFriendshipStatus } from "@/features/friends/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
@@ -134,4 +139,48 @@ export const getOwnProfileDetail = cache(async (): Promise<ProfileDetailResult> 
   const viewerId = await getViewerUserId();
   if (!viewerId) return { status: "missing" };
   return loadProfileDetail({ column: "id", value: viewerId });
+});
+
+/**
+ * The setup nudge for the notification bell, or null when there is nothing to say.
+ *
+ * Reads the viewer and their own profile through the two request-cached
+ * lookups, so the bell, the sidebar and the page still share one session read and
+ * at most one profile read. A member who has finished onboarding costs one
+ * property access on the already-loaded `profiles` row and no extra query at all;
+ * the profile-detail read only happens for somebody who has not.
+ */
+export const getProfileSetupNudge = cache(async (): Promise<ProfileSetupNudge | null> => {
+  const viewer = await getViewer();
+  const profile = viewer.profile;
+
+  // The top bar draws a bell only for a member whose profile row exists
+  // (`toShellUser` returns null without one), so a missing row is not a question
+  // this function can be asked — and the row is created by the sign-up trigger,
+  // not by the interface.
+  if (viewer.status !== "ready" || !profile) return null;
+
+  const onboardingCompleted = Boolean(profile.onboarding_completed_at);
+  // Answered from the already-loaded row, so a member who has finished costs no
+  // query at all.
+  if (onboardingCompleted) return null;
+
+  // One read, and only for a member who has not finished: the skill count is the
+  // one essential the `profiles` row cannot answer. A read that fails is not
+  // evidence that nothing has been filled in, so the card then states no number
+  // rather than an invented "0 of 6" (`profileSetupNudge` takes null for that).
+  const own = await getOwnProfileDetail();
+  const completeness =
+    own.status === "found"
+      ? profileCompleteness({
+          primaryRole: own.profile.primaryRole,
+          experienceLevel: own.profile.experienceLevel,
+          bio: own.profile.bio,
+          interests: own.profile.interests,
+          collaborationGoals: own.profile.collaborationGoals,
+          skillCount: own.profile.skillIds.length,
+        })
+      : null;
+
+  return profileSetupNudge({ onboardingCompleted, completeness });
 });

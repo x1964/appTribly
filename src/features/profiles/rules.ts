@@ -81,6 +81,78 @@ export function shouldFinishOnboarding(completeness: Completeness): boolean {
 }
 
 /**
+ * The setup nudge the notification bell carries.
+ *
+ * It is deliberately **not** a notification. Nothing happened and nobody acted,
+ * so there is no row to write: `public.notifications` is written only by the
+ * triggers in `0010_notifications.sql`, and inventing a row would put an actor
+ * and a timestamp on a fact that has neither. This is derived from the member's
+ * own profile on every render instead — which also means it disappears by itself
+ * the moment the essentials are filled, with no read/unread state to maintain and
+ * no way for the badge to count it.
+ *
+ * The wording lives here, beside the completeness rule it describes, for the same
+ * reason the other feature wording does: it is presentation, not a fact the
+ * database stores.
+ */
+export const PROFILE_SETUP_NUDGE = {
+  title: "Finish your profile to get more out of Tribly.",
+  description: "Add your skills and what you want to collaborate on.",
+  actionLabel: "Continue setup",
+  href: "/onboarding",
+} as const;
+
+export type ProfileSetupNudge = {
+  title: string;
+  description: string;
+  actionLabel: string;
+  href: string;
+  /**
+   * The same progress the onboarding checklist draws, or null when the profile
+   * could not be read. Null rather than zeroed: "0 of 6" is a claim about the
+   * member, and a failed read is not evidence for it.
+   */
+  progress: { completed: number; total: number; percent: number } | null;
+};
+
+/**
+ * Whether the bell should carry the nudge, and with which numbers.
+ *
+ * Two suppressions, either of which is enough:
+ *
+ *   * onboarding was recorded as finished, and
+ *   * the essentials are already filled in — the same threshold the onboarding
+ *     screen itself uses (`shouldFinishOnboarding`), so a member who completed
+ *     their profile from Settings is never told to finish it.
+ *
+ * A `null` completeness means the profile detail could not be read — which is not
+ * the same as an empty profile. The card is still shown (the caller only asks
+ * with a real reason to nudge) and simply makes no numeric claim, rather than
+ * drawing an invented "0 of 6".
+ */
+export function profileSetupNudge({
+  onboardingCompleted,
+  completeness,
+}: {
+  onboardingCompleted: boolean;
+  completeness: Completeness | null;
+}): ProfileSetupNudge | null {
+  if (onboardingCompleted) return null;
+  if (completeness && shouldFinishOnboarding(completeness)) return null;
+
+  return {
+    ...PROFILE_SETUP_NUDGE,
+    progress: completeness
+      ? {
+          completed: completeness.completed,
+          total: completeness.total,
+          percent: completeness.percent,
+        }
+      : null,
+  };
+}
+
+/**
  * Every field the profile form needs, in its form-field shape. Kept separate
  * from the database row so the client component receives plain, serialisable
  * values (and never a raw row with columns the form does not show).

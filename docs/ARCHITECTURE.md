@@ -89,7 +89,11 @@ through the database (see §5). `follows` owns one relationship between two
 members — a one-way follow — and its Server Action; the counts it renders arrive
 with the profile row, because the profile read model carries them.
 `notifications` owns the bell: its read model is a view, its writer is a database
-trigger, and the only mutation it has is "mark what I was shown as read".
+trigger, and the only mutation it has is "mark what I was shown as read". The one
+thing it shows that is *not* a notification — the profile-setup nudge — is derived
+from the member's own profile on the server and counted by nothing, which is why
+the bell stays a pure read of that inbox plus one standing invitation
+(`features/profiles/rules.ts` → `profileSetupNudge`).
 
 ### The dependency rule
 
@@ -511,7 +515,7 @@ single configuration.
 | `components/layout/navigation.ts` | The single source of truth for destinations, groups, active-state rules and route titles |
 | `components/layout/sidebar-provider.tsx` | The only shared shell state: expanded / collapsed |
 | `components/layout/app-sidebar.tsx` / `app-sidebar-view.tsx` | Server boundary, then the desktop sidebar |
-| `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count the bell renders |
+| `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count the bell renders and the profile-setup nudge it carries |
 | `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
 | `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
 | `features/notifications/components/notification-bell.tsx` | The bell and its disclosure; a feature component the top bar owns, exactly as it owns the focus timer |

@@ -16,6 +16,7 @@ import { useSidebar } from "@/components/layout/sidebar-provider";
 import { FocusTimerControl } from "@/features/focus/components/focus-timer";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { buttonClasses } from "@/components/ui/button";
+import type { ProfileSetupNudge } from "@/features/profiles/rules";
 
 /**
  * The top navbar — the lime bar.
@@ -34,14 +35,17 @@ import { buttonClasses } from "@/components/ui/button";
  * exists: `unreadCount` is the server's count, and `null` means the inbox could
  * not be read at all (a database without 0010 applied), in which case the bell
  * is still there and says so when opened rather than showing a zero it cannot
- * back up.
+ * back up. `setup` is the profile nudge the panel carries above the list; like
+ * the count, it is decided on the server.
  */
 export function AppTopNavbarView({
   user,
   unreadCount,
+  setup,
 }: {
   user: ShellUser | null;
   unreadCount: number | null;
+  setup: ProfileSetupNudge | null;
 }) {
   const pathname = usePathname();
   const { collapsed, toggle } = useSidebar();
@@ -99,7 +103,7 @@ export function AppTopNavbarView({
 
           <FocusTimerControl variant="navbar" />
 
-          {user ? <NotificationBell unreadCount={unreadCount} /> : null}
+          {user ? <NotificationBell unreadCount={unreadCount} setup={setup} /> : null}
 
           <Link
             href={COMPOSER_HREF}

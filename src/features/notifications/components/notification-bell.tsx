@@ -5,6 +5,7 @@ import { Bell } from "lucide-react";
 import { loadNotificationsAction } from "@/features/notifications/actions";
 import { NotificationPanel } from "@/features/notifications/components/notification-panel";
 import { notificationBadgeText, notificationBellLabel } from "@/features/notifications/rules";
+import type { ProfileSetupNudge } from "@/features/profiles/rules";
 import type { NotificationItem } from "@/types/domain";
 
 /**
@@ -27,8 +28,20 @@ import type { NotificationItem } from "@/types/domain";
  * clear the badge without a page refresh. It is reset from the server's count
  * whenever a new render brings one, so the interface cannot drift from the
  * database by more than one panel opening.
+ *
+ * `setup` is read on the server and passed through, not fetched here: it is
+ * derived from the member's own profile rather than from the inbox, so it is
+ * already known when the panel opens and is never affected by whether the
+ * notifications table could be read. It stays out of the badge for the same
+ * reason it stays out of the list's read state — it is not news.
  */
-export function NotificationBell({ unreadCount }: { unreadCount: number | null }) {
+export function NotificationBell({
+  unreadCount,
+  setup,
+}: {
+  unreadCount: number | null;
+  setup: ProfileSetupNudge | null;
+}) {
   const [open, setOpen] = useState(false);
   const [badge, setBadge] = useState(unreadCount);
   const [serverCount, setServerCount] = useState(unreadCount);
@@ -134,6 +147,7 @@ export function NotificationBell({ unreadCount }: { unreadCount: number | null }
           items={items}
           total={total}
           error={error}
+          setup={setup}
           onSelect={() => setOpen(false)}
         />
       ) : null}
