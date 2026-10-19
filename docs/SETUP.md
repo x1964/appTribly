@@ -224,6 +224,21 @@ again. See "When `db push` says a table already exists" below.
 > database needs the update, and `/members/<username>` draws the follow control
 > but no friend control and no friend count — the profile read reports `null`
 > rather than `none`, so nothing claims "not friends" on an absent migration.
+>
+> `0012_oauth_profile_names.sql` is the smallest one: it replaces
+> `public.handle_new_user()` and nothing else. A member who arrives through Google
+> sends no chosen username and no typed display name, so the trigger derives a
+> username from the address prefix and — before this file — a display name from
+> the same prefix (`dili@example.org` → "Dili"). Google does send the member's
+> real name, under the keys OAuth uses rather than the one the sign-up form uses,
+> so the replacement reads `full_name` and `name` as well and clamps the result to
+> the column's own 2-to-60-character range (a provider name outside it would
+> otherwise abort the registration with a check violation). It changes no table,
+> column, policy, view or privilege, and no existing profile: the trigger only runs
+> for a new `auth.users` row. Until it is applied, Google sign-up still works — the
+> new member's display name is just derived from their address and they change it
+> in settings. Google's profile picture is deliberately **not** imported: the
+> column stores a relative object key in the member's own folder, never a URL.
 
 ### Checking the grants landed
 
@@ -372,7 +387,8 @@ In the Supabase dashboard, **Authentication → Providers → Email**:
   `over_email_send_rate_limit` once the hourly quota is used.
 * **Redirect URLs** — add `http://localhost:3000/auth/callback` (and your
   production equivalent) to the allowed redirect list so password recovery and
-  e-mail confirmation can return to the app.
+  e-mail confirmation can return to the app. Google sign-in returns through the
+  same route, so the same list covers it.
 
 For local work the cheapest arrangement is **Confirm email off**: sign-up then
 returns an active session immediately, the app sends the new member straight to
@@ -387,16 +403,51 @@ sign in at `/login`. That account carries no chosen username, so the trigger
 derives one from the e-mail prefix (`dili@example.org` → `dili`); the member can
 change it afterwards in settings.
 
+**Google sign-in is optional and off until you switch it on.** It needs
+credentials that only the project owner has, so the app cannot do it for you and
+nothing about it is stored in the repository (there is no client secret anywhere in
+`NEXT_PUBLIC_*`; the whole exchange happens between Supabase and this app's
+`/auth/callback` route). Three steps, in this order:
+
+1. **Google Cloud Console → APIs & Services → OAuth consent screen.** Create an
+   *External* consent screen, name the app and give it a support e-mail address.
+   Add the `userinfo.email` and `userinfo.profile` scopes — they are what Supabase
+   asks Google for. While the consent screen is still in *Testing*, add the Google
+   accounts you will test with under *Test users*, or Google will refuse them.
+2. **Credentials → Create credentials → OAuth client ID → Web application.** Under
+   *Authorised redirect URIs* add Supabase's callback address — **not** this app's:
+
+   ```
+   https://<project-ref>.supabase.co/auth/v1/callback
+   ```
+
+   `<project-ref>` is the first label of `NEXT_PUBLIC_SUPABASE_URL`. Google hands
+   the authorization code to that address; Supabase verifies it and then sends the
+   member on to this app's `/auth/callback`. A mismatch here is what surfaces as
+   *redirect_uri_mismatch* on Google's own error page.
+3. Copy the **Client ID** and **Client secret** into the Supabase dashboard:
+   **Authentication → Providers → Google**, then turn the provider on. Also make
+   sure **Authentication → URL Configuration → Redirect URLs** contains this app's
+   `/auth/callback` address (step 0 above): Supabase refuses to send a member to an
+   address that is not on that list, and the app reports it as
+   "the address it is asked to come back to is not on this project's allowed list".
+
+The two lists are different on purpose and both must be right: Google allows
+Supabase's address, Supabase allows this app's. If Google sign-in is used before
+step 3, the sign-in page says the provider is not switched on rather than
+pretending the click did something.
+
 The auth flow implemented in the app:
 
 | Flow | Route / action |
 | --- | --- |
 | Sign up | `/sign-up` → `signUpAction` |
 | Sign in | `/login` → `signInAction` |
+| Sign up / sign in with Google | `/sign-up`, `/login` → `signInWithGoogleAction` |
 | Sign out | `signOutAction` (header menu) |
-| Forgot password | `/forgot-password` → `requestPasswordResetAction` |
-| Set new password | `/reset-password` → `updatePasswordAction` |
-| Code / link exchange | `GET /auth/callback` |
+| Forgot password | `/forgot-password` → `forgotPasswordAction` |
+| Set new password | `/reset-password` → `resetPasswordAction` |
+| Code / link exchange | `GET /auth/callback` (email links **and** the Google return) |
 
 ---
 
@@ -444,6 +495,11 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | A profile shows `Following needs a database update`, or the Following feed view reports that it could not load | Migration `0009_follows.sql` has not been applied, so `public.follows` and the follow columns on `v_profile_detail`/`v_post_feed` do not exist (PostgREST reports `PGRST205`/`42703`). Every other page keeps working, and the profile deliberately renders no counts rather than zeroes. Apply 0009. See §4. |
 | The bell shows no badge, and opening it says `Notifications need a database update` | Migration `0010_notifications.sql` has not been applied, so `public.notifications` and `v_notification_list` do not exist (PostgREST reports `PGRST205`/`42P01`). Every page keeps working, and the bell deliberately shows no count rather than a zero it cannot back up. Apply 0010. See §4. |
 | `/friends` says it needs a database update, and a profile draws a follow button but no friend control | Migration `0011_friendship.sql` has not been applied, so `public.friendships` and `v_friend_list` do not exist and the friendship columns are missing from `v_profile_detail`/`v_post_feed`/`v_profile_discovery` (PostgREST reports `PGRST205`/`42P01`, and the read model reports no friendship column). Every other page keeps working: the profile draws no friend count rather than a zero, and no *Add friend* button that could only fail. Apply 0011. See §4. |
+| **Google** sign-in is refused with *Google sign-in is not switched on for this project yet* | The Google provider is off in the Supabase project (or the client ID/secret are missing), so `signInWithOAuth` returns `Unsupported provider: provider is not enabled`. Section 5 has the three steps; the e-mail form keeps working meanwhile. |
+| Google sends the member back to *Google would not return to this site: … not on this project's allowed list* | Two different lists have to agree, and one of them is not. Google's **Authorised redirect URIs** must contain `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase's address, not this app's), and Supabase's **Authentication → URL Configuration → Redirect URLs** must contain this app's `/auth/callback` address for every origin (localhost, preview, production). See section 5. |
+| Google's own screen says `redirect_uri_mismatch` | Same cause as the row above, but caught by Google before Supabase sees it: the address in the Google Cloud OAuth client does not match the project's Supabase callback exactly (scheme, host and `/auth/v1/callback` path all count). |
+| A cancelled Google prompt shows an information notice, not an error | That is deliberate: `access_denied` means the member closed or refused the prompt, nothing was created and nothing was changed. They can retry or use the e-mail form. |
+| A member who signed up with Google has a username like `dili` or `member-1a2b3c` | Google has no username to ask for, so `handle_new_user()` derives one from the address prefix (and appends a short suffix if it is taken). They can change it in **Settings → Profile**. Apply `0012_oauth_profile_names.sql` to get their real name as the display name; without it the display name is derived from the address too. |
 | The chat says "Live updates unavailable — messages still send" | The Realtime publication does not include `tribe_messages`, or the browser client could not be created. Check `select pg_get_publication_tables('supabase_realtime');` — `0007` adds the table to that publication, guarded, so a project that renamed it keeps applying the file but never receives live inserts. Messages still send and the manual refresh still works. |
 | `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
 | **Following** a member works but **unfollowing** is refused with *You do not have permission to do that.* | `public.follows` exists with its policies and helpers, but `0009_follows.sql` stopped before its last section, so `authenticated` was never granted `delete` on the table. The message is Postgres `42501` (`permission denied for table follows`), which `src/lib/errors.ts` translates; the app logs the code as `[follows] delete failed: 42501` in the server terminal. Run the guard statements in §4 under "The table exists and the policies are there, but the grants are not". The same shape applies to any migration — the privilege block is always last — so check `follows_authenticated_grants` in the §4 query before recording anything as applied. |

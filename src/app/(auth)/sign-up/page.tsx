@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AuthCard } from "@/features/auth/components/auth-card";
+import { AuthSeparator } from "@/features/auth/components/auth-separator";
+import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 
 export default function SignUpPage() {
@@ -16,7 +18,11 @@ export default function SignUpPage() {
         </>
       }
     >
-      <SignUpForm />
+      <div className="flex flex-col gap-5">
+        <GoogleAuthButton intent="sign-up" />
+        <AuthSeparator />
+        <SignUpForm />
+      </div>
     </AuthCard>
   );
 }

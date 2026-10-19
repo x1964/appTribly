@@ -12,7 +12,7 @@ import {
   toUserMessage,
 } from "@/lib/errors";
 import { allowAttempt } from "@/lib/rate-limit";
-import { safeRedirectPath } from "@/lib/redirects";
+import { safeRedirectPath, isSafeInternalPath } from "@/lib/redirects";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, supabaseDashboardUrl } from "@/lib/supabase/env";
@@ -25,15 +25,19 @@ import {
   signUpSchema,
 } from "@/features/auth/schemas";
 import { askUsernameAvailability } from "@/features/auth/queries";
-import { authErrorMessage, type UsernameAvailability } from "@/features/auth/rules";
+import { authErrorMessage, oauthErrorMessage, GOOGLE_START_FAILED, type UsernameAvailability } from "@/features/auth/rules";
 
 /**
  * Authentication Server Actions.
  *
  * All of them run on the server: credentials never touch client-side code, and
- * the session is written into httpOnly cookies by the Supabase SSR client.
- * Actions that succeed with a redirect deliberately do not wrap `redirect()` in
- * a try/catch — Next.js uses a thrown control-flow signal for it.
+ * the session cookie is written by the Supabase SSR client. That cookie is
+ * `httpOnly: false` by the library's own default (it has to be readable by
+ * `src/lib/supabase/browser.ts` for Realtime), so it is *not* a defence against
+ * script on the page — RLS and the server-side session re-check are. What the
+ * server-side flow does buy is that no password, code or key is ever handled in
+ * the browser. Actions that succeed with a redirect deliberately do not wrap
+ * `redirect()` in a try/catch — Next.js uses a thrown control-flow signal for it.
  */
 
 /**
@@ -224,6 +228,69 @@ export async function checkUsernameAvailabilityAction(raw: string): Promise<User
   if (answer === "unsupported") return { status: "unsupported", message: USERNAME_STORAGE_MISSING };
 
   return { status: "error", message: USERNAME_MESSAGES["check-failed"] };
+}
+
+/**
+ * Starts the Google sign-in / sign-up flow.
+ *
+ * The redirect URL is built on the server from the request's own origin, never
+ * from anything the browser sends, and the member's intended destination travels
+ * as an ordinary `?next=` parameter that `GET /auth/callback` accepts only when it
+ * is a same-origin path (see `authDestination`).
+ *
+ * `skipBrowserRedirect` is what makes this a Server Action rather than a browser
+ * call: Supabase returns the authorize URL, the PKCE code verifier is written into
+ * the cookie jar by the SSR client, and `redirect()` hands the browser to Google.
+ * Nothing about the flow happens in client-side code, and no key other than the
+ * public one is involved.
+ *
+ * The verifier cookie is the library's default: `httpOnly: false`, `sameSite:
+ * lax`, `path: /`. That is not a weakness to fix here — `@supabase/ssr` needs the
+ * browser client to read the same jar — but it does mean the verifier is readable
+ * by script on the page, so what protects the flow is that the code is
+ * single-use, bound to this browser's verifier, and exchanged server-side.
+ *
+ * A failure *here* is almost always configuration the project owner has to fix
+ * (the provider is off, the redirect URL is not allowed), so it is reported in the
+ * form with a message that names the fix — see `oauthErrorMessage`.
+ */
+export async function signInWithGoogleAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured(_previous);
+
+  const origin = await getRequestOrigin();
+
+  // Only a destination we would accept ourselves is passed along at all. When
+  // there is none the callback decides from the member's profile — which is how a
+  // first-time Google member reaches onboarding without the button having to
+  // guess whether their account already existed.
+  const requested = formValue(formData, "next");
+  const nextQuery = isSafeInternalPath(requested) ? `?next=${encodeURIComponent(requested)}` : "";
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${origin}/auth/callback${nextQuery}`,
+      skipBrowserRedirect: true,
+    },
+  });
+
+  if (error || !data?.url) {
+    // The code and the service's own wording only — never the URL, which carries
+    // the challenge, and never anything the member typed.
+    logAuthFailure(
+      "google-sign-in",
+      error ?? { message: "Supabase returned no authorize URL" },
+    );
+
+    const explained = oauthErrorMessage(error ?? {}, authSettingsUrl());
+    return errorState(explained ?? GOOGLE_START_FAILED);
+  }
+
+  redirect(data.url);
 }
 
 export async function signInAction(

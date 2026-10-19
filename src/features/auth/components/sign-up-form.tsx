@@ -21,6 +21,11 @@ export function SignUpForm() {
           Nothing else happens until you confirm that address — we never activate an unverified
           email account.
         </p>
+        <p className="text-sm text-slate-600">
+          If that address already had a Tribly account — including one you created with Google —
+          then there is nothing to confirm: sign in instead, using the Google button above or your
+          password.
+        </p>
       </div>
     );
   }

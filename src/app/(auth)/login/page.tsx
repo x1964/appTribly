@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { AuthFormFallback } from "@/features/auth/components/auth-form-fallback";
+import { AuthSeparator } from "@/features/auth/components/auth-separator";
+import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { noticeFromSearchParams } from "@/features/auth/messages";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -43,7 +45,11 @@ async function LoginScreen({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      <LoginForm nextPath={nextPath} />
+      <div className="flex flex-col gap-5">
+        <GoogleAuthButton intent="sign-in" nextPath={nextPath} />
+        <AuthSeparator />
+        <LoginForm nextPath={nextPath} />
+      </div>
     </AuthCard>
   );
 }

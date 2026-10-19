@@ -36,6 +36,7 @@ Set up the database (migrations, seed data, local stack) in
 | --- | --- |
 | Marketing landing page | ✅ |
 | Auth: sign up, sign in, sign out, password recovery, protected routes | ✅ |
+| Google sign-up and sign-in, next to the email and password form | ⚠️ Needs the Google provider switched on in the Supabase project (see [`docs/SETUP.md`](./docs/SETUP.md), section 5) |
 | Onboarding and editable profiles (skills from a curated catalogue, visibility) | ✅ |
 | Member profile pictures: upload, replace, remove, and shown wherever the member appears | ⚠️ Needs migration `0005` applied to the database (see below) |
 | Discovery: filters, pagination, transparent shared-skill / shared-goal ranking | ✅ |
@@ -127,6 +128,20 @@ npx supabase db push
    `v_notification_list`. Until it is applied, `/friends` says the database needs
    the update, and a profile draws the follow control but no friend control and no
    friend count.
+10. **Google profile names.** `supabase/migrations/0012_oauth_profile_names.sql`
+   replaces the one trigger that creates a profile, teaching it the keys an OAuth
+   provider uses for the member's name (`full_name`, `name`) instead of only the
+   one the sign-up form sends, and clamping the result to the column's own range.
+   Without it a Google member still signs up successfully — their display name is
+   simply derived from their e-mail prefix until they change it. No table, policy,
+   view or privilege is touched, and no existing profile changes.
+
+Google sign-in is not a migration: it is a provider switch in the Supabase project
+plus a Google OAuth client, documented step by step in
+[`docs/SETUP.md`](./docs/SETUP.md) section 5. Nothing about it is stored in this
+repository — no client secret, no key — because the exchange happens between
+Google and Supabase and this app only receives the resulting session at
+`/auth/callback`.
 
 ---
 
@@ -164,7 +179,7 @@ supabase/
                 # 0004 community feed, 0005 profile pictures,
                 # 0006 username registration, 0007 tribe workspace,
                 # 0008 focus posts, 0009 following, 0010 notifications,
-                # 0011 friendship
+                # 0011 friendship, 0012 Google profile names
   seed.sql      # curated skill catalogue
   seed.demo.sql # optional local-only demo content
 tests/          # unit + integration

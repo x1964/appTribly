@@ -58,6 +58,10 @@ describe("the username policy", () => {
     for (const value of ["discover", "settings", "members", "tribly", "sessions", "sign-up"]) {
       expect(usernameProblem(value)).toBe("reserved");
     }
+
+    // `friends` is the newest route (`/friends`); it must not be claimable as a
+    // username, or `/members/friends` and the member's own screen would collide.
+    expect(usernameProblem("friends")).toBe("reserved");
   });
 
   it("normalises case and padding only", () => {

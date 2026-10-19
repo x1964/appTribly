@@ -1,3 +1,4 @@
+import { DEFAULT_AUTH_DESTINATION, isSafeInternalPath } from "@/lib/redirects";
 import {
   USERNAME_MESSAGES,
   usernameNormalisedNote,
@@ -153,4 +154,130 @@ export function authErrorMessage(
     default:
       return null;
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * Google sign-in (OAuth)
+ * ------------------------------------------------------------------------ */
+
+export type GoogleAuthIntent = "sign-in" | "sign-up";
+
+/**
+ * What the Google button says on each screen.
+ *
+ * Two labels rather than one: "Continue with Google" under a heading that says
+ * *Create your Tribly account* leaves the visitor unsure whether an account will
+ * be created, and the same is true in reverse. Only the verb changes, so the two
+ * screens still read as one control — Google's own guidance for this button is
+ * "Continue with Google", which is what the sign-in screen uses.
+ */
+export function googleButtonLabel(intent: GoogleAuthIntent): string {
+  return intent === "sign-up" ? "Sign up with Google" : "Continue with Google";
+}
+
+/** The same control while the redirect to Google is being prepared. */
+export const GOOGLE_PENDING_LABEL = "Taking you to Google…";
+
+/**
+ * The word between the Google button and the credentials form. Lowercase on
+ * purpose: it is a connector between two things, not a heading of its own.
+ */
+export const AUTH_EMAIL_SEPARATOR_LABEL = "or continue with email";
+
+/**
+ * Said when the redirect to Google could not even be started (usually the
+ * project's Google provider being off, which `oauthErrorMessage` names more
+ * precisely when it can).
+ */
+export const GOOGLE_START_FAILED =
+  "We could not start Google sign-in. Try again, or sign in with your email and password.";
+
+/**
+ * What to tell a member when *starting* the Google flow fails.
+ *
+ * Supabase reports a disabled provider and an unlisted redirect URL with the same
+ * generic `validation_failed` code, so the service's own wording is the only
+ * thing that tells them apart — the same reason `signInAction` matches
+ * "invalid login credentials" rather than switching on a code. Only the two
+ * failures a project owner can fix are matched; everything else falls through to
+ * {@link authErrorMessage}, and an unknown failure returns null so the caller
+ * uses a generic message rather than inventing a cause.
+ *
+ * Nothing here echoes the provider's raw message: it can name configuration the
+ * member must not be shown, and it is not written in the product's voice.
+ */
+export function oauthErrorMessage(
+  error: AuthFailure,
+  providerSettingsUrl?: string | null,
+): string | null {
+  const message = error.message ?? "";
+
+  if (/provider is not enabled|unsupported provider|provider is disabled/i.test(message)) {
+    const fix = providerSettingsUrl
+      ? `If you run this project, enable the Google provider: ${providerSettingsUrl}`
+      : "If you run this project, enable the Google provider for it (docs/SETUP.md, section 5).";
+
+    return `Google sign-in is not switched on for this project yet. Sign in with your email and password instead. ${fix}`;
+  }
+
+  if (/redirect/i.test(message) && /(not allowed|mismatch|invalid|denied)/i.test(message)) {
+    const fix = providerSettingsUrl
+      ? `Add this site's /auth/callback address to the allowed redirect URLs: ${providerSettingsUrl}`
+      : "Add this site's /auth/callback address to the project's allowed redirect URLs (docs/SETUP.md, section 5).";
+
+    return `Google would not return to this site: the address it is asked to come back to is not on this project's allowed list. ${fix}`;
+  }
+
+  return authErrorMessage(error, providerSettingsUrl);
+}
+
+/**
+ * Which notice the sign-in page shows for an error the callback was handed.
+ *
+ * Three outcomes, and the distinction between the first two matters: a cancelled
+ * Google prompt is not a failure — the member closed it, nothing was created and
+ * nothing was changed — so it is worded as information they can retry, not as an
+ * error. A stale e-mail link is its own case (the member can request another one),
+ * and everything else shares the generic message.
+ *
+ * Only the code is read. The provider also sends `error_description`, which is
+ * third-party prose that can quote the request back; it is never rendered,
+ * forwarded or logged.
+ */
+export function authCallbackErrorNotice(
+  errorCode: string | null | undefined,
+): "link-expired" | "oauth-cancelled" | "callback-failed" {
+  if (errorCode === "otp_expired") return "link-expired";
+  if (errorCode === "access_denied") return "oauth-cancelled";
+  return "callback-failed";
+}
+
+/**
+ * Where a member goes after the callback has established their session.
+ *
+ * The order matters and is the whole point of the function:
+ *
+ *  1. A destination the member was asked to return to wins, but only when it is
+ *     a same-origin path (`isSafeInternalPath`) — an OAuth callback is a classic
+ *     open-redirect target, and `?next=https://evil.example` is refused here, not
+ *     further down.
+ *  2. A member with a profile row that has never finished onboarding goes to
+ *     `/onboarding`. That is the one thing the product knows about them from the
+ *     database rather than from a guess about how they signed in: a first-time
+ *     Google member has a profile row (the `auth.users` trigger creates it) with
+ *     a null `onboarding_completed_at`, and a returning one does not.
+ *  3. Nothing else is assumed. A missing profile row — a failed read, a database
+ *     without the read privilege — falls back to `/dashboard` rather than
+ *     dragging an established member through first-time onboarding.
+ */
+export function authDestination(
+  requested: string | string[] | null | undefined,
+  profile: { onboarding_completed_at: string | null } | null | undefined,
+): string {
+  const candidate = Array.isArray(requested) ? requested[0] : requested;
+  if (isSafeInternalPath(candidate)) return candidate as string;
+
+  if (profile && !profile.onboarding_completed_at) return "/onboarding";
+
+  return DEFAULT_AUTH_DESTINATION;
 }

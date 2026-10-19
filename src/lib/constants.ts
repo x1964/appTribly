@@ -211,6 +211,7 @@ export const RESERVED_USERNAMES = new Set([
   "discover",
   "error",
   "feed",
+  "friends",
   "help",
   "login",
   "logout",

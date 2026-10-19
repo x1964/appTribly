@@ -57,9 +57,17 @@ the three core actions are. Entry points to sign up and sign in.
 | Capability | Criteria |
 | --- | --- |
 | Sign up | Display name, **username**, email and password. The username is chosen by the member, checked while they type, and validated again on submit; the account is created in Supabase Auth and a profile row is created by an `auth.users` trigger — never by the client. The trigger uses the username the member chose and refuses the registration when it has just been taken, so nobody is renamed behind their back. |
+| Sign up / sign in with Google | One button on both the sign-in and the sign-up screen — the same control, labelled *Continue with Google* or *Sign up with Google* so the sign-up page does not leave the visitor guessing whether an account is about to be created. Pressing it hands the browser to Google; the member comes back to `GET /auth/callback`, which exchanges the code for a session and writes the same cookie the email flows write. There is no second account system and no separate profile path: the same `auth.users` trigger creates the profile row, because a Google account carries no chosen username and the trigger derives one from the e-mail prefix (the member changes it in settings). A first-time member lands on `/onboarding` and a returning one on `/dashboard`, decided from their own profile row rather than from a guess. The Google credentials live in the Supabase project, never in this app: there is no client secret in the repository or in the browser. |
 | Sign in / sign out | Cookie session managed by `@supabase/ssr`. |
 | Password recovery | Request a reset link, then set a new password. The code exchange happens at `GET /auth/callback`. |
-| Protected routes | An unsigned visitor hitting any product route is redirected to `/login?next=<path>`, and returns there after signing in. Only same-origin relative paths are accepted, so the redirect cannot be used as an open redirect. |
+| Sign-in failures worth explaining | A refused sign-in says what the member or the project owner can do about it: the project's e-mail limit for the hour, a rate limit, an address the project will not deliver to, a password that does not meet the project's rules, Google being switched off for the project, and a redirect address that is not on the project's allowed list. An error the product cannot explain falls back to a plain sentence rather than an invented cause. |
+| Cancelled or abandoned Google sign-in | Comes back to `/login` as information, not as an error: nothing was created and nothing was changed, and the member can try again or use their email and password. |
+| Protected routes | An unsigned visitor hitting any product route is redirected to `/login?next=<path>`, and returns there after signing in. Only same-origin relative paths are accepted, so the redirect cannot be used as an open redirect — the OAuth return route re-checks it for the same reason. |
+
+> Google sign-in is **optional and off by default**: until the project owner
+> creates a Google OAuth client and enables the provider, the button reports that
+> it is not switched on and the e-mail form is unaffected. Nothing about the
+> credentials lives in this repository (see [`docs/SETUP.md`](./SETUP.md) §5).
 
 ### 4.3 Onboarding and profiles
 

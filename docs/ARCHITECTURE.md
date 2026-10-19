@@ -51,8 +51,8 @@ src/
     (marketing)/             # public landing page
     (auth)/                  # login, sign-up, forgot/reset password
     (platform)/              # the signed-in product
-      feed/  dashboard/  discover/  tribes/  sessions/  members/  settings/  onboarding/
-    auth/callback/route.ts   # exchange the auth code for a session
+      feed/  dashboard/  discover/  tribes/  sessions/  members/  friends/  settings/  onboarding/
+    auth/callback/route.ts   # exchange the auth code for a session (email links and Google)
     layout.tsx  error.tsx  not-found.tsx  loading.tsx
   proxy.ts                   # session refresh + optimistic routing
 
@@ -80,8 +80,9 @@ src/
 ```
 
 The capabilities today are `auth`, `profiles`, `discovery`, `tribes`, `chat`,
-`projects`, `tasks`, `sessions`, `feed`, `follows`, `notifications`, `safety` and
-`skills`. `chat`, `projects` and `tasks` are the three that belong to a tribe
+`projects`, `tasks`, `sessions`, `feed`, `follows`, `friends`, `notifications`,
+`safety` and `skills`. `chat`, `projects` and `tasks` are the three that belong to
+a tribe
 rather than to the product as a whole: they are separate folders because they own
 their own schemas, rules and mutations, and they read the tribe's membership only
 through the database (see §5). `follows` owns one relationship between two
@@ -173,6 +174,56 @@ Two conventions make feedback consistent:
   a database error name resolves through the same registry
   (`src/lib/errors.ts`), so the same failure reads identically whether it arrived
   from an action result or a redirect.
+
+### The Google sign-in path
+
+OAuth is not a second authentication system: it is a second way to reach the same
+session. Nothing in the flow runs in the browser with a key.
+
+```
+<GoogleAuthButton>            a real <form> around a server action, so it works
+  |                           without JS and the button disables itself while
+  |                           the action is in flight (no double flow)
+  |  POST signInWithGoogleAction({ next? })
+  v
+signInWithGoogleAction
+  |  origin = getRequestOrigin()          from the request, never from the client
+  |  next   = isSafeInternalPath(...) ? ... : dropped
+  |  supabase.auth.signInWithOAuth({ provider: "google", skipBrowserRedirect: true })
+  |       -> the PKCE code verifier is written into a cookie here
+  |          (@supabase/ssr's default: httpOnly false, sameSite lax — the
+  |          browser client reads the same jar for Realtime)
+  |  redirect(data.url)                    the browser leaves for Google
+  v
+Google  ->  https://<ref>.supabase.co/auth/v1/callback  ->  this app
+  |
+  v
+GET /auth/callback?code=…
+  |  error_code?      -> /login?error=<notice key>   (access_denied is information)
+  |  exchangeCodeForSession(code)   through the same cookie-bound server client
+  |  destinationFor(user.id, next)
+  |       next when it is a same-origin path, else the member's own profile:
+  |       onboarding_completed_at is null -> /onboarding, otherwise /dashboard
+  v
+redirect + copy every cookie the exchange wrote   (one session, one cookie)
+```
+
+Three properties are the reason it is built this way:
+
+* **The verifier never leaves the server's control.** `skipBrowserRedirect` means
+  the authorize URL is built server-side and the PKCE verifier is written by the
+  server client, not by JavaScript on the page. It is an ordinary `@supabase/ssr`
+  cookie (`httpOnly: false`, `sameSite: lax` — the library's defaults, which the
+  browser Realtime client depends on), so the honest statement is not that script
+  cannot read it, but that reading it buys nothing: the code it pairs with is
+  single-use, short-lived, and exchanged only inside this route.
+* **`?next=` is re-checked twice** — once before it is put into `redirectTo`, once
+  in the callback — and both use the same `isSafeInternalPath`, so an
+  attacker-supplied destination cannot turn the callback into an open redirect.
+* **The destination is decided from the database, not from the button.** A new
+  member is a profile row with `onboarding_completed_at = null`; a returning one
+  is not. That is why the sign-up and sign-in buttons are the same action: the
+  product does not need to know which one the visitor pressed.
 
 ---
 
@@ -727,3 +778,18 @@ placeholder button in the UI.
     covers the labels, the four states, the summaries and the tab parsing — the
     wording rules only, never the database. The manual checks are
     [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 11.
+12. **Google sign-in has never been exercised end to end.** There is no Google
+    OAuth client and no configured provider in this environment, so the flow from
+    the button to Google and back has not been run — not once, not with a test
+    account. What *is* verified: the production build compiles both auth screens
+    with the button, and `tests/unit/auth-oauth.test.ts` covers the decisions that
+    need no network — the two labels, the failure wording for a disabled provider
+    and a refused redirect URL, the cancellation notice, and `authDestination`'s
+    refusal of off-site paths and its onboarding decision. Everything past the
+    redirect is unverified: that Supabase writes and reads the PKCE verifier cookie
+    through the SSR client in a Server Action, that `exchangeCodeForSession` returns
+    a session this app's cookies carry, that the callback's cookie copy survives the
+    redirect, and that a first-time Google member gets exactly one profile row.
+    `0012_oauth_profile_names.sql` is in the same position: parsed by
+    `npm run db:validate`, never executed against a real `auth.users` insert. The
+    manual checks are [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 12.

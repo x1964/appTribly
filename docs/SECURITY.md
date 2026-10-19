@@ -610,6 +610,44 @@ reworded at any time.
   the returned code for a session and only accepts same-origin relative
   destinations (see `loginPathFor` / `safeNextPath`), which closes the usual open
   redirect hole.
+* **Google sign-in is the same session, reached a different way.** The flow is
+  PKCE and server-side: `signInWithGoogleAction` asks Supabase for the authorize
+  URL (`skipBrowserRedirect`), the code verifier is written into the cookie jar by
+  the SSR client, and the browser is sent to Google. Google returns to Supabase,
+  Supabase returns to `GET /auth/callback?code=…`, and the callback exchanges the
+  code through the same cookie-bound client that the e-mail flows use. So there is
+  one session mechanism, one cookie, one profile trigger and one authorization
+  boundary — Google changes how a member proves who they are, not what they may
+  then do. No part of the flow runs in the browser with a key, and the repository
+  holds no Google client secret: the secret lives in the Supabase project, and the
+  app only ever sees a Supabase session.
+* **The session cookie is not `httpOnly`, and that is the library's default, not a
+  bug.** `@supabase/ssr` writes `httpOnly: false`, `sameSite: lax`, `path: /`
+  because `src/lib/supabase/browser.ts` reads the same jar for Realtime, and the
+  PKCE verifier cookie follows the same rule. So the protection is not that script
+  cannot read the cookie — it is that the cookie carries the member's own token,
+  RLS decides what that token may read, and every Server Action and protected page
+  re-derives the member from verified claims rather than trusting anything the
+  client sends. This is recorded here so nobody "hardens" the cookie without
+  knowing it breaks Realtime, and so the claim is not overstated.
+* **Nothing about identity comes from the callback's query string.** `code`,
+  `token_hash`, `error_code` and `next` are inputs to a decision; the member is
+  whoever the exchanged session says they are, and `?next=` is accepted only when
+  it is a same-origin path (`authDestination`). The provider's `error_description`
+  is never rendered, forwarded or logged — only the machine code is, and only as a
+  notice key. A failed exchange logs the Supabase error *code*, never the code,
+  token or authorize URL.
+* **Account linking is Supabase's decision, not the app's.** When a Google
+  identity arrives with an address that already belongs to a confirmed account,
+  Supabase Auth links the identity to that existing user (its documented
+  automatic-linking behaviour, and the reason it refuses to link to an unverified
+  address). The app never merges accounts, never looks up a member by e-mail and
+  never trusts an e-mail address from a client: the profile is keyed on
+  `auth.users.id` and created once by the `on_auth_user_created` trigger. A
+  first-time Google member therefore gets exactly one profile row, with a username
+  the trigger derives from the address prefix — the one path in the product where
+  a username is generated, because Google has no username to ask for. It can be
+  changed in settings, and the sign-up form is the only place a member chooses one.
 
 ---
 
@@ -871,3 +909,44 @@ If you are auditing this MVP, these are the highest-value checks, in order:
     * blocking must still win: after B blocks A, B's `v_friend_list` must lose A,
       the friend notification must leave both list and count, and A must not be
       able to read B's profile even though the friendship row still exists.
+12. Walk the Google path once with a real provider (§5, "Identity and sessions").
+    It needs a Google OAuth client and a configured project, which is why no
+    automated test covers it. Three accounts are enough: a brand-new Google
+    account (A), a member who registered with a password (B), and C for the
+    negative checks.
+    * Pressing **Continue with Google** on `/login` must reach Google's own
+      account chooser. Inspect the authorize URL only far enough to confirm
+      `redirect_uri` is `https://<ref>.supabase.co/auth/v1/callback` — never copy
+      it into a log or an issue, it carries a challenge;
+    * coming back, the browser must land on `/dashboard` for a member whose
+      onboarding is finished, and `/onboarding` for a new one — not on
+      `/auth/callback`, and not in a redirect loop;
+    * reload the destination: the member must still be signed in (the cookie
+      survived the callback's redirect), and `src/proxy.ts` must not bounce them;
+    * `select count(*) from public.profiles where id = '<A>'` must be **1**, with
+      `onboarding_completed_at` null; complete onboarding and confirm it is still
+      one row and the same id — nothing was merged or recreated;
+    * a returning Google member must keep their posts, tribes, follows and
+      friendships, and must not be sent to `/onboarding` again;
+    * with **Confirm email** on, sign up B by password, then sign in B with Google
+      using the *same* address: Supabase links the identity to B's existing user
+      (its documented automatic linking), so the member must arrive as B with the
+      same profile id and the same data — and **no** second profile row may appear;
+    * sign in with a Google account whose address differs from B's: that must be a
+      new member with a new profile, never a merge;
+    * cancel the Google prompt: the browser must return to `/login` with the
+      information notice, no session cookie set, and `select count(*) from
+      auth.users` unchanged;
+    * visit `/auth/callback?code=invalid` and `/auth/callback` with no parameters:
+      both must land on `/login?error=callback-failed` with no session;
+    * visit `/auth/callback?next=https://evil.example&code=<valid>`: the member
+      must end up on `/dashboard` or `/onboarding`, never on the external host;
+    * visit `/auth/callback?error=access_denied&error_description=<script>`: the
+      notice must be the fixed cancellation sentence, and the description must not
+      appear anywhere in the HTML;
+    * with the provider switched **off** in the dashboard, the button must report
+      that Google sign-in is not switched on rather than hanging or showing a raw
+      error; and the e-mail form, password recovery and sign-out must all still
+      work while it is off;
+    * confirm the browser never receives a Google client secret: search the built
+      client bundles for the secret and for `service_role` — both must be absent.

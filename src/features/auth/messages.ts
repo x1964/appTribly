@@ -31,6 +31,11 @@ export const AUTH_NOTICES: Record<string, AuthNotice> = {
     tone: "warning",
     message: "That link has expired. Request a new one to continue.",
   },
+  "oauth-cancelled": {
+    tone: "info",
+    message:
+      "Google sign-in was not completed, so nothing was changed. Try again, or use your email and password.",
+  },
   "not-configured": {
     tone: "warning",
     message:
