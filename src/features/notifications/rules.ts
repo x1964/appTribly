@@ -1,0 +1,106 @@
+import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/constants";
+
+/**
+ * Notification rules.
+ *
+ * Pure functions only: what the bell shows and where a row leads. Nothing here
+ * decides who may see a notification — that is `notifications_select_own`, the
+ * `read_at`-only column grant and the visibility rules inside
+ * `v_notification_list`, all in supabase/migrations/0010_notifications.sql.
+ *
+ * The wording lives here rather than in the database on purpose. A notification
+ * row records a fact (who, which kind, about what); a sentence is presentation,
+ * so rewording one is a change to this file and not a migration.
+ */
+
+/**
+ * Whether a stored kind is one this build has wording for.
+ *
+ * The `notifications_kind_valid` constraint and NOTIFICATION_KINDS are kept in
+ * step, so an unknown value means the two have drifted — a migration that added
+ * a kind without teaching the interface to speak it. The caller drops such a row
+ * rather than inventing a sentence for it.
+ */
+export function isNotificationKind(value: string): value is NotificationKind {
+  return (NOTIFICATION_KINDS as readonly string[]).includes(value);
+}
+
+/**
+ * What the actor did, as the second half of the line under their name.
+ *
+ * The switch is exhaustive over NotificationKind, so adding a kind to the
+ * constant fails the type check here until it is given a sentence — which is the
+ * point.
+ */
+export function notificationAction(item: {
+  kind: NotificationKind;
+  subjectTribeName: string | null;
+}): string {
+  switch (item.kind) {
+    case "follow":
+      return "started following you";
+    case "post_like":
+      return "liked your post";
+    case "post_comment":
+      return "commented on your post";
+    case "tribe_invitation":
+      // The read model only returns a tribe subject while the member can open
+      // the tribe, so the name is there; the fallback exists so a read model and
+      // a rule that disagree still produce a sentence instead of "null".
+      return `invited you to ${item.subjectTribeName ?? "a tribe"}`;
+    case "membership_approved":
+      return `approved your request to join ${item.subjectTribeName ?? "a tribe"}`;
+  }
+}
+
+/**
+ * Where a notification leads, or null when there is nowhere to go.
+ *
+ * A follow leads to the follower's profile — which is also the only way to learn
+ * who follows you, since the follower count deliberately exposes no list. A post
+ * notification leads to the post and a tribe notification to the tribe.
+ */
+export function notificationPath(item: {
+  kind: NotificationKind;
+  actorUsername: string;
+  subjectId: string | null;
+  subjectTribeSlug: string | null;
+}): string | null {
+  switch (item.kind) {
+    case "follow":
+      return `/members/${item.actorUsername}`;
+    case "post_like":
+    case "post_comment":
+      return item.subjectId ? `/feed/${item.subjectId}` : null;
+    case "tribe_invitation":
+    case "membership_approved":
+      return item.subjectTribeSlug ? `/tribes/${item.subjectTribeSlug}` : null;
+  }
+}
+
+/** What the bell button says. `null` counts mean the inbox could not be read. */
+export function notificationBellLabel(unreadCount: number | null): string {
+  if (unreadCount === null || unreadCount <= 0) return "Notifications";
+  return `Notifications, ${unreadCount} unread`;
+}
+
+/**
+ * The number drawn on the badge.
+ *
+ * Capped, because the badge is a 16px dot: "9+" is the honest reading of "at
+ * least nine", while the exact count is what the button announces.
+ */
+export function notificationBadgeText(unreadCount: number): string {
+  return unreadCount > 9 ? "9+" : String(unreadCount);
+}
+
+/**
+ * The line the panel adds when it is not showing everything, or null when it is.
+ *
+ * The panel loads the newest slice and says so; it never draws a "see all"
+ * button, because there is no page behind one yet (see docs/PRODUCT_SPEC.md §7).
+ */
+export function notificationOverflow(total: number, shown: number): string | null {
+  if (total <= shown) return null;
+  return `Showing the newest ${shown} of ${total} notifications.`;
+}

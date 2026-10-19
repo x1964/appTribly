@@ -39,7 +39,7 @@ file itself so nobody "optimizes" an authorization check into it.
 
 ## 3. Row Level Security
 
-RLS is enabled on **all eighteen tables**. There are no permissive "allow
+RLS is enabled on **all nineteen tables**. There are no permissive "allow
 everything" policies, and no table is readable by the `anon` role.
 
 ```sql
@@ -63,6 +63,8 @@ alter table public.tribe_projects    enable row level security;
 alter table public.tribe_tasks       enable row level security;
 -- 0009, following
 alter table public.follows           enable row level security;
+-- 0010, notifications
+alter table public.notifications     enable row level security;
 ```
 
 ### Policy summary
@@ -82,6 +84,7 @@ alter table public.follows           enable row level security;
 | `post_comments` | the parent post is visible | own row, and only on a visible post | — (no policy) | own row |
 | `post_bookmarks` | — (no policy) | own row, and only on a visible post | — | own row |
 | `follows` | — (no policy) | own edge, and only towards a member whose profile is readable — which already excludes a private profile and either direction of a block | — (no policy) | own edge |
+| `notifications` | your own inbox (`recipient_id = auth.uid()`) | — (no policy: the only writer is the `security definer` helper the 0010 triggers call) | your own rows, and through a **column-level grant `read_at` only**, so the kind, actor, subject and recipient cannot be rewritten | — (no policy) |
 | `user_blocks` | rows you are part of | `blocker_id = auth.uid()` | — | your own blocks |
 | `user_reports` | your own reports | `reporter_id = auth.uid()` | — (revoked) | — (revoked) |
 | `tribe_messages` | active members of the tribe | own row, and only as an active member | — (revoked; append-only) | own message, or any message if you moderate |
@@ -226,6 +229,54 @@ viewer's id is never sent from the application. The counts are counts of stored
 edges, exactly like `post_like_count`, and no list sits behind them: the two
 numbers and one yes/no answer are the entire read surface of the table.
 
+### Notifications (migration 0010)
+
+A notification is a fact about a member, written into their inbox by somebody
+else's act. Two rules carry the whole design.
+
+**Nobody can write one.** `public.notifications` has no INSERT policy at all. The
+only writer is `public.create_notification(...)`, a `security definer` function
+called from one `after` trigger per event: a new follow, a new like, a new
+comment, an `invited` membership row, and a membership that moves
+`pending` → `active`. So a member cannot forge "X liked your post", cannot
+announce themselves to a stranger, cannot write into another member's inbox — and
+because there is no DELETE policy either, cannot delete a notification to hide
+what they did. `execute` on the helper is revoked from every role (revoking from
+`public` also takes it from `authenticated`, since every role is a member of
+PUBLIC), so it is not reachable as RPC; the trigger functions return `trigger`,
+which PostgREST does not expose at all.
+
+The helper is where the two invariants live, so that no trigger can forget them:
+
+* It creates nothing when the actor is the recipient — a like on your own post,
+  a comment under it, or a public-tribe self-join, which carries no actor at all.
+  A null actor is refused for the same reason, and that is what makes
+  `invited_by` (null on every self-service row) and a missing post harmless
+  rather than a source of nameless notifications. The `notifications_not_self`
+  check is the backstop.
+* It inserts `on conflict do nothing` against a partial unique index over
+  `(recipient_id, actor_id, kind, subject_id) where read_at is null`. A like that
+  is taken back and given again — or a script doing it in a loop — is not news
+  while the recipient has not opened the panel, and is news again once they have
+  read it. `do nothing` rather than a raised error is deliberate: a notification
+  must never be able to fail the member's real request with a unique violation.
+
+**The inbox is one member's own, and the badge is counted through the same view.**
+`notifications_select_own` is `recipient_id = auth.uid()`, the update policy is
+the same predicate, and the only column `authenticated` is granted is `read_at` —
+so a member can mark their own notifications read and can rewrite nothing else
+about them. `v_notification_list` is `security_invoker` and returns a row only
+while its actor is still readable (which excludes a private profile and either
+direction of a block, exactly as the comment count does) and its subject is still
+open to the viewer: a post through `post_is_visible`, a tribe through active
+membership or a live invitation. The bell's badge is `count(*)` over that same
+view with `read_at is null`, so the number on the bell cannot claim a row the
+panel would not draw, and a block takes an old notification out of both at once.
+
+Rows cascade with the profiles they name, so a deleted member takes both the
+inbox they owned and the notifications that were about them; no row can ever name
+a member who is not there.
+
 ### Why `security definer` helpers instead of policies that reference each other
 
 Several policies need to ask a question about *another* table (for example, "is
@@ -294,6 +345,12 @@ Migration `0003_table_privileges.sql` makes those privileges explicit, and
 * `0009_follows.sql` keeps that shape: `insert, delete` on `follows` for
   `authenticated`, nothing for `anon`, and `execute` on its three helpers for
   `authenticated` only — the same treatment `post_likes` and its counts got.
+* `0010_notifications.sql` grants `select` plus `update (read_at)` on
+  `notifications`, so the only write a member can make to a notification is
+  marking it read — the column-level trick `tribe_projects` uses, applied to a
+  single column. Its writer, `create_notification`, is the one function in the
+  schema whose `execute` is revoked from `authenticated` as well: it is
+  internal, and a member who could call it could forge an inbox.
 
 Relying on Supabase's implicit project defaults for this was a real defect: on a
 project without those defaults, a signed-in member can authenticate but cannot
@@ -315,6 +372,13 @@ column. `create or replace view` keeps each view's existing privileges and the
 replacement re-states `security_invoker`, so the guarantee above survives the
 change — a blocked member's picture disappears from the feed at the same moment
 their name does.
+
+`0010_notifications.sql` adds one more: `v_notification_list`. It is the clearest
+case of the rule, because it is the read model for a table the member *may* read
+directly as well — the view exists to apply two extra conditions the table's own
+policy cannot express (the actor is still readable, the subject is still
+openable), and its joins to `profiles` and `tribes` are filtered by those tables'
+policies on the way through, so the view can never widen what the member sees.
 
 ### Object storage (profile pictures)
 
@@ -507,7 +571,11 @@ iteration.
    database needs the update instead of drawing a follow control (the read model
    reports no follow columns at all, and the page renders no numbers rather than
    zeroes), and `/feed?tab=following` reports that it could not load the posts
-   instead of showing an empty list.
+   instead of showing an empty list. `0010_notifications.sql` is in the same
+   state: until it runs, the navbar's bell is drawn but its count cannot be read
+   and opening it says the database needs the update — rather than showing a zero
+   it cannot back up — and no like, comment, follow or invitation writes a
+   notification anywhere.
 2. **`0007` has been parsed, not executed.** `npm run db:validate` proves the SQL is
    valid PostgreSQL and that no view replacement loses or reorders a column. It
    proves nothing about *behaviour*: the invitation flow, the chat's policies, the
@@ -518,7 +586,14 @@ iteration.
    same position: it is parsed, its two policies and three helpers have been read
    line by line, and no signed-in member has ever followed anybody in this
    environment. The unit suite covers only the wording rules that live in
-   `features/follows/rules.ts`.
+   `features/follows/rules.ts`. `0010_notifications.sql` is in the same position,
+   at one remove: its helper, its five triggers and its read model have been read
+   line by line and parsed, but **no trigger has ever fired in this environment**,
+   so whether a like really writes a row, whether the partial unique index
+   deduplicates a repeated like, and whether the view hides a blocked actor are
+   all unverified — walked only on paper, in item 10 below. The unit suite covers
+   the wording and destination rules in `features/notifications/rules.ts`, which
+   is all it can cover.
 2. **No rate limiting or CAPTCHA on signup / report submission.** The only limiter
    today is Supabase's own Auth rate limiting, which also throttles confirmation
    e-mails. Posts and comments have their own hourly cap, but it is per-account
@@ -620,3 +695,27 @@ If you are auditing this MVP, these are the highest-value checks, in order:
      `feed?tab=following` must gain none of their posts;
    * after blocking somebody A already followed, the edge is still there but
      inert: `feed?tab=following` loses their posts, and A cannot read the row.
+10. Walk the notification path, because nothing automated does (§3,
+    "Notifications"):
+   * as B, after A likes B's post,
+     `select kind from public.v_notification_list where read_at is null` must
+     return `post_like` — and the count the bell shows must equal the number of
+     rows that query returns;
+   * `insert into public.notifications (recipient_id, actor_id, kind) values
+     ('<B>', '<A>', 'follow')` must be refused: there is no INSERT policy, so
+     nobody can forge an inbox entry;
+   * `update public.notifications set kind = 'follow'` must fail with `42501`
+     (the column is not granted) while `update public.notifications set read_at =
+     now()` succeeds — the `read_at`-only grant doing its work;
+   * `select public.create_notification('<B>', '<A>', 'follow')` must fail with
+     `permission denied for function`: the writer is not callable;
+   * A liking, unliking and liking B's post again must still leave **one** unread
+     row (the partial unique index); after B opens the panel it is zero, and the
+     next like adds a second row;
+   * liking or commenting on **your own** post must write nothing, and joining a
+     public tribe must write nothing either (no actor on that row);
+   * after B blocks A, the notification must vanish from the list and from the
+     count without any row being deleted; B deleting the post A liked must do the
+     same through `post_is_visible`, and so must withdrawing an invitation to an
+     invite-only tribe;
+   * as C, `select * from public.notifications` must return zero rows.

@@ -375,3 +375,30 @@ export const TASK_STATUS_VALUES = TASK_STATUSES.map((status) => status.value) as
 export const TRIBE_TASK_TITLE_LENGTH = { min: 3, max: 120 } as const;
 export const TRIBE_TASK_DETAILS_LENGTH = { min: 1, max: 500 } as const;
 
+/**
+ * Notification kinds.
+ *
+ * Mirrors the `notifications_kind_valid` constraint in
+ * supabase/migrations/0010_notifications.sql — change one and you must ship the
+ * other. The database writes these rows from triggers, so a kind this list does
+ * not know about is either a migration that has not been applied yet or a
+ * constraint that was widened without the interface being taught what to say.
+ */
+export const NOTIFICATION_KINDS = [
+  "follow",
+  "post_like",
+  "post_comment",
+  "tribe_invitation",
+  "membership_approved",
+] as const;
+
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/**
+ * How many notifications the bell panel loads in one go.
+ *
+ * The newest slice, not the whole inbox: the panel says how many there are in
+ * total whenever it is showing fewer, so nothing is quietly hidden.
+ */
+export const NOTIFICATION_PAGE_SIZE = 20;
+

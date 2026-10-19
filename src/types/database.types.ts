@@ -91,6 +91,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      notifications: {
+        Row: {
+          id: string;
+          recipient_id: string;
+          actor_id: string;
+          kind: string;
+          subject_type: string | null;
+          subject_id: string | null;
+          created_at: string;
+          read_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          recipient_id: string;
+          actor_id: string;
+          kind: string;
+          subject_type?: string | null;
+          subject_id?: string | null;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          recipient_id?: string;
+          actor_id?: string;
+          kind?: string;
+          subject_type?: string | null;
+          subject_id?: string | null;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Relationships: [];
+      };
       post_bookmarks: {
         Row: {
           post_id: string;
@@ -582,6 +615,23 @@ export type Database = {
         };
         Relationships: [];
       };
+      v_notification_list: {
+        Row: {
+          id: string;
+          kind: string;
+          created_at: string;
+          read_at: string | null;
+          actor_id: string;
+          actor_username: string;
+          actor_display_name: string;
+          actor_avatar_path: string | null;
+          subject_type: string | null;
+          subject_id: string | null;
+          subject_tribe_slug: string | null;
+          subject_tribe_name: string | null;
+        };
+        Relationships: [];
+      };
       v_post_comments: {
         Row: {
           id: string;
@@ -831,6 +881,16 @@ export type Database = {
       can_post_to_tribe: {
         Args: { tribe: string; member: string };
         Returns: boolean;
+      };
+      create_notification: {
+        Args: {
+          p_recipient: string;
+          p_actor: string;
+          p_kind: string;
+          p_subject_type?: string | null;
+          p_subject_id?: string | null;
+        };
+        Returns: undefined;
       };
       follower_count: {
         Args: { p_member: string };

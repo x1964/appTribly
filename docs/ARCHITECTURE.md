@@ -80,13 +80,15 @@ src/
 ```
 
 The capabilities today are `auth`, `profiles`, `discovery`, `tribes`, `chat`,
-`projects`, `tasks`, `sessions`, `feed`, `follows`, `safety` and `skills`.
-`chat`, `projects` and `tasks` are the three that belong to a tribe rather than
-to the product as a whole: they are separate folders because they own their own
-schemas, rules and mutations, and they read the tribe's membership only through
-the database (see §5). `follows` owns one relationship between two members — a
-one-way follow — and its Server Action; the counts it renders arrive with the
-profile row, because the profile read model carries them.
+`projects`, `tasks`, `sessions`, `feed`, `follows`, `notifications`, `safety` and
+`skills`. `chat`, `projects` and `tasks` are the three that belong to a tribe
+rather than to the product as a whole: they are separate folders because they own
+their own schemas, rules and mutations, and they read the tribe's membership only
+through the database (see §5). `follows` owns one relationship between two
+members — a one-way follow — and its Server Action; the counts it renders arrive
+with the profile row, because the profile read model carries them.
+`notifications` owns the bell: its read model is a view, its writer is a database
+trigger, and the only mutation it has is "mark what I was shown as read".
 
 ### The dependency rule
 
@@ -218,8 +220,10 @@ It is not a way around the server, and the file says so:
 * it can be absent at any moment (`null` when the project is unconfigured), and
   every caller must keep working without it. See §5 for how the chat degrades.
 
-Everything else — including the notification-free, Realtime-free path — is
-unchanged: one `createSupabaseServerClient()`, RLS as the authority.
+Everything else — the feed, the tribes, the bell, every profile read — goes
+through one `createSupabaseServerClient()`, with RLS as the authority. The
+notification bell is deliberately on this side of the line: it is served from a
+request-cached count and a Server Action, not a subscription.
 
 ### Where authorization actually happens
 
@@ -423,9 +427,10 @@ single configuration.
 | `components/layout/navigation.ts` | The single source of truth for destinations, groups, active-state rules and route titles |
 | `components/layout/sidebar-provider.tsx` | The only shared shell state: expanded / collapsed |
 | `components/layout/app-sidebar.tsx` / `app-sidebar-view.tsx` | Server boundary, then the desktop sidebar |
-| `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar |
+| `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count the bell renders |
 | `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
 | `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
+| `features/notifications/components/notification-bell.tsx` | The bell and its disclosure; a feature component the top bar owns, exactly as it owns the focus timer |
 | `components/layout/shell-user.ts` | `server-only`; maps `getViewer()` onto what the shell may show |
 
 `app/(platform)/layout.tsx` is a thin wrapper around `<AppShell>`. The shell does
@@ -444,12 +449,14 @@ navigation, so nothing depends on a link at the bottom of every screen.
 label, an href, a `lucide-react` icon, a group and a match mode. The sidebar, the
 top bar and the bottom bar all read it, and none of them keeps a second list.
 
-Only routes that exist are listed. Notifications, saved posts and messages have
-no entry because the MVP did not build them (see §10) — a navigation link to a
-page that does not exist is a broken promise, not a placeholder. The one
-destination that depends on the viewer is *Profile*, which needs their username,
-so a viewer without a profile gets the core destinations only rather than a link
-that could not resolve.
+Only routes that exist are listed. Saved posts and messages have no entry because
+the MVP did not build them (see §10) — a navigation link to a page that does not
+exist is a broken promise, not a placeholder. Notifications are in the product but
+still have no entry: the bell is a disclosure in the top bar
+(`features/notifications/`), not a page, so there is no route for a nav item to
+point at. The one destination that depends on the viewer is *Profile*, which needs
+their username, so a viewer without a profile gets the core destinations only
+rather than a link that could not resolve.
 
 ### Active state
 
@@ -568,6 +575,16 @@ checked against the deployed project rather than assumed — `POST
 /rest/v1/profiles?select=username` as `anon` answers `401 42501`, which is also
 the reason the question is a `security definer` function at all.
 
+A second branch of the same kind is **not** verified: the notification action
+tells "this database has not had `0010_notifications.sql` applied" from "the read
+failed" by the PostgREST codes `42P01` (the relation does not exist) and
+`PGRST205` (not in the schema cache). Unlike `0006`'s, that assumption could not
+be checked against the deployed project, because there is nothing there to check
+it against until the migration is applied — and once it is, the branch stops being
+reachable on that project. So the wording is right on paper and unproven in
+practice: expect to confirm the message the first time the bell is opened on a
+project that has not been migrated.
+
 ---
 
 ## 10. Deliberate scope decisions
@@ -584,7 +601,10 @@ half-implemented:
 | Task dependencies, estimates, sprints | The board is three statuses and one assignee, which is what a small tribe can keep up to date without a project-management ritual. |
 | Payments / subscriptions | No billing model decided. |
 | AI member matching | The MVP ranks by transparent, explainable signals (shared skills, shared goals) instead. |
-| Notifications (e-mail or push) | Needs infrastructure and a preference model. Nobody is told that a post was liked or answered. |
+| E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql` — the bell, the five kinds, the unread count. Nothing leaves the product: e-mail needs a provider, a per-member preference model and an unsubscribe story. |
+| Realtime notification delivery | The bell's count is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. The chat is the one place with a Realtime subscription; a second one for the bell would need its own fan-out and its own reconnection behaviour, for a badge. |
+| A notifications page | The bell is a disclosure in the top bar, not a route: it loads the newest 20 and says how many more there are. Filters, paging and an archive are deferred until an inbox is large enough to need them. |
+| A notification for a join request, a decline or a removal | A request waiting on a moderator is already the pending count on the tribe page and in the directory; declining deliberately records nothing (see `0001_initial_schema.sql`); and a removed member learns by opening a tribe they can no longer enter. Each would be a second copy of something the product already says. |
 | Post images / media | The feed takes text and topics only. Profile pictures have a bucket of their own (migration `0005`), scoped to the owner's folder and to exactly one picture per member; post media would need per-post policy on top of that, plus a moderation story. A picker that could not upload would be a lie, so there is none. |
 | A "Following" feed view | Shipped in `0009_follows.sql`: the follow relationship exists now, so the view is built from data that really exists. |
 | A list of followers, or of who somebody follows | The counts are public; the lists are not. Publishing a relationship graph for every member is a privacy decision nobody has made, so the read surface of `follows` is two counts and one yes/no answer. |
@@ -624,7 +644,10 @@ placeholder button in the UI.
    columns and returns `followState: null`, so `/members/[username]` says the
    database needs the update instead of drawing a control whose counts would be
    invented, and `/feed?tab=following` reports the read failure rather than
-   showing an empty list. See [SETUP.md](./SETUP.md#4-database).
+   showing an empty list. `0010_notifications.sql` is authored and unapplied too:
+   its read model is a view that does not exist yet, so the navbar draws no badge
+   (rather than a zero it cannot back up) and opening the bell reports that the
+   database needs the update. See [SETUP.md](./SETUP.md#4-database).
 3. No E2E suite (see §9).
 4. No operator interface for reviewing reports; it is SQL-only.
 5. `npm audit` reports 5 high-severity transitive advisories, untriaged.
@@ -647,3 +670,11 @@ placeholder button in the UI.
    all) and the feed's tab parsing; the two policies and three definer helpers have
    only been read. The manual checks are listed in
    [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 9.
+10. `0010_notifications.sql` is in the same position, and slightly further from
+    proof: its helper, five triggers and read model have been read line by line
+    and parsed, but **no trigger has ever fired** here, so whether a like really
+    writes a row, whether the partial unique index deduplicates a repeated like,
+    and whether the view hides a blocked actor are unverified. The unit suite
+    covers `features/notifications/rules.ts` (the wording, the destinations and
+    the badge), which is all it can cover. The manual checks are
+    [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 10.

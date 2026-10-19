@@ -1,0 +1,142 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { Bell } from "lucide-react";
+import { loadNotificationsAction } from "@/features/notifications/actions";
+import { NotificationPanel } from "@/features/notifications/components/notification-panel";
+import { notificationBadgeText, notificationBellLabel } from "@/features/notifications/rules";
+import type { NotificationItem } from "@/types/domain";
+
+/**
+ * The notification bell in the top navbar.
+ *
+ * A disclosure, not a destination: there is no `/notifications` page, so the
+ * bell is not an entry in `navigation.ts` and a member never arrives at a route
+ * that has to exist for the icon to make sense. Opening it reads the inbox and
+ * marks what it showed as read in the same act, which is why there is no "mark
+ * all" button to press.
+ *
+ * The count comes from the server (the navbar's render reads it through
+ * `v_notification_list`), so the badge is never a number the interface invented.
+ * It is refreshed on every navigation rather than streamed: there is no Realtime
+ * subscription, so a notification that arrives while a page is open appears the
+ * next time the member moves — an honest delay, stated in docs/PRODUCT_SPEC.md
+ * §7, rather than a badge that quietly changes under the pointer.
+ *
+ * The local copy of the count exists for one reason: marking rows read must
+ * clear the badge without a page refresh. It is reset from the server's count
+ * whenever a new render brings one, so the interface cannot drift from the
+ * database by more than one panel opening.
+ */
+export function NotificationBell({ unreadCount }: { unreadCount: number | null }) {
+  const [open, setOpen] = useState(false);
+  const [badge, setBadge] = useState(unreadCount);
+  const [serverCount, setServerCount] = useState(unreadCount);
+  const [items, setItems] = useState<NotificationItem[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  // The server's count is the source of truth. The local copy exists so that
+  // marking rows read clears the badge without a page refresh; it is dropped the
+  // moment a new render brings a different count from the server, which is the
+  // documented way to adjust state when a prop changes — during render, not in
+  // an effect, so there is no second paint to sit through.
+  if (unreadCount !== serverCount) {
+    setServerCount(unreadCount);
+    setBadge(unreadCount);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+
+    function handlePointerDown(event: MouseEvent | TouchEvent) {
+      const target = event.target as Node | null;
+      if (target && containerRef.current && !containerRef.current.contains(target)) {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+    };
+  }, [open]);
+
+  function load() {
+    startTransition(async () => {
+      const result = await loadNotificationsAction();
+
+      if (result.status === "error") {
+        // Nothing is drawn from an earlier load: the error is the answer.
+        setItems(null);
+        setError(result.message);
+        return;
+      }
+
+      setError(null);
+      setItems(result.items);
+      setTotal(result.total);
+      // The rows were marked read, so the badge is zero — unless the write
+      // failed, in which case it keeps the count the database still reports.
+      setBadge(result.markedRead ? 0 : result.unread);
+    });
+  }
+
+  function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    load();
+  }
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        aria-label={notificationBellLabel(badge)}
+        className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-lime-ink/70 hover:bg-black/10 hover:text-lime-ink"
+      >
+        <Bell aria-hidden="true" className="size-5" />
+        {badge !== null && badge > 0 ? (
+          <span
+            aria-hidden="true"
+            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white"
+          >
+            {notificationBadgeText(badge)}
+          </span>
+        ) : null}
+      </button>
+
+      {open ? (
+        <NotificationPanel
+          id={panelId}
+          items={items}
+          total={total}
+          error={error}
+          onSelect={() => setOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}

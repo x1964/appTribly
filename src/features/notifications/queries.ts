@@ -1,0 +1,131 @@
+import "server-only";
+
+import { cache } from "react";
+import { NOTIFICATION_PAGE_SIZE } from "@/lib/constants";
+import { isNotificationKind } from "@/features/notifications/rules";
+import { avatarPublicUrl } from "@/lib/supabase/storage";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { PostgrestError } from "@supabase/supabase-js";
+import type { NotificationItem } from "@/types/domain";
+import type { Tables } from "@/types/database.types";
+
+/**
+ * Notification reads.
+ *
+ * Both reads go through `v_notification_list`, never through the table, so the
+ * rules that decide what a member may see live in one place: the recipient is
+ * `auth.uid()` (the table's `notifications_select_own` policy), the actor must
+ * still be readable and the subject must still be openable (the view's own
+ * filters). The unread badge is counted through the same view, which is what
+ * keeps the number on the bell equal to the number of rows the panel can draw.
+ *
+ * `cache()` shares one count per request between the navbar's render and
+ * anything else that asks. It is a count only — never a list — so nothing here
+ * needs to be aware of who else is looking.
+ */
+
+/**
+ * True when a failure means this database has not had 0010 applied yet.
+ *
+ * `42P01` is Postgres saying the relation does not exist and `PGRST205` is
+ * PostgREST saying it cannot find it in its schema cache; both are the database
+ * telling us about a migration, not about the member's request.
+ */
+export function needsNotificationMigration(error: { code?: string } | null | undefined): boolean {
+  return error?.code === "42P01" || error?.code === "PGRST205";
+}
+
+/** How many notifications are waiting, or null when the inbox could not be read. */
+export const getUnreadNotificationCount = cache(async (): Promise<number | null> => {
+  const supabase = await createSupabaseServerClient();
+
+  const { count, error } = await supabase
+    .from("v_notification_list")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null);
+
+  if (error) return null;
+  return count ?? 0;
+});
+
+/** One notification row, or null for a value this build has no wording for. */
+function toNotificationItem(row: Tables<"v_notification_list">): NotificationItem | null {
+  // Guarded rather than cast: a database that grew a kind the interface has not
+  // been taught would otherwise be announced with a sentence nobody wrote.
+  if (!isNotificationKind(row.kind)) return null;
+  const subjectType =
+    row.subject_type === "post" || row.subject_type === "tribe" ? row.subject_type : null;
+
+  return {
+    id: row.id,
+    kind: row.kind,
+    createdAt: row.created_at,
+    readAt: row.read_at,
+    actorId: row.actor_id,
+    actorUsername: row.actor_username,
+    actorDisplayName: row.actor_display_name,
+    actorAvatarUrl: avatarPublicUrl(row.actor_avatar_path),
+    subjectType,
+    subjectId: row.subject_id,
+    subjectTribeSlug: row.subject_tribe_slug,
+    subjectTribeName: row.subject_tribe_name,
+  };
+}
+
+export type NotificationInbox = {
+  items: NotificationItem[];
+  /** Every notification the member has, not only the ones loaded. */
+  total: number;
+  /** How many of them were unread when they were read. */
+  unread: number;
+};
+
+/**
+ * The newest slice of the inbox, its total, and how many were unread.
+ *
+ * The unread count is asked for separately because it is not the same question
+ * as "how many of the loaded rows are unread": the panel loads a window, while
+ * the badge counts the whole inbox. Both reads run together — they do not depend
+ * on each other — and any failure returns `inbox: null` with the error, so the
+ * caller can say what went wrong instead of drawing an empty list.
+ */
+export async function readNotificationInbox(
+  limit: number = NOTIFICATION_PAGE_SIZE,
+): Promise<{ inbox: NotificationInbox | null; error: PostgrestError | null }> {
+  const supabase = await createSupabaseServerClient();
+
+  const [unreadRead, listRead] = await Promise.all([
+    supabase
+      .from("v_notification_list")
+      .select("id", { count: "exact", head: true })
+      .is("read_at", null),
+    supabase
+      .from("v_notification_list")
+      .select(
+        "id, kind, created_at, read_at, actor_id, actor_username, actor_display_name, actor_avatar_path, subject_type, subject_id, subject_tribe_slug, subject_tribe_name",
+        { count: "exact" },
+      )
+      .order("created_at", { ascending: false })
+      .limit(limit),
+  ]);
+
+  const error = unreadRead.error ?? listRead.error;
+  if (error) return { inbox: null, error };
+
+  const items: NotificationItem[] = [];
+  for (const row of listRead.data ?? []) {
+    const item = toNotificationItem(row);
+    if (item) items.push(item);
+  }
+
+  return {
+    inbox: {
+      items,
+      total: listRead.count ?? items.length,
+      // Falling back to the unread rows actually loaded can only ever understate
+      // the badge, and only if PostgREST withheld a count it was asked for.
+      unread: unreadRead.count ?? items.filter((item) => item.readAt === null).length,
+    },
+    error: null,
+  };
+}

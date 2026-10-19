@@ -14,6 +14,7 @@ import {
 } from "@/components/layout/navigation";
 import { useSidebar } from "@/components/layout/sidebar-provider";
 import { FocusTimerControl } from "@/features/focus/components/focus-timer";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { buttonClasses } from "@/components/ui/button";
 
 /**
@@ -21,17 +22,27 @@ import { buttonClasses } from "@/components/ui/button";
  *
  * One bar for every width, with the controls that belong at that width: the
  * sidebar toggle on desktop only, the brand mark where the sidebar is not shown,
- * a quiet context label, the focus timer, and the member search that submits to
- * the discovery page (the only text search the product has).
+ * a quiet context label, the member search that submits to the discovery page,
+ * the focus timer, the notification bell, and — below `md`, where the sidebar is
+ * not on screen — the composer and the account menu.
  *
  * The header is the *one* large surface that carries the lime. Everything below
  * stays neutral and keeps the brand green for actions, so the bar reads as a
  * frame around the product rather than as decoration competing with it.
  *
- * There is no notification bell: the product has no notifications, and an icon
- * with a badge nobody can open would be a promise the build does not keep.
+ * The bell is drawn only for a signed-in member and only where the session
+ * exists: `unreadCount` is the server's count, and `null` means the inbox could
+ * not be read at all (a database without 0010 applied), in which case the bell
+ * is still there and says so when opened rather than showing a zero it cannot
+ * back up.
  */
-export function AppTopNavbarView({ user }: { user: ShellUser | null }) {
+export function AppTopNavbarView({
+  user,
+  unreadCount,
+}: {
+  user: ShellUser | null;
+  unreadCount: number | null;
+}) {
   const pathname = usePathname();
   const { collapsed, toggle } = useSidebar();
   const title = pageTitleFor(pathname);
@@ -87,6 +98,8 @@ export function AppTopNavbarView({ user }: { user: ShellUser | null }) {
           </Form>
 
           <FocusTimerControl variant="navbar" />
+
+          {user ? <NotificationBell unreadCount={unreadCount} /> : null}
 
           <Link
             href={COMPOSER_HREF}

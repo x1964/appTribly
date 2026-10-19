@@ -187,6 +187,17 @@ Or paste the files into **SQL Studio** in the dashboard, in filename order.
 > reports no follow columns, so nothing renders a zeroed count), and
 > `/feed?tab=following` reports that it could not load its posts rather than
 > showing an empty list.
+>
+> `0010_notifications.sql` adds the notification bell. `public.notifications`
+> holds one fact per row (recipient, actor, kind, and a post or tribe subject),
+> and **nobody writes it from the application**: the table has no `insert` policy
+> at all, and the only writer is `public.create_notification()`, which the five
+> triggers in this migration call. The only column a member may change is
+> `read_at`. Applying it changes no existing table, policy or view — it only adds
+> one table, one index pair, one read model (`v_notification_list`) and five
+> triggers — so it is **additive** and safe on a live project. Until it is
+> applied, the navbar draws its bell but no badge (rather than a zero it cannot
+> back up) and opening the bell says the database needs the update.
 
 ### Checking the grants landed
 
@@ -305,6 +316,7 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | `/feed` says "We could not load the feed" while everything else works | Migration `0004_post_feed.sql` has not been applied to that project, so `posts` and `v_post_feed` do not exist (PostgREST reports `PGRST205`/`PGRST202`). Apply 0004. See §4. |
 | The tribe workspace tabs are missing, or the chat/projects/board report that they could not load | Migration `0007_tribe_workspace.sql` has not been applied, so `tribe_messages`, `tribe_projects`, `tribe_tasks` and their views do not exist (PostgREST reports `PGRST205`/`PGRST202`). The tribe page, the directory and the dashboard keep working. Apply 0007. See §4. |
 | A profile shows `Following needs a database update`, or the Following feed view reports that it could not load | Migration `0009_follows.sql` has not been applied, so `public.follows` and the follow columns on `v_profile_detail`/`v_post_feed` do not exist (PostgREST reports `PGRST205`/`42703`). Every other page keeps working, and the profile deliberately renders no counts rather than zeroes. Apply 0009. See §4. |
+| The bell shows no badge, and opening it says `Notifications need a database update` | Migration `0010_notifications.sql` has not been applied, so `public.notifications` and `v_notification_list` do not exist (PostgREST reports `PGRST205`/`42P01`). Every page keeps working, and the bell deliberately shows no count rather than a zero it cannot back up. Apply 0010. See §4. |
 | The chat says "Live updates unavailable — messages still send" | The Realtime publication does not include `tribe_messages`, or the browser client could not be created. Check `select pg_get_publication_tables('supabase_realtime');` — `0007` adds the table to that publication, guarded, so a project that renamed it keeps applying the file but never receives live inserts. Messages still send and the manual refresh still works. |
 | `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
 | `supabase start` asks for `config.toml` | Run `npx supabase init` once, as shown in §4. |

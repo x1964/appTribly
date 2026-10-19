@@ -161,6 +161,23 @@ with the smallest set of controls that makes it useful rather than noisy.
 | Abuse guard | A trigger rejects the 11th post and the 31st comment inside an hour per member. |
 | Empty and error states | Every view has its own honest empty state with a next step, a section with no real data is not rendered at all (the meetup strip disappears when nothing is upcoming), and a failed read says so instead of showing an empty feed. |
 
+### 4.10 Notifications
+
+The bell in the top navbar: what happened while the member was away, in one
+disclosure. It is a panel and not a route — there is no `/notifications` page —
+so it is not an entry in the navigation shell, and a member never lands on a page
+that exists only to justify an icon.
+
+| Capability | Criteria |
+| --- | --- |
+| Where it lives | A bell in the top navbar, next to the focus timer, on every breakpoint. The unread count comes from the server (a count over the notification read model), so the badge is never a number the interface invented; it is refreshed on each navigation (see §7 for the deliberate absence of Realtime). |
+| What produces one | Five real events, and only these: somebody **follows** you, **likes** your post, **comments** on your post, a moderator **invites** you to a tribe, and a moderator **approves** your request to join one. Each is written by a database trigger on the row that was really written, never by the interface — so a member cannot forge a notification or write into somebody else's inbox. |
+| Reading it | Opening the bell loads the newest 20 and marks what it showed as read; the badge clears because the database was told so, not because the interface assumed it. Rows that were still unread when the panel opened keep a dot for that opening, so a member can see what was new. |
+| The list | Each row: the actor's picture and name, what they did, and a relative timestamp. A row links to the follower's profile, the post, or the tribe. The panel says "showing the newest 20 of 34" whenever it is showing less than the member has. |
+| Nothing to open, nothing drawn | A notification whose actor the member may no longer read (a block, a private profile) and one whose subject they may no longer open (a deleted post, a withdrawn invitation) are not in the list and not in the count. The badge is counted through the same read model, so the two can never disagree. |
+| Repeats | A like taken back and given again, or a script looping over it, does not stack: while the member has not opened the panel, the same actor repeating the same act on the same subject is one row. After they have read it, the next act is news again. |
+| Empty and error states | An inbox with nothing in it says what will land there. A database that has not had `0010_notifications.sql` applied says the database needs the update when the bell is opened — it does not draw a zero count it cannot back up. |
+
 ## 5. Core user flows
 
 **Find a collaborator**
@@ -226,8 +243,23 @@ feed -> write a post ("stuck on the import pipeline")
 discover (or a post) -> open a member -> Follow
    -> the button reads "Following" and the real follower count moves with it
    -> their posts now appear in feed -> Following, newest first
+   -> they see "started following you" in their bell, and can open your profile
+      from it — which is the only way to learn who follows them
    -> Unfollow removes the edge; a block makes it inert either way, because a
       block already hides their posts everywhere
+```
+
+**Catch up on what happened**
+
+```
+a member acts: likes your post, replies to it, follows you, invites you to a
+   tribe, or approves your request to join one
+   -> the bell in the navbar counts it (the count is a real database count)
+   -> you open the bell -> the newest 20 are listed, each linking to the
+      profile, the post or the tribe
+   -> opening it marks them read, so the badge clears
+   -> anything you can no longer open is not in the list and not in the count:
+      a blocked member's like, a deleted post, a withdrawn invitation
 ```
 
 ## 6. Data model (summary)
@@ -240,6 +272,8 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
                      │                                     └──< tribe_tasks
                      ├──< session_participants >── cowork_sessions ──1:1── session_meeting_links
                      ├──< follows         (one-way; a self-follow is refused)
+                     ├──< notifications   (written only by triggers; read_at is the
+                     │                     one column the recipient may change)
                      ├──< posts ──< post_likes
                      │        ├──< post_comments
                      │        ├──< post_bookmarks
@@ -262,6 +296,12 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
   `select` policy either: the only things readable from it are the two counts
   and one yes/no question ("does this viewer follow them"), through the definer
   helpers in `0009_follows.sql`.
+* `notifications` records one fact per row: the recipient, the actor, the kind
+  and the subject (a post or a tribe, or neither when the actor *is* the subject,
+  as in a follow). It has no `insert` policy at all — the only writer is the
+  definer helper the triggers in `0010_notifications.sql` call — and its
+  `update` grant covers `read_at` alone, so marking a notification read is the
+  only thing a member can change about one.
 * `tribe_messages` is append-only (no `updated_at`, no UPDATE privilege). Its
   `client_id` plus a partial unique index on `(tribe_id, client_id)` makes a send
   idempotent, which is what lets the composer show the message before the server
@@ -293,7 +333,10 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Task dependencies, estimates, sprints | Three statuses and one assignee is what a small tribe keeps up to date. |
 | Payments or subscriptions | |
 | AI member matching | Relevance is transparent: shared skills and goals, and — in the feed — a count of shared topics. |
-| Notifications (e-mail or push) | Nobody is told that their post was liked or answered, or that they gained a follower. |
+| E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql`: likes, comments, new followers and tribe invitations arrive in the bell. Nothing leaves the product — e-mail needs a provider, a per-member preference and an unsubscribe story. |
+| Realtime notification delivery | The badge is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. No subscription to keep alive, and no badge that changes under the pointer. |
+| A notifications page | The bell is a disclosure, not a route: it loads the newest 20 and says how many more there are. A full page — filters, paging, an archive — is deferred until an inbox is big enough to need one. |
+| A notification for a join request, a decline or a removal | A request waiting on a moderator is the pending count on the tribe page and in the directory; declining a request deliberately records nothing (see 0001); and a removed member finds out by opening a tribe they can no longer enter. Copying any of those into the inbox would say it twice. |
 | Profile picture moderation | Pictures can be reported like any other profile, but there is no review queue and no content scanning. Size and type are capped by the bucket; a member's picture is as public as the profile it belongs to. |
 | Post images or media | The feed accepts text and topics only. Profile pictures have a bucket of their own; post media would need per-post policy and a moderation story on top. The feed deliberately ships without a preview that could not upload. |
 | A "Following" feed view | Shipped in `0009_follows.sql`: the follow relationship now exists, so there is a Following view to fill. |

@@ -20,9 +20,11 @@ import {
  * component.
  *
  * Only routes that actually exist are listed. Anything the MVP deliberately
- * left out (notifications, saved posts, messages) is documented as deferred in
+ * left out (saved posts, messages) is documented as deferred in
  * `docs/PRODUCT_SPEC.md` and has no entry, because a navigation link to a page
- * that does not exist is a broken promise.
+ * that does not exist is a broken promise. Notifications are not a destination
+ * either: they open from the bell in the top navbar, which is a disclosure and
+ * not a route (`src/features/notifications/`).
  */
 
 export type NavItemId =

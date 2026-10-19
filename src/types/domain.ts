@@ -1,4 +1,5 @@
 import type { Tables } from "@/types/database.types";
+import type { NotificationKind } from "@/lib/constants";
 
 /**
  * Domain view models.
@@ -310,6 +311,36 @@ export type MyReport = {
   createdAt: string;
   reviewedAt: string | null;
 };
+
+/**
+ * One notification in the member's inbox (read through `v_notification_list`).
+ *
+ * The actor is never missing: the trigger that writes a notification refuses
+ * one without an actor, the view inner-joins `profiles`, and an actor the
+ * viewer may no longer read — a block, a private profile — takes the row out of
+ * the list instead of drawing it without a name. The tribe fields are likewise
+ * resolved by the view, which only returns a tribe subject the member can still
+ * open.
+ */
+export type NotificationItem = {
+  id: string;
+  kind: NotificationKind;
+  createdAt: string;
+  /** When the member saw it; null while it is still unread. */
+  readAt: string | null;
+  actorId: string;
+  actorUsername: string;
+  actorDisplayName: string;
+  actorAvatarUrl: string | null;
+  /** `post` and `tribe` name a subject; `null` means the actor is the subject. */
+  subjectType: NotificationSubjectType | null;
+  subjectId: string | null;
+  subjectTribeSlug: string | null;
+  subjectTribeName: string | null;
+};
+
+/** The two things a notification can be about. `null` is the third case. */
+export type NotificationSubjectType = "post" | "tribe";
 
 /** Shared shape returned by every Server Action (serialisable for useActionState). */
 export type ActionState = {

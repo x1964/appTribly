@@ -46,6 +46,7 @@ Set up the database (migrations, seed data, local stack) in
 | Dashboard aggregating your tribes, sessions and members to meet | ✅ |
 | Community feed: composer, topics, likes, private bookmarks, comments, edit/delete, reporting | ⚠️ Needs migration `0004` applied to the database (see below) |
 | Following a member, and a Following feed view of the people you follow | ⚠️ Needs migration `0009` applied to the database (see below) |
+| Notifications: a bell in the top navbar, an unread count, and one row per follow, like, comment and tribe invitation | ⚠️ Needs migration `0010` applied to the database (see below) |
 | Blocked-members list | ⚠️ Needs migration `0002` applied to the database (see below) |
 
 Everything above is enforced by Row Level Security in the database, not by the
@@ -104,6 +105,14 @@ npx supabase db push
    follow control (the profile read reports no follow columns at all, so nothing
    renders a zeroed count), and the Following feed view reports that it could not
    load its posts rather than showing an empty list.
+8. **Notifications.** `supabase/migrations/0010_notifications.sql` adds
+   `public.notifications`, one read model (`v_notification_list`) and the one
+   `security definer` writer the five triggers call: a follow, a like, a comment,
+   a tribe invitation and an approved join request each write a row, and nothing
+   else can — the table has no `insert` policy at all, and the only column a
+   member may change is `read_at`. It is additive and safe on a live project.
+   Until it is applied, the navbar draws the bell but no badge (rather than a zero
+   it cannot back up) and opening it says the database needs the update.
 
 ---
 
@@ -139,7 +148,8 @@ src/
 supabase/
   migrations/   # 0001 schema, 0002 safety read models, 0003 table privileges,
                 # 0004 community feed, 0005 profile pictures,
-                # 0006 username registration, 0007 tribe workspace
+                # 0006 username registration, 0007 tribe workspace,
+                # 0008 focus posts, 0009 following, 0010 notifications
   seed.sql      # curated skill catalogue
   seed.demo.sql # optional local-only demo content
 tests/          # unit + integration
@@ -165,17 +175,17 @@ Full detail: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 This is an **MVP**. English/LTR only; Arabic and RTL support is explicitly
 deferred rather than half-built. Also out of scope for now: direct messages
-between members, payments, AI matching, notifications, post image attachments,
-calendar sync and a native mobile app. None of them has a placeholder button in
-the UI. See
+between members, payments, AI matching, **e-mail and push** notifications (in-app
+notifications are built — see migration `0010`), post image attachments, calendar
+sync and a native mobile app. None of them has a placeholder button in the UI. See
 [`docs/PRODUCT_SPEC.md`](./docs/PRODUCT_SPEC.md#7-non-goals-for-the-mvp).
 
 Members can set a **profile picture**, and that is the only image the app stores.
-A post still has no attachments of its own (that needs a bucket and policy set
-separate from the `avatars` bucket) and the feed has no "Following" view (there is
-no follow relationship in the data model) — both are documented as deferred rather
-than stubbed.
+A post still has no attachments of its own (that needs a bucket and a policy set
+separate from the `avatars` bucket), and notifications have no page — the bell is
+a panel in the top bar that loads the newest twenty and says how many more there
+are. Both are documented as deferred rather than stubbed.
 
 Known gaps are listed honestly in
-[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md#10-known-gaps) and
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md#11-known-gaps) and
 [`docs/SECURITY.md`](./docs/SECURITY.md#7-known-gaps-and-accepted-risks-mvp).
