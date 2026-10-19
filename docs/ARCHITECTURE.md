@@ -469,12 +469,14 @@ deployment has to be fixed). They read differently on purpose.
   prevents a layout shift. `Geist Mono` (`--font-mono`) is reserved for code and
   diagnostics. No component sets a font family of its own.
 * **The brand mark is one asset, rendered in one place.**
-  `components/layout/logo.tsx` loads `public/logo.webp` (500×500, transparent
-  background) through `next/image`, so the bar cannot shift while it loads and
-  no component has to know the intrinsic size. There is no second wordmark and
-  no inline copy of the mark.
+  `components/layout/logo.tsx` loads `public/logo.webp` (500×500) through
+  `next/image`, so the bar cannot shift while it loads and no component has to
+  know the intrinsic size. There is no second wordmark and no inline copy of the
+  mark. The mark carries its own dark ground instead of a transparent
+  background, so it is drawn as a square tile on every surface — it does not take
+  the colour of what is behind it and needs no plate of its own.
   The browser-tab icon is derived from that same file: `app/icon.png` is
-  `logo.webp` with its transparent padding trimmed, re-encoded at 192×192 (the
+  `logo.webp` re-encoded at 192×192 as a palette PNG (the
   `icon` file convention accepts only `.ico/.jpg/.jpeg/.png/.svg`, so the WebP has
   to be converted), and there is deliberately no `favicon.ico` — a second icon
   file would just race the first one. Re-generate `app/icon.png` from

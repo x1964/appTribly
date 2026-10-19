@@ -4,9 +4,10 @@ import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 /**
- * The brand mark, shipped from `public/`. It is 500×500 with a transparent
- * background, so it needs no plate behind it and sits on every surface the
- * header, the footer and the auth card already use.
+ * The brand mark, shipped from `public/`. It is 500×500 and carries its own dark
+ * ground rather than a transparent background, so it is drawn as a square tile
+ * wherever it appears — the header and the lime top bar, the footer, the auth
+ * card and the 404 — and it does not take the colour of the surface behind it.
  */
 const MARK_SRC = "/logo.webp";
 const MARK_INTRINSIC_SIZE = 500;
