@@ -473,10 +473,14 @@ deployment has to be fixed). They read differently on purpose.
   `next/image`, so the bar cannot shift while it loads and no component has to
   know the intrinsic size. There is no second wordmark and no inline copy of the
   mark. The mark carries its own dark ground instead of a transparent
-  background, so it is drawn as a square tile on every surface — it does not take
-  the colour of what is behind it and needs no plate of its own.
+  background, so it is drawn as a rounded tile on every surface — it does not
+  take the colour of what is behind it and needs no plate of its own. The corner
+  radius lives in that component (`rounded-[22%]`, a percentage so both sizes are
+  one shape) rather than in the file, because the file is also the source of the
+  tab icon.
   The browser-tab icon is derived from that same file: `app/icon.png` is
-  `logo.webp` re-encoded at 192×192 as a palette PNG (the
+  `logo.webp` re-encoded at 192×192 as a palette PNG, with the same 22% radius
+  baked into its alpha channel (a tab icon cannot be styled with CSS; the
   `icon` file convention accepts only `.ico/.jpg/.jpeg/.png/.svg`, so the WebP has
   to be converted), and there is deliberately no `favicon.ico` — a second icon
   file would just race the first one. Re-generate `app/icon.png` from

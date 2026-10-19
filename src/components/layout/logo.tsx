@@ -5,12 +5,24 @@ import { cn } from "@/lib/utils";
 
 /**
  * The brand mark, shipped from `public/`. It is 500×500 and carries its own dark
- * ground rather than a transparent background, so it is drawn as a square tile
- * wherever it appears — the header and the lime top bar, the footer, the auth
- * card and the 404 — and it does not take the colour of the surface behind it.
+ * ground rather than a transparent background, so it does not take the colour of
+ * the surface behind it: the header and the lime top bar, the footer, the auth
+ * card and the 404 all show the same dark mark.
  */
 const MARK_SRC = "/logo.webp";
 const MARK_INTRINSIC_SIZE = 500;
+
+/**
+ * The mark's corners, declared once because this is the only place the mark is
+ * rendered.
+ *
+ * The file is a square, and a square of flat colour reads as a cropped photo;
+ * the same square with icon corners reads as a mark. The radius is a percentage
+ * so the 32px and the 40px mark are one shape rather than two, at the app-icon
+ * proportion (`22%`, where an iOS squircle is ~22%). `app/icon.png` carries the
+ * same radius baked in, because a browser-tab icon has no CSS to round it.
+ */
+const MARK_RADIUS = "rounded-[22%]";
 
 /**
  * Everything that changes with `size`, in one place so the rendered class and
@@ -63,7 +75,7 @@ export function Logo({
         width={MARK_INTRINSIC_SIZE}
         height={MARK_INTRINSIC_SIZE}
         sizes={sizes}
-        className={cn("shrink-0", mark)}
+        className={cn("shrink-0", MARK_RADIUS, mark)}
       />
       <span className={cn(text, wordmarkClassName)}>
         {APP_NAME}
