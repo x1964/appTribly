@@ -4,6 +4,7 @@ import {
   notificationAction,
   notificationBadgeText,
   notificationBellLabel,
+  notificationIndicator,
   notificationOverflow,
   notificationPath,
 } from "@/features/notifications/rules";
@@ -165,6 +166,34 @@ describe("the bell's label and badge", () => {
     expect(notificationBadgeText(9)).toBe("9");
     expect(notificationBadgeText(10)).toBe("9+");
     expect(notificationBadgeText(120)).toBe("9+");
+  });
+
+  it("announces an unfinished profile alongside whatever the count says", () => {
+    // The dot is decoration; the button is what a screen reader reads, so the
+    // setup state is spoken whether or not a number is also there.
+    expect(notificationBellLabel(0, true)).toBe("Notifications, profile setup to finish");
+    expect(notificationBellLabel(null, true)).toBe("Notifications, profile setup to finish");
+    expect(notificationBellLabel(3, true)).toBe(
+      "Notifications, 3 unread, profile setup to finish",
+    );
+    expect(notificationBellLabel(3, false)).toBe("Notifications, 3 unread");
+  });
+});
+
+describe("what the bell's badge slot draws", () => {
+  it("gives the slot to the real number when there is one", () => {
+    expect(notificationIndicator(1, false)).toBe("unread");
+    expect(notificationIndicator(1, true)).toBe("unread");
+    expect(notificationIndicator(9, true)).toBe("unread");
+  });
+
+  it("draws the setup dot only when there is no number to draw", () => {
+    expect(notificationIndicator(0, true)).toBe("setup");
+    // An unreadable inbox is not evidence of nothing to do: the profile state
+    // is known independently, so the dot still marks it.
+    expect(notificationIndicator(null, true)).toBe("setup");
+    expect(notificationIndicator(null, false)).toBe("none");
+    expect(notificationIndicator(0, false)).toBe("none");
   });
 });
 

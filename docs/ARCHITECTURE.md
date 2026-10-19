@@ -93,7 +93,9 @@ trigger, and the only mutation it has is "mark what I was shown as read". The on
 thing it shows that is *not* a notification — the profile-setup nudge — is derived
 from the member's own profile on the server and counted by nothing, which is why
 the bell stays a pure read of that inbox plus one standing invitation
-(`features/profiles/rules.ts` → `profileSetupNudge`).
+(`features/profiles/rules.ts` → `profileSetupNudge`). The bell's badge slot is
+shared between the two and never adds them: `notificationIndicator` gives it to
+the unread count when there is one and to a dot for the nudge otherwise.
 
 ### The dependency rule
 

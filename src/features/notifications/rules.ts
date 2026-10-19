@@ -90,9 +90,35 @@ export function notificationPath(item: {
 }
 
 /** What the bell button says. `null` counts mean the inbox could not be read. */
-export function notificationBellLabel(unreadCount: number | null): string {
-  if (unreadCount === null || unreadCount <= 0) return "Notifications";
-  return `Notifications, ${unreadCount} unread`;
+export function notificationBellLabel(
+  unreadCount: number | null,
+  setupPending = false,
+): string {
+  const unread =
+    unreadCount !== null && unreadCount > 0 ? `${unreadCount} unread` : null;
+  // Said out loud even when the badge is already drawing it, because the dot is
+  // decoration and the button is what a screen reader reads.
+  const setup = setupPending ? "profile setup to finish" : null;
+  return ["Notifications", unread, setup].filter(Boolean).join(", ");
+}
+
+/**
+ * What the bell's badge slot draws.
+ *
+ * One slot, two meanings, and the real number always wins: a member with unread
+ * notifications sees the count, and the profile-setup nudge — which is not a
+ * count and must never be added to one — takes the slot only when there is no
+ * number to draw. It is a dot, never a digit, so it cannot be read as "you have
+ * one notification", and it is the same signal the panel opens with.
+ */
+export type NotificationIndicator = "unread" | "setup" | "none";
+
+export function notificationIndicator(
+  unreadCount: number | null,
+  setupPending: boolean,
+): NotificationIndicator {
+  if (unreadCount !== null && unreadCount > 0) return "unread";
+  return setupPending ? "setup" : "none";
 }
 
 /**

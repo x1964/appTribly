@@ -4,7 +4,11 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Bell } from "lucide-react";
 import { loadNotificationsAction } from "@/features/notifications/actions";
 import { NotificationPanel } from "@/features/notifications/components/notification-panel";
-import { notificationBadgeText, notificationBellLabel } from "@/features/notifications/rules";
+import {
+  notificationBadgeText,
+  notificationBellLabel,
+  notificationIndicator,
+} from "@/features/notifications/rules";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
 import type { NotificationItem } from "@/types/domain";
 
@@ -32,8 +36,12 @@ import type { NotificationItem } from "@/types/domain";
  * `setup` is read on the server and passed through, not fetched here: it is
  * derived from the member's own profile rather than from the inbox, so it is
  * already known when the panel opens and is never affected by whether the
- * notifications table could be read. It stays out of the badge for the same
- * reason it stays out of the list's read state — it is not news.
+ * notifications table could be read. It is never *added* to the badge — it is
+ * not a count — but it does claim the badge slot when there is no number to put
+ * there: a dot rather than a digit (`notificationIndicator`), so a member who
+ * has never opened the bell still sees that something is waiting inside. Once
+ * the profile is finished the dot goes, and the slot belongs to unread news
+ * alone.
  */
 export function NotificationBell({
   unreadCount,
@@ -52,6 +60,8 @@ export function NotificationBell({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const setupPending = setup !== null;
+  const indicator = notificationIndicator(badge, setupPending);
 
   // The server's count is the source of truth. The local copy exists so that
   // marking rows read clears the badge without a page refresh; it is dropped the
@@ -127,17 +137,26 @@ export function NotificationBell({
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={notificationBellLabel(badge)}
+        aria-label={notificationBellLabel(badge, setupPending)}
         className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-lime-ink/70 hover:bg-black/10 hover:text-lime-ink"
       >
         <Bell aria-hidden="true" className="size-5" />
-        {badge !== null && badge > 0 ? (
+        {indicator === "unread" && badge !== null ? (
           <span
             aria-hidden="true"
             className="absolute -end-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white"
           >
             {notificationBadgeText(badge)}
           </span>
+        ) : null}
+        {indicator === "setup" && !open ? (
+          <span
+            aria-hidden="true"
+            // A dot, not a number: the ring matches the lime bar so it reads as
+            // sitting on the icon rather than as a second badge, and the colour
+            // separates "something to do" from the red "something happened".
+            className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full bg-brand-700 ring-2 ring-lime-brand"
+          />
         ) : null}
       </button>
 
