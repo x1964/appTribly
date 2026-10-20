@@ -83,13 +83,13 @@
  * area (a phone with a home indicator) so the bottom bar never sits under it.
  */
 :root {
-  --shell-sidebar-width: 15rem;
+  --shell-sidebar-width: 18rem;
   /*
    * The shell's measurements, read off the design references
-   * (`docs/design-references/`): the rail in `sidebar.png` is 240px wide with a
-   * 44px destination, an 8px gap between them and a 12px inset, and the bar in
-   * `navbar.png` is 63px tall with a 42px tile. The rail's icon state is
-   * `feed-reference`'s ~72px strip.
+   * (`docs/design-references/`): the rail in `sidebar.png` is 288px wide with a
+   * 56px destination, an 8px gap between them, a 24px icon and a 12px inset, and
+   * the bar in `navbar.png` is 63px tall with a 42px tile. The rail's icon state
+   * is `feed-reference`'s ~72px strip.
    */
   --shell-sidebar-collapsed-width: 4.5rem;
   --shell-topbar-height: 4rem;

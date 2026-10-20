@@ -1,7 +1,10 @@
 import {
+  CalendarDays,
   Compass,
-  Handshake,
-  Newspaper,
+  House,
+  MapPin,
+  MessageCircle,
+  Share2,
   UserRound,
   Users,
   type LucideIcon,
@@ -17,9 +20,16 @@ import { FRIENDS_HREF } from "@/features/friends/rules";
  * on it". Adding a destination to the product means adding one entry here — never
  * a second, hand-maintained route list inside a component.
  *
- * There are exactly **five primary destinations**, in this order:
+ * The mobile bottom bar stays at exactly **five destinations**, in this order:
  *
- *   Feed · Discover · Connections · Communities · Profiles
+ *   Home · Discovery · Connections · Communities · Account
+ *
+ * The desktop rail is the full reference: Home, Discovery, Connections, IRL,
+ * Events, Messages and Account, followed by the member's own communities and the
+ * Feedback link. IRL opens the real sessions list filtered to in-person
+ * meetups and Events opens the same list; Messages is the community-chat inbox.
+ * The destination ids stay stable route names; the labels are the surface the
+ * design reference draws.
  *
  * Everything else is secondary and lives in the account menu (Settings, Trust &
  * safety, Edit profile, Your profile) or is reached from a destination itself
@@ -30,12 +40,20 @@ import { FRIENDS_HREF } from "@/features/friends/rules";
  * A link to a page that does not exist is a broken promise, so only routes that
  * actually exist are listed. "Connections" is the existing `/friends` screen —
  * friendship requests and the member's own friends — renamed on the surface
- * without moving its route or its model. "Profiles" is the member's own profile;
- * discovering *other* people is what Discover is for, so there is no separate
+ * without moving its route or its model. "Account" is the member's own profile;
+ * discovering *other* people is what Discovery is for, so there is no separate
  * directory to point it at.
  */
 
-export type NavItemId = "feed" | "discover" | "friends" | "tribes" | "profile";
+export type NavItemId =
+  | "feed"
+  | "discover"
+  | "friends"
+  | "irl"
+  | "events"
+  | "messages"
+  | "tribes"
+  | "profile";
 
 export type NavGroupId = "core" | "personal";
 
@@ -84,8 +102,9 @@ export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
 ];
 
 /**
- * Destinations in the mobile bottom bar, in order — the same five as the
- * sidebar, in the same order, so the two can never disagree.
+ * Destinations in the mobile bottom bar, in order. The desktop rail is longer
+ * (IRL, Events and Messages are rail-only), but these five are the phone's whole
+ * destination set.
  */
 export const MOBILE_NAV_IDS: ReadonlyArray<NavItemId> = [
   "feed",
@@ -104,6 +123,18 @@ export const COMPOSER_HREF = "/feed#composer";
 
 export const DISCOVER_HREF = "/discover";
 
+/** The real in-person sessions list, which the rail labels IRL. */
+export const IRL_HREF = "/sessions?format=in_person";
+
+/** The real sessions list, which the rail labels Events. */
+export const EVENTS_HREF = "/sessions";
+
+/** The community-chat inbox. */
+export const MESSAGES_HREF = "/messages";
+
+/** The private product-feedback form. */
+export const FEEDBACK_HREF = "/feedback";
+
 /** Public profile path for a username. */
 export function profileHref(username: string): string {
   return `/members/${username}`;
@@ -113,24 +144,23 @@ export function profileHref(username: string): string {
  * Builds the navigation for a viewer.
  *
  * Feed, Discover and Communities only need a session, so they are always
- * present. Connections and Profiles need the viewer's own profile row (Connections
- * is the member's own social screen, Profiles is their own profile), so a
- * signed-in account whose profile row is missing gets the three browsable
- * destinations rather than a link that could not resolve.
+ * present. Connections, IRL, Events, Messages and Account need the viewer's own
+ * profile row, so a signed-in account whose profile row is missing gets the three
+ * browsable destinations rather than a link that could not resolve.
  */
 export function navigationItems(user: ShellUser | null): NavigationItem[] {
   const items: NavigationItem[] = [
     {
       id: "feed",
-      label: "Feed",
+      label: "Home",
       href: "/feed",
-      icon: Newspaper,
+      icon: House,
       group: "core",
       match: "prefix",
     },
     {
       id: "discover",
-      label: "Discover",
+      label: "Discovery",
       href: DISCOVER_HREF,
       icon: Compass,
       group: "core",
@@ -143,10 +173,40 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       id: "friends",
       label: "Connections",
       href: FRIENDS_HREF,
-      icon: Handshake,
+      icon: Share2,
       group: "personal",
       match: "prefix",
     });
+
+    // IRL and Events are the same real sessions read model seen through two
+    // honest lenses: the in-person ones, and every one. Both are queries on
+    // `/sessions`, so neither invents a second events feature.
+    items.push(
+      {
+        id: "irl",
+        label: "IRL",
+        href: IRL_HREF,
+        icon: MapPin,
+        group: "personal",
+        match: "prefix",
+      },
+      {
+        id: "events",
+        label: "Events",
+        href: EVENTS_HREF,
+        icon: CalendarDays,
+        group: "personal",
+        match: "prefix",
+      },
+      {
+        id: "messages",
+        label: "Messages",
+        href: MESSAGES_HREF,
+        icon: MessageCircle,
+        group: "personal",
+        match: "prefix",
+      },
+    );
   }
 
   items.push({
@@ -161,7 +221,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
   if (user) {
     items.push({
       id: "profile",
-      label: "Profiles",
+      label: "Account",
       href: profileHref(user.username),
       icon: UserRound,
       group: "personal",
@@ -221,10 +281,12 @@ export function activeNavItemId(
  * nothing rather than a title that would be wrong.
  */
 const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean }> = [
-  { path: "/feed", title: "Feed", exact: true },
+  { path: "/feed", title: "Home", exact: true },
   { path: "/feed", title: "Post" },
   { path: "/dashboard", title: "Dashboard" },
-  { path: "/discover", title: "Discover" },
+  { path: "/discover", title: "Discovery" },
+  { path: "/messages", title: "Messages", exact: true },
+  { path: "/feedback", title: "Feedback", exact: true },
   { path: "/friends", title: "Connections", exact: true },
   { path: "/tribes", title: "Communities", exact: true },
   { path: "/tribes/new", title: "Start a community" },

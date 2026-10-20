@@ -21,23 +21,32 @@ const SIGNED_OUT = navigationItems(null);
 const SIGNED_IN = navigationItems(VIEWER);
 
 describe("navigationItems", () => {
-  it("is exactly the five product destinations, in order", () => {
-    // The product's primary navigation is fixed at five items. This is the guard
-    // against a destination being added or dropped without the change being
-    // deliberate.
+  it("is the full destination set, in order", () => {
+    // The rail is the design reference: the six row destinations plus the
+    // communities section and the account row. `tribes` and `profile` are in the
+    // list because they are still real destinations, even though the rail draws
+    // them as the communities section and the account menu rather than two more
+    // rows. This is the guard against a destination being added or dropped
+    // without the change being deliberate.
     expect(SIGNED_IN.map((item) => item.id)).toEqual([
       "feed",
       "discover",
       "friends",
+      "irl",
+      "events",
+      "messages",
       "tribes",
       "profile",
     ]);
     expect(SIGNED_IN.map((item) => item.label)).toEqual([
-      "Feed",
-      "Discover",
+      "Home",
+      "Discovery",
       "Connections",
+      "IRL",
+      "Events",
+      "Messages",
       "Communities",
-      "Profiles",
+      "Account",
     ]);
     expect(SIGNED_IN.every((item) => item.href.startsWith("/"))).toBe(true);
   });
@@ -49,8 +58,15 @@ describe("navigationItems", () => {
 
   it("keeps the personal destinations behind a profile row", () => {
     const personal = groupItems(SIGNED_IN, "personal");
-    expect(personal.map((item) => item.id)).toEqual(["friends", "tribes", "profile"]);
-    expect(personal[2]?.href).toBe(profileHref("sara"));
+    expect(personal.map((item) => item.id)).toEqual([
+      "friends",
+      "irl",
+      "events",
+      "messages",
+      "tribes",
+      "profile",
+    ]);
+    expect(personal[5]?.href).toBe(profileHref("sara"));
   });
 
   it("keeps every id unique and every label non-empty", () => {
@@ -60,11 +76,12 @@ describe("navigationItems", () => {
   });
 
   it("only points the bottom bar at destinations that exist for that viewer", () => {
-    // The bottom bar shows the same five as the sidebar. Every one must be a real
-    // destination for a signed-in member…
-    const ids = SIGNED_IN.map((item) => item.id);
-    expect(new Set(MOBILE_NAV_IDS)).toEqual(new Set(ids));
+    // The desktop rail is wider than the phone's five-item bar. The bar keeps
+    // its five, and every one must still be a real destination for a signed-in
+    // member…
+    const signedInIds = SIGNED_IN.map((item) => item.id);
     expect(MOBILE_NAV_IDS).toHaveLength(5);
+    expect(MOBILE_NAV_IDS.every((id) => signedInIds.includes(id))).toBe(true);
 
     // …and the two that need a username drop out for a viewer without a profile
     // rather than becoming a dead link.
@@ -102,6 +119,9 @@ describe("activeNavItemId", () => {
     ["/feed/8b1c", "feed"],
     ["/discover", "discover"],
     ["/friends", "friends"],
+    ["/sessions", "events"],
+    ["/sessions/8b1c", "events"],
+    ["/messages", "messages"],
     ["/tribes", "tribes"],
     ["/tribes/new", "tribes"],
     ["/tribes/rust-cairo", "tribes"],
@@ -121,7 +141,7 @@ describe("activeNavItemId", () => {
     expect(activeNavItemId("/settings/profile", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/settings/safety", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/dashboard", SIGNED_IN)).toBeNull();
-    expect(activeNavItemId("/sessions", SIGNED_IN)).toBeNull();
+    expect(activeNavItemId("/feedback", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/onboarding", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/login", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/", SIGNED_IN)).toBeNull();
@@ -150,10 +170,12 @@ describe("activeNavItemId", () => {
 
 describe("pageTitleFor", () => {
   it("describes the real route hierarchy", () => {
-    expect(pageTitleFor("/feed")).toBe("Feed");
+    expect(pageTitleFor("/feed")).toBe("Home");
     expect(pageTitleFor("/feed/8b1c")).toBe("Post");
-    expect(pageTitleFor("/discover")).toBe("Discover");
+    expect(pageTitleFor("/discover")).toBe("Discovery");
     expect(pageTitleFor("/friends")).toBe("Connections");
+    expect(pageTitleFor("/messages")).toBe("Messages");
+    expect(pageTitleFor("/feedback")).toBe("Feedback");
     expect(pageTitleFor("/tribes")).toBe("Communities");
     expect(pageTitleFor("/tribes/new")).toBe("Start a community");
     expect(pageTitleFor("/tribes/rust-cairo")).toBe("Community");

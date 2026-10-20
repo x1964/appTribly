@@ -677,7 +677,7 @@ single configuration.
 | `components/layout/app-shell.tsx` | Assembles the shell; owns the Suspense boundaries and the two loading placeholders |
 | `components/layout/navigation.ts` | The single source of truth for destinations, groups, active-state rules and route titles |
 | `components/layout/sidebar-provider.tsx` | The only shared shell state: expanded / collapsed |
-| `components/layout/app-sidebar.tsx` / `app-sidebar-view.tsx` | Server boundary, then the desktop sidebar: the destinations, their groups and the account row, and nothing else |
+| `components/layout/app-sidebar.tsx` / `app-sidebar-view.tsx` | Server boundary, then the desktop rail: the destinations, the member's own communities, the account row and the Feedback link |
 | `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count the bell renders and the profile-setup nudge it carries |
 | `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
 | `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
@@ -701,36 +701,45 @@ navigation, so nothing depends on a link at the bottom of every screen.
 label, an href, a `lucide-react` icon, a group and a match mode. The sidebar and
 the bottom bar both read it, and neither keeps a second list.
 
-The product has **five primary destinations**, in this order:
+The desktop rail is the design reference's full list, in this order:
 
-| id | Label | Route |
-| --- | --- | --- |
-| `feed` | Feed | `/feed` |
-| `discover` | Discover | `/discover` |
-| `friends` | Connections | `/friends` |
-| `tribes` | Communities | `/tribes` |
-| `profile` | Profiles | `/members/<own username>` |
+| id | Label | Route | What it really is |
+| --- | --- | --- | --- |
+| `feed` | Home | `/feed` | The feed, with its six scopes |
+| `discover` | Discovery | `/discover` | The member directory |
+| `friends` | Connections | `/friends` | Friendship requests and the member's friends |
+| `irl` | IRL | `/sessions?format=in_person` | The sessions list filtered to in-person meetups |
+| `events` | Events | `/sessions` | The same sessions list, unfiltered |
+| `messages` | Messages | `/messages` | The community-chat inbox, ordered by newest message |
+| `tribes` | Communities | `/tribes` | Listed in the rail's *Your communities* section, not as a row |
+| `profile` | Account | `/members/<own username>` | The Account row, drawn by the shared account menu |
+
+*IRL* and *Events* are two honest lenses on the real `cowork_sessions` read model,
+not two features: one carries the in-person filter and the other opens the whole
+list. *Messages* is the viewer's own communities that have a conversation to open
+(`v_tribe_listing` rows with `message_count > 0`), not direct messages, which the
+MVP does not have. There is no third inbox and no invented preview.
 
 Everything else is secondary and does not get a slot: Settings, Trust & safety,
 Edit profile and Your profile are in the account menu; the notification bell is a
-disclosure in the top bar (`features/notifications/`), not a page; sessions are
-reached from the feed and the dashboard from onboarding. Saved posts and messages
-have no entry because the MVP did not build them (see §10) — a navigation link to
-a page that does not exist is a broken promise, not a placeholder.
+disclosure in the top bar (`features/notifications/`), not a page; the dashboard is
+reached from onboarding. Saved posts have no entry because the MVP did not build a
+list view (see §10) — a navigation link to a page that does not exist is a broken
+promise, not a placeholder.
 
 *Connections* is the existing `/friends` screen and its friendship model, renamed
 on the surface only: the route, the tables and the Server Actions are untouched,
-so no second relationship system exists to match a new label. *Profiles* is the
-member's own profile, because **Discover is already the directory of other
-people** — a separate public-profile directory would be a second Discover under a
+so no second relationship system exists to match a new label. *Account* is the
+member's own profile, because **Discovery is already the directory of other
+people** — a separate public-profile directory would be a second Discovery under a
 different name.
 
-Only `friends` and `profile` need the viewer's own profile row; `feed`, `discover`
-and `tribes` need only a session. A viewer without a profile row therefore gets
-those three rather than a link that could not resolve, and the same rule drops
-the two personal entries from the bottom bar.
+Only `friends`, `irl`, `events`, `messages` and `profile` need the viewer's own
+profile row; `feed`, `discover` and `tribes` need only a session. A viewer without a
+profile row therefore gets those three rather than a link that could not resolve,
+and the same rule drops the personal entries from the bottom bar.
 
-The sidebar carries **navigation and the member, and nothing else**. It used to
+The rail still carries **navigation and the member, and nothing else**. It used to
 open with a *New post* button and a second focus-timer trigger, and both were
 removed: a rail that also tries to be a toolbar makes the one thing it is for —
 where am I, and where can I go — harder to read. The timer opens from the top bar
@@ -740,29 +749,31 @@ points at below `md`. So on desktop the way to write a post is the feed, which i
 where the composer is; there was never a second posting flow, only a second door
 to it.
 
-In the rail (below `lg`, or collapsed) a group's name does not fit, so each group
-after the first is marked with a hairline instead. Whatever hides the label draws
-the line, so exactly one of the two is on screen and the rail never runs two
-groups together.
+The rail is one continuous list, not a set of headings: the six rows above, then
+the Account row, a hairline, the member's actual communities (up to four, from
+`v_tribe_listing` where their membership is active) and the Feedback link. The
+sections are labelled for assistive technology; the *Your communities* heading is
+itself a link to `/tribes`. A member with no active membership gets a link to the
+directory, never an invented community row. *Feedback* opens the private
+`/feedback` form, which writes one row to `product_feedback` (migration `0019`)
+and re-derives its author from the session. The top-bar account menu carries the
+same Feedback link on a phone, where the rail is not on screen.
 
 The chrome's shape is taken from the design references in
 `docs/design-references/`, and the measurements come from them rather than from
-taste: `sidebar.png` is 240px wide with a 44px destination, 12px of inset and 8px
-between rows, and `navbar.png`'s bar is 63px tall with a 42px tile — which is why
-a destination fills the rail as a tile with its icon centred, and why the bar
-carries the brand mark as a white tile at its start at every width, with the
-controls at its end in the same tile. That tile is `TOPBAR_CONTROL`, declared once
-in `components/ui/topbar-control.ts` so its four owners cannot drift. Those two
-shapes are the shell's whole visual vocabulary, so nothing in the chrome invents a
-third, and the metrics they imply live in `--shell-*` (`globals.css`) rather than
-in any component.
+taste: `sidebar.png` is 288px wide with a 56px destination, 12px of inset, 8px
+between rows and a 24px icon, and `navbar.png`'s bar is 63px tall with a 42px
+tile — which is why a destination fills the rail as a tile with its icon centred,
+and why the bar carries the brand mark as a white tile at its start at every
+width, with the controls at its end in the same tile. That tile is
+`TOPBAR_CONTROL`, declared once in `components/ui/topbar-control.ts` so its four
+owners cannot drift. Those two shapes are the shell's whole visual vocabulary, so
+nothing in the chrome invents a third, and the metrics they imply live in
+`--shell-*` (`globals.css`) rather than in any component.
 
-The reference shows more than the product has, and none of it is drawn: a
-dark-mode toggle and a live "N people on Tribly" counter have nothing behind them
-(§10), messages are deferred (§10), and the *Your communities* section and the
-*Feedback* row are a shortcut rail this sidebar deliberately does not have — it
-carries navigation and the member, and nothing else. A control with nothing behind
-it is a broken promise, not a placeholder.
+The reference also shows a dark-mode toggle and a live "N people on Tribly"
+counter; neither is drawn because neither has anything behind it (§10). The rail
+does not draw a control that would do nothing.
 
 ### Active state
 
@@ -772,11 +783,15 @@ it is a broken promise, not a placeholder.
   `/tribes/new` and `/tribes/<slug>`), with a segment boundary so
   `/tribesomething` does not match `/tribes`.
 * `match: "exact"` owns one page. That is what keeps someone else's profile at
-  `/members/<their-username>` from lighting up *your* Profile item.
+  `/members/<their-username>` from lighting up *your* Account item.
 * `owns` separates the two when they differ — a link that should light up a wider
   section than it points at. No item sets it today, because every destination's
   link is also the path it owns, but the seam is kept (and tested) because the two
   can legitimately diverge.
+* IRL and Events share `/sessions`, so the rail resolves those two from the
+  `format=in_person` query and lets the pathname rule resolve the rest. The
+  account row is active on `/members/<own>`, `/account` and `/settings`, because
+  all three are the member's own account surface.
 
 Selection is never colour-only. In the rail the current destination is a tinted
 tile — a change of *surface*, which survives greyscale — with a brand-green icon
@@ -838,10 +853,12 @@ still deferred (see §10).
 ### Accessibility notes
 
 The bottom bar and the sidebar are `<nav aria-label="Primary">` regions; the
-account menu is a disclosure (not an ARIA menu) with `aria-expanded`,
-`aria-controls`, Escape-to-close and click-outside-to-close, and Escape returns
-focus to its trigger. Icon-only links keep their accessible name from visually
-hidden text, and the site-wide `:focus-visible` ring is left in place.
+sidebar's communities section is labelled by its own heading, and the Feedback
+link follows it in the same scrollable list. The account menu is a disclosure (not
+an ARIA menu) with `aria-expanded`, `aria-controls`, Escape-to-close and
+click-outside-to-close, and Escape returns focus to its trigger. Icon-only links
+keep their accessible name from visually hidden text, and the site-wide
+`:focus-visible` ring is left in place.
 
 Two details of that ring are deliberate. Its **colour follows the surface**: on
 the green chrome bar it is drawn in `chrome-ink` (`.app-topbar` in `globals.css`)
@@ -853,30 +870,35 @@ focus — rather than rounding the ring.
 
 Contrast in the chrome is not colour-only: the active destination carries
 `aria-current`, a heavier label and a tile whose surface changes from white to
-`slate-100` with the label and its icon in `brand-700`, and the sidebar's 12px
-group labels use `slate-500` (4.8:1 on white) rather than the lighter grey that
-measured 2.6:1. Both greens in the rail were measured rather than eyeballed: the
+`slate-100` with the label and its icon in `brand-700`, and the section heading
+uses `slate-500` (4.8:1 on white) rather than the lighter grey that measured
+2.6:1. Both greens in the rail were measured rather than eyeballed: the
 reference's brighter green on `slate-100` is 3.5:1, under the 4.5:1 small text
 needs, so the tile uses the darker step (5.2:1) and the icon takes the label's
-colour rather than a second green beside it. A tile is also a bigger target than
-the 18px glyph it holds, which is the other reason the reference's rail is built
-from them.
+colour rather than a second green beside it. A community's initial sits in a
+`brand-50` tile with `brand-800` text and a `brand-100` ring, and the avatar's ring
+is the only other brand accent. A tile is also a bigger target than the 18px glyph
+it holds, which is the other reason the reference's rail is built from them.
 
 ### Adding a destination
 
-The primary navigation is fixed at five, so adding a sixth is a product decision,
-not a routine edit. A secondary surface (settings, help, a directory) belongs in
-the account menu or behind a destination that already exists.
+The rail is the reference's full list; the **mobile bottom bar stays at exactly
+five**, and adding a sixth there is a product decision, not a routine edit. A
+secondary surface (settings, help, a directory) belongs in the account menu or
+behind a destination that already exists.
 
-For a genuine new **primary** destination:
+For a genuine new **desktop** destination:
 
 1. Make sure the route exists under `src/app/(platform)/`.
 2. Add one entry to `navigationItems()` with an id, label, href, icon, group and
    match mode, and add the id to the `NavItemId` union.
-3. Add the id to `MOBILE_NAV_IDS` so the bottom bar shows the same set, and check
-   that five-plus labels still fit at the narrowest supported width.
-4. Add a route title to `PAGE_TITLES` if the top bar should name it.
-5. Update the fixed-list guards in `tests/unit/navigation.test.ts`.
+3. Add it to the rail's `mainItems` only if it belongs above the Account row;
+   otherwise place it in the communities section or the footer.
+4. Add the id to `MOBILE_NAV_IDS` only if the phone bar should show it too, and
+   check that five labels still fit at the narrowest supported width.
+5. Add a route title to `PAGE_TITLES` if the top bar should name it.
+6. Update the fixed-list guards and active-state cases in
+   `tests/unit/navigation.test.ts`.
 
 The `NavItemId` union and the `LucideIcon` type on `icon` turn a typo into a
 typecheck failure instead of a dead link. Icons come from `lucide-react` only —
@@ -940,7 +962,7 @@ half-implemented:
 | Deferred | Why |
 | --- | --- |
 | **Arabic / RTL** | The product is English/LTR only. No translation layer, no `dir` switching, no Arabic strings. Adding RTL properly means auditing every layout and component, so it is a project, not a flag. The shell and the tribe workspace use logical properties (`ps-*`, `start-*`) where the direction is neutral, so the direction-sensitive work that remains is real layout, not a rename. |
-| Direct messages between members | The tribe chat is scoped to a tribe, where the members are known to each other and a moderator can remove a message. A private inbox has a moderation and abuse surface the MVP's trust & safety cannot support. |
+| Direct messages between members | The tribe chat is scoped to a tribe, where the members are known to each other and a moderator can remove a message. A private inbox needs a moderation and abuse surface the MVP cannot support. The rail's **Messages** destination is the community-chat inbox, not a private inbox, and it says so. |
 | A dark theme, and the control that would switch it | The product is light-only — `color-scheme: light` in `globals.css`, one palette, no theme state. The Feed design reference draws a moon control in the top bar; it is not drawn here, because there is nothing for it to switch. A dark palette is a second pass over every surface, not a flag. |
 | A live presence counter ("N people on Tribly") | The reference's pill counts *presence* — who is here now — which needs a presence model of its own (heartbeats, a table to hold them, a story for the tab that closes). Counting `profiles` would be a different and much less interesting number wearing the same sentence, and the chrome does not draw a number it cannot stand behind. |
 | Editing a chat message | Messages are append-only: there is no `updated_at` on `tribe_messages`, no `update` privilege and no update policy. Saying something and then changing it silently is worse than saying it again, and an append-only log is what makes a delete auditable. Deleting is offered instead. |

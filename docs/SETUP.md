@@ -317,6 +317,13 @@ again. See "When `db push` says a table already exists" below.
 > a live project and safe to re-run. Apply it after 0014 and 0016; until it is
 > applied, the Egypt view reports that it could not load its posts rather than
 > showing an empty list.
+>
+> `0019_product_feedback.sql` **adds** `public.product_feedback`, the table behind
+> the rail's private Feedback page. It is a new table only: no existing column,
+> policy or row is touched. RLS lets a member insert and read only their own
+> feedback (`author_id = auth.uid()`); there is no update or delete grant, and the
+> operator reads the table with the service role or the SQL editor. Until it is
+> applied, the Feedback form cannot insert and reports that the note did not send.
 
 ### Checking the grants landed
 

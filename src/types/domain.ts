@@ -120,6 +120,19 @@ export type TribeSummary = {
   lastMessageAt: string | null;
 };
 
+/**
+ * One community shortcut in the sidebar.
+ *
+ * Only the fields the rail draws: the name and the link. The list is real
+ * membership (`v_tribe_listing.viewer_status = 'active'`), never a suggestion.
+ */
+export type SidebarCommunity = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+};
+
 export type TribeMember = {
   userId: string;
   username: string;

@@ -19,11 +19,15 @@
  *     whatever the trigger's offset happens to be, and it is capped so it can
  *     never grow past the bottom bar. From `sm` up there is room beside the
  *     cluster again and it becomes a real dropdown anchored to its trigger.
- *   * `SIDEBAR_PANEL` / `RAIL_PANEL` — the sidebar is only on screen from `md`
- *     up, where the room exists, so these stay anchored.
+ *   * `RAIL_PANEL` — the focus timer opens from the fixed rail, where the room
+ *     exists, so it stays anchored.
  *
- * Pure CSS on purpose: no measurement, no resize listener, nothing that can go
- * stale while the panel is open or when the viewport changes.
+ * The account menu is the one panel that is not placed here: its row lives inside
+ * the sidebar's scrolling column, which would clip an absolutely positioned
+ * panel, so it is portalled to the body and measured from the trigger on open
+ * (`components/layout/account-menu.tsx`). Everything else is pure CSS — no
+ * measurement, no resize listener, nothing that can go stale while the panel is
+ * open or when the viewport changes.
  *
  * ## Using `TOPBAR_PANEL`
  *
@@ -62,9 +66,6 @@ export const TOPBAR_PANEL = [
   "sm:max-h-[calc(100dvh-var(--shell-topbar-height)-var(--shell-bottom-nav-height)-3rem)]",
   "md:max-h-[calc(100dvh-var(--shell-topbar-height)-3rem)]",
 ].join(" ");
-
-/** The account menu, opened from the sidebar foot. `md` and up only. */
-export const SIDEBAR_PANEL = "absolute bottom-0 left-full ml-2 w-60";
 
 /** The focus timer, opened from the account rail. `md` and up only. */
 export const RAIL_PANEL = "absolute bottom-0 start-full ms-2";

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
-  ChevronDown,
   Handshake,
   LogOut,
+  MessageSquarePlus,
   Settings,
   ShieldCheck,
   UserCog,
@@ -15,10 +16,14 @@ import {
 import { signOutAction } from "@/features/auth/actions";
 import { FRIENDS_HREF } from "@/features/friends/rules";
 import { Avatar } from "@/components/ui/avatar";
-import { SIDEBAR_PANEL, PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
+import { PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
 import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { useSidebar } from "@/components/layout/sidebar-provider";
-import { profileHref, type ShellUser } from "@/components/layout/navigation";
+import {
+  FEEDBACK_HREF,
+  profileHref,
+  type ShellUser,
+} from "@/components/layout/navigation";
 import { cn } from "@/lib/utils";
 
 /**
@@ -37,19 +42,6 @@ import { cn } from "@/lib/utils";
 
 type AccountMenuVariant = "sidebar" | "navbar";
 
-/**
- * Where the panel opens.
- *
- * The sidebar variant opens to the inside of the sidebar so the profile area
- * stays anchored; the navbar variant uses the shared top-bar placement, so the
- * account menu, the timer and the bell all sit in the same place at the same
- * widths (`@/components/ui/panel`).
- */
-const PANEL_POSITION: Record<AccountMenuVariant, string> = {
-  sidebar: SIDEBAR_PANEL,
-  navbar: TOPBAR_PANEL,
-};
-
 const ITEM_CLASS =
   "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900";
 
@@ -64,21 +56,28 @@ const ITEM_CLASS =
  * avatar legible on the green.
  */
 const TRIGGER_CLASS: Record<AccountMenuVariant, string> = {
-  sidebar: "w-full py-2 text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+  sidebar: "w-full",
   navbar: cn(TOPBAR_CONTROL, "p-1"),
 };
 
 export function AccountMenu({
   user,
   variant = "navbar",
+  active = false,
 }: {
   user: ShellUser;
   variant?: AccountMenuVariant;
+  /** Whether the page behind the row belongs to the account. Sidebar only. */
+  active?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [portalPosition, setPortalPosition] = useState<{ top: number; left: number } | null>(
+    null,
+  );
   const { collapsed } = useSidebar();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
   useEffect(() => {
@@ -92,26 +91,122 @@ export function AccountMenu({
 
     function handlePointerDown(event: MouseEvent | TouchEvent) {
       const target = event.target as Node | null;
-      if (target && containerRef.current && !containerRef.current.contains(target)) {
+      if (
+        target &&
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        !panelRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
+    }
+
+    // The rail's account row sits inside a scrolling column, so its panel is
+    // portalled and fixed. Scrolling or resizing would leave a fixed panel
+    // pointing at the wrong row, so close it rather than chase the trigger.
+    // Scrolling inside the panel itself is fine.
+    function handleViewportChange(event?: Event) {
+      if (
+        event &&
+        event.type === "scroll" &&
+        panelRef.current &&
+        event.target instanceof Node &&
+        panelRef.current.contains(event.target)
+      ) {
+        return;
+      }
+      setOpen(false);
     }
 
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown);
+    if (variant === "sidebar") {
+      window.addEventListener("resize", handleViewportChange);
+      document.addEventListener("scroll", handleViewportChange, true);
+    }
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("touchstart", handlePointerDown);
+      if (variant === "sidebar") {
+        window.removeEventListener("resize", handleViewportChange);
+        document.removeEventListener("scroll", handleViewportChange, true);
+      }
     };
-  }, [open]);
+  }, [open, variant]);
+
+  function toggleOpen() {
+    if (!open && variant === "sidebar" && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const panelWidth = 240;
+      const gutter = 8;
+      setPortalPosition({
+        top: Math.max(gutter, Math.min(rect.top, window.innerHeight - 360)),
+        left: Math.min(
+          rect.right + gutter,
+          Math.max(gutter, window.innerWidth - panelWidth - gutter),
+        ),
+      });
+    }
+    setOpen((current) => !current);
+  }
 
   const close = () => setOpen(false);
   // On the tablet rail the sidebar is icon-only whether or not the member
   // collapsed it on desktop, so the text follows the same rule as the nav links.
   const textVisibility = collapsed ? "sr-only" : "sr-only lg:not-sr-only";
+
+  const panelContent = (
+    <>
+      <div className="px-2.5 pb-1.5 pt-1">
+        <p className="truncate text-sm font-medium text-slate-900">{user.displayName}</p>
+        <p className="truncate text-xs text-slate-500">@{user.username}</p>
+        {user.role ? <p className="truncate text-xs text-slate-500">{user.role}</p> : null}
+      </div>
+
+      <MenuLink
+        href={profileHref(user.username)}
+        icon={UserRound}
+        label="Your profile"
+        onSelect={close}
+      />
+      <MenuLink href={FRIENDS_HREF} icon={Handshake} label="Connections" onSelect={close} />
+      <MenuLink href="/account/edit" icon={UserCog} label="Edit profile" onSelect={close} />
+      <MenuLink
+        href="/settings/safety"
+        icon={ShieldCheck}
+        label="Trust & safety"
+        onSelect={close}
+      />
+      <MenuLink href="/settings/profile" icon={Settings} label="Settings" onSelect={close} />
+
+      {/*
+        The rail carries Feedback on desktop; the top-bar menu carries it for the
+        phone, where the rail is not on screen. One destination, one href.
+      */}
+      {variant === "navbar" ? (
+        <MenuLink
+          href={FEEDBACK_HREF}
+          icon={MessageSquarePlus}
+          label="Feedback"
+          onSelect={close}
+        />
+      ) : null}
+
+      <form action={signOutAction} className="mt-1 border-t border-slate-100 pt-1">
+        <button type="submit" className={ITEM_CLASS}>
+          <LogOut aria-hidden="true" className="size-4 shrink-0" />
+          Sign out
+        </button>
+      </form>
+    </>
+  );
+
+  const panelBody = (
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{panelContent}</div>
+  );
 
   return (
     <div
@@ -121,7 +216,7 @@ export function AccountMenu({
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((current) => !current)}
+        onClick={toggleOpen}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={variant === "sidebar" ? `${user.displayName} — account menu` : "Account menu"}
@@ -129,87 +224,68 @@ export function AccountMenu({
         className={cn(
           "flex items-center gap-2 rounded-xl text-sm font-medium transition-colors",
           TRIGGER_CLASS[variant],
+          variant === "sidebar" && "gap-3 lg:gap-6",
           variant === "sidebar" &&
-            (collapsed ? "justify-center px-2" : "justify-center px-2 lg:justify-start lg:px-3"),
+            (collapsed
+              ? "h-14 justify-center px-2"
+              : "h-14 justify-center px-2 text-base lg:justify-start lg:px-3"),
+          variant === "sidebar" &&
+            (active
+              ? "bg-slate-100 font-semibold text-brand-700"
+              : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"),
         )}
       >
         <Avatar
           name={user.displayName}
           src={user.avatarUrl}
           size="sm"
-          // On the bar the tile is 40px, so the picture fills it at 32 + 4 + 4;
-          // in the sidebar the row is wider and 28 keeps the two lines beside it
-          // from being pushed down.
-          className={cn(variant === "sidebar" && "size-7")}
-        />
-        {variant === "sidebar" ? (
-          <span className={cn("min-w-0 flex-1 text-left", textVisibility)}>
-            <span className="block truncate text-sm font-medium text-slate-900">
-              {user.displayName}
-            </span>
-            <span className="block truncate text-xs text-slate-500">@{user.username}</span>
-          </span>
-        ) : null}
-        {/*
-          The panel is a disclosure, not a menu, so the chevron says so on the
-          sidebar row, where there is room for it. On the bar the trigger is a
-          square tile like the controls beside it, and a caret inside a tile is
-          the one mark that would make it look unlike them; `aria-expanded` still
-          reports the state.
-        */}
-        <ChevronDown
-          aria-hidden="true"
+          // On the bar the tile is 40px, so the picture fills it at 32 + 4 + 4.
+          // In the rail the row is 56px, so the picture gets a 40px ring that
+          // matches the reference's account row.
           className={cn(
-            "size-4 shrink-0 text-slate-400 transition-transform",
-            open && "rotate-180",
-            variant === "navbar" && "hidden",
-            variant === "sidebar" && (collapsed ? "hidden" : "hidden lg:block"),
+            variant === "sidebar" && "size-10 ring-2",
+            variant === "sidebar" && (active ? "ring-brand-300" : "ring-slate-200"),
           )}
         />
+        {variant === "sidebar" ? (
+          <span className={cn("min-w-0 flex-1 truncate text-left", textVisibility)}>Account</span>
+        ) : null}
       </button>
 
       {open ? (
-        <div
-          id={panelId}
-          aria-label="Account"
-          className={cn(
-            PANEL_SURFACE,
-            PANEL_POSITION[variant],
-            "p-1.5",
-            // Below `sm` the top-bar placement owns the width (it spans the
-            // viewport's gutters); the sidebar panel keeps its own 15rem.
-            variant === "navbar" && "sm:w-60",
-          )}
-        >
-          <div className="px-2.5 pb-1.5 pt-1">
-            <p className="truncate text-sm font-medium text-slate-900">{user.displayName}</p>
-            <p className="truncate text-xs text-slate-500">@{user.username}</p>
-            {user.role ? <p className="truncate text-xs text-slate-500">{user.role}</p> : null}
+        variant === "sidebar" && portalPosition ? (
+          createPortal(
+            <div
+              ref={panelRef}
+              id={panelId}
+              aria-label="Account"
+              style={{ top: portalPosition.top, left: portalPosition.left }}
+              className={cn(
+                PANEL_SURFACE,
+                "fixed max-h-[calc(100dvh-1rem)] w-60 p-1.5",
+              )}
+            >
+              {panelBody}
+            </div>,
+            document.body,
+          )
+        ) : (
+          <div
+            ref={panelRef}
+            id={panelId}
+            aria-label="Account"
+            className={cn(
+              PANEL_SURFACE,
+              TOPBAR_PANEL,
+              "p-1.5",
+              // Below `sm` the top-bar placement owns the width (it spans the
+              // viewport's gutters); from `sm` up the panel keeps its own width.
+              "sm:w-60",
+            )}
+          >
+            {panelBody}
           </div>
-
-          <MenuLink
-            href={profileHref(user.username)}
-            icon={UserRound}
-            label="Your profile"
-            onSelect={close}
-          />
-          <MenuLink href={FRIENDS_HREF} icon={Handshake} label="Connections" onSelect={close} />
-          <MenuLink href="/account/edit" icon={UserCog} label="Edit profile" onSelect={close} />
-          <MenuLink
-            href="/settings/safety"
-            icon={ShieldCheck}
-            label="Trust & safety"
-            onSelect={close}
-          />
-          <MenuLink href="/settings/profile" icon={Settings} label="Settings" onSelect={close} />
-
-          <form action={signOutAction} className="mt-1 border-t border-slate-100 pt-1">
-            <button type="submit" className={ITEM_CLASS}>
-              <LogOut aria-hidden="true" className="size-4 shrink-0" />
-              Sign out
-            </button>
-          </form>
-        </div>
+        )
       ) : null}
     </div>
   );

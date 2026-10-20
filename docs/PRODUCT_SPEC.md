@@ -274,20 +274,24 @@ cannot blank the professional profile, and vice versa.
 
 The signed-in chrome is one system: a desktop sidebar, a top navbar and a mobile
 bottom bar, all rendered from one list
-(`src/components/layout/navigation.ts`). There are exactly **five primary
-destinations**, in this order:
-
-**Feed · Discover · Connections · Communities · Profiles**
+(`src/components/layout/navigation.ts`). The desktop rail follows the design
+reference: **Home · Discovery · Connections · IRL · Events · Messages · Account**,
+then *Your communities* and *Feedback*.
 
 | Capability | Criteria |
 | --- | --- |
-| The five destinations | `feed` → `/feed`, `discover` → `/discover`, `friends` ("Connections") → `/friends`, `tribes` ("Communities") → `/tribes`, `profile` ("Profiles") → `/members/<own username>`. A destination is described once and every surface draws from that entry, so the sidebar and the bottom bar cannot disagree about where an item goes or which one is current. |
-| One active rule | `activeNavItemId()` resolves exactly one destination per pathname (exact match wins; prefix matches resolve longest-first), so a nested route lights one parent, never two. |
+| Desktop rail | `feed` ("Home") → `/feed`, `discover` ("Discovery") → `/discover`, `friends` ("Connections") → `/friends`, `irl` → `/sessions?format=in_person`, `events` → `/sessions`, `messages` → `/messages`, plus the Account row for `/members/<own username>`. A destination is described once and every surface draws from that entry. |
+| IRL and Events | Two honest lenses on the real `cowork_sessions` read model, not two features: IRL opens the list filtered to in-person meetups, Events opens the whole list. The rail resolves which one is current from the `format=in_person` query, because both live at `/sessions`. |
+| Messages | The viewer's own communities that have a conversation to open, read from `v_tribe_listing` where `message_count > 0` and ordered by the newest message. Each row opens that community's chat. There is no direct-message inbox; the page never pretends there is one. |
+| Your communities | Up to four real active memberships from `v_tribe_listing`, each linking to its community; the section heading itself is a real link to `/tribes`. A member with no active membership gets a link to the directory, never an invented row. |
+| Feedback | A real private form at `/feedback`, backed by `product_feedback` (migration `0019`). The action re-derives the author from the session; the note is readable only by its author and the operator, and is never posted to the feed. The rail carries it on desktop and the top-bar account menu carries it on a phone. |
+| Account row | The existing account disclosure, styled as the reference's row: an avatar with a brand ring, the label *Account*, and the same menu (Your profile, Edit profile, Settings, Trust & safety, Sign out). It is active on `/members/<own>`, `/account` and `/settings`. |
+| One active rule | `activeNavItemId()` resolves exactly one destination per pathname (exact match wins; prefix matches resolve longest-first), with the IRL/Events query handled by the rail. A nested route lights one parent, never two. |
 | Renamed, not duplicated | "Connections" is the existing `/friends` screen and model — the friendship requests and the member's own friends — renamed on the surface only. No second friendship system was created to match the label. |
-| Profiles is your profile | Discover is the directory of *other* people, so the "Profiles" destination is the member's own profile. A separate public directory would be a second Discover under a different name. |
-| Secondary stays reachable | Settings, Trust & safety, Edit profile and Your profile live in the account menu, and the notification bell keeps its place in the top navbar. Sessions are reached from the feed and the dashboard from onboarding, so removing them from the primary five does not strand them. |
-| Mobile | The bottom bar shows the same five, in the same order, with an icon and a truncating label per item, a 60px target, an active marker tied to the route, and safe-area padding; the product layout reserves the bar's height at the bottom of every page so no card or form action is covered. |
-| Narrow widths | Labels shrink rather than overflow; every one of the five stays present down to the smallest supported width. |
+| Account is your profile | Discovery is the directory of *other* people, so the Account destination is the member's own profile. A separate public directory would be a second Discovery under a different name. |
+| Secondary stays reachable | Settings, Trust & safety, Edit profile and Your profile live in the account menu, and the notification bell keeps its place in the top navbar. The dashboard is reached from onboarding. |
+| Mobile | The bottom bar stays at exactly five — Home · Discovery · Connections · Communities · Account — in that order, with an icon and a truncating label per item, a 60px target, an active marker tied to the route, and safe-area padding; the product layout reserves the bar's height at the bottom of every page so no card or form action is covered. IRL, Events and Messages are desktop-rail destinations. |
+| Narrow widths | Labels shrink rather than overflow; every one of the five bottom-bar destinations stays present down to the smallest supported width. The rail collapses to icons below `lg`, with tooltips and accessible names. |
 
 ## 5. Core user flows
 
@@ -464,7 +468,7 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Out of scope | Note |
 | --- | --- |
 | Arabic / RTL | The product is English / LTR only. RTL is a project, not a flag; documented as deferred in ARCHITECTURE.md. |
-| Direct messages between members | The tribe chat is scoped to a tribe, where a moderator can act on it. A private inbox needs a moderation story the MVP does not have. |
+| Direct messages between members | The tribe chat is scoped to a tribe, where a moderator can act on it. A private inbox needs a moderation story the MVP does not have. The rail's **Messages** destination is the community-chat inbox, and the page says so. |
 | A dark theme, and the control that would switch it | Light-only by decision: one palette, `color-scheme: light`. The design reference's moon control is not drawn, because there is nothing for it to switch. |
 | A live presence counter ("N people on Tribly") | The reference's pill counts who is here *now*, which needs a presence model of its own. A count of profiles is a different number wearing the same sentence, so the chrome draws neither. |
 | Editing a chat message | The chat is append-only. Deleting is offered; rewriting what somebody said is not. |

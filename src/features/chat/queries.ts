@@ -7,6 +7,53 @@ import type { Tables } from "@/types/database.types";
 import type { ChatAuthor, TribeChatSlice, TribeMessage } from "@/types/domain";
 
 /**
+ * One community in the Messages inbox.
+ *
+ * This is the real chat activity already stored for a community the viewer
+ * belongs to — not a direct message, which Tribly does not have. The inbox is a
+ * shortcut into each community's chat, ordered by the newest message.
+ */
+export type CommunityInboxEntry = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  messageCount: number;
+  lastMessageAt: string | null;
+};
+
+/** The signed-in member's communities that have a conversation to open. */
+export async function getCommunityInbox(
+  limit = 24,
+): Promise<{ items: CommunityInboxEntry[]; failed: boolean }> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_tribe_listing")
+    .select("id, slug, name, category, message_count, last_message_at")
+    .eq("viewer_status", "active")
+    .gt("message_count", 0)
+    .order("last_message_at", { ascending: false, nullsFirst: false })
+    .limit(limit);
+
+  if (error) {
+    console.error("[chat] community inbox failed:", error.message);
+    return { items: [], failed: true };
+  }
+
+  return {
+    items: (data ?? []).map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      category: row.category,
+      messageCount: row.message_count,
+      lastMessageAt: row.last_message_at,
+    })),
+    failed: false,
+  };
+}
+
+/**
  * Community chat reads — always through the member's own RLS client, so a
  * non-member simply gets nothing back.
  */

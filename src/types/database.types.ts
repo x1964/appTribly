@@ -244,6 +244,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      product_feedback: {
+        Row: {
+          id: string;
+          author_id: string;
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          author_id: string;
+          body: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       profile_favorites: {
         Row: {
           id: string;

@@ -7,7 +7,14 @@ import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { likePattern, paginationRange, totalPages } from "@/lib/utils";
 import { memberSortWeight } from "@/features/tribes/rules";
 import type { Tables } from "@/types/database.types";
-import type { Paginated, TribeFilters, TribeInvitation, TribeMember, TribeSummary } from "@/types/domain";
+import type {
+  Paginated,
+  SidebarCommunity,
+  TribeFilters,
+  TribeInvitation,
+  TribeMember,
+  TribeSummary,
+} from "@/types/domain";
 
 /**
  * Tribe reads.
@@ -125,6 +132,34 @@ export async function getCommunitiesForCategories(
   }
 
   return (data ?? []).map(mapTribe);
+}
+
+/**
+ * The member's own communities, as the sidebar draws them.
+ *
+ * Reads the same `v_tribe_listing` the directory reads, so a private community
+ * appears only when the viewer is actually an active member of it. The rail is a
+ * shortcut, not a second directory: it asks for four rows and orders them by the
+ * community's real last activity, then by name so the order is stable when
+ * nobody has written yet. A failed read returns an empty list rather than
+ * inventing rows; the section then offers the directory instead.
+ */
+export async function getSidebarCommunities(limit = 4): Promise<SidebarCommunity[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_tribe_listing")
+    .select("id, slug, name, category")
+    .eq("viewer_status", "active")
+    .order("last_message_at", { ascending: false, nullsFirst: false })
+    .order("name", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error("[tribes] sidebar communities failed:", error.message);
+    return [];
+  }
+
+  return data ?? [];
 }
 
 /** One tribe by slug, or null when it does not exist / is not visible to the viewer. */

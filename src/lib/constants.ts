@@ -710,6 +710,9 @@ export const POST_CONTENT_LENGTH = { min: 1, max: 2000 } as const;
 export const POST_COMMENT_LENGTH = { min: 1, max: 1000 } as const;
 export const MAX_POST_TOPIC_TAGS = 4;
 
+/** Private product feedback. Mirrors `product_feedback_body_length` in 0019. */
+export const FEEDBACK_BODY_LENGTH = { min: 1, max: 2000 } as const;
+
 /**
  * The audience badge on a post.
  *
