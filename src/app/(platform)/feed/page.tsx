@@ -33,7 +33,7 @@ import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { Pagination } from "@/components/ui/pagination";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import type { RawSearchParams } from "@/features/discovery/filters";
-import type { FeedTab } from "@/types/domain";
+import type { FeedFilters as FeedFilterState, FeedTab } from "@/types/domain";
 
 /**
  * The feed is **one column**, not a column plus a rail.
@@ -62,9 +62,12 @@ import type { FeedTab } from "@/types/domain";
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
 
 const EMPTY_TITLE: Record<FeedTab, string> = {
-  "for-you": "No posts yet",
-  following: "Nobody you follow has posted yet",
-  tribes: "No community posts yet",
+  global: "No posts yet",
+  egypt: "No posts from Egypt yet",
+  alexandria: "No posts from Alexandria yet",
+  communities: "No community posts yet",
+  friends: "None of your friends have posted yet",
+  "just-you": "You have not posted yet",
 };
 
 export default function FeedPage({ searchParams }: { searchParams: SearchParams }) {
@@ -162,26 +165,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
           }
           title={isFiltered ? "No posts match this filter" : EMPTY_TITLE[filters.tab]}
           description={emptyDescription(filters.tab, filters.tag !== null)}
-          action={
-            filters.tag ? (
-              <ButtonLink
-                href={`/feed${feedQueryString(filters, { tag: null, page: 1 })}`}
-                variant="outline"
-              >
-                Clear the topic filter
-              </ButtonLink>
-            ) : filters.tab === "following" ? (
-              <ButtonLink href="/discover">Find members to follow</ButtonLink>
-            ) : filters.tab === "tribes" ? (
-              <ButtonLink href="/tribes" variant="outline">
-                Browse communities
-              </ButtonLink>
-            ) : (
-              <a href="#composer" className={buttonClasses("primary", "md")}>
-                Write the first post
-              </a>
-            )
-          }
+          action={emptyAction(filters)}
         />
       ) : (
         <>
@@ -227,6 +211,41 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+function emptyAction(filters: FeedFilterState): React.ReactNode {
+  if (filters.tag) {
+    return (
+      <ButtonLink
+        href={`/feed${feedQueryString(filters, { tag: null, page: 1 })}`}
+        variant="outline"
+      >
+        Clear the topic filter
+      </ButtonLink>
+    );
+  }
+
+  if (filters.tab === "friends") {
+    return <ButtonLink href="/discover">Find friends</ButtonLink>;
+  }
+
+  if (filters.tab === "communities") {
+    return (
+      <ButtonLink href="/tribes" variant="outline">
+        Browse communities
+      </ButtonLink>
+    );
+  }
+
+  // A place view is about other members; writing a post only fills it when the
+  // viewer's own profile already carries that place, so it offers no button.
+  if (filters.tab === "egypt" || filters.tab === "alexandria") return undefined;
+
+  return (
+    <a href="#composer" className={buttonClasses("primary", "md")}>
+      {filters.tab === "just-you" ? "Write your first post" : "Write the first post"}
+    </a>
+  );
+}
+
 function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
   if (filtered) {
     return (
@@ -240,23 +259,55 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
     );
   }
 
-  if (tab === "following") {
+  if (tab === "egypt") {
     return (
       <>
-        Following shows posts from the members you follow. Open a member from{" "}
-        <Link href="/discover" className="font-medium text-brand-800 underline">
-          discovery
-        </Link>{" "}
-        and follow them, or follow the people whose posts you already read.
+        Posts by members whose profile country is Egypt show up here. You can set yours in the{" "}
+        <Link href="/account/edit" className="font-medium text-brand-800 underline">
+          account editor
+        </Link>
+        .
       </>
     );
   }
 
-  if (tab === "tribes") {
+  if (tab === "alexandria") {
     return (
       <>
-        Posts shared inside a tribe show up here. Join a community, then choose it when you write a
+        Posts by members whose profile city is Alexandria show up here. You can set yours in the{" "}
+        <Link href="/account/edit" className="font-medium text-brand-800 underline">
+          account editor
+        </Link>
+        .
+      </>
+    );
+  }
+
+  if (tab === "communities") {
+    return (
+      <>
+        Posts shared inside a community show up here. Join one, then choose it when you write a
         post.
+      </>
+    );
+  }
+
+  if (tab === "friends") {
+    return (
+      <>
+        Friends shows posts from the members you have added. Open{" "}
+        <Link href="/discover" className="font-medium text-brand-800 underline">
+          discovery
+        </Link>{" "}
+        and send a friend request.
+      </>
+    );
+  }
+
+  if (tab === "just-you") {
+    return (
+      <>
+        Your posts live here. Write one above and it will also appear in Global.
       </>
     );
   }

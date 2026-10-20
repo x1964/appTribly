@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { Sparkles, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  Globe,
+  HeartHandshake,
+  MapPin,
+  User,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { FEED_TAB_VALUES, feedQueryString } from "@/features/feed/filters";
 import { FEED_TAB_LABELS } from "@/features/feed/rules";
 import { cn } from "@/lib/utils";
@@ -12,8 +21,8 @@ import type { FeedFilters, FeedTab, FeedTopic } from "@/types/domain";
  * feed — and keeping them together is what stops the row from becoming a stack
  * of controls that pushes the posts off the first screen:
  *
- *   * the three **views** (For You / Following / Communities), which are
- *     genuinely different queries;
+ *   * the six **views** (Global / Egypt / Alexandria / Communities / Friends /
+ *     Just You), which are genuinely different queries;
  *   * the **topics** that actually occur in posts the viewer can see, with the
  *     counts the database produced.
  *
@@ -27,10 +36,12 @@ import type { FeedFilters, FeedTab, FeedTopic } from "@/types/domain";
  * title and as text for assistive technology — without taking vertical space.
  */
 const TAB_HELP: Record<FeedTab, string> = {
-  "for-you":
-    "Every post, including your own, with the ones that share your interests and communities first.",
-  following: "Posts from the members you follow, newest first.",
-  tribes: "Only posts that were shared inside a community you can see.",
+  global: "Every post on Tribly, newest first.",
+  egypt: "Posts by members whose profile country is Egypt.",
+  alexandria: "Posts by members whose profile city is Alexandria.",
+  communities: "Only posts that were shared inside a community you can see.",
+  friends: "Posts from members who are your friends.",
+  "just-you": "Only the posts you wrote.",
 };
 
 /**
@@ -38,9 +49,12 @@ const TAB_HELP: Record<FeedTab, string> = {
  * that say what the view is without repeating the label.
  */
 const TAB_ICONS: Record<FeedTab, LucideIcon> = {
-  "for-you": Sparkles,
-  following: UserRound,
-  tribes: Users,
+  global: Globe,
+  egypt: MapPin,
+  alexandria: Building2,
+  communities: Users,
+  friends: HeartHandshake,
+  "just-you": User,
 };
 
 const PILL = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors";

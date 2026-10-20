@@ -29,8 +29,7 @@ describe("follow button wording", () => {
   });
 
   it("names the member and the effect for a screen reader", () => {
-    expect(followButtonAccessibleLabel(false, "Lina Haddad")).toContain("Follow Lina Haddad");
-    expect(followButtonAccessibleLabel(false, "Lina Haddad")).toContain("Following view");
+    expect(followButtonAccessibleLabel(false, "Lina Haddad")).toBe("Follow Lina Haddad");
     expect(followButtonAccessibleLabel(true, "Lina Haddad")).toBe("Stop following Lina Haddad");
   });
 });

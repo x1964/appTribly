@@ -195,7 +195,7 @@ anywhere in the flow.
 Following is the product's first relationship between two members, so the rule is
 worth stating plainly: **a follow is not a permission**. It grants the follower
 nothing they could not already read, and it is not a subscription to a person's
-content — every post in the Following view still comes from `v_post_feed`, which
+content — every post in the feed still comes from `v_post_feed`, which
 `posts_select_visible` filters by the author's profile privacy, the tribe's
 visibility and both directions of a block. Following somebody whose posts you may
 not read changes nothing.
@@ -211,14 +211,14 @@ The write side is two policies and one constraint:
   policy — an edge is either there or it is not — and no path that lets one member
   delete another member's follow.
 * `follows_not_self` is a `check` constraint rather than a policy, so a
-  self-follow is refused even for a hand-crafted request. It is also why the
-  Following view can never contain the viewer's own posts.
+  self-follow is refused even for a hand-crafted request. It is also why no
+  follow edge can ever point at the caller.
 
 **Blocking somebody does not delete the edge, and does not need to.** The follow
 row goes inert the moment the block exists: `posts_select_visible` already hides
 the blocked author's posts, so nothing they wrote can reach the blocker through
-the Following view, and no policy exposes the row, so nothing can confirm the
-follow is still there. Deleting it instead would need a `security definer`
+Global, Friends or any other feed view, and no policy exposes the row, so nothing
+can confirm the follow is still there. Deleting it instead would need a `security definer`
 function on the block path; leaving it means that unblocking restores the
 relationship the member had chosen rather than silently deleting it. That is a
 product decision, not an oversight.
@@ -466,8 +466,8 @@ caller can already see, and the block list is scoped to `auth.uid()` and can
 therefore only ever return the caller's own rows.
 
 `viewer_skill_tag_matches(tags)` is the one helper that reads the caller's own
-profile skills; it returns a single integer and is what makes the For You view
-explainable rather than mysterious.
+profile skills; it returns a single integer used as the per-post topic-match
+signal.
 
 ### Privileges
 
@@ -766,8 +766,8 @@ iteration.
    authored and unapplied as well: until it runs, `/members/<username>` says the
    database needs the update instead of drawing a follow control (the read model
    reports no follow columns at all, and the page renders no numbers rather than
-   zeroes), and `/feed?tab=following` reports that it could not load the posts
-   instead of showing an empty list. `0010_notifications.sql` is in the same
+   zeroes), while the feed no longer reads a follow column and keeps loading.
+   `0010_notifications.sql` is in the same
    state: until it runs, the navbar's bell is drawn but its count cannot be read
    and opening it says the database needs the update — rather than showing a zero
    it cannot back up — and no like, comment, follow or invitation writes a
@@ -904,10 +904,10 @@ If you are auditing this MVP, these are the highest-value checks, in order:
    * `insert into public.follows (follower_id, following_id) values ('<A>', '<A>')`
      must fail on `follows_not_self`;
    * following a member A has blocked, or whose profile is `private`, must be
-     refused by `follows_insert_own` — and in both cases A's
-     `feed?tab=following` must gain none of their posts;
+     refused by `follows_insert_own` — and in both cases A's `feed` must gain
+     none of their posts;
    * after blocking somebody A already followed, the edge is still there but
-     inert: `feed?tab=following` loses their posts, and A cannot read the row.
+     inert: `feed` loses their posts, and A cannot read the row.
 10. Walk the notification path, because nothing automated does (§3,
     "Notifications"):
    * as B, after A likes B's post,

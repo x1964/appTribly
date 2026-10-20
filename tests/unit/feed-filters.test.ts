@@ -8,9 +8,9 @@ import {
 } from "@/features/feed/filters";
 
 describe("parseFeedFilters", () => {
-  it("defaults to For You, no topic, first page", () => {
-    expect(parseFeedFilters({})).toEqual({ tab: "for-you", tag: null, page: 1 });
-    expect(DEFAULT_FEED_TAB).toBe("for-you");
+  it("defaults to Global, no topic, first page", () => {
+    expect(parseFeedFilters({})).toEqual({ tab: "global", tag: null, page: 1 });
+    expect(DEFAULT_FEED_TAB).toBe("global");
   });
 
   it("accepts each known view", () => {
@@ -43,21 +43,21 @@ describe("parseFeedFilters", () => {
   });
 
   it("reads repeated keys as their first value", () => {
-    expect(parseFeedFilters({ tab: ["tribes", "following"] }).tab).toBe("tribes");
+    expect(parseFeedFilters({ tab: ["communities", "friends"] }).tab).toBe("communities");
   });
 });
 
 describe("feedQueryString", () => {
   it("omits the defaults so the plain feed stays at /feed", () => {
-    expect(feedQueryString({ tab: "for-you", tag: null, page: 1 })).toBe("");
+    expect(feedQueryString({ tab: "global", tag: null, page: 1 })).toBe("");
   });
 
   it("round-trips through parseFeedFilters", () => {
     for (const filters of [
-      { tab: "for-you", tag: null, page: 1 },
-      { tab: "following", tag: null, page: 1 },
-      { tab: "tribes", tag: "go", page: 2 },
-      { tab: "for-you", tag: "next.js", page: 3 },
+      { tab: "global", tag: null, page: 1 },
+      { tab: "egypt", tag: null, page: 1 },
+      { tab: "communities", tag: "go", page: 2 },
+      { tab: "just-you", tag: "next.js", page: 3 },
     ] as const) {
       const query = feedQueryString(filters);
       const params = Object.fromEntries(new URLSearchParams(query).entries());
@@ -67,33 +67,33 @@ describe("feedQueryString", () => {
 
   it("switching view keeps the topic but returns to the first page", () => {
     const query = feedQueryString(
-      { tab: "for-you", tag: "rust", page: 4 },
-      { tab: "following", page: 1 },
+      { tab: "global", tag: "rust", page: 4 },
+      { tab: "friends", page: 1 },
     );
-    expect(query).toBe("?tab=following&tag=rust");
+    expect(query).toBe("?tab=friends&tag=rust");
   });
 
   it("clearing the topic keeps the view", () => {
-    expect(feedQueryString({ tab: "tribes", tag: "go", page: 3 }, { tag: null, page: 1 })).toBe(
-      "?tab=tribes",
-    );
+    expect(
+      feedQueryString({ tab: "communities", tag: "go", page: 3 }, { tag: null, page: 1 }),
+    ).toBe("?tab=communities");
   });
 
   it("an override of the default value removes the parameter", () => {
     expect(
-      feedQueryString({ tab: "following", tag: null, page: 5 }, { tab: "for-you", page: 1 }),
+      feedQueryString({ tab: "friends", tag: null, page: 5 }, { tab: "global", page: 1 }),
     ).toBe("");
   });
 });
 
 describe("hasActiveFeedFilters", () => {
   it("is false only for the plain feed", () => {
-    expect(hasActiveFeedFilters({ tab: "for-you", tag: null, page: 1 })).toBe(false);
-    expect(hasActiveFeedFilters({ tab: "following", tag: null, page: 1 })).toBe(true);
-    expect(hasActiveFeedFilters({ tab: "for-you", tag: "go", page: 1 })).toBe(true);
+    expect(hasActiveFeedFilters({ tab: "global", tag: null, page: 1 })).toBe(false);
+    expect(hasActiveFeedFilters({ tab: "friends", tag: null, page: 1 })).toBe(true);
+    expect(hasActiveFeedFilters({ tab: "global", tag: "go", page: 1 })).toBe(true);
   });
 
   it("ignores the page, which is not a filter", () => {
-    expect(hasActiveFeedFilters({ tab: "for-you", tag: null, page: 9 })).toBe(false);
+    expect(hasActiveFeedFilters({ tab: "global", tag: null, page: 9 })).toBe(false);
   });
 });

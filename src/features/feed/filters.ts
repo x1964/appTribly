@@ -12,9 +12,16 @@ import type { FeedFilters, FeedTab } from "@/types/domain";
  * brace or comma would change the query.
  */
 
-export const FEED_TAB_VALUES = ["for-you", "following", "tribes"] as const;
+export const FEED_TAB_VALUES = [
+  "global",
+  "egypt",
+  "alexandria",
+  "communities",
+  "friends",
+  "just-you",
+] as const;
 
-export const DEFAULT_FEED_TAB: FeedTab = "for-you";
+export const DEFAULT_FEED_TAB: FeedTab = "global";
 
 const SKILL_SLUG_PATTERN = /^[a-z0-9][a-z0-9+#.-]{0,38}$/;
 

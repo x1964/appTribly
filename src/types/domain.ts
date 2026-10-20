@@ -332,14 +332,22 @@ export type FeedTopic = {
 };
 
 /**
- * The four feed views. Each one is a genuinely different result set.
+ * The six feed views. Each one is a genuinely different result set.
  *
- * `following` lists posts by the members the viewer follows (read through
- * `v_post_feed.is_followed_author`, which the database derives from
- * `auth.uid()`). It can only ever be empty for a member who follows nobody —
- * a self-follow is impossible, so the view never lists the viewer's own posts.
+ * `global` is every post the viewer may read, newest first; the place views
+ * narrow it by the author's profile (`country` / `city`); `communities` keeps
+ * posts shared inside a tribe; `friends` reads the database-derived friendship
+ * status; `just-you` keeps only the viewer's own posts. Every scope except the
+ * place views is derived from `auth.uid()` inside `v_post_feed`, so the viewer's
+ * id never leaves the database.
  */
-export type FeedTab = "for-you" | "following" | "tribes";
+export type FeedTab =
+  | "global"
+  | "egypt"
+  | "alexandria"
+  | "communities"
+  | "friends"
+  | "just-you";
 
 /** One member the viewer has blocked (read through `blocked_member_summaries()`). */
 export type BlockedMember = {

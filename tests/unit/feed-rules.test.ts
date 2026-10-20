@@ -113,9 +113,12 @@ describe("character accounting", () => {
 
 describe("feed vocabulary", () => {
   it("labels every tab", () => {
-    expect(feedTabLabel("for-you")).toBe("For You");
-    expect(feedTabLabel("following")).toBe("Following");
-    expect(feedTabLabel("tribes")).toBe("Communities");
+    expect(feedTabLabel("global")).toBe("Global");
+    expect(feedTabLabel("egypt")).toBe("Egypt");
+    expect(feedTabLabel("alexandria")).toBe("Alexandria");
+    expect(feedTabLabel("communities")).toBe("Communities");
+    expect(feedTabLabel("friends")).toBe("Friends");
+    expect(feedTabLabel("just-you")).toBe("Just You");
   });
 
   it("builds the canonical post path", () => {

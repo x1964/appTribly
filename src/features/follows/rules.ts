@@ -31,7 +31,7 @@ export function followButtonLabel(isFollowing: boolean): string {
 export function followButtonAccessibleLabel(isFollowing: boolean, displayName: string): string {
   return isFollowing
     ? `Stop following ${displayName}`
-    : `Follow ${displayName} to see their posts in your Following view`;
+    : `Follow ${displayName}`;
 }
 
 /**

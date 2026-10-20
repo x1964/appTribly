@@ -993,8 +993,8 @@ placeholder button in the UI.
    guessing: the profile read notices that `v_profile_detail` has no follow
    columns and returns `followState: null`, so `/members/[username]` says the
    database needs the update instead of drawing a control whose counts would be
-   invented, and `/feed?tab=following` reports the read failure rather than
-   showing an empty list. `0010_notifications.sql` is authored and unapplied too:
+   invented, and the feed no longer reads a follow column, so it keeps loading.
+   `0010_notifications.sql` is authored and unapplied too:
    its read model is a view that does not exist yet, so the navbar draws no badge
    (rather than a zero it cannot back up) and opening the bell reports that the
    database needs the update. `0013_profile_favorites.sql` is authored and

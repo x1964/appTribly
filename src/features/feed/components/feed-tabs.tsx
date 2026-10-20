@@ -18,10 +18,12 @@ import type { FeedFilters, FeedTab } from "@/types/domain";
  * removing it is a separate decision.
  */
 const TAB_HELP: Record<FeedTab, string> = {
-  "for-you":
-    "Every post, including your own, with the ones that share your interests and communities first.",
-  following: "Posts from the members you follow, newest first.",
-  tribes: "Only posts that were shared inside a community you can see.",
+  global: "Every post on Tribly, newest first.",
+  egypt: "Posts by members whose profile country is Egypt.",
+  alexandria: "Posts by members whose profile city is Alexandria.",
+  communities: "Only posts that were shared inside a community you can see.",
+  friends: "Posts from members who are your friends.",
+  "just-you": "Only the posts you wrote.",
 };
 
 export function FeedTabs({

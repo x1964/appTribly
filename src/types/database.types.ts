@@ -771,6 +771,7 @@ export type Database = {
           is_followed_author: boolean;
           author_friendship_status: string;
           author_shared_interests: number;
+          author_country: string | null;
         };
         Relationships: [];
       };

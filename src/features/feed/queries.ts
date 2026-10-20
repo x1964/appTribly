@@ -61,8 +61,8 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     isBookmarked: row.is_bookmarked,
     isAuthor: row.is_author,
     tagMatches: row.tag_matches,
-    // 0015. Absent on a database without the migration, where For You simply
-    // falls back to the topic and tribe signals it did have.
+    // 0015. Absent on a database without the migration, where the feed simply
+    // falls back to the columns it did have.
     authorSharedInterests: row.author_shared_interests ?? undefined,
     inViewerTribe: row.in_viewer_tribe,
     focusDurationMinutes: row.focus_duration_minutes,
@@ -80,18 +80,19 @@ export type FeedSearchResult = Paginated<FeedPost> & { failed: boolean };
 /**
  * One page of the feed.
  *
- * * `for-you`   — every visible post, **including the viewer's own**, ranked so
- *   the posts that share an interest with the viewer, belong to one of their
- *   communities or carry a topic they know come first, then newest. The ranking
- *   decides *order* only: no post is filtered out, so the view is never empty
- *   just because the viewer has not picked interests yet.
- * * `following` — posts by the members the viewer follows, newest first. The
- *   filter is `is_followed_author`, which the view derives from `auth.uid()`,
- *   so the viewer's id never leaves the database.
- * * `tribes`    — posts shared inside a tribe, newest first.
+ * * `global`      — every post the viewer may read, newest first. This is the
+ *   complete site feed, not a recommendation that can hide a post.
+ * * `egypt`       — the same feed narrowed to authors whose profile country is
+ *   Egypt (`author_country = 'EG'`).
+ * * `alexandria`  — narrowed to authors whose profile city is Alexandria.
+ * * `communities` — posts shared inside a tribe, newest first.
+ * * `friends`     — posts by the viewer's friends, read through
+ *   `author_friendship_status`, which the view derives from `auth.uid()`.
+ * * `just-you`    — only the viewer's own posts, read through `is_author`.
  *
- * The three views return genuinely different rows because each one is a
- * different query, not a relabelled list.
+ * The six views return genuinely different rows because each one is a different
+ * query, not a relabelled list. Every scope the database can derive from
+ * `auth.uid()` stays in the database; only the place names are sent from here.
  */
 export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchResult> {
   const pageSize = FEED_PAGE_SIZE;
@@ -102,26 +103,23 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
 
   if (filters.tag) query = query.contains("topic_tags", [filters.tag]);
 
-  if (filters.tab === "following") {
-    query = query
-      .eq("is_followed_author", true)
-      .order("created_at", { ascending: false });
-  } else if (filters.tab === "tribes") {
-    query = query
-      .not("tribe_id", "is", null)
-      .order("created_at", { ascending: false });
-  } else {
-    // For You ranks rather than filters. Shared interests first, then community
-    // membership, then shared topics, then recency — but there is deliberately no
-    // `.or(...)` here and no `is_author` exclusion: every visible post, including
-    // the viewer's own, is in the list. The ranking only decides the order, so a
-    // viewer who has chosen no interests still sees the whole feed.
-    query = query
-      .order("author_shared_interests", { ascending: false })
-      .order("in_viewer_tribe", { ascending: false })
-      .order("tag_matches", { ascending: false })
-      .order("created_at", { ascending: false });
+  if (filters.tab === "egypt") {
+    query = query.eq("author_country", "EG");
+  } else if (filters.tab === "alexandria") {
+    // `city` is free text on the profile; match the name case-insensitively so
+    // "Alexandria", "alexandria" and "Alexandria, Egypt" all land together.
+    query = query.ilike("author_city", "%alexandria%");
+  } else if (filters.tab === "communities") {
+    query = query.not("tribe_id", "is", null);
+  } else if (filters.tab === "friends") {
+    query = query.eq("author_friendship_status", "friends");
+  } else if (filters.tab === "just-you") {
+    query = query.eq("is_author", true);
   }
+
+  // Every view is chronological: Global is the whole site, and each narrower
+  // view is the same list with one honest predicate applied.
+  query = query.order("created_at", { ascending: false });
 
   const { data, error, count } = await query.range(from, to);
 

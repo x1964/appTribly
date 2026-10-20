@@ -46,6 +46,7 @@ begin
       interests = array['web_development', 'software_engineering', 'ui_ux_design'],
       collaboration_goals = array['pair_programming', 'code_review'],
       city = 'Cairo',
+      country = 'EG',
       github_url = 'https://github.com/example',
       onboarding_completed_at = now(),
       updated_at = now()
@@ -59,6 +60,7 @@ begin
       interests = array['software_engineering', 'cloud_computing', 'data_science'],
       collaboration_goals = array['study_group', 'build_together'],
       city = 'Alexandria',
+      country = 'EG',
       onboarding_completed_at = now(),
       updated_at = now()
   where id = v_second;
@@ -72,6 +74,7 @@ begin
         interests = array['ui_ux_design', 'graphic_design', 'startups'],
         collaboration_goals = array['portfolio_feedback', 'networking'],
         city = 'Cairo',
+        country = 'EG',
         onboarding_completed_at = now(),
         updated_at = now()
     where id = v_member;

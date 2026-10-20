@@ -45,8 +45,8 @@ Set up the database (migrations, seed data, local stack) in
 | Coworking sessions: host, capacity-safe join/leave, participant list, restricted meeting link | ✅ |
 | Trust & safety: blocking (mutually enforced) and private reporting | ✅ |
 | Dashboard aggregating your tribes, sessions and members to meet | ✅ |
-| Community feed: composer, topics, likes, private bookmarks, comments, edit/delete, reporting | ⚠️ Needs migration `0004` applied to the database (see below) |
-| Following a member, and a Following feed view of the people you follow | ⚠️ Needs migration `0009` applied to the database (see below) |
+| Community feed: Global / Egypt / Alexandria / Communities / Friends / Just You views, composer, topics, likes, private bookmarks, comments, edit/delete, reporting | ⚠️ Needs migrations `0004` and `0018` applied to the database (see below) |
+| Following a member (one-way; it no longer scopes the feed) | ⚠️ Needs migration `0009` applied to the database (see below) |
 | Notifications: a bell in the top navbar, an unread count, and one row per follow, like, comment, friend request, friend acceptance and tribe invitation | ⚠️ Needs migration `0010` applied to the database (see below) |
 | Friends: ask, accept, decline, withdraw, remove, and a `/friends` screen for your own friends and requests | ⚠️ Needs migration `0011` applied to the database (see below) |
 | Blocked-members list | ⚠️ Needs migration `0002` applied to the database (see below) |
@@ -105,8 +105,8 @@ npx supabase db push
    — `create or replace view` keeps the granted privileges. Until it is applied,
    `/members/<username>` says the database needs the update instead of drawing a
    follow control (the profile read reports no follow columns at all, so nothing
-   renders a zeroed count), and the Following feed view reports that it could not
-   load its posts rather than showing an empty list.
+   renders a zeroed count), while the feed no longer reads a follow column and
+   keeps loading.
 8. **Notifications.** `supabase/migrations/0010_notifications.sql` adds
    `public.notifications`, one read model (`v_notification_list`) and the one
    `security definer` writer the five triggers call: a follow, a like, a comment,
@@ -179,7 +179,10 @@ supabase/
                 # 0004 community feed, 0005 profile pictures,
                 # 0006 username registration, 0007 tribe workspace,
                 # 0008 focus posts, 0009 following, 0010 notifications,
-                # 0011 friendship, 0012 Google profile names
+                # 0011 friendship, 0012 Google profile names,
+                # 0013 favourites, 0014 profile identity,
+                # 0015 interest communities, 0016 interest catalogue,
+                # 0017 collaboration goals, 0018 feed author country
   seed.sql      # curated skill catalogue
   seed.demo.sql # optional local-only demo content
 tests/          # unit + integration

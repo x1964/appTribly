@@ -186,9 +186,8 @@ again. See "When `db push` says a table already exists" below.
 > else, so it is **additive** and safe on a live project — `create or replace view`
 > keeps each view's grants. Until it is applied, `/members/<username>` says the
 > database needs the update instead of drawing a follow control (the profile read
-> reports no follow columns, so nothing renders a zeroed count), and
-> `/feed?tab=following` reports that it could not load its posts rather than
-> showing an empty list.
+> reports no follow columns, so nothing renders a zeroed count), and the feed no
+> longer reads a follow column, so it keeps loading.
 >
 > `0010_notifications.sql` adds the notification bell. `public.notifications`
 > holds one fact per row (recipient, actor, kind, and a post or tribe subject),
@@ -309,6 +308,15 @@ again. See "When `db push` says a table already exists" below.
 > widen-only — it never removes a value — and re-runnable. Until it is applied,
 > the new goals are rejected by the database and the profile editor shows the
 > existing ones.
+>
+> `0018_feed_author_country.sql` **appends** `author_country` (from
+> `profiles.country`, added by 0014) to `v_post_feed`, keeping every existing
+> column in place. It is what lets the **Egypt** view narrow the feed by the
+> author's profile country; **Global** stays every post and the other views do
+> not read the new column. Replacing the view keeps its grants, so it is safe on
+> a live project and safe to re-run. Apply it after 0014 and 0016; until it is
+> applied, the Egypt view reports that it could not load its posts rather than
+> showing an empty list.
 
 ### Checking the grants landed
 

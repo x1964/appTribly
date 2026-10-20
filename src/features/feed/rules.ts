@@ -99,9 +99,12 @@ export function isOverLimit(value: string, max: number): boolean {
 }
 
 export const FEED_TAB_LABELS: Record<FeedTab, string> = {
-  "for-you": "For You",
-  following: "Following",
-  tribes: "Communities",
+  global: "Global",
+  egypt: "Egypt",
+  alexandria: "Alexandria",
+  communities: "Communities",
+  friends: "Friends",
+  "just-you": "Just You",
 };
 
 export function feedTabLabel(tab: FeedTab): string {

@@ -74,21 +74,21 @@ describe("a post from composition to reading", () => {
 });
 
 describe("the feed views stay distinct", () => {
-  it("starts on For You and gives every view its own URL", () => {
+  it("starts on Global and gives every view its own URL", () => {
     const base = parseFeedFilters({});
-    expect(base).toEqual({ tab: "for-you", tag: null, page: 1 });
+    expect(base).toEqual({ tab: "global", tag: null, page: 1 });
     expect(hasActiveFeedFilters(base)).toBe(false);
 
-    const following = parseFeedFilters({ tab: "following" });
-    const tribes = parseFeedFilters({ tab: "tribes" });
+    const egypt = parseFeedFilters({ tab: "egypt" });
+    const friends = parseFeedFilters({ tab: "friends" });
 
-    const urls = [base, following, tribes].map((filters) => `/feed${feedQueryString(filters)}`);
+    const urls = [base, egypt, friends].map((filters) => `/feed${feedQueryString(filters)}`);
     expect(new Set(urls).size).toBe(3);
   });
 
   it("narrows the current view by topic without losing the view", () => {
-    const filtered = parseFeedFilters({ tab: "tribes", tag: "go" });
-    expect(filtered).toEqual({ tab: "tribes", tag: "go", page: 1 });
+    const filtered = parseFeedFilters({ tab: "communities", tag: "go" });
+    expect(filtered).toEqual({ tab: "communities", tag: "go", page: 1 });
 
     // Clearing the topic returns to the same view, so the member does not have
     // to find their place again.
@@ -97,17 +97,17 @@ describe("the feed views stay distinct", () => {
         new URLSearchParams(feedQueryString(filtered, { tag: null, page: 1 })).entries(),
       ),
     );
-    expect(cleared).toEqual({ tab: "tribes", tag: null, page: 1 });
+    expect(cleared).toEqual({ tab: "communities", tag: null, page: 1 });
   });
 
   it("pages a filtered view without dropping the filter", () => {
     const page2 = parseFeedFilters(
       Object.fromEntries(
         new URLSearchParams(
-          feedQueryString(parseFeedFilters({ tab: "following", tag: "rust" }), { page: 2 }),
+          feedQueryString(parseFeedFilters({ tab: "friends", tag: "rust" }), { page: 2 }),
         ).entries(),
       ),
     );
-    expect(page2).toEqual({ tab: "following", tag: "rust", page: 2 });
+    expect(page2).toEqual({ tab: "friends", tag: "rust", page: 2 });
   });
 });
