@@ -473,10 +473,10 @@ every selectable value, every legacy value, and nothing without a label.
 Discovery orders by `shared_interests` first, then the older skill/goal overlaps
 and recency, and the card turns `shared_interest_values` into the sentence "You
 both enjoy Photography" (`src/features/discovery/rules.ts`). The Discover page
-also maps the viewer's interests to community categories
-(`communityCategoriesForInterests`) and lists matching communities through
-`getCommunitiesForCategories`. Nothing is a hidden score: every ordering can be
-read off the row that produced it.
+itself exposes a single free-text search; it does not draw a filter panel, and
+it ignores old filter query keys instead of narrowing the list invisibly.
+Nothing is a hidden score: every ordering can be read off the row that produced
+it.
 
 ### Identity fields and the two editors (migration 0014)
 
@@ -505,7 +505,7 @@ to be careful about. `profiles.skills` is not written by the interface at all an
 more: the technical-skills section was removed from `/settings/profile` so the
 product reads as interest-first, and `set_profile_skills()` is left in the schema
 so nothing an account already stored is disturbed. Those stored skills still draw
-on profile and member cards and still filter Discover.
+on profile and member cards and still contribute to Discover's ranking.
 
 `0014_profile_identity.sql` adds `occupation`, `birth_date`, `gender` and
 `country` to `profiles` and appends them to `v_profile_detail`. Three details:
@@ -986,7 +986,7 @@ half-implemented:
 | A saved-posts page | Bookmarks are stored privately and reflected on the post they belong to, but there is no list view of them yet. |
 | Calendar sync (.ics, Google) | Needs OAuth scopes and a persistence model. |
 | Mobile app | Responsive web only. |
-| Full-text search ranking | Discovery uses structured filters and trigram indexes today. |
+| Full-text search ranking | Discovery uses free-text search with trigram indexes today. |
 
 Each deferred item is a candidate for the next iteration; none of them has a
 placeholder button in the UI.

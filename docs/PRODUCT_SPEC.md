@@ -33,8 +33,7 @@ pieces:
    exist as optional extras, never as a requirement.
 3. **Communities (tribes)** — a community is a room for one interest
    ("Photography", "Rust Cairo"), with real membership, moderation roles and
-   an ownership rule. The directory, the Discover page and the feed all suggest
-   communities from the viewer's own interests.
+   an ownership rule. Communities are browsable by interest from the directory.
 4. **Coworking sessions** — time-boxed working sessions with a host, a capacity
    and a participant list. Optional meeting link, visible only to the host and
    the members who joined.
@@ -96,7 +95,7 @@ themselves (§4.12), and the identity fields the account editor collects (§4.13
 | Onboarding | A new member is prompted to complete the essentials; `/settings/profile` edits them afterwards. |
 | Username rules | Chosen by the member at sign-up: 3–24 characters of lowercase letters, numbers and underscores, starting and ending with a letter or number, and **route names are reserved** so `/members/<username>` can never collide with a real page. The field checks availability as the member types and the server checks again on submit. Uppercase and padding are normalised (and said so), never silently replaced by a different name. |
 | Visibility | `public` (listed in Discover), `unlisted` (reachable by link only), `private` (owner only). |
-| Skills | **Not part of the profile interface.** The technical-skills picker was removed from `/settings/profile` so the product reads as interest-first rather than as a developer directory. `profiles.skills` and `set_profile_skills()` still exist, and any skills an account had already saved are left untouched: they are still drawn on profile and member cards and still filter Discover. Nothing in the interface writes them any more, so they can only be what the account already had. Spoken languages and programming languages remain separate ideas and are never mixed. |
+| Skills | **Not part of the profile interface.** The technical-skills picker was removed from `/settings/profile` so the product reads as interest-first rather than as a developer directory. `profiles.skills` and `set_profile_skills()` still exist, and any skills an account had already saved are left untouched: they are still drawn on profile and member cards and still contribute to how Discover ranks matches. Nothing in the interface writes them any more, so they can only be what the account already had. Spoken languages and programming languages remain separate ideas and are never mixed. |
 | Profile picture | Optional, replaced or removed from `/settings/profile`. JPEG / PNG / WebP up to 2 MB; anything larger is downscaled in the browser before upload. Exactly one picture per member — a replacement deletes the previous file. Initials stand in whenever there is none, so the picture is never required. |
 | Enum safety | Every enum (role, level, interests, goals, visibility) is a shared constant, mirrored by a SQL `check` constraint. Constants may be *widened* by a new migration (0016 interests, 0017 collaboration goals) but never silently narrowed, so every stored value stays valid. |
 | Two editors | `/settings/profile` edits the full profile — identity and goals first, with work marked optional; `/account/edit` edits identity (name, picture, bio, occupation, birthday, gender, country). Interests are edited by neither form: they are saved on their own (see the row below). Each form writes only the columns it shows, so neither can blank the other's. |
@@ -113,8 +112,8 @@ what a changed one may become. Nothing is renamed on the member's behalf.
 | Capability | Criteria |
 | --- | --- |
 | Listing | Public profiles only, excluding the viewer. |
-| Filters | Search by name/username, primary role, experience level, interest, skill, city. |
-| Pagination | 12 per page (max 24), with the filter state carried in the URL so a result page is shareable and back/forward works. |
+| Search | One free-text field: name, username, bio or city. There is deliberately no filter panel; old filter query keys are ignored rather than narrowing the list invisibly. |
+| Pagination | 12 per page (max 24), with the search state carried in the URL so a result page is shareable and back/forward works. |
 | Ranking signal | Each card shows **shared skills** and **shared goals** with the viewer, and how to explain them. Never a hidden score. |
 | Relationship | Where the viewer stands with that member is read from the database's own derived status, so the card cannot disagree with their profile: **Add friend**, *Request sent* with the way to withdraw it, *Wants to be friends* with the two answers, or **Friends** with the way to remove. A database without `0011_friendship.sql` draws no relationship control at all rather than an *Add friend* button that would fail. |
 
@@ -301,7 +300,7 @@ then *Your communities* and *Feedback*.
 
 ```
 landing -> sign up -> confirm e-mail -> onboarding -> feed
-   -> Discover -> filter by interest + skill -> open a member
+   -> Discover -> search by name, username, bio or city -> open a member
    -> read shared skills/goals -> report or block if needed
 ```
 

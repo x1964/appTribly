@@ -48,7 +48,7 @@ const FEATURES = [
     title: "Discovery built on shared interests",
     body: "Discover ranks people by the interests you actually have in common — not by follower counts or a hidden score — and says which interests you share.",
     points: [
-      "Filter by interest, skill, role, experience or area if you want to narrow further",
+      "Search by name, username, bio or area when you want to find someone specific",
       "Every recommendation is explainable from real data",
       "Members opt into being listed, and blocked members never appear",
     ],
@@ -58,7 +58,7 @@ const FEATURES = [
     title: "Communities for every interest",
     body: "A community is a room for one interest, with real membership and moderation. Public communities open instantly; private ones review requests; invite-only ones are by invitation.",
     points: [
-      "Discover communities suggested from your own interests",
+      "Browse communities by the interests they are built around",
       "Members, moderators and an owner — with real ownership rules",
       "Chat, shared projects and a task board live inside each community",
     ],

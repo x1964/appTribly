@@ -3,6 +3,7 @@ import {
   discoveryQueryString,
   hasActiveDiscoveryFilters,
   parseDiscoveryFilters,
+  parseDiscoverySearch,
 } from "@/features/discovery/filters";
 import {
   hasActiveTribeFilters,
@@ -46,6 +47,32 @@ describe("parseDiscoveryFilters", () => {
 
   it("sanitises the free-text query", () => {
     expect(parseDiscoveryFilters({ q: "a, (b)" }).q).toBe("a b");
+  });
+});
+
+describe("parseDiscoverySearch", () => {
+  it("keeps only the free-text query and the page", () => {
+    const filters = parseDiscoverySearch({
+      q: " a, (b) ",
+      interests: "ai",
+      role: "frontend_developer",
+      experience: "senior",
+      goals: "pair_programming",
+      skills: "rust",
+      city: "Cairo",
+      page: "4",
+    });
+
+    expect(filters).toEqual({
+      q: "a b",
+      interests: [],
+      role: null,
+      experience: null,
+      goals: [],
+      skills: [],
+      city: null,
+      page: 4,
+    });
   });
 });
 

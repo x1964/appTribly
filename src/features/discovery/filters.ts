@@ -44,6 +44,28 @@ function oneOf<T extends string>(
   return (allowed as readonly string[]).includes(value) ? (value as T) : null;
 }
 
+/**
+ * The search-only view used by the Discover page.
+ *
+ * Discover deliberately exposes one free-text field and no filter panel. Older
+ * or hand-edited URLs may still carry filter keys; those are ignored rather than
+ * applied invisibly, so a member never sees a narrowed list with no control to
+ * widen it. The full parser below remains the validation model for any filtered
+ * surface; `searchProfiles` still accepts the same `DiscoveryFilters` shape.
+ */
+export function parseDiscoverySearch(params: RawSearchParams): DiscoveryFilters {
+  return {
+    q: sanitizeSearchTerm(first(params.q)),
+    interests: [],
+    role: null,
+    experience: null,
+    goals: [],
+    skills: [],
+    city: null,
+    page: parsePage(first(params.page) ?? undefined),
+  };
+}
+
 export function parseDiscoveryFilters(params: RawSearchParams): DiscoveryFilters {
   const goals = [...new Set(list(params.goals))].filter((goal) =>
     COLLABORATION_GOALS.some((option) => option.value === goal),

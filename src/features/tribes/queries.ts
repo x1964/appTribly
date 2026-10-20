@@ -102,11 +102,12 @@ export async function searchTribes(filters: TribeFilters): Promise<TribeSearchRe
 /**
  * Communities whose category is one of the given interest categories.
  *
- * Backs the "Communities for your interests" block on Discover. The categories
- * come from the viewer's own interests (`communityCategoriesForInterests`), so
- * the list is a real consequence of what the member picked rather than a fixed
- * set of suggestions. Ordered by real member count, then name — the same
- * explainable ordering the directory offers, never an invented "popularity".
+ * Maps a member's interests to community categories for any surface that
+ * recommends communities. The categories come from the viewer's own interests
+ * (`communityCategoriesForInterests`), so the list is a real consequence of
+ * what the member picked rather than a fixed set of suggestions. Ordered by
+ * real member count, then name — the same explainable ordering the directory
+ * offers, never an invented "popularity".
  *
  * `v_tribe_listing` already filters to communities the viewer may see, so a
  * private community is only ever returned when they are a member of it.
