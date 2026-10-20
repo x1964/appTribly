@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
 import "./globals.css";
 
@@ -54,6 +55,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        {/*
+          * Vercel Web Analytics, once for the whole application.
+          *
+          * It lives in the root layout because that is the only element that
+          * wraps every route: the marketing, auth and product shells are
+          * route-group layouts that render inside this body, so a tracker
+          * placed on any one of them would miss the other pages.
+          *
+          * The component is a Client Component of its own (`@vercel/analytics`
+          * marks itself `"use client"`), so this layout stays a Server
+          * Component and no provider hierarchy is disturbed. It renders
+          * `null` and appends the tracking script to `<head>` from the
+          * browser, which means the script is loaded after hydration and the
+          * server-rendered markup is untouched.
+          *
+          * No key or token is needed: the script is served by Vercel from
+          * `/_vercel/insights/script.js` once Web Analytics is enabled for
+          * the project, and the dynamic route segments are normalised to
+          * their route pattern (`/tribes/[slug]`) so the dashboard counts one
+          * page instead of one page per member.
+          */}
+        <Analytics />
       </body>
     </html>
   );
