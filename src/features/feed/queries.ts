@@ -86,10 +86,12 @@ export type FeedSearchResult = Paginated<FeedPost> & { failed: boolean };
  *   filter is `is_followed_author`, which the view derives from `auth.uid()`,
  *   so the viewer's id never leaves the database.
  * * `tribes`    — posts shared inside a tribe, newest first.
- * * `for-you`   — posts whose author shares an interest with the viewer, posts
- *   in a community the viewer belongs to, or posts that share a topic with the
- *   viewer; most shared interests first, then newest. Never their own posts —
- *   see the note on the query itself.
+ * * `for-you`   — every post written by another member, ranked so the posts that
+ *   share an interest with the viewer, belong to one of their communities or
+ *   carry a topic they know come first, then newest. The ranking decides *order*
+ *   only: a post that matches none of those signals is still in the list, so the
+ *   view is never empty just because the viewer has not picked interests yet.
+ *   Never their own posts — see the note on the query itself.
  *
  * The four tabs return genuinely different rows because each one is a different
  * query, not a relabelled list.
@@ -120,14 +122,13 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
       .not("tribe_id", "is", null)
       .order("created_at", { ascending: false });
   } else {
-    // For You is interest-first. A post is relevant when its author shares an
-    // interest with the viewer, when it was posted in a community the viewer
-    // belongs to, or when it carries a topic the viewer knows. Shared interests
-    // rank first, then community membership, then shared topics, then recency —
-    // every signal is one the database actually derived, so the ordering can be
-    // explained by the row itself.
+    // For You ranks rather than filters. Shared interests first, then community
+    // membership, then shared topics, then recency — but there is deliberately no
+    // `.or(...)` here: every post by another member is included, so a viewer who
+    // has chosen no interests still sees the whole feed instead of an empty
+    // recommendation list. Every signal is one the database actually derived, so
+    // the order can be explained by the row itself.
     query = query
-      .or("author_shared_interests.gt.0,in_viewer_tribe.is.true,tag_matches.gt.0")
       .order("author_shared_interests", { ascending: false })
       .order("in_viewer_tribe", { ascending: false })
       .order("tag_matches", { ascending: false })

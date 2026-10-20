@@ -223,7 +223,7 @@ export function PostForm({
             groups={tagGroups}
             defaultSelectedSlugs={defaults.topicTags}
             max={MAX_POST_TOPIC_TAGS}
-            hint="Up to four topics from the same catalogue as your skills. They power the For You view."
+            hint="Up to four topics from the same catalogue as your skills. They help rank the For You view."
             error={state.fieldErrors?.topicTags}
             placeholder="Filter topics, for example Rust or Docker"
           />

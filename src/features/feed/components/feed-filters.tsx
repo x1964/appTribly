@@ -35,7 +35,7 @@ import type { FeedFilters, FeedTab, FeedTopic } from "@/types/domain";
  */
 const TAB_HELP: Record<FeedTab, string> = {
   "for-you":
-    "Posts that share a topic with the skills on your profile, or come from a community you belong to — plus your own.",
+    "Every post from other members, with the ones that share your interests and communities first.",
   latest: "Every post you can see, newest first.",
   following: "Posts from the members you follow, newest first.",
   tribes: "Only posts that were shared inside a community you can see.",
