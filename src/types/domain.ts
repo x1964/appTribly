@@ -185,6 +185,13 @@ export type ChatMessage = {
    * receipt would describe the other person's inbox, not this one).
    */
   isRead?: boolean;
+  /**
+   * Circle chat only: how many members hearted the message, and whether the
+   * viewer is one of them. Community and direct messages leave both absent,
+   * which is how the room list knows not to draw a heart at all.
+   */
+  reactionCount?: number;
+  reactedByMe?: boolean;
 };
 
 /** One message in a community's chat (read through `v_tribe_message_list`). */
@@ -195,6 +202,11 @@ export type TribeMessage = ChatMessage & {
 /** One message in a direct conversation (read through `v_direct_message_list`). */
 export type DirectMessage = ChatMessage & {
   conversationId: string;
+};
+
+/** One message inside a circle (read through `v_circle_message_list`). */
+export type CircleMessage = ChatMessage & {
+  circleId: string;
 };
 
 /** A window of history, oldest first for display, for either kind of chat. */
@@ -459,15 +471,17 @@ export type NotificationItem = {
   actorUsername: string;
   actorDisplayName: string;
   actorAvatarUrl: string | null;
-  /** `post` and `tribe` name a subject; `null` means the actor is the subject. */
+  /** `post`, `tribe` and `circle` name a subject; `null` means the actor is the subject. */
   subjectType: NotificationSubjectType | null;
   subjectId: string | null;
   subjectTribeSlug: string | null;
   subjectTribeName: string | null;
+  subjectCircleId: string | null;
+  subjectCircleName: string | null;
 };
 
-/** The two things a notification can be about. `null` is the third case. */
-export type NotificationSubjectType = "post" | "tribe";
+/** The three things a notification can be about. `null` means the actor is the subject. */
+export type NotificationSubjectType = "post" | "tribe" | "circle";
 
 /** Shared shape returned by every Server Action (serialisable for useActionState). */
 export type ActionState = {

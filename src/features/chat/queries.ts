@@ -1,13 +1,14 @@
 import "server-only";
 
 import { cache } from "react";
-import { TRIBE_MESSAGE_PAGE_SIZE } from "@/lib/constants";
+import { CIRCLE_MESSAGE_PAGE_SIZE, TRIBE_MESSAGE_PAGE_SIZE } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import type { Tables } from "@/types/database.types";
 import type {
   ChatAuthor,
   ChatSlice,
+  CircleMessage,
   DirectConversation,
   DirectMessage,
   MessageFriend,
@@ -492,6 +493,131 @@ export async function getTribeChatPanel(
   const [slice, authors] = await Promise.all([
     getTribeMessages(tribeId, viewer.userId),
     getTribeChatAuthors(tribeId),
+  ]);
+
+  return {
+    slice,
+    authors,
+    viewerAuthor: authors.find((author) => author.userId === viewer.userId) ?? viewer,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Circle chat
+// ---------------------------------------------------------------------------
+
+function mapCircleRow(
+  row: Tables<"v_circle_message_list">,
+  viewerId: string,
+): CircleMessage {
+  return {
+    id: row.id,
+    circleId: row.circle_id,
+    authorId: row.author_id,
+    clientId: row.client_id,
+    body: row.body,
+    createdAt: row.created_at,
+    authorUsername: row.author_username,
+    authorDisplayName: row.author_display_name,
+    authorAvatarUrl: avatarPublicUrl(row.author_avatar_path),
+    isAuthor: row.author_id === viewerId,
+    reactionCount: row.reaction_count,
+    reactedByMe: row.reacted_by_me,
+  };
+}
+
+/**
+ * One window of a circle's chat, oldest first.
+ *
+ * Same keyset walk as the community chat: the newest page loads first and older
+ * pages are requested from the oldest message on screen, with the id breaking a
+ * shared timestamp. `v_circle_message_list` already derives the reaction count
+ * and whether the viewer hearted a message from `auth.uid()`; the query passes
+ * the viewer id only to label the optimistic echo.
+ */
+export async function getCircleMessages(
+  circleId: string,
+  viewerId: string,
+  cursor?: { createdAt: string; id: string },
+  pageSize: number = CIRCLE_MESSAGE_PAGE_SIZE,
+): Promise<ChatSlice> {
+  const supabase = await createSupabaseServerClient();
+
+  let query = supabase
+    .from("v_circle_message_list")
+    .select("*")
+    .eq("circle_id", circleId);
+
+  if (cursor) {
+    const boundary = new Date(cursor.createdAt).toISOString();
+    query = query.or(
+      `created_at.lt.${boundary},and(created_at.eq.${boundary},id.lt.${cursor.id})`,
+    );
+  }
+
+  const { data, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(pageSize + 1);
+
+  if (error) {
+    console.error("[chat] failed to load circle messages:", error.message);
+    return { messages: [], hasMore: false, failed: true };
+  }
+
+  const rows = data ?? [];
+  const hasMore = rows.length > pageSize;
+
+  return {
+    messages: rows
+      .slice(0, pageSize)
+      .map((row) => mapCircleRow(row, viewerId))
+      .reverse(),
+    hasMore,
+  };
+}
+
+/**
+ * The people in a circle, as the chat needs them.
+ *
+ * `v_circle_member_list` is readable by every member, so this is the same roster
+ * the header draws. It is loaded once per page instead of once per Realtime
+ * message.
+ */
+export async function getCircleChatAuthors(circleId: string): Promise<ChatAuthor[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_circle_member_list")
+    .select("circle_id, member_id, username, display_name, avatar_path, is_owner, added_at")
+    .eq("circle_id", circleId);
+
+  if (error) {
+    console.error("[chat] failed to load circle members for the chat:", error.message);
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({
+    userId: row.member_id,
+    username: row.username,
+    displayName: row.display_name,
+    avatarUrl: avatarPublicUrl(row.avatar_path),
+  }));
+}
+
+/** Everything the circle chat pane needs. */
+export type CircleChatPanelData = {
+  slice: ChatSlice;
+  authors: ChatAuthor[];
+  viewerAuthor: ChatAuthor;
+};
+
+export async function getCircleChatPanel(
+  circleId: string,
+  viewer: ChatAuthor,
+): Promise<CircleChatPanelData> {
+  const [slice, authors] = await Promise.all([
+    getCircleMessages(circleId, viewer.userId),
+    getCircleChatAuthors(circleId),
   ]);
 
   return {

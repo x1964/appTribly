@@ -10,6 +10,7 @@ import {
 import type { CircleFriendOption } from "@/features/circles/types";
 import {
   CIRCLE_COLORS,
+  CIRCLE_DESCRIPTION_LENGTH,
   CIRCLE_ICONS,
   CIRCLE_MEMBER_LIMIT,
   CIRCLE_NAME_LENGTH,
@@ -121,11 +122,13 @@ function CreateCircleForm({
 }) {
   const [state, formAction, pending] = useActionState(createCircleAction, IDLE_ACTION_STATE);
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [color, setColor] = useState<string>(CIRCLE_COLORS[0].value);
   const [icon, setIcon] = useState<string>(CIRCLE_ICONS[0].value);
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const nameId = useId();
+  const lineId = useId();
   const searchId = useId();
   const memberLimit = CIRCLE_MEMBER_LIMIT - 1;
 
@@ -159,7 +162,8 @@ function CreateCircleForm({
             New circle
           </h2>
           <p id={descriptionId} className="text-sm text-slate-600">
-            A private grouping of friends. Give it a name, choose its colour, and pick who belongs.
+            A small shared space for friends: a chat, a shared album, and a link anybody can join
+            with.
           </p>
         </div>
         <DialogCloseButton
@@ -184,7 +188,18 @@ function CreateCircleForm({
           maxLength={CIRCLE_NAME_LENGTH.max}
           required
           error={nameError}
-          hint="2–40 characters. This is only shown to you."
+          hint="2–40 characters. Everyone in the circle sees this."
+        />
+
+        <TextField
+          id={lineId}
+          name="description"
+          label="One line about it"
+          value={description}
+          onChange={(event) => setDescription(event.currentTarget.value)}
+          placeholder="Coffee, code and the occasional walk."
+          maxLength={CIRCLE_DESCRIPTION_LENGTH.max}
+          hint={`Optional, up to ${CIRCLE_DESCRIPTION_LENGTH.max} characters. Shown under the circle's name.`}
         />
 
         <fieldset>
@@ -337,7 +352,8 @@ function CreateCircleForm({
         </fieldset>
 
         <p className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
-          A circle is private to you. The friends in it are not notified and cannot see it, and
+          Everyone you add can see the circle, read and write in its chat and add pictures to its
+          album. You can share an invite link with anybody else once the circle exists, and
           deleting the circle never changes a friendship.
         </p>
       </div>

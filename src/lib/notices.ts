@@ -75,12 +75,25 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   "member-unblocked": { tone: "info", message: "Member unblocked." },
   "circle-created": {
     tone: "success",
-    message: "Circle created. It is private to you, and your friends were not notified.",
+    message:
+      "Circle created. Add the people you want, then share its link with anybody who should be in it.",
   },
+  "circle-updated": { tone: "success", message: "Circle updated." },
   "circle-deleted": {
     tone: "info",
-    message: "Circle deleted. The friendships inside it were not changed.",
+    message: "Circle deleted, together with its chat and album. Friendships were not changed.",
   },
+  "circle-joined": {
+    tone: "success",
+    message: "You joined the circle. Say hello in the chat or add a picture to the album.",
+  },
+  "circle-left": { tone: "info", message: "You left the circle." },
+  "circle-member-removed": { tone: "info", message: "Member removed from the circle." },
+  "circle-link-rotated": {
+    tone: "success",
+    message: "A new invite link was created. The previous link no longer works.",
+  },
+  "circle-album-deleted": { tone: "info", message: "Picture removed from the album." },
 };
 
 /** Product-specific error codes (database errors are handled by name). */
@@ -107,6 +120,18 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
   "circle-delete-failed": {
     tone: "error",
     message: "We could not delete that circle. Please try again.",
+  },
+  "circle-invite-failed": {
+    tone: "error",
+    message: "We could not create that invite link. Please try again.",
+  },
+  "circle-album-failed": {
+    tone: "error",
+    message: "We could not load this album. Refresh the page to try again.",
+  },
+  "circle-album-upload-failed": {
+    tone: "error",
+    message: "We could not add that picture. Please try again.",
   },
   "messages-load-failed": {
     tone: "error",

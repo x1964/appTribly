@@ -46,6 +46,24 @@ describe("what a notification says", () => {
       notificationAction({ kind: "membership_approved", subjectTribeName: "Rust Guild" }),
     ).toBe("approved your request to join Rust Guild");
   });
+
+  it("names the circle for a circle invitation", () => {
+    expect(
+      notificationAction({
+        kind: "circle_invitation",
+        subjectTribeName: null,
+        subjectCircleName: "Coffee people",
+      }),
+    ).toBe("invited you to Coffee people");
+    // A read model that lost the name still produces a sentence, not "null".
+    expect(
+      notificationAction({
+        kind: "circle_invitation",
+        subjectTribeName: null,
+        subjectCircleName: null,
+      }),
+    ).toBe("invited you to a circle");
+  });
 });
 
 describe("where a notification leads", () => {
@@ -88,6 +106,26 @@ describe("where a notification leads", () => {
         subjectTribeSlug: "rust-guild",
       }),
     ).toBe("/tribes/rust-guild");
+  });
+
+  it("sends a circle invitation to the circle", () => {
+    expect(
+      notificationPath({
+        kind: "circle_invitation",
+        actorUsername: "lina",
+        subjectId: null,
+        subjectTribeSlug: null,
+        subjectCircleId: "circle-1",
+      }),
+    ).toBe("/friends/circles/circle-1");
+    expect(
+      notificationPath({
+        kind: "circle_invitation",
+        actorUsername: "lina",
+        subjectId: null,
+        subjectTribeSlug: null,
+      }),
+    ).toBeNull();
   });
 
   it("sends a friend request to the screen where it is answered", () => {
@@ -139,6 +177,7 @@ describe("which stored kinds this build can speak", () => {
       "membership_approved",
       "friend_request",
       "friend_accepted",
+      "circle_invitation",
     ]) {
       expect(isNotificationKind(kind)).toBe(true);
     }

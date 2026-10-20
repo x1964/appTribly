@@ -9,10 +9,14 @@ import {
   messageDayKey,
   messageDayLabel,
   messageKey,
+  messageLink,
   mergeMessages,
+  pendingCircleMessage,
   pendingMessage,
+  toCircleMessage,
   toDirectMessage,
   toTribeMessage,
+  type RealtimeCircleMessageRow,
 } from "@/features/chat/rules";
 import type { ChatAuthor, TribeMessage } from "@/types/domain";
 
@@ -272,5 +276,92 @@ describe("canDeleteMessage", () => {
 
   it("does not let a plain member remove another member's message", () => {
     expect(canDeleteMessage({ authorId: OTHER_ID, isAuthor: false }, "member", false)).toBe(false);
+  });
+});
+
+describe("toCircleMessage", () => {
+  const row: RealtimeCircleMessageRow = {
+    id: "row-1",
+    circle_id: "circle-1",
+    author_id: OTHER_ID,
+    body: "hello",
+    client_id: null,
+    created_at: "2026-10-18T10:00:00.000Z",
+  };
+
+  const authors = new Map<string, ChatAuthor>([
+    [OTHER_ID, { userId: OTHER_ID, username: "sara", displayName: "Sara", avatarUrl: null }],
+  ]);
+
+  it("labels the author from the roster and starts the heart at zero", () => {
+    const mapped = toCircleMessage(row, authors, VIEWER_ID);
+
+    expect(mapped.circleId).toBe("circle-1");
+    expect(mapped.authorUsername).toBe("sara");
+    expect(mapped.authorDisplayName).toBe("Sara");
+    expect(mapped.isAuthor).toBe(false);
+    // A Realtime row carries no reaction count; the next server render supplies
+    // the database's answer rather than this function guessing one.
+    expect(mapped.reactionCount).toBe(0);
+    expect(mapped.reactedByMe).toBe(false);
+  });
+
+  it("marks the viewer's own message and leaves an unknown author unnamed", () => {
+    const own = toCircleMessage({ ...row, author_id: VIEWER_ID }, authors, VIEWER_ID);
+    expect(own.isAuthor).toBe(true);
+    // The roster did not contain the viewer, so the name is honestly absent.
+    expect(own.authorDisplayName).toBeNull();
+
+    const unknown = toCircleMessage({ ...row, author_id: "gone" }, authors, VIEWER_ID);
+    expect(unknown.authorDisplayName).toBeNull();
+    expect(unknown.authorUsername).toBeNull();
+  });
+});
+
+describe("pendingCircleMessage", () => {
+  it("keeps the circle, the client id and the pending flag", () => {
+    const echo = pendingCircleMessage({
+      clientId: "c-7",
+      circleId: "circle-1",
+      author: { userId: VIEWER_ID, username: "kareem", displayName: "Kareem", avatarUrl: null },
+      body: "on its way",
+      now: new Date("2026-10-18T10:00:00.000Z"),
+    });
+
+    expect(echo.circleId).toBe("circle-1");
+    expect(echo.pending).toBe(true);
+    expect(messageKey(echo)).toBe("c-7");
+    expect(echo.createdAt).toBe("2026-10-18T10:00:00.000Z");
+    expect(echo.isAuthor).toBe(true);
+    expect(echo.reactionCount).toBe(0);
+  });
+});
+
+describe("messageLink", () => {
+  it("turns a whole address into a pill", () => {
+    expect(messageLink("https://example.com/a/b")).toEqual({
+      href: "https://example.com/a/b",
+      label: "example.com/a/b",
+    });
+  });
+
+  it("accepts a bare domain and adds the scheme for the browser", () => {
+    expect(messageLink("www.example.com/")).toEqual({
+      href: "https://www.example.com/",
+      label: "example.com",
+    });
+    expect(messageLink("example.com")).toEqual({
+      href: "https://example.com/",
+      label: "example.com",
+    });
+  });
+
+  it("leaves words, sentences and executable schemes as ordinary text", () => {
+    expect(messageLink("hello")).toBeNull();
+    expect(messageLink("see https://example.com for the notes")).toBeNull();
+    expect(messageLink("javascript:alert(1)")).toBeNull();
+    expect(messageLink("https://hello")).toBeNull();
+    expect(messageLink("")).toBeNull();
+    expect(messageLink("https://example.com/" + "x".repeat(200))).toBeNull();
   });
 });

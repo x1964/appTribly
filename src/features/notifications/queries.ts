@@ -54,7 +54,9 @@ function toNotificationItem(row: Tables<"v_notification_list">): NotificationIte
   // been taught would otherwise be announced with a sentence nobody wrote.
   if (!isNotificationKind(row.kind)) return null;
   const subjectType =
-    row.subject_type === "post" || row.subject_type === "tribe" ? row.subject_type : null;
+    row.subject_type === "post" || row.subject_type === "tribe" || row.subject_type === "circle"
+      ? row.subject_type
+      : null;
 
   return {
     id: row.id,
@@ -69,6 +71,8 @@ function toNotificationItem(row: Tables<"v_notification_list">): NotificationIte
     subjectId: row.subject_id,
     subjectTribeSlug: row.subject_tribe_slug,
     subjectTribeName: row.subject_tribe_name,
+    subjectCircleId: row.subject_circle_id,
+    subjectCircleName: row.subject_circle_name,
   };
 }
 
@@ -102,7 +106,7 @@ export async function readNotificationInbox(
     supabase
       .from("v_notification_list")
       .select(
-        "id, kind, created_at, read_at, actor_id, actor_username, actor_display_name, actor_avatar_path, subject_type, subject_id, subject_tribe_slug, subject_tribe_name",
+        "id, kind, created_at, read_at, actor_id, actor_username, actor_display_name, actor_avatar_path, subject_type, subject_id, subject_tribe_slug, subject_tribe_name, subject_circle_id, subject_circle_name",
         { count: "exact" },
       )
       .order("created_at", { ascending: false })

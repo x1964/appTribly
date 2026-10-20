@@ -190,6 +190,89 @@ decides what a `SELECT` returns. A member who is removed stops receiving rows.
 There is no topic or channel to authorize separately, and no service-role key
 anywhere in the flow.
 
+### Circles (migrations 0020 and 0022)
+
+A circle began as a private grouping only its owner could read. `0022` makes it a
+shared space for its members: they can read the circle, its roster, its chat and
+its album. The membership row is still the only permission, and it is still not
+writable directly — `public.circles` and `public.circle_members` have **no**
+INSERT, UPDATE or DELETE policy and no write privilege. Every membership move is
+one `security definer` function that starts from `auth.uid()` and takes no actor
+argument:
+
+| Move | Function | What the database re-checks |
+| --- | --- | --- |
+| Create | `create_circle(p_name, p_description, p_color, p_icon, p_member_ids)` | The caller exists; the name/colour/symbol are valid; every other member is an **accepted friend at this moment**; the owner is inserted first and counts towards the 24-member cap. |
+| Edit | `update_circle(p_circle, p_name, p_description, p_color, p_icon)` | The caller owns the circle. A member who crafts the owner's form matches no row. |
+| Remove somebody | `remove_circle_member(p_circle, p_member)` | The caller owns the circle, and the target is a member who is not the owner. |
+| Leave | `leave_circle(p_circle)` | The caller is a member and is **not** the owner (`CIRCLE_OWNER_CANNOT_LEAVE`). |
+| Delete | `delete_circle(p_circle)` | `where id = p_circle and owner_id = auth.uid()` — somebody else's id matches no row. |
+
+**The invite link is a bearer token, and it is treated as one.** `0022` adds
+`circle_share_links`, one row per circle, with a 32-hex token and a format
+`check`. Only the owner can select it; minting (`circle_share_token`) and
+replacing (`rotate_circle_share_token`) are definer functions that re-check
+ownership. The join itself never goes through a policy:
+
+* `circle_preview_by_token(token)` is `stable` and `security definer`, and returns
+  only the name, line, colour, symbol and a readable member count. It deliberately
+  returns **no owner identity and no roster**, so possessing a link is not a way to
+  enumerate a circle's members.
+* `join_circle_by_token(token)` derives the joiner from `auth.uid()`, refuses an
+  unknown or retired token (`CIRCLE_LINK_INVALID`), refuses a circle already at
+  24 members (`CIRCLE_MEMBERS_LIMIT`), and inserts idempotently (`on conflict do
+  nothing`). There is no member argument anywhere in the function, so nobody can
+  add somebody else by proxy.
+* Rotating the token updates the row, so the previously shared link stops
+  resolving immediately. A link that has leaked is handled by rotation, not by a
+  delete-and-recreate.
+* Only a signed-in member can redeem it: the proxy sends an unsigned visitor to
+  `/login?next=…`, and the function itself refuses a null `auth.uid()`.
+  Link-joining writes **no notification** — the joiner performed the act, there is
+  no inviter to tell. The one `circle_invitation` notification is written by a
+  trigger only when an owner adds an accepted friend at creation; it skips the
+  owner's own row and a self-join.
+
+**The chat is append-only, with one heart per member per message.**
+
+* `circle_messages` has an INSERT policy that requires an active membership and
+  `author_id = auth.uid()`, and DELETE policies for the author or the circle's
+  owner. UPDATE is both policyless and **privilege-less**
+  (`revoke update … from authenticated`), so a message cannot be rewritten. A
+  per-member rate-limit trigger (`enforce_circle_message_rate_limit`) is shared
+  with the other conversation tables' pattern.
+* `circle_message_reactions` is keyed on `(message_id, member_id)`: a member may
+  insert or delete only their own heart, and the insert policy also checks that
+  the message's circle is one they belong to. The count in
+  `v_circle_message_list` is therefore the number of real rows, never a cached
+  number the client supplied.
+* `v_circle_message_list` and `v_circle_album_item_list` are `security_invoker`,
+  so RLS applies to them exactly as to the tables. `circle_streak` is
+  `security invoker` on purpose: a non-member gets zero rather than a count they
+  are not allowed to know.
+
+**The album bucket is private end to end.** `circle-album` has `public = false`,
+an 8 MiB limit and a JPEG/PNG/WebP allow-list. No public URL is ever stored: the
+row holds a relative object path, and the page mints a short-lived signed URL on
+the server for the member reading it. The three `storage.objects` policies ask
+`is_circle_member(circle_id_from_object_path(name), auth.uid())`, and the insert
+policy additionally requires the second folder to be the caller's own id, so a
+member of circle A cannot write under circle B or under another member's folder.
+Delete is allowed to the uploader or the circle's owner. `is_circle_member` is
+itself a `security definer` helper only because a policy on `circle_members`
+cannot safely reference `circle_members`; it returns one boolean about the caller
+and nothing else.
+
+**Removal takes effect on the next query.** No membership is copied into a token,
+a cache or a page. A removed or departed member's next read of the circle, chat,
+roster, album or storage object is filtered out by the same policies; Realtime
+stops delivering because the policy stops matching. The page they already have
+open keeps only what was rendered.
+
+> `0022_circles_workspace.sql` is **not applied to the hosted project yet**. The
+> policies and functions above are authored and validated, not live; see
+> `docs/SETUP.md` for applying migrations.
+
 ### Following (migration 0009)
 
 Following is the product's first relationship between two members, so the rule is
@@ -570,6 +653,31 @@ the Server Action.
   chooses the extension and has to satisfy the bucket's allow-list. The picture is
   served as an image from the Storage origin and is never parsed as markup by this
   app, so a member cannot use an upload to get script into the product.
+
+#### The circle album (migration 0022)
+
+The second upload path is deliberately the opposite of the first. `circle-album`
+is **private**: `public = false`, so there is no object URL to share, and the
+authenticated storage API can only read an object through the SELECT policy. The
+page asks the server for a short-lived signed URL per row, and that URL is minted
+with the viewer's own session — the browser never holds a service-role key and
+never lists the bucket.
+
+* The object path is `<circle-id>/<member-id>/<random>.<jpg|jpeg|png|webp>`, and a
+  `check` on `circle_album_items.object_path` pins that shape. The Storage
+  policies re-derive the circle from the first folder
+  (`circle_id_from_object_path`) and ask `is_circle_member`; the insert policy also
+  requires the second folder to be `auth.uid()`.
+* Reading, adding and deleting are therefore three separate answers: any member
+  reads, a member writes only their own folder, and a picture is removed by its
+  uploader or the circle's owner.
+* The bucket caps size (8 MiB) and type (JPEG / PNG / WebP) itself, mirroring
+  `CIRCLE_ALBUM_*` in `src/lib/constants.ts`. The browser downscales a large photo
+  before upload because the Server Action body limit is 3 MB, but that is a
+  courtesy: the action validates the type and the bytes and the bucket validates
+  them again.
+* A failed signature leaves `imageUrl` null and the tile says the picture could
+  not be loaded; it is never drawn as an empty or invented image.
 
 ### Username availability (the one public question)
 

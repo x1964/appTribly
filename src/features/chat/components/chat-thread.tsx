@@ -2,7 +2,11 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, Loader2, RefreshCw, Send, Wifi, WifiOff } from "lucide-react";
+import { ArrowDown, ArrowRight, Loader2, RefreshCw, Send, Wifi, WifiOff } from "lucide-react";
+import {
+  CircleMessageList,
+  type CircleReaction,
+} from "@/features/chat/components/circle-message-list";
 import { LoadOlderButton, MessageList } from "@/features/chat/components/message-list";
 import {
   mergeMessages,
@@ -64,7 +68,7 @@ export type ChatThreadTransport = {
 
 export type ChatThreadRealtime = {
   channelName: string;
-  table: "tribe_messages" | "direct_messages";
+  table: "tribe_messages" | "direct_messages" | "circle_messages";
   filterColumn: string;
   /** Turns the stored Realtime row into the shared message shape. */
   mapRow: (row: unknown) => ChatMessage;
@@ -82,11 +86,13 @@ export function ChatThread({
   viewerRole,
   canModerate,
   variant = "page",
+  layout = "thread",
   transport,
   realtime,
   onRead,
   canSend = true,
   disabledReason,
+  onToggleReaction,
 }: {
   conversationId: string;
   viewer: ChatAuthor;
@@ -98,6 +104,13 @@ export function ChatThread({
    * connection state appears only when it needs the member's attention.
    */
   variant?: "page" | "panel";
+  /**
+   * `room` is the circle chat: every message is drawn the same way, with the
+   * author on the left and a heart underneath, and the composer is a single-line
+   * field with a square send button. `thread` is the community and direct
+   * conversation, whose bubbles alternate sides.
+   */
+  layout?: "thread" | "room";
   transport: ChatThreadTransport;
   realtime: ChatThreadRealtime;
   /** Called when the open conversation has been seen. Direct messages only. */
@@ -105,6 +118,11 @@ export function ChatThread({
   /** False after a friendship ends or a block: history stays readable. */
   canSend?: boolean;
   disabledReason?: string | null;
+  /**
+   * Circle chat only: heart a message, or take the heart back. The requested
+   * end state is applied optimistically and reverted if the database refuses.
+   */
+  onToggleReaction?: (message: ChatMessage, reacted: boolean) => Promise<MessageSendResult>;
 }) {
   const router = useRouter();
   // What the browser knows and the server render does not: the optimistic echo of
@@ -123,6 +141,10 @@ export function ChatThread({
   const sendingRef = useRef(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [loadingOlder, startLoadingOlder] = useTransition();
+  // Optimistic heart state for the room layout, keyed by message id. Empty until
+  // the member presses one; the database's own count is the base case.
+  const [reactions, setReactions] = useState<Record<string, CircleReaction>>({});
+  const [reactingId, setReactingId] = useState<string | null>(null);
   // Bumping this rebuilds the channel, which is the manual retry.
   const [retryToken, setRetryToken] = useState(0);
   const [newMessagesBelow, setNewMessagesBelow] = useState(false);
@@ -358,6 +380,42 @@ export function ChatThread({
     }
   }
 
+  /**
+   * The heart, applied the way a reaction should be: the requested end state is
+   * shown immediately, and a refusal from the database puts the count back and
+   * says why. The server value is never guessed from the optimistic one.
+   */
+  async function react(message: ChatMessage) {
+    if (!onToggleReaction || reactingId) return;
+
+    const current = reactions[message.id] ?? {
+      count: message.reactionCount ?? 0,
+      mine: message.reactedByMe ?? false,
+    };
+    const next: CircleReaction = {
+      mine: !current.mine,
+      count: current.mine ? Math.max(0, current.count - 1) : current.count + 1,
+    };
+
+    setError(null);
+    setReactingId(message.id);
+    setReactions((map) => ({ ...map, [message.id]: next }));
+
+    try {
+      const result = await onToggleReaction(message, next.mine);
+
+      if (result.status === "error") {
+        setReactions((map) => ({ ...map, [message.id]: current }));
+        setError(result.message);
+      }
+    } catch {
+      setReactions((map) => ({ ...map, [message.id]: current }));
+      setError(MESSAGE_SEND_FAILED);
+    } finally {
+      setReactingId(null);
+    }
+  }
+
   function loadOlder() {
     const oldest = messages[0];
     const node = scrollRef.current;
@@ -386,7 +444,8 @@ export function ChatThread({
     });
   }
 
-  const showConnectionStrip = variant === "page" || connection === "offline";
+  const showConnectionStrip =
+    (variant === "page" && layout === "thread") || connection === "offline";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -429,6 +488,17 @@ export function ChatThread({
                 {CONVERSATION_LOAD_FAILED}
               </Alert>
             </div>
+          ) : layout === "room" ? (
+            <CircleMessageList
+              messages={messages}
+              viewerRole={viewerRole}
+              canModerate={canModerate}
+              deletingId={deletingId}
+              onDelete={remove}
+              onReact={react}
+              reactingId={reactingId}
+              reactions={reactions}
+            />
           ) : (
             <MessageList
               messages={messages}
@@ -455,7 +525,12 @@ export function ChatThread({
         ) : null}
       </div>
 
-      <div className="border-t border-slate-200 bg-white px-3 py-3 sm:px-5">
+      <div
+        className={cn(
+          "border-t border-slate-200 bg-white",
+          layout === "room" ? "px-3 py-3 sm:px-4" : "px-3 py-3 sm:px-5",
+        )}
+      >
         {!canSend && disabledReason ? (
           <Alert tone="warning" className="mb-3">
             {disabledReason}
@@ -471,6 +546,7 @@ export function ChatThread({
           onSend={send}
           disabled={!canSend}
           disabledReason={disabledReason}
+          room={layout === "room"}
         />
       </div>
     </div>
@@ -521,11 +597,14 @@ function Composer({
   onSend,
   disabled,
   disabledReason,
+  room = false,
 }: {
   sending: boolean;
   onSend: (body: string) => Promise<boolean>;
   disabled: boolean;
   disabledReason?: string | null;
+  /** The circle chat's single-line field with a square send button. */
+  room?: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const fieldId = useId();
@@ -541,11 +620,12 @@ function Composer({
   // Grow with the message, up to a point, then scroll inside the field. A
   // two-row textarea was taller than the reference for one-line messages.
   useEffect(() => {
+    if (room) return;
     const node = textareaRef.current;
     if (!node) return;
     node.style.height = "auto";
     node.style.height = `${Math.min(node.scrollHeight, 160)}px`;
-  }, [draft]);
+  }, [draft, room]);
 
   async function submit() {
     if (!canSend || submittingRef.current) return;
@@ -555,6 +635,56 @@ function Composer({
     } finally {
       submittingRef.current = false;
     }
+  }
+
+  const placeholder = disabled
+    ? (disabledReason ?? "Messaging is unavailable in this conversation.")
+    : room
+      ? "Type a message…"
+      : "Write a message…";
+
+  if (room) {
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+        className="flex items-center gap-2"
+        aria-label="Message composer"
+      >
+        <label htmlFor={fieldId} className="sr-only">
+          Write a message
+        </label>
+        <input
+          id={fieldId}
+          name="body"
+          type="text"
+          value={draft}
+          dir="auto"
+          enterKeyHint="send"
+          maxLength={TRIBE_MESSAGE_LENGTH.max}
+          disabled={disabled}
+          placeholder={placeholder}
+          onChange={(event) => setDraft(event.target.value)}
+          className="min-h-11 w-full min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+        />
+        <Button
+          type="submit"
+          size="md"
+          disabled={!canSend}
+          aria-label={sending ? "Sending message" : "Send message"}
+          title={sending ? "Sending…" : "Send message"}
+          className="size-11 shrink-0 rounded-xl p-0"
+        >
+          {sending ? (
+            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+          ) : (
+            <ArrowRight aria-hidden="true" className="size-4" />
+          )}
+        </Button>
+      </form>
+    );
   }
 
   return (

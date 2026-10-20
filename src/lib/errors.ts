@@ -32,13 +32,18 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   // Direct messages (0021)
   CANNOT_MESSAGE_SELF: "You cannot send a direct message to yourself.",
   CONVERSATION_NOT_FOUND: "That conversation is no longer available.",
-  // Circles (0020)
+  // Circles (0020, widened by 0022)
   CIRCLE_NAME_INVALID: "Give the circle a name between 2 and 40 characters.",
+  CIRCLE_DESCRIPTION_INVALID: "Keep the circle's line under 160 characters.",
   CIRCLE_COLOR_INVALID: "Pick one of the circle colours.",
   CIRCLE_ICON_INVALID: "Pick one of the circle symbols.",
   CIRCLE_MEMBERS_LIMIT: "A circle can hold up to 24 members, including you.",
   CIRCLE_MEMBER_NOT_FRIEND: "A circle can only include people you are friends with.",
   CIRCLE_NOT_FOUND: "That circle no longer exists.",
+  CIRCLE_LINK_INVALID: "That invite link is not valid any more. Ask for a fresh one.",
+  CIRCLE_OWNER_CANNOT_LEAVE:
+    "You own this circle, so you cannot leave it. Delete it if you no longer want it.",
+  CIRCLE_NOT_A_MEMBER: "You are not a member of that circle.",
   REQUEST_NOT_FOUND: "That join request has already been handled.",
   CANNOT_REMOVE_OWNER: "Transfer ownership before leaving this community.",
   // Tribe workspace: invitations

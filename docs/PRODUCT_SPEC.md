@@ -294,6 +294,35 @@ then *Your communities* and *Feedback*.
 | Mobile | The bottom bar stays at exactly five — Home · Discovery · Connections · Communities · Account — in that order, with an icon and a truncating label per item, a 60px target, an active marker tied to the route, and safe-area padding; the product layout reserves the bar's height at the bottom of every page so no card or form action is covered. IRL, Events and Messages are desktop-rail destinations. |
 | Narrow widths | Labels shrink rather than overflow; every one of the five bottom-bar destinations stays present down to the smallest supported width. The rail collapses to icons below `lg`, with tooltips and accessible names. |
 
+### 4.15 Circles
+
+A circle is a **small shared room for friends** — the coffee people, the work
+buddies, the ones you travel with — built on Connections. It is deliberately not a
+community: it has no feed, no projects and no roles. Up to **24 members**
+(owner included) share one chat, one album and one invite link. The design target
+is `docs/design-references/Circles chat.png`.
+
+| Capability | Criteria |
+| --- | --- |
+| Workspace header | The circle page opens with a back chevron, the coloured disc with its symbol, the bold name, the owner's one-line description, the real member count with the faces the viewer can read and a **View** control, the earned streak pill, and a gear. The owner also gets a share control. A circle with no description simply shows none; the streak pill is absent at zero. |
+| Two tabs | **Chat** (`/friends/circles/<id>`) and **Shared Album** (`/friends/circles/<id>/album`), one segmented control. A nested circle route lights exactly one tab, resolved by `activeCircleTab()`. |
+| Chat | Members-only and separate from every other conversation: it has its own table (`circle_messages`), its own Realtime filter and its own delete/reaction rules, so a circle message never appears in `/messages`, a tribe chat or a DM. Rows are drawn the reference's way — author's face and name on the left, a light bubble beneath, a small heart under it. A message that is entirely one HTTP(S) address is drawn as a bordered link pill with a globe; a word or a sentence containing a link stays text. |
+| Sending | The composer is one full-width rounded field ("Type a message…") with a square send button. A send appears immediately, is replaced in place by the stored row, and a retry is harmless because `(circle_id, client_id)` is unique. Realtime is an enhancement: when it is unavailable the thread says so and keeps a manual refresh. |
+| Hearts | One heart per member per message, stored as a row and counted from real rows. Pressing it is optimistic and reverts, with a message, if the database refuses. |
+| Album | Any member adds a JPEG, PNG or WebP with an optional caption (200 characters). Large photos are downscaled in the browser; the bucket accepts up to 8 MiB. The grid shows the picture, caption, uploader and when it was added. The bucket is **private** and each tile is a short-lived signed URL minted for that member — there is no public album link. A picture is removed by its uploader or the circle's owner. |
+| Invite link | The owner shares one link per circle from the share control; opening it shows the circle's name, line, colour, symbol and real member count, and a **Join circle** button. Any signed-in member who opens it joins, even if you are not friends. The link shows no owner identity and no member list. **Replace invite link** retires the old link immediately. |
+| Who can do what | Any member reads and writes the chat, hearts messages, adds pictures and leaves. The owner also edits the name/line/colour/symbol, removes a member, replaces the link, deletes pictures and deletes the circle. Removing somebody or leaving never changes a friendship; a removed member can join again with a fresh link. The owner cannot leave while they own the circle — they delete it instead. |
+| Streak | `N day(s) streak` counts the distinct UTC days on which the chat has a real message, ending today or yesterday. It is computed from stored messages; it is never seeded, incremented by opening the page, or shown when it is zero. |
+| Creation | The create dialog asks for a name, an optional line, a colour and a symbol, and offers accepted friends. The owner is always the first member. Every selected friend must still be an accepted friend when the database writes the row. |
+| Notifications | An owner adding a friend at creation sends one `circle_invitation` notification that opens the circle. Joining through a link sends none, because the joiner is the actor. |
+| Empty and error states | An empty chat says it is empty; an empty album says it is empty; a failed read is named instead of drawn as empty. A replaced or truncated invite link says it is not valid and offers the way back. A database without `0022_circles_workspace.sql` names that migration on Connections and does not draw a create button that could only fail. |
+| Wording | Notices live in `src/lib/notices.ts` and database exception names in `src/lib/errors.ts`; the labels, tabs, invite paths and streak sentence live in `src/features/circles/rules.ts`. |
+
+> The circle workspace depends on `0022_circles_workspace.sql`, which is authored
+> in this checkout but **not applied to the hosted project**. Until it is applied,
+> the edited screens cannot read their new columns and the Connections page shows
+> the migration notice.
+
 ## 5. Core user flows
 
 **Find a collaborator**
@@ -386,6 +415,10 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
                      ├──< tribe_memberships >── tribes ──< tribe_messages
                      │                                     ├──< tribe_projects
                      │                                     └──< tribe_tasks
+                     ├──< circles ──< circle_members
+                     │        ├──< circle_messages ──< circle_message_reactions
+                     │        ├──< circle_album_items
+                     │        └──1:1── circle_share_links
                      ├──< session_participants >── cowork_sessions ──1:1── session_meeting_links
                      ├──< follows         (one-way; a self-follow is refused)
                      ├──< friendships     (mutual; one row per pair, whichever way
@@ -431,9 +464,9 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
   Its `select` policy returns only the rows the caller is part of, so "are those
   two friends?" is not a question anybody can ask about two other members.
 * `notifications` records one fact per row: the recipient, the actor, the kind
-  and the subject (a post or a tribe, or neither when the actor *is* the subject,
-  as in a follow). It has no `insert` policy at all — the only writer is the
-  definer helper the triggers in `0010_notifications.sql` call — and its
+  and the subject (a post, a tribe or a circle, or neither when the actor *is* the
+  subject, as in a follow). It has no `insert` policy at all — the only writer is
+  the definer helper the triggers in `0010_notifications.sql` call — and its
   `update` grant covers `read_at` alone, so marking a notification read is the
   only thing a member can change about one.
 * `profile_favorites` holds all four favourite lists, discriminated by `kind` and
@@ -451,13 +484,25 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
 * `tribe_tasks.project_id` and `tribe_tasks.assignee_id` are nullable and check
   nothing by themselves: a trigger refuses a project from another tribe and an
   assignee who is not a member, because neither can be expressed as a foreign key.
+* `circles` is owned by one profile and `circle_members` is the single membership
+  boundary (owner included, 24 at most). Neither table has a write policy: the
+  definer functions in `0020`/`0022` are the only writers, and each re-derives the
+  caller. `circle_messages` is append-only with the same `client_id` idempotency as
+  the tribe chat; `circle_message_reactions` is keyed on
+  `(message_id, member_id)` so one member can only heart once;
+  `circle_album_items` names a private-bucket object and never a URL;
+  `circle_share_links` is one 32-hex token per circle that the owner can retire.
 * Delegated reads (`v_profile_discovery`, `v_tribe_listing`,
   `v_cowork_session_listing`, `v_post_feed`, `v_tribe_message_list`,
-  `v_tribe_project_list`, `v_tribe_task_list`, `v_tribe_invitation_list`, …) are
-  `security_invoker` views, so RLS still applies.
+  `v_tribe_project_list`, `v_tribe_task_list`, `v_tribe_invitation_list`,
+  `v_circle_list`, `v_circle_member_list`, `v_circle_message_list`,
+  `v_circle_album_item_list`, …) are `security_invoker` views, so RLS still
+  applies.
 * A profile picture is a row in `profiles` (`avatar_path`) plus one object in the
   `avatars` bucket. The column holds a relative key, and a `check` constraint ties
-  it to the member's own folder — the file and the row cannot be separated.
+  it to the member's own folder — the file and the row cannot be separated. Circle
+  album pictures follow the same row-plus-relative-key rule, but their bucket is
+  private and their tiles are signed URLs, not public ones.
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the code layout and
 [SECURITY.md](./SECURITY.md) for the rules behind these tables.

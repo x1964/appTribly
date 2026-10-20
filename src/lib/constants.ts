@@ -818,6 +818,7 @@ export const NOTIFICATION_KINDS = [
   "membership_approved",
   "friend_request",
   "friend_accepted",
+  "circle_invitation",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -938,6 +939,54 @@ export const CIRCLE_ICON_VALUES = CIRCLE_ICONS.map((icon) => icon.value) as [
  */
 export const CIRCLE_MEMBER_LIMIT = 24;
 export const CIRCLE_NAME_LENGTH = { min: 2, max: 40 } as const;
+export const CIRCLE_DESCRIPTION_LENGTH = { min: 0, max: 160 } as const;
+
+/**
+ * A circle's own chat. A separate table from the community chat and the direct
+ * inbox, with its own length limit and page size.
+ *
+ * Mirrors the `circle_messages_body_length` constraint in
+ * supabase/migrations/0022_circles_workspace.sql.
+ */
+export const CIRCLE_MESSAGE_LENGTH = { min: 1, max: 2000 } as const;
+export const CIRCLE_MESSAGE_PAGE_SIZE = 30;
+
+/**
+ * The shared album.
+ *
+ * The bucket is private — objects are read through short-lived signed URLs that
+ * only a member can mint — and its size and type limits mirror the bucket row
+ * and the `circle_album_items_object_path` constraint in 0022. The browser
+ * downscales to CIRCLE_ALBUM_MAX_EDGE before upload, so a phone photo normally
+ * arrives well under the 3 MB Server Action body limit; the bucket still accepts
+ * up to 8 MB for a client that could not resize.
+ */
+export const CIRCLE_ALBUM_BUCKET = "circle-album";
+export const CIRCLE_ALBUM_MAX_BYTES = 8 * 1024 * 1024;
+export const CIRCLE_ALBUM_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export type CircleAlbumMimeType = (typeof CIRCLE_ALBUM_MIME_TYPES)[number];
+
+export const CIRCLE_ALBUM_FILE_EXTENSIONS: Record<CircleAlbumMimeType, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export const CIRCLE_ALBUM_ACCEPT = CIRCLE_ALBUM_MIME_TYPES.join(",");
+export const CIRCLE_ALBUM_MAX_EDGE = 1600;
+
+/** How many pictures the album draws in one read. */
+export const CIRCLE_ALBUM_PAGE_SIZE = 60;
+
+/** Caption limit, mirroring `circle_album_items_caption_length`. */
+export const CIRCLE_ALBUM_CAPTION_LENGTH = { max: 200 } as const;
+
+/** How long a minted album URL stays valid. */
+export const CIRCLE_ALBUM_URL_TTL_SECONDS = 60 * 60;
+
+/** The invite token is 128 random bits rendered as 32 hex characters. */
+export const CIRCLE_SHARE_TOKEN_LENGTH = 32;
 
 /**
  * How many notifications the bell panel loads in one go.

@@ -28,9 +28,9 @@ export function CircleShelf({
           <Alert tone="warning" title="Circles needs a database update">
             <p>
               This project has not had{" "}
-              <code>supabase/migrations/0020_circles.sql</code> applied yet, so there is no
-              circle to read and the New Circle button is hidden rather than shown and then
-              refused. Apply the migration and reload this page.
+              <code>supabase/migrations/0022_circles_workspace.sql</code> applied yet, so there
+              is no circle to read and the New Circle button is hidden rather than shown and
+              then refused. Apply the migration and reload this page.
             </p>
           </Alert>
         ) : (
@@ -56,8 +56,9 @@ export function CircleShelf({
           title="No circles yet"
           description={
             <span>
-              A circle is a private shelf for a small group of friends — the coffee people, the
-              work buddies, the ones you travel with. Only you can see it.
+              A circle is a small shared space for friends — the coffee people, the work buddies,
+              the ones you travel with. It has its own chat, a shared album, and a link anybody can
+              join with.
             </span>
           }
           action={
@@ -89,7 +90,7 @@ export function CircleShelf({
 
       <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
         <Info aria-hidden="true" className="size-3.5 shrink-0" />
-        Circles are private to you. Opening one shows the friends you grouped there.
+        Circles you own and circles you joined live here. Opening one shows its chat and album.
       </p>
     </section>
   );

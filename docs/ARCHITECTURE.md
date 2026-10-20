@@ -372,6 +372,47 @@ own JWT, so a removed member loses the data at the same moment they lose the
 membership row — not on their next page load (see
 [SECURITY.md](./SECURITY.md#3-row-level-security)).
 
+### The circle workspace (migrations 0020 and 0022)
+
+A circle is a small shared space for friends — its own chat, its own album and an
+invite link — and it is deliberately not a tribe. There is no feed, no projects,
+no roles and no second membership system: `circle_members` is the whole
+authorization boundary. `0020` introduced the shelf (owner, name, colour, symbol,
+members); `0022` makes the circle shared and adds the workspace.
+
+| Piece | Table / view | Notes |
+| --- | --- | --- |
+| The circle | `circles` → `v_circle_list` | `0022` appends `description` and `is_owner` to the list view, so the card and the workspace header read one row. The eight colours and twelve symbol slugs are the `CIRCLE_*` constants mirrored by `check` constraints. |
+| Who is in it | `circle_members` → `v_circle_member_list` | One row per member, owner included, capped at `CIRCLE_MEMBER_LIMIT = 24`. The owner is a member, not a separate concept; there is at most one and they cannot leave while they own it. |
+| Chat | `circle_messages` → `v_circle_message_list` | Append-only. `client_id` plus a partial unique index on `(circle_id, client_id)` makes a send idempotent, so the composer can echo optimistically and the Realtime row reconciles against it. |
+| Hearts | `circle_message_reactions` | Keyed on `(message_id, member_id)`, so a duplicated heart is impossible. The read model derives `reaction_count` and `reacted_by_me`; a Realtime row carries neither and starts at zero until the next server render. |
+| Album | `circle_album_items` → `v_circle_album_item_list` | A row names the object (never a URL). The object lives in the **private** `circle-album` bucket under `<circle-id>/<member-id>/<random>.<ext>`; the page draws server-minted signed URLs. |
+| Invite link | `circle_share_links` | One row per circle, one 32-hex token. Reading it is owner-only; redeeming it goes through `join_circle_by_token`, never through a table policy. Rotating replaces the token and retires the old link. |
+| Streak | `public.circle_streak(circle)` | Counts the distinct UTC days on which the circle's chat has a real message, ending today or yesterday. It is `security invoker`, so a non-member sees zero, and the header draws no badge at zero rather than a fabricated one. |
+
+Every cross-row write is one `security definer` function that re-derives the
+caller from `auth.uid()` and takes no actor argument: `create_circle`,
+`update_circle`, `remove_circle_member`, `leave_circle`, `delete_circle`,
+`circle_share_token`, `rotate_circle_share_token`, `join_circle_by_token`. The
+tables themselves have **no** INSERT, UPDATE or DELETE policy; the only direct
+writes are the member's own chat message, heart and album row, each guarded by a
+membership policy.
+
+On the application side the split follows the capability, not the route:
+`src/features/chat/` owns the transport and drawing of a circle conversation
+(`CircleChat`, `CircleMessageList`, and `ChatThread layout="room"`), while
+`src/features/circles/` owns the workspace header, the tabs, the album, the
+settings/invite dialogs and the join screen. The tribe's chat and the direct
+messages stay in the same chat feature but on their own tables; a circle message
+can never surface in `/messages` or a tribe because every read is filtered by its
+own id and policy.
+
+> **Migration state.** `0022_circles_workspace.sql` is authored in this checkout
+> and passes `npm run db:validate`, but it has **not** been applied to the hosted
+> Supabase project. Until it is, `/friends/circles` shows the migration notice
+> instead of an empty shelf and an old circle URL has no workspace to render. No
+> data is seeded or faked to cover the gap.
+
 ### Friendship: the one relationship that is a permission (migration 0011)
 
 `0009` gave the product a one-way relationship. `0011` adds the mutual one, and

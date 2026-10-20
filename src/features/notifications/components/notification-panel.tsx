@@ -87,7 +87,7 @@ export function NotificationPanel({
         <EmptyState
           icon={<BellOff className="size-6" />}
           title="Nothing yet"
-          description="Likes, comments, new followers, friend requests and community invitations land here."
+          description="Likes, comments, new followers, friend requests, and community or circle invitations land here."
           className={cn("rounded-md border-0 bg-transparent px-4", setup ? "py-5" : "py-8")}
         />
       ) : null}

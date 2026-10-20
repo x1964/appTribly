@@ -25,6 +25,99 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      circle_album_items: {
+        Row: {
+          id: string;
+          circle_id: string;
+          author_id: string;
+          object_path: string;
+          caption: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          circle_id: string;
+          author_id: string;
+          object_path: string;
+          caption?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          circle_id?: string;
+          author_id?: string;
+          object_path?: string;
+          caption?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      circle_message_reactions: {
+        Row: {
+          message_id: string;
+          member_id: string;
+          created_at: string;
+        };
+        Insert: {
+          message_id: string;
+          member_id: string;
+          created_at?: string;
+        };
+        Update: {
+          message_id?: string;
+          member_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      circle_messages: {
+        Row: {
+          id: string;
+          circle_id: string;
+          author_id: string;
+          body: string;
+          client_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          circle_id: string;
+          author_id: string;
+          body: string;
+          client_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          circle_id?: string;
+          author_id?: string;
+          body?: string;
+          client_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      circle_share_links: {
+        Row: {
+          circle_id: string;
+          token: string;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          circle_id: string;
+          token: string;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: {
+          circle_id?: string;
+          token?: string;
+          created_by?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       circle_members: {
         Row: {
           circle_id: string;
@@ -48,6 +141,7 @@ export type Database = {
           id: string;
           owner_id: string;
           name: string;
+          description: string | null;
           color: string;
           icon: string;
           created_at: string;
@@ -56,6 +150,7 @@ export type Database = {
           id?: string;
           owner_id: string;
           name: string;
+          description?: string | null;
           color: string;
           icon?: string;
           created_at?: string;
@@ -64,6 +159,7 @@ export type Database = {
           id?: string;
           owner_id?: string;
           name?: string;
+          description?: string | null;
           color?: string;
           icon?: string;
           created_at?: string;
@@ -795,6 +891,39 @@ export type Database = {
           icon: string;
           created_at: string;
           member_count: number;
+          description: string | null;
+          is_owner: boolean;
+        };
+        Relationships: [];
+      };
+      v_circle_album_item_list: {
+        Row: {
+          id: string;
+          circle_id: string;
+          author_id: string;
+          object_path: string;
+          caption: string | null;
+          created_at: string;
+          author_username: string | null;
+          author_display_name: string | null;
+          author_avatar_path: string | null;
+        };
+        Relationships: [];
+      };
+      v_circle_message_list: {
+        Row: {
+          id: string;
+          circle_id: string;
+          author_id: string;
+          client_id: string | null;
+          body: string;
+          created_at: string;
+          author_username: string | null;
+          author_display_name: string | null;
+          author_avatar_path: string | null;
+          is_author: boolean;
+          reaction_count: number;
+          reacted_by_me: boolean;
         };
         Relationships: [];
       };
@@ -902,6 +1031,8 @@ export type Database = {
           subject_id: string | null;
           subject_tribe_slug: string | null;
           subject_tribe_name: string | null;
+          subject_circle_id: string | null;
+          subject_circle_name: string | null;
         };
         Relationships: [];
       };
@@ -1144,6 +1275,63 @@ export type Database = {
       };
     };
     Functions: {
+      circle_id_from_object_path: {
+        Args: { p_name: string };
+        Returns: string | null;
+      };
+      circle_of_membership: {
+        Args: { p_member: string };
+        Returns: string | null;
+      };
+      circle_preview_by_token: {
+        Args: { p_token: string };
+        Returns: {
+          id: string;
+          name: string;
+          description: string | null;
+          color: string;
+          icon: string;
+          member_count: number;
+        }[];
+      };
+      circle_share_token: {
+        Args: { p_circle: string };
+        Returns: string;
+      };
+      circle_streak: {
+        Args: { p_circle: string };
+        Returns: number;
+      };
+      is_circle_member: {
+        Args: { p_circle: string; p_member: string };
+        Returns: boolean;
+      };
+      join_circle_by_token: {
+        Args: { p_token: string };
+        Returns: string;
+      };
+      leave_circle: {
+        Args: { p_circle: string };
+        Returns: undefined;
+      };
+      remove_circle_member: {
+        Args: { p_circle: string; p_member: string };
+        Returns: undefined;
+      };
+      rotate_circle_share_token: {
+        Args: { p_circle: string };
+        Returns: string;
+      };
+      update_circle: {
+        Args: {
+          p_circle: string;
+          p_name: string;
+          p_description: string;
+          p_color: string;
+          p_icon: string;
+        };
+        Returns: undefined;
+      };
       approve_tribe_membership: {
         Args: { p_tribe_id: string; p_user_id: string };
         Returns: undefined;
@@ -1173,6 +1361,7 @@ export type Database = {
       create_circle: {
         Args: {
           p_name: string;
+          p_description: string;
           p_color: string;
           p_icon: string;
           p_member_ids?: string[];

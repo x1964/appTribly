@@ -3,6 +3,7 @@ import type {
   ChatAuthor,
   ChatMessage,
   ChatSlice,
+  CircleMessage,
   DirectMessage,
   TribeMessage,
 } from "@/types/domain";
@@ -27,6 +28,7 @@ export type ChatLoadResult =
 /** Supabase Realtime hands over the stored row, not the read model. */
 export type RealtimeMessageRow = Tables<"tribe_messages">;
 export type RealtimeDirectMessageRow = Tables<"direct_messages">;
+export type RealtimeCircleMessageRow = Tables<"circle_messages">;
 
 /** The Messages workspace, shared by the rail, the account menu and actions. */
 export const MESSAGES_HREF = "/messages";
@@ -212,6 +214,92 @@ export function toDirectMessage(
     isAuthor,
     isRead: isAuthor ? false : undefined,
   };
+}
+
+/**
+ * Turns a stored circle-message row into the shared message shape.
+ *
+ * A Realtime row carries no reaction counts — those come from the read model
+ * and from the heart the member pressed — so it starts at zero and the next
+ * server render replaces the count with the database's answer. That is the same
+ * rule the direct chat uses for its read receipt.
+ */
+export function toCircleMessage(
+  row: RealtimeCircleMessageRow,
+  authors: ReadonlyMap<string, ChatAuthor>,
+  viewerId: string,
+): CircleMessage {
+  const author = authors.get(row.author_id);
+  const isAuthor = row.author_id === viewerId;
+
+  return {
+    id: row.id,
+    circleId: row.circle_id,
+    authorId: row.author_id,
+    clientId: row.client_id,
+    body: row.body,
+    createdAt: row.created_at,
+    authorUsername: author?.username ?? null,
+    authorDisplayName: author?.displayName ?? null,
+    authorAvatarUrl: author?.avatarUrl ?? null,
+    isAuthor,
+    reactionCount: 0,
+    reactedByMe: false,
+  };
+}
+
+/** What the composer shows while a circle message is on its way. */
+export function pendingCircleMessage(input: {
+  clientId: string;
+  circleId: string;
+  author: ChatAuthor;
+  body: string;
+  now?: Date;
+}): CircleMessage {
+  return {
+    ...pendingChatMessage(input),
+    circleId: input.circleId,
+    reactionCount: 0,
+    reactedByMe: false,
+  };
+}
+
+/**
+ * The link a message is, when the whole message is one.
+ *
+ * The room draws a link message as a bordered pill rather than as a wall of
+ * text. This is deliberately strict: only a single token that parses as an
+ * HTTP(S) address — with or without its scheme, and with a real dot in the
+ * host — becomes a link. "hello", a sentence with a URL inside it, or anything
+ * that would need a scheme the browser can execute stays an ordinary bubble.
+ */
+export function messageLink(body: string): { href: string; label: string } | null {
+  const raw = body.trim();
+  if (raw.length === 0 || raw.length > 200 || /\s/.test(raw)) return null;
+
+  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  if (!parsed.hostname.includes(".")) return null;
+  // A bare word does not become a link: `new URL("https://hello")` parses, but
+  // it is not an address anybody shared.
+  if (!/^https?:\/\//i.test(raw) && !/^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(raw)) {
+    return null;
+  }
+
+  const label = raw
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/$/, "");
+
+  return { href: parsed.toString(), label };
 }
 
 /** What the composer shows while a message is on its way. */

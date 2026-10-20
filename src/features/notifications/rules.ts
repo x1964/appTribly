@@ -1,4 +1,5 @@
 import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/constants";
+import { circlePath } from "@/features/circles/rules";
 import { FRIEND_REQUESTS_HREF } from "@/features/friends/rules";
 
 /**
@@ -36,6 +37,7 @@ export function isNotificationKind(value: string): value is NotificationKind {
 export function notificationAction(item: {
   kind: NotificationKind;
   subjectTribeName: string | null;
+  subjectCircleName?: string | null;
 }): string {
   switch (item.kind) {
     case "follow":
@@ -55,6 +57,8 @@ export function notificationAction(item: {
       return `invited you to ${item.subjectTribeName ?? "a tribe"}`;
     case "membership_approved":
       return `approved your request to join ${item.subjectTribeName ?? "a tribe"}`;
+    case "circle_invitation":
+      return `invited you to ${item.subjectCircleName ?? "a circle"}`;
   }
 }
 
@@ -73,6 +77,7 @@ export function notificationPath(item: {
   actorUsername: string;
   subjectId: string | null;
   subjectTribeSlug: string | null;
+  subjectCircleId?: string | null;
 }): string | null {
   switch (item.kind) {
     case "follow":
@@ -86,6 +91,8 @@ export function notificationPath(item: {
     case "tribe_invitation":
     case "membership_approved":
       return item.subjectTribeSlug ? `/tribes/${item.subjectTribeSlug}` : null;
+    case "circle_invitation":
+      return item.subjectCircleId ? circlePath(item.subjectCircleId) : null;
   }
 }
 

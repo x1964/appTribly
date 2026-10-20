@@ -2,9 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { getViewer } from "@/features/auth/queries";
-import { getDirectMessages, getTribeMessages } from "@/features/chat/queries";
+import {
+  getCircleMessages,
+  getDirectMessages,
+  getTribeMessages,
+} from "@/features/chat/queries";
 import { MESSAGES_HREF, type ChatLoadResult, type MessageSendResult } from "@/features/chat/rules";
 import {
+  circleIdSchema,
   conversationIdSchema,
   cursorSchema,
   memberIdSchema,
@@ -13,6 +18,7 @@ import {
   slugSchema,
   tribeIdSchema,
 } from "@/features/chat/schemas";
+import { circlePath } from "@/features/circles/rules";
 import { collectFieldErrors, matchNamedError, toUserMessage } from "@/lib/errors";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -351,5 +357,180 @@ export async function markDirectConversationReadAction(
   }
 
   revalidatePath(MESSAGES_HREF);
+  return { status: "sent" };
+}
+
+// ---------------------------------------------------------------------------
+// Circle chat
+// ---------------------------------------------------------------------------
+
+/**
+ * Sends one message into a circle.
+ *
+ * `circleId` is a target, never a permission: `circle_messages` decides that the
+ * caller is in the circle, and the rate-limit trigger decides whether they are
+ * writing too quickly. The same duplicate-`client_id` rule as the other two
+ * conversations makes a retried send harmless.
+ */
+export async function sendCircleMessageAction(input: {
+  circleId: string;
+  body: string;
+  clientId?: string;
+}): Promise<MessageSendResult> {
+  if (!isSupabaseConfigured()) return { status: "error", message: NOT_CONFIGURED };
+
+  const userId = await requireViewerId();
+  if (!userId) return { status: "error", message: SESSION_EXPIRED };
+
+  const circleId = circleIdSchema.safeParse(input.circleId);
+  const parsed = messageSchema.safeParse({ body: input.body, clientId: input.clientId });
+
+  if (!circleId.success) {
+    return { status: "error", message: "That circle reference is not valid." };
+  }
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please fix the highlighted fields.",
+      fieldErrors: collectFieldErrors(parsed.error.issues),
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("circle_messages").insert({
+    circle_id: circleId.data,
+    author_id: userId,
+    body: parsed.data.body,
+    client_id: parsed.data.clientId ?? null,
+  });
+
+  if (error && error.code !== "23505") {
+    return {
+      status: "error",
+      message: toUserMessage(error, "We could not send that message. Please try again."),
+    };
+  }
+
+  revalidatePath(circlePath(circleId.data));
+  return { status: "sent" };
+}
+
+/** Removes one circle message: its author, or the circle's owner. */
+export async function deleteCircleMessageAction(input: {
+  circleId: string;
+  messageId: string;
+}): Promise<MessageSendResult> {
+  if (!isSupabaseConfigured()) return { status: "error", message: NOT_CONFIGURED };
+
+  const userId = await requireViewerId();
+  if (!userId) return { status: "error", message: SESSION_EXPIRED };
+
+  const circleId = circleIdSchema.safeParse(input.circleId);
+  const messageId = messageIdSchema.safeParse(input.messageId);
+
+  if (!circleId.success || !messageId.success) {
+    return { status: "error", message: "That message reference is not valid." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("circle_messages")
+    .delete()
+    .eq("id", messageId.data)
+    .eq("circle_id", circleId.data)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    return {
+      status: "error",
+      message: toUserMessage(error, "We could not delete that message. Please try again."),
+    };
+  }
+
+  if (!data) return { status: "error", message: goneMessage() };
+
+  revalidatePath(circlePath(circleId.data));
+  return { status: "sent" };
+}
+
+/** One older page of a circle's history. */
+export async function loadOlderCircleMessagesAction(input: {
+  circleId: string;
+  createdAt: string;
+  id: string;
+}): Promise<ChatLoadResult> {
+  if (!isSupabaseConfigured()) return { status: "error", message: NOT_CONFIGURED };
+
+  const userId = await requireViewerId();
+  if (!userId) return { status: "error", message: SESSION_EXPIRED };
+
+  const circleId = circleIdSchema.safeParse(input.circleId);
+  const cursor = cursorSchema.safeParse({ createdAt: input.createdAt, id: input.id });
+
+  if (!circleId.success || !cursor.success) {
+    return { status: "error", message: "That message reference is not valid." };
+  }
+
+  const slice = await getCircleMessages(circleId.data, userId, cursor.data);
+  return { status: "ok", slice };
+}
+
+/**
+ * Hearts a message, or takes the heart back.
+ *
+ * The requested end state (`reacted`) is applied as an idempotent insert or
+ * delete, so pressing the heart twice quickly cannot leave a double row: the
+ * primary key `(message_id, member_id)` is what makes the count real. The row's
+ * insert policy re-checks that the member is in the message's circle.
+ */
+export async function toggleCircleMessageReactionAction(input: {
+  circleId: string;
+  messageId: string;
+  reacted: boolean;
+}): Promise<MessageSendResult> {
+  if (!isSupabaseConfigured()) return { status: "error", message: NOT_CONFIGURED };
+
+  const userId = await requireViewerId();
+  if (!userId) return { status: "error", message: SESSION_EXPIRED };
+
+  const circleId = circleIdSchema.safeParse(input.circleId);
+  const messageId = messageIdSchema.safeParse(input.messageId);
+
+  if (!circleId.success || !messageId.success) {
+    return { status: "error", message: "That message reference is not valid." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+
+  if (input.reacted) {
+    const { error } = await supabase.from("circle_message_reactions").upsert(
+      { message_id: messageId.data, member_id: userId },
+      { onConflict: "message_id,member_id", ignoreDuplicates: true },
+    );
+
+    if (error) {
+      return {
+        status: "error",
+        message: toUserMessage(error, "We could not save that reaction. Please try again."),
+      };
+    }
+  } else {
+    const { error } = await supabase
+      .from("circle_message_reactions")
+      .delete()
+      .eq("message_id", messageId.data)
+      .eq("member_id", userId);
+
+    if (error) {
+      return {
+        status: "error",
+        message: toUserMessage(error, "We could not remove that reaction. Please try again."),
+      };
+    }
+  }
+
+  revalidatePath(circlePath(circleId.data));
   return { status: "sent" };
 }

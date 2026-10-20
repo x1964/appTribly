@@ -3,20 +3,34 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   CIRCLE_CARD_FACE_LIMIT,
+  activeCircleTab,
+  circleAlbumPath,
   circleCardFaces,
   circleFriendSlots,
+  circleInviteUrl,
+  circleJoinPath,
   circleMemberSummary,
   circlePath,
+  circleStreakLabel,
+  circleTabs,
   isCircleColor,
   isCircleIcon,
 } from "@/features/circles/rules";
-import { createCircleSchema } from "@/features/circles/schemas";
 import {
+  circleAlbumCaptionSchema,
+  circleShareTokenSchema,
+  createCircleSchema,
+  updateCircleSchema,
+} from "@/features/circles/schemas";
+import {
+  CIRCLE_ALBUM_CAPTION_LENGTH,
   CIRCLE_COLOR_VALUES,
   CIRCLE_COLORS,
+  CIRCLE_DESCRIPTION_LENGTH,
   CIRCLE_ICON_VALUES,
   CIRCLE_ICONS,
   CIRCLE_MEMBER_LIMIT,
+  CIRCLE_SHARE_TOKEN_LENGTH,
 } from "@/lib/constants";
 import type { CircleMember } from "@/features/circles/types";
 
@@ -124,6 +138,85 @@ describe("createCircleSchema", () => {
         ...base,
         memberIds: Array.from({ length: CIRCLE_MEMBER_LIMIT }, (_, index) => uuid(index)),
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe("the circle's own line", () => {
+  it("defaults an omitted line to empty and trims one that is given", () => {
+    const parsed = createCircleSchema.safeParse({
+      name: "Coffee people",
+      color: CIRCLE_COLOR_VALUES[0],
+      icon: CIRCLE_ICON_VALUES[0],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.description).toBe("");
+
+    const edited = updateCircleSchema.safeParse({
+      name: "Coffee people",
+      description: "  Coffee and code.  ",
+      color: CIRCLE_COLOR_VALUES[0],
+      icon: CIRCLE_ICON_VALUES[0],
+    });
+    expect(edited.success).toBe(true);
+    if (edited.success) expect(edited.data.description).toBe("Coffee and code.");
+  });
+
+  it("refuses a line longer than the database accepts", () => {
+    const parsed = updateCircleSchema.safeParse({
+      name: "Coffee people",
+      description: "x".repeat(CIRCLE_DESCRIPTION_LENGTH.max + 1),
+      color: CIRCLE_COLOR_VALUES[0],
+      icon: CIRCLE_ICON_VALUES[0],
+    });
+    expect(parsed.success).toBe(false);
+  });
+});
+
+describe("the workspace tabs and the invite link", () => {
+  it("routes the chat at the circle and the album beneath it", () => {
+    expect(circlePath("abc")).toBe("/friends/circles/abc");
+    expect(circleAlbumPath("abc")).toBe("/friends/circles/abc/album");
+    expect(circleTabs("abc").map((tab) => tab.id)).toEqual(["chat", "album"]);
+  });
+
+  it("marks the album tab for the album and its children", () => {
+    expect(activeCircleTab("/friends/circles/abc", "abc")).toBe("chat");
+    expect(activeCircleTab("/friends/circles/abc/album", "abc")).toBe("album");
+    expect(activeCircleTab("/friends/circles/abc/album/anything", "abc")).toBe("album");
+  });
+
+  it("builds an absolute invite URL from the page token", () => {
+    const token = "a".repeat(CIRCLE_SHARE_TOKEN_LENGTH);
+    expect(circleJoinPath(token)).toBe(`/friends/circles/join/${token}`);
+    expect(circleInviteUrl("https://tribly.app/", token)).toBe(
+      `https://tribly.app/friends/circles/join/${token}`,
+    );
+  });
+
+  it("accepts only a 32-hex invite token", () => {
+    expect(circleShareTokenSchema.safeParse("A".repeat(32)).success).toBe(true);
+    expect(circleShareTokenSchema.safeParse("a".repeat(31)).success).toBe(false);
+    expect(circleShareTokenSchema.safeParse("z".repeat(32)).success).toBe(false);
+  });
+});
+
+describe("the streak badge", () => {
+  it("draws a real streak and stays silent at zero", () => {
+    expect(circleStreakLabel(0)).toBeNull();
+    expect(circleStreakLabel(-3)).toBeNull();
+    expect(circleStreakLabel(Number.NaN)).toBeNull();
+    expect(circleStreakLabel(1)).toBe("1 day streak");
+    expect(circleStreakLabel(4)).toBe("4 days streak");
+  });
+});
+
+describe("album input validation", () => {
+  it("keeps a caption inside the database's limit", () => {
+    expect(circleAlbumCaptionSchema.safeParse("  The first coffee  ").success).toBe(true);
+    expect(
+      circleAlbumCaptionSchema.safeParse("x".repeat(CIRCLE_ALBUM_CAPTION_LENGTH.max + 1))
+        .success,
     ).toBe(false);
   });
 });
