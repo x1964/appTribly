@@ -9,7 +9,12 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { MESSAGES_HREF } from "@/features/chat/rules";
 import { FRIENDS_HREF } from "@/features/friends/rules";
+
+// One route constant, owned by the feature that acts on it and re-exported here
+// for the shell components that need the same destination.
+export { MESSAGES_HREF };
 
 /**
  * The single source of truth for Tribly's product navigation.
@@ -128,9 +133,6 @@ export const IRL_HREF = "/sessions?format=in_person";
 
 /** The real sessions list, which the rail labels Events. */
 export const EVENTS_HREF = "/sessions";
-
-/** The community-chat inbox. */
-export const MESSAGES_HREF = "/messages";
 
 /** The private product-feedback form. */
 export const FEEDBACK_HREF = "/feedback";

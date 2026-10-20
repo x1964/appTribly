@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { formatLocalDate, formatLocalDateTime, formatLocalTime, formatRelativeTime } from "@/lib/datetime";
-import { formatUtcDateTime } from "@/lib/utils";
+import { formatUtcDate, formatUtcDateTime, formatUtcTime } from "@/lib/utils";
 
 /**
  * Renders a timestamp in the member's own locale and time zone.
@@ -26,7 +26,12 @@ export function LocalDateTime({
   mode?: "datetime" | "date" | "relative" | "time";
   className?: string;
 }) {
-  const utcText = formatUtcDateTime(value);
+  const utcText =
+    mode === "date"
+      ? formatUtcDate(value)
+      : mode === "time"
+        ? formatUtcTime(value)
+        : formatUtcDateTime(value);
 
   const text = useSyncExternalStore(
     subscribe,

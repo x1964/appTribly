@@ -11,6 +11,8 @@ import { TRIBE_MESSAGE_LENGTH } from "@/lib/constants";
  */
 
 export const tribeIdSchema = z.uuid("That tribe reference is not valid.");
+export const conversationIdSchema = z.uuid("That conversation reference is not valid.");
+export const memberIdSchema = z.uuid("That member reference is not valid.");
 export const messageIdSchema = z.uuid("That message reference is not valid.");
 
 export const messageSchema = z.object({

@@ -1,11 +1,19 @@
+"use client";
+
 import Link from "next/link";
-import { Loader2, Trash2 } from "lucide-react";
+import { useMemo, useSyncExternalStore } from "react";
+import { Check, CheckCheck, Loader2, MessageCircle, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { LocalDateTime } from "@/components/shared/local-date-time";
-import { canDeleteMessage, isGroupedWithPrevious } from "@/features/chat/rules";
+import {
+  canDeleteMessage,
+  isGroupedWithPrevious,
+  messageDayKey,
+  messageDayLabel,
+} from "@/features/chat/rules";
 import { cn } from "@/lib/utils";
-import type { TribeMessage } from "@/types/domain";
+import type { ChatMessage } from "@/types/domain";
 
 /**
  * The conversation itself.
@@ -14,7 +22,15 @@ import type { TribeMessage } from "@/types/domain";
  * in `features/chat/rules.ts`, and every action it offers posts to a Server
  * Action that the database re-authorizes. The container is a `role="log"` live
  * region, so a message that arrives while the member is reading is announced.
+ *
+ * Dates are grouped in the reader's own time zone. The first render uses UTC —
+ * the same snapshot the server produced — and an effect swaps to the browser's
+ * zone after hydration, which avoids a hydration mismatch while still putting a
+ * 00:30 local message under the right day.
  */
+/** Nothing to subscribe to: the browser's zone does not change while mounted. */
+const subscribeToTimeZone = () => () => {};
+
 export function MessageList({
   messages,
   viewerRole,
@@ -22,18 +38,35 @@ export function MessageList({
   deletingId,
   onDelete,
 }: {
-  messages: TribeMessage[];
+  messages: ChatMessage[];
   viewerRole: string | null;
   canModerate: boolean;
   /** The message currently being removed, if any. */
   deletingId: string | null;
-  onDelete: (message: TribeMessage) => void;
+  onDelete: (message: ChatMessage) => void;
 }) {
+  // The server and the first client render both use UTC. React swaps in the
+  // browser's zone immediately after hydration, so a 00:30 local message moves
+  // under the right day without producing a hydration mismatch.
+  const timeZone = useSyncExternalStore(
+    subscribeToTimeZone,
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    () => "UTC",
+  );
+
+  const dayKeys = useMemo(
+    () => messages.map((message) => messageDayKey(message.createdAt, timeZone)),
+    [messages, timeZone],
+  );
+
   if (messages.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center px-6 py-16 text-center">
         <div className="max-w-sm">
-          <p className="text-sm font-medium text-slate-900">No messages yet.</p>
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <MessageCircle aria-hidden="true" className="size-6" />
+          </span>
+          <p className="mt-3 text-sm font-semibold text-slate-900">No messages yet</p>
           <p className="mt-1 text-sm text-slate-600">
             Say hello, share what you are working on, or ask for a second pair of eyes.
           </p>
@@ -43,81 +76,137 @@ export function MessageList({
   }
 
   return (
-    <ol className="flex flex-col gap-1 py-4" role="log" aria-relevant="additions">
+    <ol className="flex flex-col py-3" role="log" aria-relevant="additions">
       {messages.map((message, index) => {
-        const grouped = isGroupedWithPrevious(messages[index - 1], message);
+        const previous = messages[index - 1];
+        const dayKey = dayKeys[index];
+        const previousDayKey = index > 0 ? dayKeys[index - 1] : null;
+        const startsNewDay = dayKey !== previousDayKey;
+        const grouped = !startsNewDay && isGroupedWithPrevious(previous, message);
         const deletable =
           !message.pending && canDeleteMessage(message, viewerRole, canModerate);
+        const authorName = message.authorDisplayName ?? message.authorUsername;
 
         return (
-          <li
-            key={message.clientId ?? message.id}
-            className={cn("group flex gap-3 px-4 sm:px-5", grouped ? "mt-0.5" : "mt-4")}
-          >
-            <div className="w-8 shrink-0">
-              {grouped ? null : (
-                <Avatar
-                  name={message.authorDisplayName ?? "Member"}
-                  src={message.authorAvatarUrl}
-                  size="sm"
-                />
-              )}
-            </div>
+          <li key={message.clientId ?? message.id}>
+            {startsNewDay ? (
+              <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
+                <span aria-hidden="true" className="h-px flex-1 bg-slate-200" />
+                <span className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                  {messageDayLabel(message.createdAt, timeZone)}
+                </span>
+                <span aria-hidden="true" className="h-px flex-1 bg-slate-200" />
+              </div>
+            ) : null}
 
-            <div className="min-w-0 flex-1">
-              {grouped ? null : (
-                <div className="flex flex-wrap items-baseline gap-2">
-                  {message.authorUsername ? (
-                    <Link
-                      href={`/members/${message.authorUsername}`}
-                      className="text-sm font-semibold text-slate-900 hover:text-brand-800"
-                    >
-                      {message.authorDisplayName ?? message.authorUsername}
-                    </Link>
-                  ) : (
-                    <span className="text-sm font-semibold text-slate-500">
-                      {message.isAuthor ? "You" : "Member"}
-                    </span>
+            <div
+              className={cn(
+                "group flex gap-2 px-4 sm:px-5",
+                message.isAuthor ? "justify-end" : "justify-start",
+                startsNewDay ? "mt-1" : grouped ? "mt-1" : "mt-4",
+              )}
+            >
+              {message.isAuthor ? null : (
+                <div className="w-8 shrink-0 self-end">
+                  {grouped ? null : (
+                    <Avatar
+                      name={message.authorDisplayName ?? "Member"}
+                      src={message.authorAvatarUrl}
+                      size="sm"
+                    />
                   )}
-                  <LocalDateTime
-                    value={message.createdAt}
-                    mode="time"
-                    className="text-[11px] text-slate-400"
-                  />
                 </div>
               )}
 
-              <div className="mt-0.5 flex items-end gap-2">
+              <div
+                className={cn(
+                  "flex min-w-0 max-w-[85%] flex-col sm:max-w-[75%]",
+                  message.isAuthor ? "items-end" : "items-start",
+                )}
+              >
+                {message.isAuthor || grouped ? null : (
+                  <div className="mb-1 flex min-w-0 items-baseline gap-2 px-1">
+                    {message.authorUsername && authorName ? (
+                      <Link
+                        href={`/members/${message.authorUsername}`}
+                        className="truncate text-xs font-semibold text-slate-700 hover:text-brand-800"
+                      >
+                        {authorName}
+                      </Link>
+                    ) : (
+                      <span className="truncate text-xs font-semibold text-slate-500">
+                        {authorName ?? "Member"}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <p
+                  dir="auto"
                   className={cn(
-                    "max-w-prose rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words",
+                    "max-w-full rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-start",
                     message.isAuthor
-                      ? "bg-brand-500 text-brand-950"
-                      : "bg-slate-100 text-slate-900",
+                      ? "rounded-br-md bg-brand-500 text-brand-950"
+                      : "rounded-bl-md bg-slate-100 text-slate-900",
                     message.pending ? "opacity-70" : "",
                   )}
                 >
                   {message.body}
                 </p>
 
-                {message.pending ? (
-                  <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                    <Loader2 aria-hidden="true" className="size-3 animate-spin" />
-                    Sending
-                  </span>
-                ) : deletable ? (
-                  <button
-                    type="button"
-                    onClick={() => onDelete(message)}
-                    disabled={deletingId === message.id}
-                    className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:outline-none disabled:opacity-50"
-                  >
-                    <Trash2 aria-hidden="true" className="size-3" />
-                    <span className="sr-only sm:not-sr-only">
-                      {deletingId === message.id ? "Deleting…" : "Delete"}
+                <div
+                  className={cn(
+                    "mt-1 flex min-h-4 items-center gap-1.5 px-1 text-[11px] text-slate-400",
+                    message.isAuthor ? "justify-end" : "justify-start",
+                  )}
+                >
+                  {message.pending ? (
+                    <span className="flex items-center gap-1">
+                      <Loader2 aria-hidden="true" className="size-3 animate-spin" />
+                      Sending…
                     </span>
-                  </button>
-                ) : null}
+                  ) : (
+                    <LocalDateTime value={message.createdAt} mode="time" />
+                  )}
+
+                  {!message.pending &&
+                  message.isAuthor &&
+                  message.isRead !== undefined ? (
+                    <span
+                      className={cn(
+                        "flex items-center",
+                        message.isRead ? "text-brand-700" : "text-slate-400",
+                      )}
+                      title={message.isRead ? "Read" : "Sent"}
+                    >
+                      {message.isRead ? (
+                        <CheckCheck aria-hidden="true" className="size-3.5" />
+                      ) : (
+                        <Check aria-hidden="true" className="size-3.5" />
+                      )}
+                      <span className="sr-only">{message.isRead ? "Read" : "Sent"}</span>
+                    </span>
+                  ) : null}
+
+                  {deletable ? (
+                    <button
+                      type="button"
+                      onClick={() => onDelete(message)}
+                      disabled={deletingId === message.id}
+                      aria-label={
+                        deletingId === message.id ? "Deleting message" : "Delete message"
+                      }
+                      title={deletingId === message.id ? "Deleting…" : "Delete message"}
+                      className="flex size-5 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none disabled:opacity-50"
+                    >
+                      {deletingId === message.id ? (
+                        <Loader2 aria-hidden="true" className="size-3 animate-spin" />
+                      ) : (
+                        <Trash2 aria-hidden="true" className="size-3" />
+                      )}
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </div>
           </li>

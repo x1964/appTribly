@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   MESSAGE_GROUP_WINDOW_MS,
   canDeleteMessage,
+  conversationPreview,
+  directConversationHref,
+  isConversationId,
   isGroupedWithPrevious,
+  messageDayKey,
+  messageDayLabel,
   messageKey,
   mergeMessages,
   pendingMessage,
+  toDirectMessage,
   toTribeMessage,
 } from "@/features/chat/rules";
 import type { ChatAuthor, TribeMessage } from "@/types/domain";
@@ -97,6 +103,32 @@ describe("mergeMessages", () => {
   });
 });
 
+describe("messageDayKey", () => {
+  it("groups by the local calendar day, not the UTC day, when a zone is given", () => {
+    const beforeMidnightUtc = "2026-10-18T02:00:00.000Z";
+
+    expect(messageDayKey(beforeMidnightUtc, "UTC")).toBe("2026-10-18");
+    expect(messageDayKey(beforeMidnightUtc, "America/Los_Angeles")).toBe("2026-10-17");
+  });
+
+  it("returns a stable key for an unparseable timestamp", () => {
+    expect(messageDayKey("not-a-date", "UTC")).toBe("invalid");
+    expect(messageDayLabel("not-a-date", "UTC")).toBe("Unknown date");
+  });
+
+  it("labels a day for the separator", () => {
+    expect(messageDayLabel("2026-10-18T12:00:00.000Z", "UTC")).toBe("Oct 18, 2026");
+  });
+});
+
+describe("conversationPreview", () => {
+  it("collapses newlines and surrounding whitespace without changing the words", () => {
+    expect(conversationPreview("  first line\n\nsecond line  ")).toBe(
+      "first line second line",
+    );
+  });
+});
+
 describe("isGroupedWithPrevious", () => {
   it("groups one author's consecutive messages inside the window", () => {
     const first = message({ id: "a", createdAt: "2026-10-18T10:00:00.000Z" });
@@ -157,6 +189,56 @@ describe("toTribeMessage", () => {
     expect(mapped.authorDisplayName).toBeNull();
     expect(mapped.authorUsername).toBeNull();
     expect(mapped.isAuthor).toBe(false);
+  });
+});
+
+describe("direct conversation URLs", () => {
+  it("builds the query the workspace reads and encodes the id", () => {
+    expect(directConversationHref("11111111-1111-4111-8111-111111111111")).toBe(
+      "/messages?dm=11111111-1111-4111-8111-111111111111",
+    );
+    expect(directConversationHref("a b")).toBe("/messages?dm=a%20b");
+  });
+
+  it("accepts only UUID-shaped conversation ids", () => {
+    expect(isConversationId("11111111-1111-4111-8111-111111111111")).toBe(true);
+    expect(isConversationId("not-a-conversation")).toBe(false);
+    expect(isConversationId(null)).toBe(false);
+  });
+});
+
+describe("toDirectMessage", () => {
+  const row = {
+    id: "message-1",
+    conversation_id: "11111111-1111-4111-8111-111111111111",
+    sender_id: OTHER_ID,
+    client_id: null,
+    body: "hello",
+    created_at: "2026-10-18T10:00:00.000Z",
+  };
+
+  it("resolves the other author and leaves an incoming message without a receipt", () => {
+    const authors = new Map<string, ChatAuthor>([
+      [OTHER_ID, { userId: OTHER_ID, username: "sara", displayName: "Sara", avatarUrl: null }],
+    ]);
+
+    const mapped = toDirectMessage(row, authors, VIEWER_ID);
+
+    expect(mapped.authorDisplayName).toBe("Sara");
+    expect(mapped.isAuthor).toBe(false);
+    expect(mapped.isRead).toBeUndefined();
+    expect(mapped.conversationId).toBe(row.conversation_id);
+  });
+
+  it("marks the viewer's own Realtime message as not read yet", () => {
+    const authors = new Map<string, ChatAuthor>([
+      [VIEWER_ID, { userId: VIEWER_ID, username: "kareem", displayName: "Kareem", avatarUrl: null }],
+    ]);
+
+    const mapped = toDirectMessage({ ...row, sender_id: VIEWER_ID }, authors, VIEWER_ID);
+
+    expect(mapped.isAuthor).toBe(true);
+    expect(mapped.isRead).toBe(false);
   });
 });
 

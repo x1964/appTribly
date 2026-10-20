@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/features/auth/queries";
 import { TribeChat } from "@/features/chat/components/tribe-chat";
-import { getTribeChatAuthors, getTribeMessages } from "@/features/chat/queries";
+import { getTribeChatPanel } from "@/features/chat/queries";
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
 import { getTribeBySlug } from "@/features/tribes/queries";
 import { canModerate, isActiveMember } from "@/features/tribes/rules";
@@ -10,7 +10,6 @@ import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
-import type { ChatAuthor } from "@/types/domain";
 
 /**
  * The tribe chat.
@@ -53,26 +52,22 @@ async function TribeChatScreen({ params }: { params: Params }) {
     );
   }
 
-  const [slice, authors] = await Promise.all([
-    getTribeMessages(tribe.id, viewer.userId),
-    getTribeChatAuthors(tribe.id),
-  ]);
-
-  const viewerAuthor: ChatAuthor = authors.find((author) => author.userId === viewer.userId) ?? {
+  const chat = await getTribeChatPanel(tribe.id, {
     userId: viewer.userId,
     username: viewer.profile?.username ?? "",
     displayName: viewer.profile?.display_name ?? "You",
     avatarUrl: avatarPublicUrl(viewer.profile?.avatar_path),
-  };
+  });
 
   return (
     <Card className="flex h-[70vh] min-h-[26rem] flex-col overflow-hidden">
       <TribeChat
+        key={tribe.id}
         tribeId={tribe.id}
         tribeSlug={tribe.slug}
-        viewer={viewerAuthor}
-        authors={authors}
-        initialSlice={slice}
+        viewer={chat.viewerAuthor}
+        authors={chat.authors}
+        initialSlice={chat.slice}
         viewerRole={tribe.viewerRole}
         canModerate={canModerate(tribe.viewerRole)}
       />

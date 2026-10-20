@@ -95,6 +95,17 @@
   --shell-topbar-height: 4rem;
   --shell-bottom-nav-height: 3.75rem;
   --shell-safe-bottom: env(safe-area-inset-bottom, 0px);
+  /*
+   * The Messages workspace is a full-height surface inside the shell: the
+   * conversation list and the chat scroll independently, and the page itself
+   * never scrolls. On a phone the shell's bottom padding is reserved for the
+   * fixed navigation, so it is subtracted here rather than left to produce a
+   * page-level scrollbar behind the bar.
+   */
+  --messages-viewport-height: calc(
+    100dvh - var(--shell-topbar-height) - var(--shell-bottom-nav-height) -
+      var(--shell-safe-bottom) - 1rem
+  );
   /* The readable width of a Feed column, from the design reference. */
   --shell-feed-width: 44rem;
 }
@@ -166,6 +177,17 @@ body {
  */
 .app-topbar :focus-visible {
   outline-color: var(--color-chrome-ink);
+}
+
+/* The one viewport calculation for the split-pane Messages workspace. */
+.messages-viewport {
+  height: var(--messages-viewport-height);
+}
+
+@media (min-width: 768px) {
+  .messages-viewport {
+    height: calc(100dvh - var(--shell-topbar-height));
+  }
 }
 
 /* Respect people who ask for less motion. */

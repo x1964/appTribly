@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import {
   Handshake,
   LogOut,
+  MessageCircle,
   MessageSquarePlus,
   Settings,
   ShieldCheck,
@@ -21,6 +22,7 @@ import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { useSidebar } from "@/components/layout/sidebar-provider";
 import {
   FEEDBACK_HREF,
+  MESSAGES_HREF,
   profileHref,
   type ShellUser,
 } from "@/components/layout/navigation";
@@ -183,16 +185,25 @@ export function AccountMenu({
       <MenuLink href="/settings/profile" icon={Settings} label="Settings" onSelect={close} />
 
       {/*
-        The rail carries Feedback on desktop; the top-bar menu carries it for the
-        phone, where the rail is not on screen. One destination, one href.
+        The rail carries Messages and Feedback on desktop; the top-bar menu
+        carries both for the phone, where the rail is not on screen. One
+        destination, one href, no second navigation list.
       */}
       {variant === "navbar" ? (
-        <MenuLink
-          href={FEEDBACK_HREF}
-          icon={MessageSquarePlus}
-          label="Feedback"
-          onSelect={close}
-        />
+        <>
+          <MenuLink
+            href={MESSAGES_HREF}
+            icon={MessageCircle}
+            label="Messages"
+            onSelect={close}
+          />
+          <MenuLink
+            href={FEEDBACK_HREF}
+            icon={MessageSquarePlus}
+            label="Feedback"
+            onSelect={close}
+          />
+        </>
       ) : null}
 
       <form action={signOutAction} className="mt-1 border-t border-slate-100 pt-1">

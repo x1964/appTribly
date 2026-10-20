@@ -118,6 +118,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      direct_conversations: {
+        Row: {
+          id: string;
+          member_a: string;
+          member_b: string;
+          a_last_read_at: string;
+          b_last_read_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          member_a: string;
+          member_b: string;
+          a_last_read_at?: string;
+          b_last_read_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          member_a?: string;
+          member_b?: string;
+          a_last_read_at?: string;
+          b_last_read_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      direct_messages: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          sender_id: string;
+          body: string;
+          client_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          sender_id: string;
+          body: string;
+          client_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          conversation_id?: string;
+          sender_id?: string;
+          body?: string;
+          client_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       follows: {
         Row: {
           follower_id: string;
@@ -780,6 +834,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      v_direct_conversation_list: {
+        Row: {
+          id: string;
+          created_at: string;
+          other_id: string;
+          other_username: string | null;
+          other_display_name: string | null;
+          other_avatar_path: string | null;
+          other_primary_role: string | null;
+          last_message_id: string | null;
+          last_message_body: string | null;
+          last_message_sender_id: string | null;
+          last_message_at: string | null;
+          unread_count: number;
+          can_send: boolean;
+        };
+        Relationships: [];
+      };
+      v_direct_message_list: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          sender_id: string;
+          client_id: string | null;
+          body: string;
+          created_at: string;
+          author_username: string | null;
+          author_display_name: string | null;
+          author_avatar_path: string | null;
+          is_author: boolean;
+          is_read: boolean | null;
+        };
+        Relationships: [];
+      };
       v_friend_list: {
         Row: {
           friendship_id: string;
@@ -1104,6 +1192,22 @@ export type Database = {
       delete_circle: {
         Args: { p_circle: string };
         Returns: undefined;
+      };
+      direct_conversation_can_send: {
+        Args: { p_conversation: string };
+        Returns: boolean;
+      };
+      is_direct_conversation_participant: {
+        Args: { p_conversation: string };
+        Returns: boolean;
+      };
+      mark_direct_conversation_read: {
+        Args: { p_conversation: string };
+        Returns: undefined;
+      };
+      start_direct_conversation: {
+        Args: { p_member: string };
+        Returns: string;
       };
       follower_count: {
         Args: { p_member: string };

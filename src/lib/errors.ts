@@ -29,6 +29,9 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   FRIEND_REQUEST_SELF: "You cannot add yourself as a friend.",
   FRIEND_REQUEST_NOT_FOUND: "That friend request is no longer waiting.",
   NOT_FRIENDS: "You are not friends with that member.",
+  // Direct messages (0021)
+  CANNOT_MESSAGE_SELF: "You cannot send a direct message to yourself.",
+  CONVERSATION_NOT_FOUND: "That conversation is no longer available.",
   // Circles (0020)
   CIRCLE_NAME_INVALID: "Give the circle a name between 2 and 40 characters.",
   CIRCLE_COLOR_INVALID: "Pick one of the circle colours.",

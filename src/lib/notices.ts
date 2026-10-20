@@ -108,6 +108,22 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
     tone: "error",
     message: "We could not delete that circle. Please try again.",
   },
+  "messages-load-failed": {
+    tone: "error",
+    message: "We could not load your messages. Refresh the page to try again.",
+  },
+  "conversation-load-failed": {
+    tone: "error",
+    message: "We could not load this conversation. Refresh the page to try again.",
+  },
+  "message-send-failed": {
+    tone: "error",
+    message: "We could not reach Tribly. Check your connection and try again.",
+  },
+  "message-delete-failed": {
+    tone: "error",
+    message: "We could not delete that message. Check your connection and try again.",
+  },
   "not-configured": {
     tone: "warning",
     message:

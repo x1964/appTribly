@@ -1,119 +1,114 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { MessageSquare } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
-import { getCommunityInbox } from "@/features/chat/queries";
-import { formatRelativeTime } from "@/lib/datetime";
-import { TRIBE_CATEGORIES } from "@/lib/constants";
-import { pluralize } from "@/lib/utils";
-import { Alert } from "@/components/ui/alert";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState, Skeleton } from "@/components/ui/feedback";
+import {
+  MessagesWorkspace,
+  MessagesWorkspaceFallback,
+  type MessagesSelection,
+} from "@/features/chat/components/messages-workspace";
+import {
+  getCommunityInbox,
+  getDirectChatPanel,
+  getDirectConversation,
+  getDirectInbox,
+  getMessageableFriends,
+  getTribeChatPanel,
+} from "@/features/chat/queries";
+import { MESSAGES_HREF, isConversationId } from "@/features/chat/rules";
+import { firstParam } from "@/lib/notices";
+import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { SetupNotice } from "@/components/shared/setup-notice";
+import type { ChatAuthor } from "@/types/domain";
 
 /**
- * The community-chat inbox.
+ * The Messages workspace.
  *
- * It lists the viewer's own communities that actually have messages, ordered by
- * the newest one, and links straight into that community's chat. There is no
- * direct-message feature behind the rail's Messages label, so this page never
- * pretends there is: every row is a real conversation the database can open.
+ * Two real conversation models share the screen: a private thread with a friend
+ * (`direct_messages`) and a community chat (`tribe_messages`). There is no
+ * third, synthetic model filling the space. The URL is the selection:
+ * `?dm=<id>` opens a friend, `?tribe=<slug>` opens a community, and `/messages`
+ * alone is the list.
  */
-export default function MessagesPage() {
+export default function MessagesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    tribe?: string | string[];
+    dm?: string | string[];
+  }>;
+}) {
   return (
-    <Suspense fallback={<MessagesFallback />}>
-      <MessagesScreen />
+    <Suspense fallback={<MessagesWorkspaceFallback />}>
+      <MessagesScreen searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function MessagesScreen() {
-  const viewer = await requireViewer("/messages");
-  if (viewer.status === "setup-required") return <SetupNotice area="Messages" />;
+async function MessagesScreen({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    tribe?: string | string[];
+    dm?: string | string[];
+  }>;
+}) {
+  const viewer = await requireViewer(MESSAGES_HREF);
+  if (viewer.status !== "ready" || !viewer.userId) {
+    return <SetupNotice area="Messages" />;
+  }
 
-  const inbox = await getCommunityInbox();
+  const params = await searchParams;
+  const requestedDirectRaw = firstParam(params.dm);
+  const requestedDirectId = isConversationId(requestedDirectRaw)
+    ? requestedDirectRaw
+    : null;
+  const requestedSlug = firstParam(params.tribe);
+
+  const [inbox, directInbox, friends] = await Promise.all([
+    getCommunityInbox(),
+    getDirectInbox(),
+    getMessageableFriends(),
+  ]);
+
+  const viewerAuthor: ChatAuthor = {
+    userId: viewer.userId,
+    username: viewer.profile?.username ?? "",
+    displayName: viewer.profile?.display_name ?? "You",
+    avatarUrl: avatarPublicUrl(viewer.profile?.avatar_path),
+  };
+
+  let selection: MessagesSelection | null = null;
+  let requestedKey: string | null = null;
+
+  if (requestedDirectRaw) {
+    requestedKey = `direct:${requestedDirectRaw}`;
+
+    if (requestedDirectId) {
+      const direct = await getDirectConversation(requestedDirectId);
+
+      if (direct) {
+        const chat = await getDirectChatPanel(direct, viewerAuthor);
+        selection = { kind: "direct", direct, chat };
+      }
+    }
+  } else if (requestedSlug) {
+    requestedKey = `community:${requestedSlug}`;
+
+    const community = inbox.items.find((item) => item.slug === requestedSlug) ?? null;
+
+    if (community) {
+      const chat = await getTribeChatPanel(community.id, viewerAuthor);
+      selection = { kind: "community", community, chat };
+    }
+  }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <header>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
-          <MessageSquare aria-hidden="true" className="size-6 text-brand-700" />
-          Messages
-        </h1>
-        <p className="mt-1 max-w-2xl text-slate-600">
-          Conversations inside the communities you belong to.
-        </p>
-      </header>
-
-      {inbox.failed ? (
-        <Alert tone="error" title="We could not load your messages">
-          <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
-        </Alert>
-      ) : inbox.items.length === 0 ? (
-        <EmptyState
-          icon={<MessageSquare aria-hidden="true" className="size-6" />}
-          title="No community messages yet"
-          description={
-            <>
-              A community&apos;s chat opens here once somebody writes the first message. Join a
-              community and say hello.
-            </>
-          }
-          action={<ButtonLink href="/tribes">Browse communities</ButtonLink>}
-        />
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {inbox.items.map((community) => {
-            const category =
-              TRIBE_CATEGORIES.find((entry) => entry.value === community.category)?.label ??
-              community.category;
-
-            return (
-              <li key={community.id}>
-                <Link
-                  href={`/tribes/${community.slug}/chat`}
-                  className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-semibold text-brand-800 ring-1 ring-brand-100"
-                  >
-                    {community.name.trim().charAt(0).toUpperCase()}
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-slate-900">
-                      {community.name}
-                    </span>
-                    <span className="block truncate text-sm text-slate-500">
-                      {category} · {pluralize(community.messageCount, "message")}
-                    </span>
-                  </span>
-
-                  {community.lastMessageAt ? (
-                    <span className="shrink-0 text-xs text-slate-500">
-                      {formatRelativeTime(community.lastMessageAt)}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function MessagesFallback() {
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <Skeleton className="h-8 w-40" />
-      <div className="flex flex-col gap-3">
-        {[0, 1, 2].map((key) => (
-          <Skeleton key={key} className="h-20 w-full rounded-2xl" />
-        ))}
-      </div>
-    </div>
+    <MessagesWorkspace
+      inbox={inbox}
+      directInbox={directInbox}
+      friends={friends}
+      selection={selection}
+      requestedKey={requestedKey}
+      viewerId={viewer.userId}
+    />
   );
 }
