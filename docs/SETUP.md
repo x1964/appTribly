@@ -452,6 +452,108 @@ in the file's last section**, so a migration that stopped early is most likely
 missing exactly its grants, and a missing grant is invisible to every check that
 only asks whether a table, a policy or a function exists.
 
+### When the Supabase check fails on `relation "profiles" already exists`
+
+The Supabase GitHub integration reports a check named **Supabase Preview** on
+every push. When it fails like this
+
+```
+ERROR: relation "profiles" already exists (SQLSTATE 42P07)
+At statement: 5
+```
+
+the cause is **not** a broken migration. It is the integration's `migrate` step
+starting at the beginning of `supabase/migrations/` against a database that
+already has the schema.
+
+`At statement: 5` is the fifth statement of `0001_initial_schema.sql`:
+
+```sql
+create extension if not exists pg_trgm with schema extensions;      -- 1
+create or replace function public.set_updated_at() ... $$;         -- 2
+comment on function public.set_updated_at() is '...';               -- 3
+create or replace function public.slugify_username(raw text) ...;  -- 4
+create table public.profiles ( ... );                               -- 5  <- fails
+```
+
+**Why it replays the whole history.** The `migrate` step applies every file in
+`supabase/migrations/` that has **no row in
+`supabase_migrations.schema_migrations`**, in filename order. That table is the
+CLI's ledger of what has already been applied. Building the schema by pasting
+the files into **SQL Studio** — the alternative to `db push` described above —
+does not write to it, so the ledger can say "nothing has been applied" while
+the database says "everything has been applied". The integration then believes
+it is starting from an empty database, and the first `create table` it meets is
+already there.
+
+The failure is harmless to the database. The statements before it are all
+idempotent — `create extension if not exists`, `create or replace function`,
+`comment on function` — and the integration applies each migration file inside
+a single transaction, so a failure rolls that file back. Nothing is written,
+nothing is dropped and no row changes. The same is true of a `db push` that
+stops there, because the four statements it already ran are the idempotent
+ones.
+
+**Confirm it before changing anything.** Run this in **SQL Editor**:
+
+```sql
+select version, name
+  from supabase_migrations.schema_migrations
+ order by version;
+
+select to_regclass('public.profiles')       is not null as profiles_table,
+       to_regclass('public.posts')          is not null as posts_table,
+       to_regclass('public.tribes')         is not null as tribes_table,
+       to_regclass('public.direct_messages') is not null as direct_messages_table;
+```
+
+The first query is the ledger, the second is the schema. If they disagree —
+the ledger empty or missing the early versions while the tables are there —
+that is the whole fault.
+
+**Then reconcile the ledger.** Record the migrations that are already applied.
+`repair` only edits the history table; it never executes a file:
+
+```bash
+npx supabase link --project-ref <project-ref>
+npx supabase migration list --linked        # shows the gap
+npx supabase migration repair --status applied 0001 --linked
+# ...and once for each version whose objects are already in the database
+```
+
+The SQL equivalent, when the CLI is not available:
+
+```sql
+insert into supabase_migrations.schema_migrations (version, name)
+values ('0001', 'initial_schema')
+on conflict (version) do nothing;
+```
+
+Record only the versions whose objects are actually present. A version that is
+recorded but was never applied is worse than one that is missing: the
+integration will skip the file and the schema will stay behind.
+
+Once the ledger agrees with the schema, the only genuinely pending file is the
+one that has not been applied yet. Apply it deliberately, with the same
+authorisation as any other change to the hosted project, and the check has
+nothing left to do.
+
+**Turn the integration off while you do this.** The Supabase GitHub App's
+**Deploy to production** option applies new migrations to the production
+database on every push to `main`. That contradicts the rule in `AGENTS.md` that
+a migration is applied to a hosted project only with explicit authorisation.
+Until the ledger is reconciled, turn it off in **Project Settings →
+Integrations → GitHub Integration**, and turn it back on only if the project
+wants the integration — rather than a person — to apply migrations to
+production.
+
+To make the check meaningful again without touching production, open a branch
+and a pull request instead. The integration gives a pull request its own
+preview branch, and a preview branch starts with **no schema at all**: Supabase
+builds it from the migrations in this repository. The whole chain then applies
+from `0001` upwards on an empty database, which is what the check is actually
+for.
+
 ### Generating types
 
 `src/types/database.types.ts` is committed and hand-maintained. Regenerate it with
@@ -592,5 +694,7 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | `permission denied for table profiles` (or any table) in the server logs, while signed in | Migration `0003_table_privileges.sql` has not been applied, and the project does not have Supabase's default table grants. Apply 0003. See §4. |
 | **Following** a member works but **unfollowing** is refused with *You do not have permission to do that.* | `public.follows` exists with its policies and helpers, but `0009_follows.sql` stopped before its last section, so `authenticated` was never granted `delete` on the table. The message is Postgres `42501` (`permission denied for table follows`), which `src/lib/errors.ts` translates; the app logs the code as `[follows] delete failed: 42501` in the server terminal. Run the guard statements in §4 under "The table exists and the policies are there, but the grants are not". The same shape applies to any migration — the privilege block is always last — so check `follows_authenticated_grants` in the §4 query before recording anything as applied. |
 | `supabase db push` fails with `42P07: relation "follows" already exists` (or the same for another object), and the migrations after it never ran | That migration's objects are already in the project — it was pasted into SQL Studio, or an earlier attempt committed part of it — but it is not in the CLI's ledger, so the push starts it again and stops. Confirm it completed, then `npx supabase migration repair --status applied 0009` and push again; see "When `db push` says a table already exists" in §4. |
+| The **Supabase Preview** check on GitHub fails with `42P07: relation "profiles" already exists` at statement 5 | Not a broken migration: the integration's `migrate` step is replaying `0001_initial_schema.sql` from the start because the database already has the schema while `supabase_migrations.schema_migrations` does not record it. See "When the Supabase check fails on `relation "profiles" already exists`" in §4 for the read-only query that shows the disagreement and the `migration repair` that reconciles it. |
+| The **Supabase Preview** check on GitHub fails on a migration that is not the first one | The same cause as the row above, one file further along: the ledger is missing that version and the objects are already in the database. Repair that version specifically — see the same §4 section. |
 | `supabase start` asks for `config.toml` | Run `npx supabase init` once, as shown in §4. |
 | Type errors after a schema change | Run `npm run db:types`, then `npm run typecheck`. |
