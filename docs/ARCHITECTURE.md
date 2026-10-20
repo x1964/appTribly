@@ -753,10 +753,12 @@ open with a *New post* button and a second focus-timer trigger, and both were
 removed: a rail that also tries to be a toolbar makes the one thing it is for —
 where am I, and where can I go — harder to read. The timer opens from the top bar
 at every width (`features/focus/`), and the composer lives at the top of the feed
-(`COMPOSER_HREF` is `/feed#composer`), which the bar's own composer button also
-points at below `md`. So on desktop the way to write a post is the feed, which is
-where the composer is; there was never a second posting flow, only a second door
-to it.
+(`COMPOSER_HREF` is `/feed#composer`), which the feed's own write links point at.
+Below `md` the bar's control before the account menu is a **Messages** shortcut,
+not a compose button: Messages is the one rail destination the phone's
+five-item bottom bar leaves out, and the composer needs no door of its own because
+the feed — the bottom bar's first destination — opens on it. So writing a post is
+the feed at every width; there is only one posting flow.
 
 The rail is one continuous list, not a set of headings: the six rows above, then
 the Account row, a hairline, the member's actual communities (up to four, from

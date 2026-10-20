@@ -14,7 +14,7 @@
  * it belongs to the bar, and the bar is the one surface where a brand-green fill
  * would be a mid-tone against a mid-tone. Owners pass it through `cn()` and add what
  * only they know: the bell adds `relative` for its badge, the account menu its
- * own padding, the composer its breakpoint.
+ * own padding, the messages shortcut its breakpoint.
  */
 export const TOPBAR_CONTROL =
   "inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-100 hover:text-slate-900";

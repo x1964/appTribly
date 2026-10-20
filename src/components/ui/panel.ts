@@ -6,7 +6,7 @@
  * this module existed each one positioned itself *only* against that trigger —
  * `absolute end-0 top-full` plus a fixed width — which is wrong on a phone for a
  * reason that is easy to miss: the navbar's right cluster is **not** at the
- * right edge of the screen. Below `md` the composer button and the account menu
+ * right edge of the screen. Below `md` the messages button and the account menu
  * sit to the right of the bell and the focus timer, so a panel anchored to the
  * bell's right edge and 22rem wide runs off the *left* of a 320px viewport, and
  * a 18rem timer panel runs off it on any phone. The trigger simply does not have

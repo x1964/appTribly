@@ -3,12 +3,12 @@
 import Form from "next/form";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { MessageCircle, Search } from "lucide-react";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { Logo } from "@/components/layout/logo";
 import {
-  COMPOSER_HREF,
   DISCOVER_HREF,
+  MESSAGES_HREF,
   pageTitleFor,
   type ShellUser,
 } from "@/components/layout/navigation";
@@ -24,7 +24,10 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * One bar for every width, with the controls that belong at that width: the
  * brand mark, a quiet context label, the member search that submits to the
  * discovery page, the focus timer, the notification bell, and — below `md`,
- * where the sidebar is not on screen — the composer and the account menu.
+ * where the sidebar is not on screen — the Messages shortcut and the account
+ * menu. That shortcut replaces the compose button the bar used to carry: below
+ * `md` neither the rail nor the phone's five-item bottom bar lists Messages, so
+ * the bar gives it a door beside the bell.
  *
  * The bar follows the Feed design reference (`docs/design-references/`): the
  * mark is a white tile at the start of the bar at *every* width, and every
@@ -115,13 +118,22 @@ export function AppTopNavbarView({
 
           {user ? <NotificationBell unreadCount={unreadCount} setup={setup} /> : null}
 
-          <Link
-            href={COMPOSER_HREF}
-            aria-label="Write a new post"
-            className={cn(TOPBAR_CONTROL, "md:hidden")}
-          >
-            <Plus aria-hidden="true" className="size-5 shrink-0" />
-          </Link>
+          {/*
+            Shown only below `md`, exactly where the compose button used to be:
+            from `md` the rail carries Messages as a full destination row. The
+            gating mirrors `navigationItems()` — Messages is a personal
+            destination that needs the viewer's own profile row, so a viewer
+            without one gets no link that would land on an empty workspace.
+          */}
+          {user ? (
+            <Link
+              href={MESSAGES_HREF}
+              aria-label="Messages"
+              className={cn(TOPBAR_CONTROL, "md:hidden")}
+            >
+              <MessageCircle aria-hidden="true" className="size-5 shrink-0" />
+            </Link>
+          ) : null}
 
           <div className="md:hidden">
             {user ? (
