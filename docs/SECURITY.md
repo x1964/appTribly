@@ -977,11 +977,13 @@ If you are auditing this MVP, these are the highest-value checks, in order:
       account chooser. Inspect the authorize URL only far enough to confirm
       `redirect_uri` is `https://<ref>.supabase.co/auth/v1/callback` — never copy
       it into a log or an issue, it carries a challenge;
-    * coming back, the browser must land on `/dashboard` for a member whose
+    * coming back, the browser must land on `/feed` for a member whose
       onboarding is finished, and `/onboarding` for a new one — not on
       `/auth/callback`, and not in a redirect loop;
     * reload the destination: the member must still be signed in (the cookie
       survived the callback's redirect), and `src/proxy.ts` must not bounce them;
+    * while signed in, opening `/` must redirect to `/feed`; after signing out,
+      `/` must show the public landing page again;
     * `select count(*) from public.profiles where id = '<A>'` must be **1**, with
       `onboarding_completed_at` null; complete onboarding and confirm it is still
       one row and the same id — nothing was merged or recreated;
@@ -999,7 +1001,7 @@ If you are auditing this MVP, these are the highest-value checks, in order:
     * visit `/auth/callback?code=invalid` and `/auth/callback` with no parameters:
       both must land on `/login?error=callback-failed` with no session;
     * visit `/auth/callback?next=https://evil.example&code=<valid>`: the member
-      must end up on `/dashboard` or `/onboarding`, never on the external host;
+      must end up on `/feed` or `/onboarding`, never on the external host;
     * visit `/auth/callback?error=access_denied&error_description=<script>`: the
       notice must be the fixed cancellation sentence, and the description must not
       appear anywhere in the HTML;

@@ -18,6 +18,9 @@ describe("productFeedbackFromSearchParams", () => {
     expect(productFeedbackFromSearchParams({ notice: "session-joined" })).toEqual(
       PRODUCT_NOTICES["session-joined"],
     );
+    expect(productFeedbackFromSearchParams({ notice: "password-updated" })).toEqual(
+      PRODUCT_NOTICES["password-updated"],
+    );
   });
 
   it("resolves a product error code", () => {

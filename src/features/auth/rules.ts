@@ -267,8 +267,8 @@ export function authCallbackErrorNotice(
  *     Google member has a profile row (the `auth.users` trigger creates it) with
  *     a null `onboarding_completed_at`, and a returning one does not.
  *  3. Nothing else is assumed. A missing profile row — a failed read, a database
- *     without the read privilege — falls back to `/dashboard` rather than
- *     dragging an established member through first-time onboarding.
+ *     without the read privilege — falls back to `/feed` rather than dragging an
+ *     established member through first-time onboarding.
  */
 export function authDestination(
   requested: string | string[] | null | undefined,

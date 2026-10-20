@@ -83,11 +83,11 @@ export async function GET(request: NextRequest) {
  * This is the only reason a first-time Google member reaches `/onboarding`: they
  * arrive here with no `?next=` (the button does not invent one), the trigger has
  * already created their profile row, and `onboarding_completed_at` is still null.
- * A returning member's row answers with a timestamp and they go to `/dashboard`.
+ * A returning member's row answers with a timestamp and they go to `/feed`.
  *
  * Reading that row is a convenience, never a gate: if the read fails — a database
- * without the read privilege, a network blip — the member still lands on
- * `/dashboard` and finishes onboarding from the reminder banner. Being *wrong*
+ * without the read privilege, a network blip — the member still lands on `/feed`
+ * and finishes onboarding from the reminder banner. Being *wrong*
  * about onboarding costs a page; being stuck on the callback costs an account.
  */
 async function destinationFor(

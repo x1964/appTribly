@@ -42,8 +42,8 @@ export default function GlobalError({
       </pre>
       <div className="flex flex-wrap justify-center gap-3">
         {recover ? <Button onClick={() => recover()}>Try again</Button> : null}
-        <ButtonLink href="/dashboard" variant="outline">
-          Back to dashboard
+        <ButtonLink href="/feed" variant="outline">
+          Back to the feed
         </ButtonLink>
       </div>
     </main>

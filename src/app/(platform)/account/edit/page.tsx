@@ -82,7 +82,7 @@ async function AccountEditScreen() {
         today={today}
         avatarUrl={avatarPublicUrl(profile?.avatar_path ?? null)}
         picturesAvailable={Boolean(profile && "avatar_path" in profile)}
-        backHref={profile ? `/members/${profile.username}` : "/dashboard"}
+        backHref={profile ? `/members/${profile.username}` : "/feed"}
       />
     </>
   );

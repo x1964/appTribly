@@ -400,7 +400,7 @@ export async function resetPasswordAction(
   }
 
   revalidatePath("/", "layout");
-  redirect("/dashboard?notice=password-updated");
+  redirect("/feed?notice=password-updated");
 }
 
 export async function signOutAction(): Promise<void> {

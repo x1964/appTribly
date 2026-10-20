@@ -104,7 +104,7 @@ async function OnboardingScreen() {
               </p>
               <p>You can change them any time — nothing here is permanent.</p>
               <div className="pt-1">
-                <ButtonLink href="/dashboard" variant="outline" size="sm">
+                <ButtonLink href="/feed" variant="outline" size="sm">
                   Skip for now
                 </ButtonLink>
               </div>
@@ -215,7 +215,7 @@ async function OnboardingScreen() {
               shows what people in your interests and communities are sharing.
             </p>
             <div className="pt-1">
-              <ButtonLink href="/dashboard" variant="outline" size="sm">
+              <ButtonLink href="/feed" variant="outline" size="sm">
                 Skip for now
               </ButtonLink>
             </div>

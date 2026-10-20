@@ -146,7 +146,8 @@ Browser
   v
 src/proxy.ts  ── updateSession(): refresh Supabase cookies, read verified claims
   |              unsigned + product path  ->  307 /login?next=/tribes
-  |              signed in + auth page    ->  307 /dashboard
+  |              signed in + /            ->  307 /feed
+  |              signed in + auth page    ->  307 /feed
   v
 app/(platform)/tribes/page.tsx
   |  awaits searchParams, wraps the real screen in <Suspense>
@@ -214,7 +215,7 @@ GET /auth/callback?code=…
   |  exchangeCodeForSession(code)   through the same cookie-bound server client
   |  destinationFor(user.id, next)
   |       next when it is a same-origin path, else the member's own profile:
-  |       onboarding_completed_at is null -> /onboarding, otherwise /dashboard
+  |       onboarding_completed_at is null -> /onboarding, otherwise /feed
   v
 redirect + copy every cookie the exchange wrote   (one session, one cookie)
 ```

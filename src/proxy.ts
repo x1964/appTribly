@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/update-session";
+import { DEFAULT_AUTH_DESTINATION } from "@/lib/redirects";
 
 /**
  * Next.js 16 request proxy (the successor of `middleware.ts`).
@@ -54,8 +55,19 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (claims) {
+    // The public landing page is for visitors without a session. A member who
+    // opens the site root is already home, so send them to the feed rather than
+    // making them dismiss a sign-up page they have already completed.
+    if (pathname === "/") {
+      const redirect = NextResponse.redirect(
+        new URL(DEFAULT_AUTH_DESTINATION, request.url),
+      );
+      copyCookies(response, redirect);
+      return redirect;
+    }
+
     if (PUBLIC_AUTH_PATHS.has(pathname)) {
-      const destination = safeNextPath(request) ?? "/dashboard";
+      const destination = safeNextPath(request) ?? DEFAULT_AUTH_DESTINATION;
       const redirect = NextResponse.redirect(new URL(destination, request.url));
       copyCookies(response, redirect);
       return redirect;
@@ -66,7 +78,7 @@ export async function proxy(request: NextRequest) {
   if (isProductPath(pathname)) {
     const loginUrl = new URL("/login", request.url);
     const target = `${pathname}${request.nextUrl.search}`;
-    if (target !== "/dashboard") loginUrl.searchParams.set("next", target);
+    if (target !== DEFAULT_AUTH_DESTINATION) loginUrl.searchParams.set("next", target);
     const redirect = NextResponse.redirect(loginUrl);
     copyCookies(response, redirect);
     return redirect;

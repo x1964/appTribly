@@ -6,7 +6,12 @@
  * absolute path, which prevents an open redirect through `?next=` or `?redirect=`.
  */
 
-const DEFAULT_DESTINATION = "/dashboard";
+/**
+ * The product's home: where a member lands after authentication when they did
+ * not ask for a specific page. The dashboard is still a real page, but it is no
+ * longer the default destination.
+ */
+const DEFAULT_DESTINATION = "/feed";
 
 export function isSafeInternalPath(value: string | null | undefined): boolean {
   if (!value) return false;

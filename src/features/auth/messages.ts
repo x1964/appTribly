@@ -10,10 +10,6 @@ export const AUTH_NOTICES: Record<string, AuthNotice> = {
     tone: "success",
     message: "Check your inbox for the confirmation link, then sign in.",
   },
-  "password-updated": {
-    tone: "success",
-    message: "Your password has been updated.",
-  },
   "password-reset-sent": {
     tone: "info",
     message: "If that email has a Tribly account, a reset link is on its way.",

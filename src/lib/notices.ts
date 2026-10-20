@@ -15,6 +15,7 @@ export type NoticeTone = "info" | "success" | "warning" | "error";
 export type Notice = { tone: NoticeTone; message: string };
 
 export const PRODUCT_NOTICES: Record<string, Notice> = {
+  "password-updated": { tone: "success", message: "Your password has been updated." },
   "onboarding-complete": {
     tone: "success",
     message:

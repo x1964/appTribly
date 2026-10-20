@@ -60,7 +60,8 @@ behaviour that actually ships.
 
 Public, no session required. States what the product is, who it is for and what
 the three core actions are. Entry points to sign up and sign in.
-`src/app/(marketing)/page.tsx`
+`src/app/(marketing)/page.tsx`. A signed-in member who opens `/` is sent
+straight to `/feed`.
 
 *Claims no fabricated metrics, testimonials or member counts.*
 
@@ -69,7 +70,7 @@ the three core actions are. Entry points to sign up and sign in.
 | Capability | Criteria |
 | --- | --- |
 | Sign up | Display name, **username**, email and password. The username is chosen by the member, checked while they type, and validated again on submit; the account is created in Supabase Auth and a profile row is created by an `auth.users` trigger — never by the client. The trigger uses the username the member chose and refuses the registration when it has just been taken, so nobody is renamed behind their back. |
-| Sign up / sign in with Google | One button on both the sign-in and the sign-up screen — the same control, labelled *Continue with Google* or *Sign up with Google* so the sign-up page does not leave the visitor guessing whether an account is about to be created. Pressing it hands the browser to Google; the member comes back to `GET /auth/callback`, which exchanges the code for a session and writes the same cookie the email flows write. There is no second account system and no separate profile path: the same `auth.users` trigger creates the profile row, because a Google account carries no chosen username and the trigger derives one from the e-mail prefix (the member changes it in settings). A first-time member lands on `/onboarding` and a returning one on `/dashboard`, decided from their own profile row rather than from a guess. The Google credentials live in the Supabase project, never in this app: there is no client secret in the repository or in the browser. |
+| Sign up / sign in with Google | One button on both the sign-in and the sign-up screen — the same control, labelled *Continue with Google* or *Sign up with Google* so the sign-up page does not leave the visitor guessing whether an account is about to be created. Pressing it hands the browser to Google; the member comes back to `GET /auth/callback`, which exchanges the code for a session and writes the same cookie the email flows write. There is no second account system and no separate profile path: the same `auth.users` trigger creates the profile row, because a Google account carries no chosen username and the trigger derives one from the e-mail prefix (the member changes it in settings). A first-time member lands on `/onboarding` and a returning one on `/feed`, decided from their own profile row rather than from a guess. The Google credentials live in the Supabase project, never in this app: there is no client secret in the repository or in the browser. |
 | Sign in / sign out | Cookie session managed by `@supabase/ssr`. |
 | Password recovery | Request a reset link, then set a new password. The code exchange happens at `GET /auth/callback`. |
 | Sign-in failures worth explaining | A refused sign-in says what the member or the project owner can do about it: the project's e-mail limit for the hour, a rate limit, an address the project will not deliver to, a password that does not meet the project's rules, Google being switched off for the project, and a redirect address that is not on the project's allowed list. An error the product cannot explain falls back to a plain sentence rather than an invented cause. |
@@ -164,7 +165,8 @@ settings tab. Everything is built on the same membership row.
 
 One page that answers "what now?": profile-completeness nudge, any tribe
 invitations waiting for an answer, the tribes you joined, the sessions you joined
-or host, and members worth meeting.
+or host, and members worth meeting. It remains available at `/dashboard` for a
+direct visit, but authentication and onboarding land on the feed (§4.9) instead.
 
 ### 4.9 Community feed
 
@@ -289,7 +291,7 @@ then *Your communities* and *Feedback*.
 | One active rule | `activeNavItemId()` resolves exactly one destination per pathname (exact match wins; prefix matches resolve longest-first), with the IRL/Events query handled by the rail. A nested route lights one parent, never two. |
 | Renamed, not duplicated | "Connections" is the existing `/friends` screen and model — the friendship requests and the member's own friends — renamed on the surface only. No second friendship system was created to match the label. |
 | Account is your profile | Discovery is the directory of *other* people, so the Account destination is the member's own profile. A separate public directory would be a second Discovery under a different name. |
-| Secondary stays reachable | Settings, Trust & safety, Edit profile and Your profile live in the account menu, and the notification bell keeps its place in the top navbar. The dashboard is reached from onboarding. |
+| Secondary stays reachable | Settings, Trust & safety, Edit profile and Your profile live in the account menu, and the notification bell keeps its place in the top navbar. The dashboard remains available at `/dashboard`, while onboarding and authentication now land on the feed. |
 | Mobile | The bottom bar stays at exactly five — Home · Discovery · Connections · Communities · Account — in that order, with an icon and a truncating label per item, a 60px target, an active marker tied to the route, and safe-area padding; the product layout reserves the bar's height at the bottom of every page so no card or form action is covered. IRL, Events and Messages are desktop-rail destinations. |
 | Narrow widths | Labels shrink rather than overflow; every one of the five bottom-bar destinations stays present down to the smallest supported width. The rail collapses to icons below `lg`, with tooltips and accessible names. |
 
@@ -298,7 +300,7 @@ then *Your communities* and *Feedback*.
 **Find a collaborator**
 
 ```
-landing -> sign up -> confirm e-mail -> onboarding -> dashboard
+landing -> sign up -> confirm e-mail -> onboarding -> feed
    -> Discover -> filter by interest + skill -> open a member
    -> read shared skills/goals -> report or block if needed
 ```
