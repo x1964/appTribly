@@ -27,8 +27,8 @@ export function CircleWorkspaceHeader({ circle }: { circle: CircleDetail }) {
   const chatHref = circlePath(circle.id);
 
   return (
-    <header className="flex flex-col gap-4 pb-4">
-      <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:items-center">
+    <header className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-start gap-2.5 sm:flex-nowrap sm:items-center sm:gap-3">
         <Link
           href={FRIENDS_HREF}
           aria-label="Back to Connections"
@@ -39,7 +39,7 @@ export function CircleWorkspaceHeader({ circle }: { circle: CircleDetail }) {
 
         <span
           aria-hidden="true"
-          className="flex size-14 shrink-0 items-center justify-center rounded-full text-2xl shadow-xs ring-1 ring-black/5 sm:size-16 sm:text-3xl"
+          className="flex size-12 shrink-0 items-center justify-center rounded-full text-xl shadow-xs ring-1 ring-black/5 sm:size-14 sm:text-2xl"
           style={{
             backgroundColor: circle.color,
             backgroundImage:
@@ -49,15 +49,17 @@ export function CircleWorkspaceHeader({ circle }: { circle: CircleDetail }) {
           {circleIconEmoji(circle.icon)}
         </span>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="truncate text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-xl">
             {circle.name}
           </h1>
           {circle.description ? (
-            <p className="line-clamp-2 text-sm text-slate-500">{circle.description}</p>
+            <p className="line-clamp-1 text-xs text-slate-500 sm:line-clamp-2 sm:text-sm">
+              {circle.description}
+            </p>
           ) : null}
 
-          <div className="mt-0.5 flex flex-wrap items-center gap-2">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
             <CircleMembersDialog
               circleId={circle.id}
               memberCount={circle.memberCount}

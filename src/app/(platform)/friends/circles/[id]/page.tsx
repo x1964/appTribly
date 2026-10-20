@@ -68,10 +68,10 @@ async function CircleChatScreen({
   const feedback = productFeedbackFromSearchParams(await searchParams);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <Card className="flex h-[65vh] min-h-[26rem] flex-col overflow-hidden">
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <CircleChat
           key={circle.id}
           circleId={circle.id}
@@ -88,11 +88,13 @@ async function CircleChatScreen({
 
 function CircleChatFallback() {
   return (
-    <Card className="flex h-[65vh] min-h-[26rem] flex-col gap-4 p-5">
-      <Skeleton className="h-4 w-40" />
-      <Skeleton className="h-16 w-3/4" />
-      <Skeleton className="h-16 w-2/3" />
-      <Skeleton className="mt-auto h-14 w-full" />
-    </Card>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <Card className="flex min-h-0 flex-1 flex-col gap-4 p-5">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-16 w-3/4" />
+        <Skeleton className="h-16 w-2/3" />
+        <Skeleton className="mt-auto h-14 w-full" />
+      </Card>
+    </div>
   );
 }

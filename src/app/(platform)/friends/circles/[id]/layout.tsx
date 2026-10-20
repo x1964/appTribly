@@ -56,18 +56,26 @@ async function CircleWorkspace({
   if (!circle) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+    <div className="circle-workspace-viewport mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 py-4 sm:px-6 sm:py-6">
       <CircleWorkspaceHeader circle={circle} />
       <CircleTabs circleId={circle.id} />
-      {children}
+      {/*
+        The tab body owns the remaining height. The Chat page lets its card
+        stretch to fill it, so the conversation list scrolls and the composer
+        stays above the shell's bottom gutter; the album scrolls here instead
+        of growing the page.
+      */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        {children}
+      </div>
     </div>
   );
 }
 
 function CircleWorkspaceFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
-      <div className="flex items-start gap-3 pb-4">
+    <div className="circle-workspace-viewport mx-auto flex w-full max-w-4xl flex-col gap-3 px-4 py-4 sm:px-6 sm:py-6">
+      <div className="flex items-start gap-3">
         <Skeleton className="size-9 shrink-0 rounded-lg" />
         <Skeleton className="size-14 shrink-0 rounded-full sm:size-16" />
         <div className="flex flex-1 flex-col gap-2">
@@ -78,7 +86,7 @@ function CircleWorkspaceFallback() {
         <Skeleton className="size-9 shrink-0 rounded-lg" />
       </div>
       <Skeleton className="h-12 w-full rounded-xl" />
-      <Skeleton className="h-96 w-full rounded-xl" />
+      <Skeleton className="min-h-0 flex-1 rounded-xl" />
     </div>
   );
 }

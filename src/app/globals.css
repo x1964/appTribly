@@ -96,13 +96,14 @@
   --shell-bottom-nav-height: 3.75rem;
   --shell-safe-bottom: env(safe-area-inset-bottom, 0px);
   /*
-   * The Messages workspace is a full-height surface inside the shell: the
-   * conversation list and the chat scroll independently, and the page itself
-   * never scrolls. On a phone the shell's bottom padding is reserved for the
-   * fixed navigation, so it is subtracted here rather than left to produce a
-   * page-level scrollbar behind the bar.
+   * A full-height workspace inside the shell — Messages, and one circle's
+   * Chat tab. The workspace fills the space between the top navbar and the
+   * shell's bottom gutter, then scrolls internally, so the page itself never
+   * scrolls and the composer cannot end up behind the mobile navigation. On a
+   * phone the shell reserves the fixed bottom bar's height, so it is subtracted
+   * here rather than left to produce a page-level scrollbar behind the bar.
    */
-  --messages-viewport-height: calc(
+  --workspace-viewport-height: calc(
     100dvh - var(--shell-topbar-height) - var(--shell-bottom-nav-height) -
       var(--shell-safe-bottom) - 1rem
   );
@@ -179,13 +180,20 @@ body {
   outline-color: var(--color-chrome-ink);
 }
 
-/* The one viewport calculation for the split-pane Messages workspace. */
-.messages-viewport {
-  height: var(--messages-viewport-height);
+/*
+ * The one viewport calculation for a full-height workspace. Messages is a
+ * split pane; a circle is a single column whose chat card takes the remaining
+ * height after its identity strip and tabs. Both use the same measurement, so
+ * neither can drift below the top navbar or behind the mobile bottom bar.
+ */
+.messages-viewport,
+.circle-workspace-viewport {
+  height: var(--workspace-viewport-height);
 }
 
 @media (min-width: 768px) {
-  .messages-viewport {
+  .messages-viewport,
+  .circle-workspace-viewport {
     height: calc(100dvh - var(--shell-topbar-height));
   }
 }

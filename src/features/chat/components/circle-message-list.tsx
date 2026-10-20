@@ -50,7 +50,7 @@ export function CircleMessageList({
 }) {
   if (messages.length === 0) {
     return (
-      <div className="flex flex-1 items-center justify-center px-6 py-16 text-center">
+      <div className="flex min-h-full items-center justify-center px-6 py-16 text-center">
         <div className="max-w-sm">
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
             <MessageCircle aria-hidden="true" className="size-6" />
