@@ -36,10 +36,16 @@ export function SessionStrip({ sessions }: { sessions: CoworkSessionSummary[] })
 
   return (
     <section aria-labelledby="feed-meetups-heading" className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
+      {/*
+        The heading and its two actions share one line when there is room. On a
+        320px phone there is not, so the actions wrap as a right-aligned second
+        line instead of shrinking until "Host one" and "See all" break between
+        words. `whitespace-nowrap` keeps each label a single unit at every width.
+      */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h2
           id="feed-meetups-heading"
-          className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"
+          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-slate-900"
         >
           <span aria-hidden="true" className="size-2 rounded-full bg-brand-600" />
           Meetups &amp; sessions
@@ -47,14 +53,14 @@ export function SessionStrip({ sessions }: { sessions: CoworkSessionSummary[] })
         <div className="ms-auto flex items-center gap-1">
           <Link
             href="/sessions/new"
-            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <Plus aria-hidden="true" className="size-3.5" />
             Host one
           </Link>
           <Link
             href="/sessions"
-            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-50"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-50"
           >
             See all
             <ArrowRight aria-hidden="true" className="size-3.5" />

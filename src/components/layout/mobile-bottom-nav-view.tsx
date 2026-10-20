@@ -24,6 +24,10 @@ import { cn } from "@/lib/utils";
  * there), sits above page content in the stacking order, and the product layout
  * reserves its height at the bottom of the page so no post or comment form is
  * ever hidden behind it.
+ *
+ * The links carry no horizontal padding on purpose. At 320px the five equal
+ * columns are 64px wide and the longest label, "Communities", needs 63px; even
+ * 2px of padding would truncate it.
  */
 export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
   const pathname = usePathname();
@@ -49,7 +53,7 @@ export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-[var(--shell-bottom-nav-height)] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium transition-colors sm:gap-1 sm:text-[11px]",
+                  "relative flex h-[var(--shell-bottom-nav-height)] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors sm:gap-1 sm:text-[11px]",
                   active ? "text-brand-800" : "text-slate-500 hover:text-slate-900",
                 )}
               >

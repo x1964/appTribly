@@ -82,7 +82,15 @@ export function FeedFilters({
 
   return (
     <nav aria-label="Feed filters" className="flex flex-col gap-2">
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/*
+        `relative` is load-bearing, not decoration: the visually hidden
+        explanations inside each pill are absolutely positioned, so without a
+        positioned scroll container they are placed against the viewport and
+        their inline text extends the document's scroll width past the phone.
+        Keeping it here makes the row the containing block and lets the row's
+        own `overflow-x-auto` clip them.
+      */}
+      <div className="relative -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {FEED_TAB_VALUES.map((tab) => {
           const active = filters.tab === tab && !filters.tag;
           const Icon = TAB_ICONS[tab];
