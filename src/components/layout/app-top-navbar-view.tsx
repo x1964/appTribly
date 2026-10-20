@@ -29,13 +29,14 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * `md` neither the rail nor the phone's five-item bottom bar lists Messages, so
  * the bar gives it a door beside the bell.
  *
- * The bar follows the Feed design reference (`docs/design-references/`): the
- * mark is a white tile at the start of the bar at *every* width, and every
- * control at the end is the same white tile, so the chrome reads as one row of
- * buttons on the green rather than as a field of mixed shapes. That tile is
- * `TOPBAR_CONTROL` (`@/components/ui/topbar-control`), declared once and shared
- * with the focus timer, the bell and the account menu, which are its other three
- * owners.
+ * The bar follows the Feed design reference (`docs/design-references/`) with one
+ * deliberate departure: every control at the end is a white tile
+ * (`TOPBAR_CONTROL`, `@/components/ui/topbar-control`, shared with the focus
+ * timer, the bell and the account menu), but the mark at the start is bare — no
+ * plate, no shadow — and larger than those tiles. The mark already carries its
+ * own dark ground, so a white plate under it only made the brand read as the
+ * first button in a row of buttons; drawn bare it reads as the brand, and the
+ * row of buttons stays at the end where it belongs.
  *
  * The mark used to move between components: below `md` the bar carried it
  * because no sidebar was on screen to carry it, and from `md` up the sidebar
@@ -77,16 +78,14 @@ export function AppTopNavbarView({
     <header className="app-topbar sticky top-0 z-40 bg-chrome shadow-sm">
       <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-5">
         {/*
-          A tile rather than a bare mark, and the same size as the controls at
-          the end — which is the reference's proportion, and what makes a dark
-          mark on a bright bar read as a brand rather than as a stain.
+          Bare and large, no white plate: the mark carries its own dark ground,
+          so on the green chrome it reads as the brand rather than as a button —
+          48px in a 64px bar, the biggest thing on it. The controls at the end
+          keep their white tiles (`TOPBAR_CONTROL`); the mark deliberately does
+          not share them, so the bar opens with the brand and ends with the
+          buttons.
         */}
-        <Logo
-          href="/feed"
-          size="sm"
-          className={cn(TOPBAR_CONTROL, "p-1")}
-          wordmarkClassName="sr-only"
-        />
+        <Logo href="/feed" size="lg" wordmarkClassName="sr-only" />
 
         {title ? (
           <p className="hidden min-w-0 truncate text-sm font-semibold text-chrome-ink md:block">

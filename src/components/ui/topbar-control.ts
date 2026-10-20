@@ -3,11 +3,14 @@
  *
  * The design reference (`docs/design-references/navbar.png`) gives the bar one
  * kind of control: a white, square, softly rounded tile that carries a single
- * icon — the brand mark at the start, and on the end the timer, the bell and the
- * account avatar. The bar's controls are drawn by four different owners (the top
- * bar itself, the focus timer, the notification bell and the account menu), two
- * of which are feature components, so the surface they share is declared once
- * here rather than copied into each of them and allowed to drift.
+ * icon — on the end of the bar, the timer, the bell, the messages shortcut and
+ * the account avatar. The brand mark at the start deliberately does *not* wear
+ * it (see `app-top-navbar-view.tsx`): the mark carries its own dark ground and
+ * is drawn bare and larger, so the brand reads as the brand rather than as the
+ * first button of the row. The bar's controls are drawn by four different owners
+ * (the top bar itself, the focus timer, the notification bell and the account
+ * menu), two of which are feature components, so the surface they share is
+ * declared once here rather than copied into each of them and allowed to drift.
  *
  * It is not a `Button` variant on purpose. `buttonClasses` is the *product's*
  * button — brand green, dark or outlined, for actions on a page. This is chrome:

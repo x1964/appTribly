@@ -18,9 +18,10 @@ const MARK_INTRINSIC_SIZE = 500;
  *
  * The file is a square, and a square of flat colour reads as a cropped photo;
  * the same square with icon corners reads as a mark. The radius is a percentage
- * so the 32px and the 40px mark are one shape rather than two, at the app-icon
- * proportion (`22%`, where an iOS squircle is ~22%). `app/icon.png` carries the
- * same radius baked in, because a browser-tab icon has no CSS to round it.
+ * so every size is one shape rather than a set of unrelated ones, at the
+ * app-icon proportion (`22%`, where an iOS squircle is ~22%). `app/icon.png`
+ * carries the same radius baked in, because a browser-tab icon has no CSS to
+ * round it.
  */
 const MARK_RADIUS = "rounded-[22%]";
 
@@ -34,6 +35,9 @@ const MARK_RADIUS = "rounded-[22%]";
 const LOGO_SIZES = {
   sm: { mark: "size-8", sizes: "2rem", text: "text-base" },
   md: { mark: "size-10", sizes: "2.5rem", text: "text-lg" },
+  // The chrome bar's mark: bare (no tile) and the largest thing on the bar, so
+  // it carries the brand the white plate used to.
+  lg: { mark: "size-12", sizes: "3rem", text: "text-xl" },
 } as const;
 
 /**
@@ -55,7 +59,7 @@ export function Logo({
   className,
 }: {
   href?: string;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   wordmarkClassName?: string;
   className?: string;
 }) {

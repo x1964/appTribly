@@ -53,9 +53,9 @@ const ITEM_CLASS =
  * The two sit on different surfaces — the sidebar is white, the top bar is green —
  * so the hover cannot be shared: a slate hover that reads as a wash on white
  * reads as a grey stain on green. The navbar trigger is the bar's own white tile
- * (`TOPBAR_CONTROL`), the same one the timer, the bell and the composer use and
- * the same shape the design reference gives them, which is also what makes the
- * avatar legible on the green.
+ * (`TOPBAR_CONTROL`), the same one the timer, the bell and the messages shortcut
+ * use and the same shape the design reference gives them, which is also what
+ * makes the avatar legible on the green.
  */
 const TRIGGER_CLASS: Record<AccountMenuVariant, string> = {
   sidebar: "w-full",

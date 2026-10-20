@@ -622,13 +622,14 @@ deployment has to be fixed). They read differently on purpose.
   mark. The mark carries its own dark ground instead of a transparent
   background, so it is drawn as a rounded tile on every surface — it does not
   take the colour of what is behind it and needs no plate of its own to stay
-  legible. The green chrome top bar is the one exception to the last part, and not
-  for legibility: it gives the mark a white plate (`TOPBAR_CONTROL`, the same tile
-  the bar's controls use) so the brand reads as the first of a row of buttons in
-  the design reference, rather than as the only dark square on a bright bar. The
-  corner radius lives in that component (`rounded-[22%]`, a percentage so both
-  sizes are one shape) rather than in the file, because the file is also the
-  source of the tab icon.
+  legible. The green chrome top bar honours that like every other surface: the
+  mark is bare there too (`size="lg"`, 48px in the 64px bar, no white plate),
+  and only the controls at the bar's end wear `TOPBAR_CONTROL` tiles. The mark
+  used to sit on one of those plates so the brand would read as the first of a
+  row of buttons; its own dark ground already separates it from the green, so
+  the plate only made the brand read as a button. The corner radius lives in
+  that component (`rounded-[22%]`, a percentage so every size is one shape)
+  rather than in the file, because the file is also the source of the tab icon.
   The browser-tab icon is derived from that same file: `app/icon.png` is
   `logo.png` re-encoded at 192×192 as a PNG. There is deliberately no
   `favicon.ico` — a second icon file would just race the first one. Re-generate
@@ -775,12 +776,14 @@ The chrome's shape is taken from the design references in
 taste: `sidebar.png` is 288px wide with a 56px destination, 12px of inset, 8px
 between rows and a 24px icon, and `navbar.png`'s bar is 63px tall with a 42px
 tile — which is why a destination fills the rail as a tile with its icon centred,
-and why the bar carries the brand mark as a white tile at its start at every
-width, with the controls at its end in the same tile. That tile is
+and why every control at the bar's end sits in that same tile. That tile is
 `TOPBAR_CONTROL`, declared once in `components/ui/topbar-control.ts` so its four
-owners cannot drift. Those two shapes are the shell's whole visual vocabulary, so
-nothing in the chrome invents a third, and the metrics they imply live in
-`--shell-*` (`globals.css`) rather than in any component.
+owners cannot drift. The brand mark is the bar's one exception, and it comes
+from the mark rather than the reference: it is drawn bare and larger (48px,
+`size="lg"`), because the reference's white plate under it is not needed to make
+a dark-ground mark legible on green. Those two shapes are the shell's whole
+visual vocabulary, so nothing in the chrome invents a third, and the metrics they
+imply live in `--shell-*` (`globals.css`) rather than in any component.
 
 The reference also shows a dark-mode toggle and a live "N people on Tribly"
 counter; neither is drawn because neither has anything behind it (§10). The rail
