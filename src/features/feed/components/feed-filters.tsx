@@ -1,12 +1,5 @@
 import Link from "next/link";
-import {
-  Clock,
-  Sparkles,
-  UserRound,
-  Users,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Sparkles, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import { FEED_TAB_VALUES, feedQueryString } from "@/features/feed/filters";
 import { FEED_TAB_LABELS } from "@/features/feed/rules";
 import { cn } from "@/lib/utils";
@@ -19,7 +12,7 @@ import type { FeedFilters, FeedTab, FeedTopic } from "@/types/domain";
  * feed — and keeping them together is what stops the row from becoming a stack
  * of controls that pushes the posts off the first screen:
  *
- *   * the four **views** (For You / Latest / Following / Tribes), which are
+ *   * the three **views** (For You / Following / Communities), which are
  *     genuinely different queries;
  *   * the **topics** that actually occur in posts the viewer can see, with the
  *     counts the database produced.
@@ -35,8 +28,7 @@ import type { FeedFilters, FeedTab, FeedTopic } from "@/types/domain";
  */
 const TAB_HELP: Record<FeedTab, string> = {
   "for-you":
-    "Every post from other members, with the ones that share your interests and communities first.",
-  latest: "Every post you can see, newest first.",
+    "Every post, including your own, with the ones that share your interests and communities first.",
   following: "Posts from the members you follow, newest first.",
   tribes: "Only posts that were shared inside a community you can see.",
 };
@@ -47,7 +39,6 @@ const TAB_HELP: Record<FeedTab, string> = {
  */
 const TAB_ICONS: Record<FeedTab, LucideIcon> = {
   "for-you": Sparkles,
-  latest: Clock,
   following: UserRound,
   tribes: Users,
 };

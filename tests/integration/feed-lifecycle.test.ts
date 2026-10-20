@@ -79,10 +79,10 @@ describe("the feed views stay distinct", () => {
     expect(base).toEqual({ tab: "for-you", tag: null, page: 1 });
     expect(hasActiveFeedFilters(base)).toBe(false);
 
-    const latest = parseFeedFilters({ tab: "latest" });
+    const following = parseFeedFilters({ tab: "following" });
     const tribes = parseFeedFilters({ tab: "tribes" });
 
-    const urls = [base, latest, tribes].map((filters) => `/feed${feedQueryString(filters)}`);
+    const urls = [base, following, tribes].map((filters) => `/feed${feedQueryString(filters)}`);
     expect(new Set(urls).size).toBe(3);
   });
 
@@ -104,10 +104,10 @@ describe("the feed views stay distinct", () => {
     const page2 = parseFeedFilters(
       Object.fromEntries(
         new URLSearchParams(
-          feedQueryString(parseFeedFilters({ tab: "latest", tag: "rust" }), { page: 2 }),
+          feedQueryString(parseFeedFilters({ tab: "following", tag: "rust" }), { page: 2 }),
         ).entries(),
       ),
     );
-    expect(page2).toEqual({ tab: "latest", tag: "rust", page: 2 });
+    expect(page2).toEqual({ tab: "following", tag: "rust", page: 2 });
   });
 });

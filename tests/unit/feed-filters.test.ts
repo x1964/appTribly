@@ -43,7 +43,7 @@ describe("parseFeedFilters", () => {
   });
 
   it("reads repeated keys as their first value", () => {
-    expect(parseFeedFilters({ tab: ["tribes", "latest"] }).tab).toBe("tribes");
+    expect(parseFeedFilters({ tab: ["tribes", "following"] }).tab).toBe("tribes");
   });
 });
 
@@ -54,7 +54,7 @@ describe("feedQueryString", () => {
 
   it("round-trips through parseFeedFilters", () => {
     for (const filters of [
-      { tab: "latest", tag: null, page: 1 },
+      { tab: "for-you", tag: null, page: 1 },
       { tab: "following", tag: null, page: 1 },
       { tab: "tribes", tag: "go", page: 2 },
       { tab: "for-you", tag: "next.js", page: 3 },
@@ -68,9 +68,9 @@ describe("feedQueryString", () => {
   it("switching view keeps the topic but returns to the first page", () => {
     const query = feedQueryString(
       { tab: "for-you", tag: "rust", page: 4 },
-      { tab: "latest", page: 1 },
+      { tab: "following", page: 1 },
     );
-    expect(query).toBe("?tab=latest&tag=rust");
+    expect(query).toBe("?tab=following&tag=rust");
   });
 
   it("clearing the topic keeps the view", () => {
@@ -80,16 +80,16 @@ describe("feedQueryString", () => {
   });
 
   it("an override of the default value removes the parameter", () => {
-    expect(feedQueryString({ tab: "latest", tag: null, page: 5 }, { tab: "for-you", page: 1 })).toBe(
-      "",
-    );
+    expect(
+      feedQueryString({ tab: "following", tag: null, page: 5 }, { tab: "for-you", page: 1 }),
+    ).toBe("");
   });
 });
 
 describe("hasActiveFeedFilters", () => {
   it("is false only for the plain feed", () => {
     expect(hasActiveFeedFilters({ tab: "for-you", tag: null, page: 1 })).toBe(false);
-    expect(hasActiveFeedFilters({ tab: "latest", tag: null, page: 1 })).toBe(true);
+    expect(hasActiveFeedFilters({ tab: "following", tag: null, page: 1 })).toBe(true);
     expect(hasActiveFeedFilters({ tab: "for-you", tag: "go", page: 1 })).toBe(true);
   });
 

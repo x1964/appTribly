@@ -339,7 +339,7 @@ export type FeedTopic = {
  * `auth.uid()`). It can only ever be empty for a member who follows nobody —
  * a self-follow is impossible, so the view never lists the viewer's own posts.
  */
-export type FeedTab = "for-you" | "latest" | "following" | "tribes";
+export type FeedTab = "for-you" | "following" | "tribes";
 
 /** One member the viewer has blocked (read through `blocked_member_summaries()`). */
 export type BlockedMember = {

@@ -2,7 +2,6 @@ import "server-only";
 
 import { cache } from "react";
 import { POST_COMMENT_PAGE_SIZE } from "@/lib/constants";
-import { feedTabShowsOwnPosts } from "@/features/feed/rules";
 import { isFriendshipStatus } from "@/features/friends/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
@@ -81,20 +80,18 @@ export type FeedSearchResult = Paginated<FeedPost> & { failed: boolean };
 /**
  * One page of the feed.
  *
- * * `latest`    — every visible post, newest first.
+ * * `for-you`   — every visible post, **including the viewer's own**, ranked so
+ *   the posts that share an interest with the viewer, belong to one of their
+ *   communities or carry a topic they know come first, then newest. The ranking
+ *   decides *order* only: no post is filtered out, so the view is never empty
+ *   just because the viewer has not picked interests yet.
  * * `following` — posts by the members the viewer follows, newest first. The
  *   filter is `is_followed_author`, which the view derives from `auth.uid()`,
  *   so the viewer's id never leaves the database.
  * * `tribes`    — posts shared inside a tribe, newest first.
- * * `for-you`   — every post written by another member, ranked so the posts that
- *   share an interest with the viewer, belong to one of their communities or
- *   carry a topic they know come first, then newest. The ranking decides *order*
- *   only: a post that matches none of those signals is still in the list, so the
- *   view is never empty just because the viewer has not picked interests yet.
- *   Never their own posts — see the note on the query itself.
  *
- * The four tabs return genuinely different rows because each one is a different
- * query, not a relabelled list.
+ * The three views return genuinely different rows because each one is a
+ * different query, not a relabelled list.
  */
 export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchResult> {
   const pageSize = FEED_PAGE_SIZE;
@@ -105,15 +102,7 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
 
   if (filters.tag) query = query.contains("topic_tags", [filters.tag]);
 
-  // For You never lists the viewer's own posts; Latest and Tribes do. The rule
-  // lives in `feedTabShowsOwnPosts`, and `is_author` is computed by the view
-  // from `auth.uid()` — the database stays the boundary, and no viewer id is
-  // passed from here.
-  if (!feedTabShowsOwnPosts(filters.tab)) query = query.eq("is_author", false);
-
-  if (filters.tab === "latest") {
-    query = query.order("created_at", { ascending: false });
-  } else if (filters.tab === "following") {
+  if (filters.tab === "following") {
     query = query
       .eq("is_followed_author", true)
       .order("created_at", { ascending: false });
@@ -124,10 +113,9 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
   } else {
     // For You ranks rather than filters. Shared interests first, then community
     // membership, then shared topics, then recency — but there is deliberately no
-    // `.or(...)` here: every post by another member is included, so a viewer who
-    // has chosen no interests still sees the whole feed instead of an empty
-    // recommendation list. Every signal is one the database actually derived, so
-    // the order can be explained by the row itself.
+    // `.or(...)` here and no `is_author` exclusion: every visible post, including
+    // the viewer's own, is in the list. The ranking only decides the order, so a
+    // viewer who has chosen no interests still sees the whole feed.
     query = query
       .order("author_shared_interests", { ascending: false })
       .order("in_viewer_tribe", { ascending: false })

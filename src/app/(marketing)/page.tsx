@@ -66,7 +66,7 @@ const FEATURES = [
   {
     icon: MessagesSquare,
     title: "A feed that follows your interests",
-    body: "For You brings every post from other members into one feed, with the ones that share your interests and communities first. Latest, Following and Communities views each give a genuinely different list.",
+    body: "For You brings every post into one feed, including your own, with the ones that share your interests and communities first. Following and Communities each give a genuinely different list.",
     points: [
       "No engagement scoring and no ranking you cannot explain",
       "Like, comment and bookmark — with real counts from the database",

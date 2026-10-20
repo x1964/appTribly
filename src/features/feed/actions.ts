@@ -117,13 +117,13 @@ export async function createPostAction(
   if (!data) return errorState("We could not publish your post. Please try again.");
 
   // Re-rendering the feed here is what keeps it current for everyone else: the
-  // new post shows in Latest and on the author's profile, which is why the
-  // success message says where it is. For You never shows a member their own
-  // posts, so on that view the notice is the whole confirmation.
+  // new post shows in For You, which now carries every post including the
+  // author's own, and on the author's profile — which is why the success message
+  // says where it is.
   revalidatePath("/feed");
   revalidatePath(`/feed/${data.id}`);
 
-  return successState("Your post is live. You will find it in Latest and on your profile.");
+  return successState("Your post is live. You will find it in your feed and on your profile.");
 }
 
 export async function updatePostAction(

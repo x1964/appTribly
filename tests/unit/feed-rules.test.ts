@@ -6,7 +6,6 @@ import {
   focusEndsAt,
   focusTimeLeft,
   feedTabLabel,
-  feedTabShowsOwnPosts,
   isOverLimit,
   POST_COLLAPSE_THRESHOLD,
   postPath,
@@ -115,18 +114,8 @@ describe("character accounting", () => {
 describe("feed vocabulary", () => {
   it("labels every tab", () => {
     expect(feedTabLabel("for-you")).toBe("For You");
-    expect(feedTabLabel("latest")).toBe("Latest");
     expect(feedTabLabel("following")).toBe("Following");
     expect(feedTabLabel("tribes")).toBe("Communities");
-  });
-
-  it("keeps a member's own posts out of For You, and in the complete views", () => {
-    expect(feedTabShowsOwnPosts("for-you")).toBe(false);
-    expect(feedTabShowsOwnPosts("latest")).toBe(true);
-    expect(feedTabShowsOwnPosts("tribes")).toBe(true);
-    // A self-follow is impossible, so Following can never contain them either —
-    // not because the query filters them out, but because the edge cannot exist.
-    expect(feedTabShowsOwnPosts("following")).toBe(true);
   });
 
   it("builds the canonical post path", () => {

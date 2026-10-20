@@ -12,7 +12,7 @@ import type { FeedFilters, FeedTab } from "@/types/domain";
  * brace or comma would change the query.
  */
 
-export const FEED_TAB_VALUES = ["for-you", "latest", "following", "tribes"] as const;
+export const FEED_TAB_VALUES = ["for-you", "following", "tribes"] as const;
 
 export const DEFAULT_FEED_TAB: FeedTab = "for-you";
 

@@ -62,8 +62,7 @@ import type { FeedTab } from "@/types/domain";
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
 
 const EMPTY_TITLE: Record<FeedTab, string> = {
-  "for-you": "No posts from other members yet",
-  latest: "No posts yet",
+  "for-you": "No posts yet",
   following: "Nobody you follow has posted yet",
   tribes: "No community posts yet",
 };
@@ -171,10 +170,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
               >
                 Clear the topic filter
               </ButtonLink>
-            ) : filters.tab === "for-you" ? (
-              <ButtonLink href="/tribes" variant="outline">
-                Browse communities
-              </ButtonLink>
             ) : filters.tab === "following" ? (
               <ButtonLink href="/discover">Find members to follow</ButtonLink>
             ) : filters.tab === "tribes" ? (
@@ -245,19 +240,6 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
     );
   }
 
-  if (tab === "for-you") {
-    return (
-      <>
-        For You shows every post written by other members, with the ones that share your interests
-        and communities first. It fills up as people post; your own posts live in{" "}
-        <Link href="/feed?tab=latest" className="font-medium text-brand-800 underline">
-          Latest
-        </Link>{" "}
-        and on your profile.
-      </>
-    );
-  }
-
   if (tab === "following") {
     return (
       <>
@@ -281,11 +263,8 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
 
   return (
     <>
-      Nobody has posted yet. The composer above is the place to start — and you can try{" "}
-      <Link href="/feed?tab=for-you" className="font-medium text-brand-800 underline">
-        For You
-      </Link>{" "}
-      once there is more to read.
+      Nobody has posted yet. Your post will be the first one — the composer above is the place to
+      start.
     </>
   );
 }
