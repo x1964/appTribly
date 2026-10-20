@@ -288,6 +288,7 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/messages", title: "Messages", exact: true },
   { path: "/feedback", title: "Feedback", exact: true },
   { path: "/friends", title: "Connections", exact: true },
+  { path: "/friends/circles", title: "Circle" },
   { path: "/tribes", title: "Communities", exact: true },
   { path: "/tribes/new", title: "Start a community" },
   { path: "/tribes", title: "Community" },

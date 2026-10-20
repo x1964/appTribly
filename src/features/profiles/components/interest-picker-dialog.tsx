@@ -8,7 +8,9 @@ import { InterestCatalog } from "@/features/profiles/components/interest-catalog
 import { interestEmoji, interestLabel } from "@/lib/labels";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { DIALOG_PANEL, DIALOG_SHEET, DialogCloseButton } from "@/components/ui/dialog";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { cn } from "@/lib/utils";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 
 /**
@@ -120,18 +122,29 @@ export function InterestPickerDialog({
         ref={dialogRef}
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="max-h-[85dvh] w-[min(44rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-900/40 max-sm:mt-auto max-sm:mb-0 max-sm:max-h-[90dvh] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+        className={cn(
+          DIALOG_PANEL,
+          DIALOG_SHEET,
+          "w-[min(44rem,calc(100vw-2rem))] max-sm:max-h-[90dvh]",
+        )}
       >
         <form action={formAction} className="flex max-h-[85dvh] flex-col max-sm:max-h-[90dvh]">
           <input type="hidden" name="intent" value={intent} />
 
-          <header className="flex shrink-0 flex-col gap-1 border-b border-slate-200 p-4 sm:p-5">
-            <h2 id={titleId} className="text-base font-semibold text-slate-900">
-              What you love
-            </h2>
-            <p id={descriptionId} className="text-sm text-slate-600">
-              Search or browse by category. Your picks stay selected while you look around.
-            </p>
+          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 p-4 sm:p-5">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 id={titleId} className="text-base font-semibold text-slate-900">
+                What you love
+              </h2>
+              <p id={descriptionId} className="text-sm text-slate-600">
+                Search or browse by category. Your picks stay selected while you look around.
+              </p>
+            </div>
+            <DialogCloseButton
+              onClick={() => dialogRef.current?.close()}
+              label="Close the interests dialog"
+              disabled={pending}
+            />
           </header>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">

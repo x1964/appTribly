@@ -111,6 +111,22 @@ export function feedTabLabel(tab: FeedTab): string {
   return FEED_TAB_LABELS[tab];
 }
 
+/**
+ * The migration that adds `author_country` to `v_post_feed`.
+ *
+ * Named in the feed when the hosted project has not applied it: the Egypt view
+ * is the only query that touches the column, so the rest of the feed keeps
+ * working, but pretending the filter worked would be worse than saying so.
+ */
+export const FEED_AUTHOR_COUNTRY_MIGRATION = "0018_feed_author_country.sql";
+
+/** True for PostgREST/Postgres saying the `author_country` column is missing. */
+export function isMissingAuthorCountryError(
+  error: { code?: string | null; message?: string | null } | null | undefined,
+): boolean {
+  return error?.code === "42703" && (error.message ?? "").includes("author_country");
+}
+
 /** Canonical path of a post — what the feed, the detail page and "copy link" use. */
 export function postPath(postId: string): string {
   return `/feed/${postId}`;

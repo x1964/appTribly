@@ -9,8 +9,10 @@ import {
   isPendingRequest,
   joinOutcome,
   memberSortWeight,
+  rankCommunitySuggestions,
   slugifyTribeName,
 } from "@/features/tribes/rules";
+import type { TribeSummary } from "@/types/domain";
 
 describe("membership predicates", () => {
   it("isActiveMember requires both role and active status", () => {
@@ -103,5 +105,52 @@ describe("slugifyTribeName", () => {
     const slug = slugifyTribeName("a".repeat(80));
     expect(slug).toHaveLength(50);
     expect(slug.endsWith("-")).toBe(false);
+  });
+});
+
+describe("rankCommunitySuggestions", () => {
+  function community(
+    overrides: Partial<TribeSummary> & Pick<TribeSummary, "id" | "name" | "category" | "memberCount">,
+  ): TribeSummary {
+    return {
+      slug: overrides.name.toLowerCase().replace(/\s+/g, "-"),
+      description: "A community used by the ranking test.",
+      tags: [],
+      visibility: "public",
+      pendingRequestCount: 0,
+      viewerRole: null,
+      viewerStatus: null,
+      isOwner: false,
+      ownerUsername: "owner",
+      ownerDisplayName: "Owner",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      messageCount: 0,
+      lastMessageAt: null,
+      ...overrides,
+    };
+  }
+
+  it("puts categories the viewer's interests resolve to first, then real size", () => {
+    const ranked = rankCommunitySuggestions(
+      [
+        community({ id: "1", name: "Big design", category: "design", memberCount: 300 }),
+        community({ id: "2", name: "Small books", category: "books", memberCount: 4 }),
+        community({ id: "3", name: "Big books", category: "books", memberCount: 90 }),
+        community({ id: "4", name: "Big frontend", category: "frontend", memberCount: 400 }),
+      ],
+      ["books", "design"],
+      3,
+    );
+
+    expect(ranked.map((tribe) => tribe.id)).toEqual(["1", "3", "2"]);
+  });
+
+  it("returns at most the requested number and does not invent a match", () => {
+    const ranked = rankCommunitySuggestions(
+      [community({ id: "1", name: "Only", category: "music", memberCount: 1 })],
+      ["books"],
+      4,
+    );
+    expect(ranked.map((tribe) => tribe.id)).toEqual(["1"]);
   });
 });

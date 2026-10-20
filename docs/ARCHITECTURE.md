@@ -579,6 +579,17 @@ deployment has to be fixed). They read differently on purpose.
   requires it: forms, the tag picker, the date-time field, the confirm dialog.
 * **One design-system surface.** Feature components compose
   `src/components/ui/*`; they do not restyle raw HTML.
+* **Every modal is a native `<dialog>` with the shared panel classes.** The
+  platform supplies the top layer, focus trapping and Escape handling, so no
+  React portal is needed. `src/components/ui/dialog.tsx` owns
+  `DIALOG_PANEL` (`m-auto`, viewport caps, surface and backdrop), the optional
+  `DIALOG_SHEET` for phone bottom sheets, and `DialogCloseButton`. The `m-auto`
+  is not decoration: Tailwind Preflight resets `margin` on every element, which
+  overrides the browser's `dialog:modal { margin: auto }` and pins an otherwise
+  untouched dialog to the top-left corner. `globals.css` restores the same
+  centring at the element level and locks document scrolling only while a
+  modal is open. Forms scroll inside the panel; the header, close control and
+  primary actions stay reachable.
 * **Feedback is never invented.** Every message comes from
   `src/lib/notices.ts`, `src/lib/errors.ts` or the policy module that owns the
   rule it describes (`src/lib/username.ts`). Buttons always do something real —
@@ -605,7 +616,7 @@ deployment has to be fixed). They read differently on purpose.
   `--color-chrome` / `--color-chrome-ink`, both derived from the brand scale.
   Contrast is a rule of the palette, not a per-component judgement.
 * **The brand mark is one asset, rendered by one component.**
-  `components/layout/logo.tsx` loads `public/logo.webp` (500×500) through
+  `components/layout/logo.tsx` loads `public/logo.png` (500×500) through
   `next/image`, so the bar cannot shift while it loads and no component has to
   know the intrinsic size. There is no second wordmark and no inline copy of the
   mark. The mark carries its own dark ground instead of a transparent
@@ -619,12 +630,9 @@ deployment has to be fixed). They read differently on purpose.
   sizes are one shape) rather than in the file, because the file is also the
   source of the tab icon.
   The browser-tab icon is derived from that same file: `app/icon.png` is
-  `logo.webp` re-encoded at 192×192 as a palette PNG, with the same 22% radius
-  baked into its alpha channel (a tab icon cannot be styled with CSS; the
-  `icon` file convention accepts only `.ico/.jpg/.jpeg/.png/.svg`, so the WebP has
-  to be converted), and there is deliberately no `favicon.ico` — a second icon
-  file would just race the first one. Re-generate `app/icon.png` from
-  `logo.webp` whenever the mark changes.
+  `logo.png` re-encoded at 192×192 as a PNG. There is deliberately no
+  `favicon.ico` — a second icon file would just race the first one. Re-generate
+  `app/icon.png` from `logo.png` whenever the mark changes.
 * **Every page is titled with the product name alone.** `app/layout.tsx` sets
   `title: APP_NAME` and no `template`, and no route declares a `title` of its
   own, so the tab, the history entry and a shared link all read "Tribly" whatever

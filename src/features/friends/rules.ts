@@ -24,16 +24,27 @@ export const FRIENDS_HREF = "/friends";
 /** Where a request is answered: the requests tab of the same screen. */
 export const FRIEND_REQUESTS_HREF = `${FRIENDS_HREF}?tab=requests`;
 
-export type FriendTab = "friends" | "requests";
+/**
+ * The Connections screen has one dashboard and two detail views.
+ *
+ * `overview` is the design-reference layout: communities, the update prompt,
+ * friends and circles. `friends` and `requests` are the two existing lists, and
+ * every one is a URL so a notification can link straight to the view it is
+ * about. Nonsense falls back to the dashboard rather than to a list the member
+ * did not ask for.
+ */
+export type FriendTab = "overview" | "friends" | "requests";
 
 export const FRIEND_TABS: ReadonlyArray<{ id: FriendTab; label: string }> = [
+  { id: "overview", label: "Connections" },
   { id: "friends", label: "Friends" },
   { id: "requests", label: "Requests" },
 ];
 
 export function parseFriendTab(value: string | string[] | undefined): FriendTab {
   const raw = Array.isArray(value) ? value[0] : value;
-  return raw === "requests" ? "requests" : "friends";
+  if (raw === "friends" || raw === "requests") return raw;
+  return "overview";
 }
 
 /** Whether a stored value is one of the four answers this build speaks. */

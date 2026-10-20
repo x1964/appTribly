@@ -1,3 +1,5 @@
+import type { TribeSummary } from "@/types/domain";
+
 /**
  * Community membership and moderation rules.
  *
@@ -180,4 +182,36 @@ export function slugifyTribeName(name: string): string {
     .slice(0, 50)
     .replace(/-+$/g, "");
   return slug.length >= 3 ? slug : "";
+}
+
+/**
+ * Orders the Discover shelf for the viewer.
+ *
+ * A community matches when its category is one of the categories the viewer's
+ * own interests resolve to. Matching communities come first, then real member
+ * count, then name. Nothing is asserted beyond that: the card's "For you" label
+ * is drawn from the same `categories` set, so the reason is visible.
+ */
+export function rankCommunitySuggestions(
+  communities: readonly TribeSummary[],
+  categories: readonly string[],
+  limit = 4,
+): TribeSummary[] {
+  const wanted = new Set(categories);
+  return [...communities]
+    .sort(
+      (a, b) =>
+        Number(wanted.has(b.category)) - Number(wanted.has(a.category)) ||
+        b.memberCount - a.memberCount ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, Math.max(0, limit));
+}
+
+/** True when a community's category is one the viewer's interests point at. */
+export function communityMatchesInterests(
+  category: string,
+  categories: readonly string[],
+): boolean {
+  return categories.includes(category);
 }

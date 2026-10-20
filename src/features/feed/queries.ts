@@ -3,6 +3,10 @@ import "server-only";
 import { cache } from "react";
 import { POST_COMMENT_PAGE_SIZE } from "@/lib/constants";
 import { isFriendshipStatus } from "@/features/friends/rules";
+import {
+  FEED_AUTHOR_COUNTRY_MIGRATION,
+  isMissingAuthorCountryError,
+} from "@/features/feed/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { paginationRange, totalPages } from "@/lib/utils";
@@ -29,6 +33,13 @@ import type {
 
 /** Ten posts per page: enough to fill a screen without a wall of text. */
 export const FEED_PAGE_SIZE = 10;
+
+/**
+ * A project can run this build before `0018` has been applied. Warn once in the
+ * server log, then let the screen explain it; repeating the PostgREST error on
+ * every request would drown the real failures.
+ */
+let warnedAuthorCountryMissing = false;
 
 /**
  * Five posts on a profile: enough to read how somebody writes without turning
@@ -75,7 +86,14 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
   };
 }
 
-export type FeedSearchResult = Paginated<FeedPost> & { failed: boolean };
+export type FeedSearchResult = Paginated<FeedPost> & {
+  failed: boolean;
+  /**
+   * Set when the database has not applied the migration the chosen view needs.
+   * The screen names the file instead of showing a generic "check the logs".
+   */
+  missingMigration?: string;
+};
 
 /**
  * One page of the feed.
@@ -124,6 +142,24 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
   const { data, error, count } = await query.range(from, to);
 
   if (error) {
+    if (isMissingAuthorCountryError(error)) {
+      if (!warnedAuthorCountryMissing) {
+        warnedAuthorCountryMissing = true;
+        console.warn(
+          `[feed] ${FEED_AUTHOR_COUNTRY_MIGRATION} has not been applied; the Egypt view is unavailable until it is.`,
+        );
+      }
+      return {
+        items: [],
+        total: 0,
+        page: filters.page,
+        pageSize,
+        totalPages: 0,
+        failed: true,
+        missingMigration: FEED_AUTHOR_COUNTRY_MIGRATION,
+      };
+    }
+
     console.error("[feed] post search failed:", error.message);
     return {
       items: [],

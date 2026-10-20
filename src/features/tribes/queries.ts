@@ -163,6 +163,61 @@ export async function getSidebarCommunities(limit = 4): Promise<SidebarCommunity
   return data ?? [];
 }
 
+/**
+ * The member's own communities for the Connections strip.
+ *
+ * `count` is the real number of active memberships, not the number of discs the
+ * strip can fit, so the heading and the row cannot disagree when a member belongs
+ * to more communities than fit on one line.
+ */
+export async function getMemberCommunities(limit = 12): Promise<{
+  items: TribeSummary[];
+  total: number;
+  failed: boolean;
+}> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error, count } = await supabase
+    .from("v_tribe_listing")
+    .select("*", { count: "exact" })
+    .eq("viewer_status", "active")
+    .order("last_message_at", { ascending: false, nullsFirst: false })
+    .order("name", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error("[tribes] member communities failed:", error.message);
+    return { items: [], total: 0, failed: true };
+  }
+
+  return { items: (data ?? []).map(mapTribe), total: count ?? 0, failed: false };
+}
+
+/**
+ * Public communities the viewer has not joined, for the Discover shelf.
+ *
+ * The ordering is real member count, then newest, and the page re-ranks a small
+ * slice by the viewer's own interest categories. The read is capped rather than
+ * paged because the shelf draws four; "See all" opens the directory.
+ */
+export async function getDiscoverCommunities(limit = 12): Promise<TribeSummary[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_tribe_listing")
+    .select("*")
+    .eq("visibility", "public")
+    .or("viewer_status.is.null,viewer_status.neq.active")
+    .order("member_count", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    console.error("[tribes] discover communities failed:", error.message);
+    return [];
+  }
+
+  return (data ?? []).map(mapTribe);
+}
+
 /** One tribe by slug, or null when it does not exist / is not visible to the viewer. */
 export const getTribeBySlug = cache(async (slug: string): Promise<TribeSummary | null> => {
   const normalised = slug.trim().toLowerCase();

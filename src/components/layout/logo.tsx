@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * the surface behind it: the header and the green chrome top bar, the footer, the auth
  * card and the 404 all show the same dark mark.
  */
-const MARK_SRC = "/logo.webp";
+const MARK_SRC = "/logo.png";
 const MARK_INTRINSIC_SIZE = 500;
 
 /**

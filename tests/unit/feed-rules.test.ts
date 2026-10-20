@@ -6,6 +6,7 @@ import {
   focusEndsAt,
   focusTimeLeft,
   feedTabLabel,
+  isMissingAuthorCountryError,
   isOverLimit,
   POST_COLLAPSE_THRESHOLD,
   postPath,
@@ -141,5 +142,26 @@ describe("focus posts", () => {
   it("never displays a negative countdown", () => {
     expect(focusTimeLeft(createdAt, 25, Date.parse(createdAt) + 30 * 60_000)).toBe(0);
     expect(focusClock(65_000)).toBe("01:05");
+  });
+});
+
+describe("missing author_country migration", () => {
+  it("recognises the PostgREST error for the absent column", () => {
+    expect(
+      isMissingAuthorCountryError({
+        code: "42703",
+        message: "column v_post_feed.author_country does not exist",
+      }),
+    ).toBe(true);
+  });
+
+  it("does not hide unrelated database failures", () => {
+    expect(isMissingAuthorCountryError({ code: "42501", message: "permission denied" })).toBe(
+      false,
+    );
+    expect(isMissingAuthorCountryError({ code: "42703", message: "column other does not exist" })).toBe(
+      false,
+    );
+    expect(isMissingAuthorCountryError(null)).toBe(false);
   });
 });

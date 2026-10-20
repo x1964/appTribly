@@ -13,6 +13,7 @@ import {
 } from "@/features/favorites/rules";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { DIALOG_PANEL, DIALOG_SHEET } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { favoriteKindLabel } from "@/lib/labels";
@@ -23,6 +24,7 @@ import {
   type FavoriteKind,
 } from "@/lib/constants";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
+import { cn } from "@/lib/utils";
 import type { FavoriteItem } from "@/features/favorites/types";
 
 /**
@@ -121,7 +123,11 @@ export function FavoriteEditor({ kind, items }: { kind: FavoriteKind; items: Fav
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
-        className="w-[min(40rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-900/40"
+        className={cn(
+          DIALOG_PANEL,
+          DIALOG_SHEET,
+          "w-[min(40rem,calc(100vw-2rem))] max-sm:max-h-[90dvh]",
+        )}
       >
         <form action={formAction} className="flex max-h-[85dvh] flex-col">
           <input type="hidden" name="kind" value={kind} />

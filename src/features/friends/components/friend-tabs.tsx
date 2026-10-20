@@ -3,12 +3,13 @@ import { FRIENDS_HREF, type FriendTab } from "@/features/friends/rules";
 import { cn } from "@/lib/utils";
 
 /**
- * The two sections of /friends.
+ * The two list views behind Connections.
  *
- * Rendered as links in the same shape as a community's second navigation level (an
- * underlined row) because that is what this is: one screen with two views of the
- * same relationship data. Every tab is a URL, so it survives a refresh, can be
- * linked from a notification, and works without JavaScript.
+ * The dashboard is the default at /friends; these tabs open the complete friends
+ * list and the requests waiting on an answer. Rendered as links in the same shape
+ * as a community's second navigation level (an underlined row) because that is
+ * what this is: one capability with three URLs. Every tab survives a refresh, can
+ * be linked from a notification, and works without JavaScript.
  *
  * The tabs carry the counts the database actually returned, so a member with
  * nothing to answer can see that there is nothing to answer without opening the
@@ -19,11 +20,16 @@ export function FriendTabs({
   friendCount,
   requestCount,
 }: {
-  active: FriendTab;
+  active: Exclude<FriendTab, "overview">;
   friendCount: number;
   requestCount: number;
 }) {
-  const tabs: ReadonlyArray<{ id: FriendTab; label: string; count: number; title: string }> = [
+  const tabs: ReadonlyArray<{
+    id: Exclude<FriendTab, "overview">;
+    label: string;
+    count: number;
+    title: string;
+  }> = [
     {
       id: "friends",
       label: "Friends",
@@ -46,7 +52,7 @@ export function FriendTabs({
           return (
             <li key={tab.id}>
               <Link
-                href={tab.id === "friends" ? FRIENDS_HREF : `${FRIENDS_HREF}?tab=${tab.id}`}
+                href={`${FRIENDS_HREF}?tab=${tab.id}`}
                 aria-current={isActive ? "page" : undefined}
                 title={tab.title}
                 className={cn(

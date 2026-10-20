@@ -29,6 +29,13 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   FRIEND_REQUEST_SELF: "You cannot add yourself as a friend.",
   FRIEND_REQUEST_NOT_FOUND: "That friend request is no longer waiting.",
   NOT_FRIENDS: "You are not friends with that member.",
+  // Circles (0020)
+  CIRCLE_NAME_INVALID: "Give the circle a name between 2 and 40 characters.",
+  CIRCLE_COLOR_INVALID: "Pick one of the circle colours.",
+  CIRCLE_ICON_INVALID: "Pick one of the circle symbols.",
+  CIRCLE_MEMBERS_LIMIT: "A circle can hold up to 24 members, including you.",
+  CIRCLE_MEMBER_NOT_FRIEND: "A circle can only include people you are friends with.",
+  CIRCLE_NOT_FOUND: "That circle no longer exists.",
   REQUEST_NOT_FOUND: "That join request has already been handled.",
   CANNOT_REMOVE_OWNER: "Transfer ownership before leaving this community.",
   // Tribe workspace: invitations

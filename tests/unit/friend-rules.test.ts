@@ -146,10 +146,11 @@ describe("counts and summaries", () => {
 });
 
 describe("reading the tab and the status", () => {
-  it("falls back to the friends tab rather than rendering nothing", () => {
-    expect(parseFriendTab(undefined)).toBe("friends");
-    expect(parseFriendTab("")).toBe("friends");
-    expect(parseFriendTab("nonsense")).toBe("friends");
+  it("falls back to the dashboard rather than a list the member did not ask for", () => {
+    expect(parseFriendTab(undefined)).toBe("overview");
+    expect(parseFriendTab("")).toBe("overview");
+    expect(parseFriendTab("nonsense")).toBe("overview");
+    expect(parseFriendTab("friends")).toBe("friends");
     expect(parseFriendTab("requests")).toBe("requests");
     expect(parseFriendTab(["requests", "friends"])).toBe("requests");
   });

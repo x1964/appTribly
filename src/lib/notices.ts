@@ -73,6 +73,14 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   },
   "member-blocked": { tone: "info", message: "Member blocked. You will not see each other." },
   "member-unblocked": { tone: "info", message: "Member unblocked." },
+  "circle-created": {
+    tone: "success",
+    message: "Circle created. It is private to you, and your friends were not notified.",
+  },
+  "circle-deleted": {
+    tone: "info",
+    message: "Circle deleted. The friendships inside it were not changed.",
+  },
 };
 
 /** Product-specific error codes (database errors are handled by name). */
@@ -91,6 +99,14 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
   "task-not-found": {
     tone: "error",
     message: "That task is no longer available. It may have been deleted.",
+  },
+  "circle-not-found": {
+    tone: "error",
+    message: "That circle is no longer available. It may have been deleted.",
+  },
+  "circle-delete-failed": {
+    tone: "error",
+    message: "We could not delete that circle. Please try again.",
   },
   "not-configured": {
     tone: "warning",

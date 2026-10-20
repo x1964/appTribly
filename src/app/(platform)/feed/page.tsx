@@ -153,9 +153,19 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       {!sessions.failed ? <SessionStrip sessions={sessions.items.slice(0, 6)} /> : null}
 
       {result.failed ? (
-        <Alert tone="error" title="We could not load the feed">
-          <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
-        </Alert>
+        result.missingMigration ? (
+          <Alert tone="warning" title="The Egypt view needs a database update">
+            <p>
+              This build can filter posts by country, but the project has not applied{" "}
+              <code className="font-mono text-[0.9em]">{result.missingMigration}</code> yet.
+              Every other feed view still works; apply that migration to turn this one on.
+            </p>
+          </Alert>
+        ) : (
+          <Alert tone="error" title="We could not load the feed">
+            <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
+          </Alert>
+        )
       ) : result.items.length === 0 ? (
         <EmptyState
           icon={

@@ -2,7 +2,9 @@
 
 import { useId, useRef, type ReactNode } from "react";
 import { Button, type ButtonVariant } from "@/components/ui/button";
+import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { cn } from "@/lib/utils";
 
 /**
  * Confirmation step for actions that cannot be undone (leaving a tribe,
@@ -60,12 +62,18 @@ export function ConfirmDialog({
         ref={dialogRef}
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="w-[min(30rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-900/40"
+        className={cn(DIALOG_PANEL, "w-[min(30rem,calc(100vw-2rem))]")}
       >
         <div className="flex flex-col gap-3 p-5">
-          <h2 id={titleId} className="text-base font-semibold text-slate-900">
-            {title}
-          </h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 id={titleId} className="text-base font-semibold text-slate-900">
+              {title}
+            </h2>
+            <DialogCloseButton
+              onClick={() => dialogRef.current?.close()}
+              label="Close dialog"
+            />
+          </div>
           <div id={descriptionId} className="text-sm leading-relaxed text-slate-600">
             {description}
           </div>

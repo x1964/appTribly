@@ -1,4 +1,5 @@
 import {
+  CIRCLE_ICONS,
   COLLABORATION_GOALS,
   EXPERIENCE_LEVELS,
   FAVORITE_KINDS,
@@ -122,3 +123,10 @@ export const projectStatusLabel = (value: string | null | undefined) =>
 
 export const taskStatusLabel = (value: string | null | undefined) =>
   findLabel(TASK_STATUSES, value, "Status not set");
+
+/** The glyph drawn on a circle. Unknown values fall back to the people mark. */
+export const circleIconEmoji = (value: string | null | undefined) =>
+  CIRCLE_ICONS.find((icon) => icon.value === value)?.emoji ?? "👥";
+
+export const circleIconLabel = (value: string | null | undefined) =>
+  findLabel(CIRCLE_ICONS, value, "Circle");

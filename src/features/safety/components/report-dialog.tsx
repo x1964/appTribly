@@ -6,9 +6,11 @@ import { submitReportAction } from "@/features/safety/actions";
 import { REPORT_REASONS, type ReportSubjectType } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
 import { SelectField, TextAreaField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { IDLE_ACTION_STATE } from "@/types/domain";
+import { cn } from "@/lib/utils";
 
 /**
  * Report dialog, reused for members, tribes and sessions.
@@ -52,15 +54,21 @@ export function ReportDialog({
       <dialog
         ref={dialogRef}
         aria-label={`Report ${subjectLabel}`}
-        className="w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-900/40"
+        className={cn(DIALOG_PANEL, "w-[min(34rem,calc(100vw-2rem))]")}
       >
         <div className="flex flex-col gap-4 p-5">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Report {subjectLabel}</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Reports are private. A human reads every one, and {subjectLabel} is not told who
-              reported them.
-            </p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Report {subjectLabel}</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Reports are private. A human reads every one, and {subjectLabel} is not told who
+                reported them.
+              </p>
+            </div>
+            <DialogCloseButton
+              onClick={() => dialogRef.current?.close()}
+              label={`Close report ${subjectLabel}`}
+            />
           </div>
 
           {submitted ? (

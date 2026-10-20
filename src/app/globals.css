@@ -102,12 +102,46 @@
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
+  /*
+   * Reserving the scrollbar gutter prevents the page width from jumping when a
+   * modal dialog locks scrolling. It is a shell-wide property, not a per-dialog
+   * patch; mobile browsers with overlay scrollbars are unaffected.
+   */
+  scrollbar-gutter: stable;
 }
 
 body {
   background-color: var(--color-surface-muted);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/*
+ * Native dialog reset.
+ *
+ * Tailwind Preflight sets `margin: 0` on every element, which overrides the
+ * browser's `dialog:modal { margin: auto; }` centring rule. Restoring the auto
+ * margin here fixes every native dialog at once, including ones that are opened
+ * from inside a page column or a scroll container. The `:modal` selector keeps
+ * the rule scoped to blocking dialogs; non-modal dialogs keep their own layout.
+ *
+ * The body lock is scoped to the presence of an open dialog. It preserves the
+ * document's scroll position and is released as soon as the dialog closes, so
+ * the page is not left frozen after a failed or cancelled action.
+ */
+@layer base {
+  dialog:modal {
+    margin: auto;
+  }
+
+  dialog::backdrop {
+    background-color: rgb(15 23 42 / 0.45);
+  }
+
+  html:has(dialog[open]),
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
 }
 
 /*

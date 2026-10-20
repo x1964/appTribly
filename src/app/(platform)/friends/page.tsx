@@ -1,6 +1,16 @@
 import { Suspense } from "react";
-import { Handshake, UserRoundPlus } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Handshake, UserRoundPlus } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import {
+  getCircleFriendChoices,
+  getCircleOverview,
+} from "@/features/circles/queries";
+import { CircleShelf } from "@/features/circles/components/circle-shelf";
+import { ConnectionsCommunities } from "@/features/friends/components/connections-communities";
+import { ConnectionsDiscover } from "@/features/friends/components/connections-discover";
+import { ConnectionsFriends } from "@/features/friends/components/connections-friends";
+import { ConnectionsUpdateBanner } from "@/features/friends/components/connections-update-banner";
 import { FriendList } from "@/features/friends/components/friend-list";
 import { FriendTabs } from "@/features/friends/components/friend-tabs";
 import { getFriendOverview } from "@/features/friends/queries";
@@ -12,7 +22,15 @@ import {
   requestsSummary,
   type FriendTab,
 } from "@/features/friends/rules";
+import { communityCategoriesForInterests } from "@/features/discovery/rules";
+import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
+import {
+  getDiscoverCommunities,
+  getMemberCommunities,
+} from "@/features/tribes/queries";
+import { rankCommunitySuggestions } from "@/features/tribes/rules";
 import { FRIEND_REQUEST_LIST_LIMIT } from "@/lib/constants";
+import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/feedback";
@@ -20,17 +38,20 @@ import { Pagination } from "@/components/ui/pagination";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { parsePage } from "@/lib/utils";
 import type { RawSearchParams } from "@/features/discovery/filters";
-import type { FriendOverview } from "@/features/friends/types";
+import type { FriendOverview, FriendOverviewResult } from "@/features/friends/types";
 
 /**
- * /friends — the signed-in member's own social screen.
+ * /friends — Connections.
  *
- * Two views of one read model: the members who are friends, and the requests
- * waiting on an answer (the ones addressed to the viewer, and the ones the
- * viewer sent). It is deliberately *not* a directory of other members — that is
- * /discover — and it deliberately has no page listing somebody else's friends: a
- * friendship is between two members, and the only thing a third member can read
- * about one is the count on the profile that points here.
+ * The dashboard is the design-reference layout: the member's real communities,
+ * a discover shelf, a prompt that opens the feed composer, the friends preview
+ * and the member's own circles. `?tab=friends` and `?tab=requests` open the two
+ * complete relationship lists that used to be the whole page, so the redesign
+ * adds a surface without hiding a capability.
+ *
+ * Everything on the page is read from the database through the member's RLS
+ * client. When a migration a section needs has not been applied, that section
+ * names it; it does not draw an empty shelf that would read as "you have none".
  *
  * `searchParams` is a Promise in this version of Next, and reading it means the
  * screen has to render inside a boundary; the page itself only composes.
@@ -49,56 +70,105 @@ export default function FriendsPage({ searchParams }: { searchParams: SearchPara
 async function FriendsScreen({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const viewer = await requireViewer(FRIENDS_HREF);
-  if (viewer.status === "setup-required") return <SetupNotice area="Friends" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Connections" />;
 
   const tab = parseFriendTab(params.tab);
   const page = parsePage(params.page);
-  const result = await getFriendOverview(page);
+  const feedback = productFeedbackFromSearchParams(params);
+
+  const [friendResult, communities, discover, circles, friendChoices, catalogue] =
+    await Promise.all([
+      getFriendOverview(page),
+      getMemberCommunities(12),
+      getDiscoverCommunities(12),
+      getCircleOverview(12),
+      getCircleFriendChoices(),
+      getSkillCatalogue(),
+    ]);
+
+  const categories = communityCategoriesForInterests(viewer.profile?.interests ?? []);
+  const suggestions = rankCommunitySuggestions(discover, categories, 4);
+  const tagLabels = skillNameBySlug(catalogue);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
-          <Handshake aria-hidden="true" className="size-6 text-brand-700" />
-          Connections
-        </h1>
-        <p className="max-w-2xl text-slate-600">
-          Your connections are the people you have linked with here. A friendship is mutual: it
-          starts with a request and only exists once the other member has answered it. Following
-          somebody is separate — it is one-way, and it never turns into a friendship on its own.
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      {result.status === "error" ? (
-        result.needsMigration ? (
-          <Alert tone="warning" title="Friends needs a database update">
-            <p>
-              This project has not had <code>supabase/migrations/0011_friendship.sql</code> applied
-              yet, so there is no friendship to read or to change. Apply the migration and reload
-              this page.
-            </p>
-          </Alert>
-        ) : (
-          <Alert tone="error" title="We could not load your friends">
-            <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
-          </Alert>
-        )
+      {tab === "overview" ? (
+        <>
+          <h1 className="sr-only">Connections</h1>
+          <ConnectionsCommunities
+            items={communities.items}
+            total={communities.total}
+            failed={communities.failed}
+          />
+          <ConnectionsDiscover
+            communities={suggestions}
+            categories={categories}
+            tagLabels={tagLabels}
+          />
+          <ConnectionsUpdateBanner />
+          <ConnectionsFriends result={friendResult} />
+          <CircleShelf result={circles} friends={friendChoices} />
+        </>
       ) : (
-        <Overview tab={tab} overview={result.overview} page={page} />
+        <>
+          <ConnectionsListHeader />
+          <ConnectionsList tab={tab} result={friendResult} page={page} />
+        </>
       )}
     </div>
   );
 }
 
-function Overview({
+function ConnectionsListHeader() {
+  return (
+    <header className="flex flex-col gap-2">
+      <Link
+        href={FRIENDS_HREF}
+        className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Back to Connections
+      </Link>
+      <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
+        <Handshake aria-hidden="true" className="size-6 text-brand-700" />
+        Connections
+      </h1>
+      <p className="max-w-2xl text-slate-600">
+        A friendship is mutual: it starts with a request and exists once the other member has
+        answered it. Following somebody is separate — it is one-way, and it never turns into a
+        friendship on its own.
+      </p>
+    </header>
+  );
+}
+
+function ConnectionsList({
   tab,
-  overview,
+  result,
   page,
 }: {
-  tab: FriendTab;
-  overview: FriendOverview;
+  tab: Exclude<FriendTab, "overview">;
+  result: FriendOverviewResult;
   page: number;
 }) {
+  if (result.status === "error") {
+    return result.needsMigration ? (
+      <Alert tone="warning" title="Friends needs a database update">
+        <p>
+          This project has not had <code>supabase/migrations/0011_friendship.sql</code> applied yet,
+          so there is no friendship to read or to change. Apply the migration and reload this page.
+        </p>
+      </Alert>
+    ) : (
+      <Alert tone="error" title="We could not load your friends">
+        <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
+      </Alert>
+    );
+  }
+
+  const { overview } = result;
   const requestCount = overview.incoming.total + overview.outgoing.total;
 
   return (
@@ -138,7 +208,7 @@ function FriendsSection({ overview, page }: { overview: FriendOverview; page: nu
         <Pagination
           page={page}
           totalPages={overview.friends.totalPages}
-          hrefFor={(next) => `${FRIENDS_HREF}?page=${next}`}
+          hrefFor={(next) => `${FRIENDS_HREF}?tab=friends&page=${next}`}
         />
       ) : null}
     </section>
@@ -190,13 +260,36 @@ function RequestsSection({ overview }: { overview: FriendOverview }) {
 
 function FriendsFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <Skeleton className="h-8 w-full max-w-64" />
-      <Skeleton className="h-4 w-full max-w-2xl" />
-      <Skeleton className="h-9 w-full max-w-sm" />
-      <div className="flex flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="flex items-center justify-between gap-4">
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-9 w-24" />
+      </div>
+      <div className="flex gap-5 overflow-hidden">
+        {[0, 1, 2, 3, 4, 5].map((key) => (
+          <div key={key} className="flex w-20 shrink-0 flex-col items-center gap-2">
+            <Skeleton className="size-16 rounded-full" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-5 w-40" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((key) => (
+          <Skeleton key={key} className="h-64 w-full rounded-2xl" />
+        ))}
+      </div>
+      <Skeleton className="h-24 w-full rounded-2xl" />
+      <Skeleton className="h-6 w-44" />
+      <div className="flex gap-4">
+        {[0, 1, 2, 3, 4, 5, 6].map((key) => (
+          <Skeleton key={key} className="size-14 rounded-full" />
+        ))}
+      </div>
+      <Skeleton className="h-6 w-40" />
+      <div className="flex flex-wrap gap-3">
         {[0, 1, 2].map((key) => (
-          <Skeleton key={key} className="h-24 w-full rounded-xl" />
+          <Skeleton key={key} className="size-36 rounded-full" />
         ))}
       </div>
     </div>

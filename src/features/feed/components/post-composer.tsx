@@ -7,6 +7,8 @@ import { emptyPostForm } from "@/features/feed/schemas";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import type { SkillCategoryGroup } from "@/features/skills/types";
 
 /**
@@ -123,12 +125,18 @@ export function PostComposer({
       <dialog
         ref={discardRef}
         aria-labelledby={discardTitleId}
-        className="w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-900/40"
+        className={cn(DIALOG_PANEL, "w-[min(28rem,calc(100vw-2rem))]")}
       >
         <div className="flex flex-col gap-3 p-5">
-          <h2 id={discardTitleId} className="text-base font-semibold text-slate-900">
-            Discard this draft?
-          </h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 id={discardTitleId} className="text-base font-semibold text-slate-900">
+              Discard this draft?
+            </h2>
+            <DialogCloseButton
+              onClick={() => discardRef.current?.close()}
+              label="Keep writing and close the dialog"
+            />
+          </div>
           <p className="text-sm leading-relaxed text-slate-600">
             Your text and the topics you picked will be gone. Closing the composer instead keeps
             the draft for later.

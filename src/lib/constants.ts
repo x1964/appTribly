@@ -870,6 +870,76 @@ export const FRIEND_PAGE_SIZE = 12;
 export const FRIEND_REQUEST_LIST_LIMIT = 50;
 
 /**
+ * The colours a member may give a circle.
+ *
+ * A circle's colour is chosen by its owner when they create it and stored on the
+ * row; it is not a theme token, because two circles may deliberately share a
+ * colour. Every value is dark enough for the white icon, name and member count
+ * drawn on top — the light tints the design reference uses for some discs failed
+ * contrast, and a circle is a label first and decoration second.
+ *
+ * Mirrors `circles_color_valid` in
+ * supabase/migrations/0020_circles.sql. Change one and ship the other.
+ */
+export const CIRCLE_COLORS = [
+  { value: "#be185d", label: "Rose" },
+  { value: "#7e22ce", label: "Violet" },
+  { value: "#047857", label: "Emerald" },
+  { value: "#0369a1", label: "Ocean" },
+  { value: "#b45309", label: "Amber" },
+  { value: "#c2410c", label: "Orange" },
+  { value: "#0f766e", label: "Teal" },
+  { value: "#4338ca", label: "Indigo" },
+] as const;
+
+export type CircleColor = (typeof CIRCLE_COLORS)[number]["value"];
+
+export const CIRCLE_COLOR_VALUES = CIRCLE_COLORS.map((colour) => colour.value) as [
+  CircleColor,
+  ...CircleColor[],
+];
+
+/**
+ * The small set of symbols a circle may carry.
+ *
+ * Stored as a stable slug rather than an emoji so the database constraint is
+ * ASCII and a future rendering change does not rewrite rows. The emoji lives
+ * beside the label in the interface (`src/lib/labels.ts`).
+ *
+ * Mirrors `circles_icon_valid` in supabase/migrations/0020_circles.sql.
+ */
+export const CIRCLE_ICONS = [
+  { value: "people", label: "People", emoji: "👥" },
+  { value: "coffee", label: "Coffee", emoji: "☕" },
+  { value: "star", label: "Star", emoji: "⭐" },
+  { value: "heart", label: "Heart", emoji: "❤️" },
+  { value: "beach", label: "Beach", emoji: "🏖️" },
+  { value: "target", label: "Goal", emoji: "🎯" },
+  { value: "seedling", label: "Growing", emoji: "🌱" },
+  { value: "palette", label: "Creative", emoji: "🎨" },
+  { value: "idea", label: "Ideas", emoji: "💡" },
+  { value: "headphones", label: "Music", emoji: "🎧" },
+  { value: "run", label: "Running", emoji: "🏃" },
+  { value: "food", label: "Food", emoji: "🍜" },
+] as const;
+
+export type CircleIcon = (typeof CIRCLE_ICONS)[number]["value"];
+
+export const CIRCLE_ICON_VALUES = CIRCLE_ICONS.map((icon) => icon.value) as [
+  CircleIcon,
+  ...CircleIcon[],
+];
+
+/**
+ * A circle is a small, personal grouping — not a second community.
+ *
+ * The owner is always a member, so the limit includes them. The database
+ * function enforces the same number after de-duplicating the submitted friends.
+ */
+export const CIRCLE_MEMBER_LIMIT = 24;
+export const CIRCLE_NAME_LENGTH = { min: 2, max: 40 } as const;
+
+/**
  * How many notifications the bell panel loads in one go.
  *
  * The newest slice, not the whole inbox: the panel says how many there are in
