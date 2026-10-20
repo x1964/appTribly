@@ -79,7 +79,7 @@ export function AppTopNavbarFallback() {
   return (
     <div
       aria-hidden="true"
-      className="app-topbar sticky top-0 z-40 bg-lime-brand shadow-sm"
+      className="app-topbar sticky top-0 z-40 bg-chrome shadow-sm"
     >
       <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-3 px-3 sm:px-5">
         <span className="size-10 animate-pulse rounded-xl bg-white/70" />

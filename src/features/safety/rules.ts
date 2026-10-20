@@ -30,7 +30,7 @@ export function reportReasonLabel(value: string | null | undefined): string {
 
 const SUBJECT_LABELS: Record<string, string> = {
   profile: "Member",
-  tribe: "Tribe",
+  tribe: "Community",
   session: "Session",
 };
 

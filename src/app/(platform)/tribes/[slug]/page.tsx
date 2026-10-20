@@ -48,7 +48,7 @@ async function TribeOverviewScreen({
   const query = await searchParams;
 
   const viewer = await requireViewer(`/tribes/${slug}`);
-  if (viewer.status === "setup-required") return <SetupNotice area="Tribe pages" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Community pages" />;
 
   const tribe = await getTribeBySlug(slug);
   if (!tribe) notFound();
@@ -65,7 +65,7 @@ async function TribeOverviewScreen({
 
       <Card>
         <CardHeader>
-          <CardTitle>About this tribe</CardTitle>
+          <CardTitle>About this community</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-sm leading-relaxed whitespace-pre-line text-slate-700">
@@ -194,7 +194,7 @@ async function TribeOverviewScreen({
             </p>
             <ButtonLink href={`/tribes/${tribe.slug}/settings`} variant="outline" size="sm">
               <Settings2 aria-hidden="true" className="size-4" />
-              Tribe settings
+              Community settings
             </ButtonLink>
           </CardContent>
         </Card>

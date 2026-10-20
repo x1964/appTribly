@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TRIBE_MESSAGE_LENGTH } from "@/lib/constants";
 
 /**
- * Tribe chat validation.
+ * Community chat validation.
  *
  * Mirrors the CHECK constraints in supabase/migrations/0007_tribe_workspace.sql
  * (body 1–2000 characters and never blank). The rate limit and "may this member

@@ -1,5 +1,5 @@
 /**
- * The square control that sits on the lime top bar.
+ * The square control that sits on the green chrome top bar.
  *
  * The design reference (`docs/design-references/navbar.png`) gives the bar one
  * kind of control: a white, square, softly rounded tile that carries a single
@@ -10,9 +10,9 @@
  * here rather than copied into each of them and allowed to drift.
  *
  * It is not a `Button` variant on purpose. `buttonClasses` is the *product's*
- * button — emerald, dark or outlined, for actions on a page. This is chrome: it
- * belongs to the bar, and the bar is the one surface where the brand green would
- * be a mid-tone against a mid-tone. Owners pass it through `cn()` and add what
+ * button — brand green, dark or outlined, for actions on a page. This is chrome:
+ * it belongs to the bar, and the bar is the one surface where a brand-green fill
+ * would be a mid-tone against a mid-tone. Owners pass it through `cn()` and add what
  * only they know: the bell adds `relative` for its badge, the account menu its
  * own padding, the composer its breakpoint.
  */

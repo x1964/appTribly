@@ -47,7 +47,7 @@ async function TribeShell({
   const { slug } = await params;
 
   const viewer = await requireViewer(`/tribes/${slug}`);
-  if (viewer.status === "setup-required") return <SetupNotice area="Tribe pages" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Community pages" />;
 
   const tribe = await getTribeBySlug(slug);
   if (!tribe) notFound();
@@ -72,7 +72,7 @@ function TribeShellFallback() {
         <Skeleton className="h-4 w-full max-w-80" />
       </div>
       <Skeleton className="h-9 w-full max-w-md" />
-      <EmptyState title="Loading this tribe…" />
+      <EmptyState title="Loading this community…" />
     </div>
   );
 }

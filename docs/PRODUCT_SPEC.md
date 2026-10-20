@@ -1,6 +1,6 @@
 # Tribly — Product spec
 
-> **Find your people. Build your skills. Grow together.**
+> **Find your people through what you love.**
 
 The product definition, the feature set that was built, and an explicit list of
 what was deliberately left out.
@@ -9,35 +9,47 @@ what was deliberately left out.
 
 ## 1. Problem
 
-Technology professionals can find content easily and peers with difficulty. The
-places where people actually learn and grow — pair programming, code review,
-study groups, building something together — require finding a small number of
-specific people, and generic social networks are optimised for reach rather than
-for small, focused, accountable groups.
+People can find content easily and people with the same interests with
+difficulty. The places where a shared passion actually turns into something —
+a photography walk, a book club, a five-a-side game, a study group, a first
+collaboration — require finding a small number of specific people, and generic
+social networks are optimised for reach rather than for small, focused,
+welcoming groups. Professional networks add a second problem: they ask you to
+lead with a job title before you are allowed to belong.
 
 ## 2. What Tribly is
 
-Three connected pieces:
+An interest-first social discovery and community platform. Four connected
+pieces:
 
-1. **Discovery** — find members whose skills and goals match yours, ranked by
-   transparent overlap (shared skills, shared goals), not by a black box.
-2. **Tech tribes** — small, focused communities ("Rust Cairo", "Design systems
-   folks") with real membership, moderation roles and an ownership rule.
-3. **Coworking sessions** — time-boxed working sessions with a host, a capacity
+1. **Interests** — a general catalogue of 125 interests across 17 groups
+   (technology is one group among many, listed near the end rather than first)
+   chosen at onboarding and editable any time. A value is a stable slug, so a
+   label or emoji can change without rewriting a stored row. They are the
+   vocabulary the whole product is built around.
+2. **Discovery** — find members whose *interests* overlap with yours, ranked by
+   the interests you actually share, with the shared interests named on every
+   card instead of a hidden score. A role, an experience level and a skill list
+   exist as optional extras, never as a requirement.
+3. **Communities (tribes)** — a community is a room for one interest
+   ("Photography", "Rust Cairo"), with real membership, moderation roles and
+   an ownership rule. The directory, the Discover page and the feed all suggest
+   communities from the viewer's own interests.
+4. **Coworking sessions** — time-boxed working sessions with a host, a capacity
    and a participant list. Optional meeting link, visible only to the host and
    the members who joined.
 
-Underlying all three: **trust & safety** — blocking and reporting that are
+Underlying all four: **trust & safety** — blocking and reporting that are
 actually enforced, not decorative.
 
 ## 3. Who it is for
 
 | Persona | Comes to Tribly to |
 | --- | --- |
-| The focused learner | Find a study group or a mentor in a specific technology, and be accountable to a small group. |
-| The builder | Find a collaborator for a side project; run a working session instead of working alone. |
-| The maintainer | Grow a focused community around a technology, and delegate moderation safely. |
-| The mentor / reviewer | Offer code review or mentoring to a small number of people and keep it organised. |
+| Anyone with an interest | Find other people who enjoy the same thing, and a community built around it. |
+| The focused learner | Find a study group or a mentor in a specific subject, and be accountable to a small group. |
+| The organiser | Grow a community around a shared interest, and delegate moderation safely. |
+| The collaborator | Find someone with something in common to build, practise or explore with. |
 
 ## 4. MVP feature set
 
@@ -71,19 +83,23 @@ the three core actions are. Entry points to sign up and sign in.
 
 ### 4.3 Onboarding and profiles
 
-A member profile is public professional identity: **username, display name, an
-optional profile picture, bio, primary role, experience level, interests,
-collaboration goals, city, optional portfolio and GitHub URLs, and skills from a
-curated catalogue** — plus a visibility setting.
+A member profile is **identity and interests first**: **username, display name,
+an optional profile picture, bio, interests, and what they would like to do with
+others (collaboration goals)** — with optional professional detail (primary role,
+experience level, city, portfolio and GitHub links) that is never required to
+belong, plus a visibility setting, the four favourite lists the member writes
+themselves (§4.12), and the identity fields the account editor collects (§4.13).
 
 | Capability | Criteria |
 | --- | --- |
 | Onboarding | A new member is prompted to complete the essentials; `/settings/profile` edits them afterwards. |
 | Username rules | Chosen by the member at sign-up: 3–24 characters of lowercase letters, numbers and underscores, starting and ending with a letter or number, and **route names are reserved** so `/members/<username>` can never collide with a real page. The field checks availability as the member types and the server checks again on submit. Uppercase and padding are normalised (and said so), never silently replaced by a different name. |
 | Visibility | `public` (listed in Discover), `unlisted` (reachable by link only), `private` (owner only). |
-| Skills | Chosen from the curated catalogue through `set_profile_skills()`, which replaces the selection atomically, rejects unknown ids and caps the list at 15. |
+| Skills | **Not part of the profile interface.** The technical-skills picker was removed from `/settings/profile` so the product reads as interest-first rather than as a developer directory. `profiles.skills` and `set_profile_skills()` still exist, and any skills an account had already saved are left untouched: they are still drawn on profile and member cards and still filter Discover. Nothing in the interface writes them any more, so they can only be what the account already had. Spoken languages and programming languages remain separate ideas and are never mixed. |
 | Profile picture | Optional, replaced or removed from `/settings/profile`. JPEG / PNG / WebP up to 2 MB; anything larger is downscaled in the browser before upload. Exactly one picture per member — a replacement deletes the previous file. Initials stand in whenever there is none, so the picture is never required. |
-| Enum safety | Every enum (role, level, interests, goals, visibility) is a shared constant, mirrored by a SQL `check` constraint. |
+| Enum safety | Every enum (role, level, interests, goals, visibility) is a shared constant, mirrored by a SQL `check` constraint. Constants may be *widened* by a new migration (0016 interests, 0017 collaboration goals) but never silently narrowed, so every stored value stays valid. |
+| Two editors | `/settings/profile` edits the full profile — identity and goals first, with work marked optional; `/account/edit` edits identity (name, picture, bio, occupation, birthday, gender, country). Interests are edited by neither form: they are saved on their own (see the row below). Each form writes only the columns it shows, so neither can blank the other's. |
+| Interests, one editor | Both screens draw the same compact **What you love** card — the member's saved interests, a real count and one button — which opens the shared interest picker (a dialog on desktop, a bottom sheet on a phone). It saves through `saveInterestsAction`, the action onboarding also uses, which writes only `profiles.interests`. Because the profile and account forms never submit interests, saving a name or a bio cannot blank them, and cancelling the dialog discards the edit. At least 3 and at most 12, enforced in the dialog and again in `interestsSchema` on the server (the maximum is also a database constraint). |
 
 The username rule changed once, after accounts already existed. Members named
 under the older rule (derived by the database from their email prefix, which
@@ -116,7 +132,7 @@ settings tab. Everything is built on the same membership row.
 | Invitation-only tribe | The third visibility. There is **no** self-service path at all: a moderator invites by username, the invitee is told on their dashboard and in `/tribes`, and accepts or declines. An invitation is a membership row with `status = 'invited'`, so accepting is a status change, not a second kind of membership. |
 | Ownership rule | Exactly one active owner per tribe (enforced by a partial unique index). The owner cannot be removed and cannot have their role changed; ownership must be **transferred**, which demotes the outgoing owner to moderator. |
 | Moderation | Owner and moderators approve/reject requests, invite and withdraw invitations, remove members and delete any chat message. A moderator cannot remove another moderator. |
-| Categories and tags | 12 categories; tags are catalogue skill slugs validated by a trigger. |
+| Categories and tags | Interest categories (a superset of the original technology ones, so older communities keep theirs); tags are catalogue skill slugs validated by a trigger. |
 | Chat | Flat, chronological, append-only messages with an optimistic send and live updates. A message can be deleted by its author or by a moderator, never edited. Paging back through history is a keyset walk. |
 | Projects | What the tribe is building: a title, a description, a status (planning / active / shipped / paused), an optional https-only link, up to eight catalogue technologies, and an owner who must be a member. |
 | Board | Three columns (to do / in progress / done), an optional project, an optional assignee who must be a member, an optional due date, and an honest "Overdue" marker. Any member can move a task; only its creator or a moderator can delete it. |
@@ -153,7 +169,11 @@ or host, and members worth meeting.
 ### 4.9 Community feed
 
 The central gathering place: what members are building, learning and shipping,
-with the smallest set of controls that makes it useful rather than noisy.
+with the smallest set of controls that makes it useful rather than noisy. It is
+the composer and the posts, and nothing else: recommending *people* is Discover's
+job (§4.4), so the feed carries no "members to meet" strip. The recommendation
+query behind that strip was never removed — Discover still owns it and still uses
+it; only its copy inside the feed is gone.
 
 | Capability | Criteria |
 | --- | --- |
@@ -209,6 +229,65 @@ not follow anybody and unfollowing does not end a friendship.
 | Counts | A profile shows the member's real friend count, and `0 friends` is drawn as zero rather than hidden. There is no list of somebody else's friends to browse: a friendship is between two members, and the only thing a third member can read about one is that count. |
 | Empty and error states | Each section says what will appear there and how to start. A database without `0011_friendship.sql` says it needs the update — on the profile and on `/friends` — instead of drawing an *Add friend* button that could only fail, and draws no friend count it cannot back up. |
 | Wording | Every string the member reads about friendship lives in `src/features/friends/rules.ts` (labels, relationship sentences, summaries) and the database exception names in `src/lib/errors.ts`; nothing is written twice. |
+
+### 4.12 Favourite lists on a profile
+
+A profile says what a member does; these four lists say what they like. They are
+the member's own words about themselves, and they sit on `/members/<username>`
+under the interests they picked at onboarding — the same card, in the order
+Interests, Favourite books, Channels, Movies, Shows.
+
+| Capability | Criteria |
+| --- | --- |
+| Four lists | Favourite **books**, **channels**, **movies** and **shows**. Each kind has its own shape, not a generic row: a book is a title and an author; a channel is a title and its handle; a movie is a title and a year; a show is a title and a first and last year (no last year means it is still running). |
+| Writing | The member who owns the profile edits each list from the pencil beside its heading. The editor is a dialog of up to ten rows with "Add another", and one save replaces that list in a single request. Removing a row on save closes the gap in the order. |
+| At most ten | Ten per list, enforced twice: the editor does not offer an eleventh row, and the database refuses one. |
+| Shape safety | The database pins which fields each kind may carry, so a film with an author or a channel with an end year cannot be stored even through a hand-written request. |
+| Reading | Anyone who may read the profile sees its lists: a private profile's favourites are as private as the profile, and a block hides them from both sides. There is no separate visibility setting for a list. |
+| Drawing | Five entries, then "Show N more" opens the rest in place — nothing is paged away. Each entry is a slide: the title's initials on a tint derived from the title, the title underneath and its credit or years. |
+| Artwork | Deliberately absent: the reference draws book covers and channel pictures, but a favourite is a title the member typed, not a catalogue row with an identifier, so there is nothing to look up. Covers are recorded as deferred in ARCHITECTURE.md §10 rather than borrowed from somewhere. |
+| Interests reuse the catalogue | The Interests shelf reads `profiles.interests` — the catalogue that discovery filters by and shared-interest counts are built from — and its pencil opens `/settings/profile`, which draws the same compact interest editor the account page does. There is no second, free-form interests list. |
+| Empty and error states | An empty list is drawn for the member who owns it ("Add the books you would recommend to anyone") with its pencil, and skipped for everybody else — a visitor never sees a row of empty shelves. A database without `0013_profile_favorites.sql` says the lists need that update instead of drawing empty shelves. |
+| Wording | Every string about a list (field labels, hints, placeholders, confirmations, empty states) lives in `src/features/favorites/rules.ts`, and the database exception names in `src/lib/errors.ts`. |
+
+### 4.13 The account editor (`/account/edit`)
+
+The identity screen, matching `docs/design-references/edit profile.png`. It is
+separate from `/settings/profile` because the two own different columns: this one
+never touches a role, a skill, a link or a visibility setting, so saving here
+cannot blank the professional profile, and vice versa.
+
+| Capability | Criteria |
+| --- | --- |
+| Blocks | Profile picture, a compact **What you love** card, Basic Information (full name, username, bio, occupation), Personal Details (birth date with a live zodiac preview, gender), Location (country, city). A white page header carries back, the title and Save; a Save Changes button ends the form. |
+| Occupation | Free text, up to 80 characters, optional. Shown beside the member's name on their profile. The hint says exactly that — it makes no claim about a feature that does not exist. |
+| Birth date | Required, a real calendar date, never in the future. The editor shows the zodiac sign it derives as the member types and says the sign is visible on their profile; the raw date is never rendered publicly. |
+| Gender | `male` / `female` / `prefer not to say`. "Prefer not to say" is a stored answer, not a blank, so the member is never asked again; an unrecognised stored value is treated as unanswered rather than drawn. |
+| Country | A full ISO 3166-1 alpha-2 selector (`src/lib/countries.ts`). The code is stored; the name is presentation. |
+| City | Free text, 2–80 characters. The reference draws a dropdown, but there is no city dataset in the product, so a text field is the honest control: no list of cities is invented. |
+| Interests | The same compact **What you love** card `/settings/profile` uses: saved interests, a live count and one button that opens the shared picker (dialog on desktop, bottom sheet on a phone). It sits outside the details form and saves through `saveInterestsAction`, so this form neither shows nor writes `profiles.interests` — saving a name can never blank the picks. Searchable across all 17 groups with category pills, a "Your picks" row that removes a value, at least 3 and at most 12 (maximum also a database constraint), and the count line "Select at least 3 interests · N selected". A filter only hides unselected chips and never unmounts one, and a selected chip is never hidden, so a pick cannot be lost by searching after selecting it. |
+| Picture | Uploaded on its own, through `saveAvatarAction`, so a failed details save never leaves an object behind and an upload does not wait for the form. Picking a file saves immediately — there is no second "upload" button to forget. |
+| Wording | Labels, hints, the counts and the zodiac wording live in the schema and rules modules the screen already imports; database exception names stay in `src/lib/errors.ts`. |
+| Empty and error states | A database without `0014_profile_identity.sql` says the account editor needs that update instead of drawing a form whose Save could not land. A member with no profile row is told that saving will create one. |
+
+### 4.14 The application shell
+
+The signed-in chrome is one system: a desktop sidebar, a top navbar and a mobile
+bottom bar, all rendered from one list
+(`src/components/layout/navigation.ts`). There are exactly **five primary
+destinations**, in this order:
+
+**Feed · Discover · Connections · Communities · Profiles**
+
+| Capability | Criteria |
+| --- | --- |
+| The five destinations | `feed` → `/feed`, `discover` → `/discover`, `friends` ("Connections") → `/friends`, `tribes` ("Communities") → `/tribes`, `profile` ("Profiles") → `/members/<own username>`. A destination is described once and every surface draws from that entry, so the sidebar and the bottom bar cannot disagree about where an item goes or which one is current. |
+| One active rule | `activeNavItemId()` resolves exactly one destination per pathname (exact match wins; prefix matches resolve longest-first), so a nested route lights one parent, never two. |
+| Renamed, not duplicated | "Connections" is the existing `/friends` screen and model — the friendship requests and the member's own friends — renamed on the surface only. No second friendship system was created to match the label. |
+| Profiles is your profile | Discover is the directory of *other* people, so the "Profiles" destination is the member's own profile. A separate public directory would be a second Discover under a different name. |
+| Secondary stays reachable | Settings, Trust & safety, Edit profile and Your profile live in the account menu, and the notification bell keeps its place in the top navbar. Sessions are reached from the feed and the dashboard from onboarding, so removing them from the primary five does not strand them. |
+| Mobile | The bottom bar shows the same five, in the same order, with an icon and a truncating label per item, a 60px target, an active marker tied to the route, and safe-area padding; the product layout reserves the bar's height at the bottom of every page so no card or form action is covered. |
+| Narrow widths | Labels shrink rather than overflow; every one of the five stays present down to the smallest supported width. |
 
 ## 5. Core user flows
 
@@ -308,6 +387,8 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
                      │                     round it was asked)
                      ├──< notifications   (written only by triggers; read_at is the
                      │                     one column the recipient may change)
+                     ├──< profile_favorites (four lists discriminated by kind, ten
+                     │                     entries each, written only by set_profile_favorites)
                      ├──< posts ──< post_likes
                      │        ├──< post_comments
                      │        ├──< post_bookmarks
@@ -318,6 +399,9 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
 
 * `profiles.id` **is** the `auth.users.id` (`on delete cascade`), so a member
   always has exactly one profile and no email is duplicated into product data.
+  `occupation`, `birth_date`, `gender` and `country` sit on the same row (0014):
+  a country is an ISO alpha-2 code and a gender is one of three stored values,
+  while the birth date is only ever reduced to a zodiac sign before it is drawn.
 * `tribe_memberships` carries both membership and the moderation role, with a
   partial unique index guaranteeing one active owner. Its `status` covers the whole
   life of a relationship with a tribe: `active`, `pending` (a request) and
@@ -347,6 +431,14 @@ auth.users ──1:1── profiles ──< profile_skills >── skills
   definer helper the triggers in `0010_notifications.sql` call — and its
   `update` grant covers `read_at` alone, so marking a notification read is the
   only thing a member can change about one.
+* `profile_favorites` holds all four favourite lists, discriminated by `kind` and
+  ordered by `position` (0–9, unique per profile and kind — which is what caps a
+  list at ten). It has **no write policy and no write privilege**: the only writer
+  is `set_profile_favorites(kind, items)` in `0013_profile_favorites.sql`, which
+  replaces one list for the caller in one transaction. Its read policy is
+  `profile_is_readable`, the same predicate as the profile itself, so a list
+  inherits the profile's visibility and its blocks rather than defining a second
+  answer.
 * `tribe_messages` is append-only (no `updated_at`, no UPDATE privilege). Its
   `client_id` plus a partial unique index on `(tribe_id, client_id)` makes a send
   idempotent, which is what lets the composer show the message before the server
@@ -387,6 +479,10 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Profile picture moderation | Pictures can be reported like any other profile, but there is no review queue and no content scanning. Size and type are capped by the bucket; a member's picture is as public as the profile it belongs to. |
 | Post images or media | The feed accepts text and topics only. Profile pictures have a bucket of their own; post media would need per-post policy and a moderation story on top. The feed deliberately ships without a preview that could not upload. |
 | A "Following" feed view | Shipped in `0009_follows.sql`: the follow relationship now exists, so there is a Following view to fill. |
+| Favourite cover art, and an upload for it | The reference draws book covers, channel pictures and film posters; the profile draws a tile of the title's initials on a tint instead. A favourite is a title the member typed, not a catalogue identifier, so there is nothing to look up, and an upload would need its own bucket and moderation on top of the avatar bucket. |
+| Importing favourites from Goodreads, Letterboxd or YouTube | Each needs a provider, a scope and a sync story. The lists are written by hand, which is what a profile about the member — not their accounts elsewhere — can honestly show. |
+| Ratings or reviews for a favourite | A star is a second number per entry and a review is a second body of text; neither is in the reference, and both invite an average the product has no honest source for. |
+| A city picker | The account editor's Location block matches the reference's dropdown for a country, but the city stays a text field: the design reference's city dropdown has a dataset behind it that this product does not have, and inventing a list of "trably cities" would be a control that could not offer every member's own. A city is free text of 2–80 characters. |
 | A list of followers, or of who somebody follows | The counts are public, the lists are not. A "who follows whom" list is a relationship graph, and publishing one for every member is a privacy decision nobody has made. |
 | Listing another member's friends | The count is public, the list is not. `0011` built the member's **own** friend list (`/friends`), which is caller-scoped; publishing somebody else's is the same privacy decision as publishing a follower list, and it has not been made. |
 | Friends (a mutual relationship, with a request and an answer) | Shipped in `0011_friendship.sql`: one row per pair, four functions for the life cycle, one derived status and `/friends` for the member's own list and requests. |

@@ -309,6 +309,65 @@ Two consequences are deliberate and worth stating:
   not an accident: a `declined` status would have to be readable by the person
   who was declined, and that is a worse disclosure than the one it prevents.
 
+### Profile favourites (migration 0013)
+
+A favourite list is **member-written content on a profile**, which puts it on the
+other side of the line from a follow or a friendship: the member is writing about
+themselves, not consenting to somebody else. So it needs no consent model — but it
+does need the same write discipline as `friendships`, because the table is
+attacker-reachable through PostgREST and a direct write could target another
+member's profile row.
+
+* `public.profile_favorites` has an INSERT, UPDATE and DELETE policy: none. It has
+  no write privilege either. The only writer is
+  `public.set_profile_favorites(p_kind text, p_items jsonb)`, a
+  `security definer` function that starts from `auth.uid()` and replaces one
+  shelf for that caller. There is no argument naming the owner, so there is
+  nothing to tamper with: the profile written is always the caller's own.
+* It sets `search_path = ''` and schema-qualifies every identifier, like every
+  other definer function in the schema.
+* **Reads are the profile's reads.** The one SELECT policy is
+  `using (public.profile_is_readable(profile_id))` — the same predicate that
+  guards `profiles`. A private profile's lists are readable to the member, to an
+  accepted friend and to a pending requester, and to nobody else; a block wins
+  over all of it, in either direction, because it is checked inside that
+  predicate. The feature deliberately does not restate visibility, so it cannot
+  drift from the profile it belongs to.
+* **The cap and the shape are the database's.** `position` is unique per
+  `(profile_id, kind)` and bounded to 0–9, and `profile_favorites_shape_valid`
+  pins which columns each `kind` may fill — so a crafted RPC call cannot store a
+  channel with an end year, a book without an author, or an eleventh entry, even
+  though the Zod schema also refuses all three. The schema is the good error
+  message; the constraint is what makes it true.
+* **One shelf per call.** The function deletes and re-inserts the rows of a single
+  `kind` inside one transaction, so a save can neither leave a half-written shelf
+  nor touch the other three.
+
+### Profile identity fields (migration 0014)
+
+`occupation`, `birth_date`, `gender` and `country` are **the member's own data on
+their own row**, which is the other side of the line from a follow or a
+friendship: nothing here describes a relationship or another member's consent, so
+it needs no new policy, no new privilege and no definer function. A member already
+has `select, insert, update` on `profiles` (0003) and RLS already scopes those to
+`id = auth.uid()`, so:
+
+* **Nobody can write anybody else's.** The update policy is the existing
+  `profiles_update_own`; a crafted `PATCH` could only ever target a row the caller
+  already owns. There is no identity field that is writable for another member.
+* **The raw birth date has exactly one reader.** It is read by the member's own
+  editor and by `v_profile_detail`, and the public card reduces it to a zodiac
+  sign through one pure function (`zodiacFor`). Nothing renders the date itself,
+  and no other member can ask for it: the view is `security_invoker`, so the same
+  `profiles_select_visible` predicate decides who may read the row at all.
+* **The checks are shape, not policy.** `profiles_gender_valid` mirrors the three
+  stored values, `profiles_country_valid` requires two uppercase letters, and
+  `profiles_occupation_length` bounds the text. The Zod schema is the readable
+  error; the constraints are what make the shape true for a request that skipped
+  the form. There is deliberately **no** range check on `birth_date`: `current_date`
+  is not immutable so a `check` cannot express "not in the future", and the worst a
+  hand-written request buys is a wrong zodiac on the caller's own profile.
+
 ### Notifications (migration 0010)
 
 A notification is a fact about a member, written into their inbox by somebody
@@ -950,3 +1009,49 @@ If you are auditing this MVP, these are the highest-value checks, in order:
       work while it is off;
     * confirm the browser never receives a Google client secret: search the built
       client bundles for the secret and for `service_role` — both must be absent.
+13. Walk the favourite lists once, because nothing automated has written one
+    (§3, "Profile favourites"). Two accounts are enough: A and B.
+    * as A, `insert into public.profile_favorites (profile_id, kind, position,
+      title) values ('<A>', 'book', 0, 'Clean Code')` must fail with `42501`.
+      Then repeat it with `profile_id = '<B>'` and confirm the same refusal — the
+      caller-argument that does not exist is the point of the function;
+    * `select public.set_profile_favorites('book', '[{"position":0,"title":"Clean
+      Code","credit":"Robert C. Martin"}]')` as A must return 1, and
+      `select * from public.profile_favorites` as A must show that one row; as B
+      the same select must return **zero** rows for A's profile once A is private
+      and B is not an accepted friend;
+    * `select public.set_profile_favorites('movie', '[{"position":0,"title":"Heat",
+      "credit":"Mann"}]')` must be refused by
+      `profile_favorites_shape_valid` — a film may not carry an author — even
+      though the function accepted the call;
+    * an eleventh entry (`position` 0..10) must raise `TOO_MANY_FAVORITES`, and
+      two entries at `position = 0` must raise `23505` from the unique index;
+    * `select public.set_profile_favorites('book', '[]')` must return 0 and leave
+      the other three shelves untouched — the delete covers one `kind` only;
+    * a second call with the same `kind` must replace rather than append, and the
+      rows must come back in `position` order;
+    * with A `private` and no friendship, B's `select * from
+      public.profile_favorites where profile_id = '<A>'` must return zero rows;
+      after A accepts B's friend request it must return A's rows (the read policy
+      is `profile_is_readable`, so this is really a check that favourites did not
+      invent a visibility rule of their own); after B blocks A it must return to
+      zero rows for both directions.
+14. Walk the identity fields once, because nothing automated has written one
+    (§3, "Profile identity fields"). Two accounts are enough: A and B.
+    * as A, `update public.profiles set occupation = 'Backend developer',
+      birth_date = '1995-04-02', gender = 'male', country = 'EG' where id = '<A>'`
+      must succeed, and the same statement with `where id = '<B>'` must change
+      **zero** rows — the existing `profiles_update_own` policy is the whole
+      control, so a member can only ever write their own row;
+    * `update public.profiles set gender = 'other'` must fail with `23514` from
+      `profiles_gender_valid`; `set country = 'Egypt'` and `set country = 'eg'`
+      must both fail `profiles_country_valid`; `set occupation =
+      repeat('x', 81)` must fail `profiles_occupation_length`;
+    * `select occupation, country, birth_date from public.v_profile_detail where
+      username = '<A>'` must return the values (the view is `security_invoker`, so
+      the same visibility that gates the profile gates these columns — check it
+      returns nothing for B while A is private);
+    * on a database with the account editor open, save the form with a birth date
+      in the future and confirm the Zod rule refuses it (the database has no such
+      check, by design — see §3), then save a real one and confirm the profile
+      card shows a zodiac sign and never the date.

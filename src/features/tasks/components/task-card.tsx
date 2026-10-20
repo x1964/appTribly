@@ -13,7 +13,7 @@ import type { TaskFormDefaults } from "@/features/tasks/schemas";
 /**
  * One task on the board.
  *
- * The whole board is editable by the tribe's members, which is the point of a
+ * The whole board is editable by the community's members, which is the point of a
  * small team's board; `overdue` is computed on the server and passed down, so the
  * badge cannot flicker between two clocks on the same screen.
  */

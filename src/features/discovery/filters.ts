@@ -1,6 +1,7 @@
 import {
   COLLABORATION_GOALS,
   EXPERIENCE_LEVEL_VALUES,
+  INTEREST_VALUES,
   PRIMARY_ROLE_VALUES,
 } from "@/lib/constants";
 import { parsePage, sanitizeSearchTerm } from "@/lib/utils";
@@ -52,8 +53,15 @@ export function parseDiscoveryFilters(params: RawSearchParams): DiscoveryFilters
     .filter((skill) => SKILL_SLUG_PATTERN.test(skill))
     .slice(0, MAX_SELECTED);
 
+  // Interests are checked against the same catalogue the database enforces, so
+  // an unknown value is dropped rather than passed into the array filter.
+  const interests = [...new Set(list(params.interests))]
+    .filter((interest) => (INTEREST_VALUES as readonly string[]).includes(interest))
+    .slice(0, MAX_SELECTED);
+
   return {
     q: sanitizeSearchTerm(first(params.q)),
+    interests,
     role: oneOf(first(params.role), PRIMARY_ROLE_VALUES),
     experience: oneOf(first(params.experience), EXPERIENCE_LEVEL_VALUES),
     goals: goals.slice(0, MAX_SELECTED),
@@ -66,6 +74,7 @@ export function parseDiscoveryFilters(params: RawSearchParams): DiscoveryFilters
 export function hasActiveDiscoveryFilters(filters: DiscoveryFilters): boolean {
   return Boolean(
     filters.q ||
+      filters.interests.length > 0 ||
       filters.role ||
       filters.experience ||
       filters.goals.length > 0 ||
@@ -81,6 +90,7 @@ export function discoveryQueryString(
 ): string {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
+  if (filters.interests.length > 0) params.set("interests", filters.interests.join(","));
   if (filters.role) params.set("role", filters.role);
   if (filters.experience) params.set("experience", filters.experience);
   if (filters.city) params.set("city", filters.city);

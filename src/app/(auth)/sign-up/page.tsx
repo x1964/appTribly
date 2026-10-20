@@ -8,7 +8,7 @@ export default function SignUpPage() {
   return (
     <AuthCard
       title="Create your Tribly account"
-      description="Takes a minute. You can decide later whether other members can find you."
+      description="Tell us what you love, and we will suggest people and communities who love it too. You can decide later whether other members can find you."
       footer={
         <>
           Already have an account?{" "}

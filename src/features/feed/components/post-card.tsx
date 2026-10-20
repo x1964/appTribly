@@ -174,7 +174,12 @@ export function PostCard({
           </ul>
         ) : null}
 
-        <footer className="mt-4 border-t border-slate-200">
+        {/*
+          Full-bleed on purpose: in the reference the rule above the actions runs
+          the whole width of the card, while the controls themselves keep the
+          card's own inset. The negative margins cancel the article's padding.
+        */}
+        <footer className="-mx-4 mt-4 border-t border-slate-200 px-4">
           <PostEngagement
             postId={post.id}
             likeCount={post.likeCount}

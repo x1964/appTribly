@@ -57,7 +57,7 @@ async function TribeProjectsScreen({
   const query = await searchParams;
 
   const viewer = await requireViewer(`/tribes/${slug}/projects`);
-  if (viewer.status === "setup-required") return <SetupNotice area="Tribe projects" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Community projects" />;
 
   const tribe = await getTribeBySlug(slug);
   if (!tribe) notFound();
@@ -102,7 +102,7 @@ async function TribeProjectsScreen({
           <h2 className="text-lg font-semibold tracking-tight text-slate-900">Projects</h2>
           <p className="text-sm text-slate-600">
             {projects.length === 0
-              ? "Nothing recorded yet. Add the first thing this tribe is building."
+              ? "Nothing recorded yet. Add the first thing this community is building."
               : Object.entries(counts)
                   .map(([status, count]) => `${count} ${projectStatusLabel(status).toLowerCase()}`)
                   .join(" · ")}
@@ -145,7 +145,7 @@ async function TribeProjectsScreen({
       {isModerator ? (
         <p className="text-xs text-slate-500">
           As a{" "}
-          {tribe.viewerRole === "owner" ? "tribe owner" : "moderator"} you can edit and delete every
+          {tribe.viewerRole === "owner" ? "community owner" : "moderator"} you can edit and delete every
           project here. Members can edit the ones they own.{" "}
           <Link href={`/tribes/${tribe.slug}/tasks`} className="underline">
             Tasks

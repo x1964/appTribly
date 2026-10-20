@@ -14,7 +14,7 @@ export default function NotFound() {
         We could not find that page
       </h1>
       <p className="text-slate-600">
-        The link may be out of date, or the member, tribe or session it pointed to has been removed
+        The link may be out of date, or the member, community or session it pointed to has been removed
         or is private.
       </p>
       <div className="flex flex-wrap justify-center gap-3">
@@ -26,7 +26,7 @@ export default function NotFound() {
       <p className="text-sm text-slate-500">
         If you followed a link from another member,{" "}
         <Link href="/tribes" className="font-medium text-brand-800 underline">
-          browse the tribes
+          browse the communities
         </Link>{" "}
         instead.
       </p>

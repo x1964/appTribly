@@ -57,7 +57,7 @@ export function TribeForm({
       <TextField
         id="name"
         name="name"
-        label="Tribe name"
+        label="Community name"
         defaultValue={defaults.name}
         required
         maxLength={60}
@@ -85,7 +85,7 @@ export function TribeForm({
       <TextAreaField
         id="description"
         name="description"
-        label="What is this tribe for?"
+        label="What is this community for?"
         defaultValue={defaults.description}
         required
         maxLength={2000}
@@ -143,7 +143,7 @@ export function TribeForm({
         <SubmitButton pendingLabel="Saving…">{submitLabel}</SubmitButton>
         <p className="text-xs text-slate-500">
           {mode === "create"
-            ? "You become the owner and can hand the tribe over later."
+            ? "You become the owner and can hand the community over later."
             : "Changes are visible to members immediately."}
         </p>
       </div>

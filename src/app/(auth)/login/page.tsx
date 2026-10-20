@@ -31,7 +31,7 @@ async function LoginScreen({ searchParams }: { searchParams: SearchParams }) {
       description={
         nextPath
           ? "Sign in to continue to the page you were trying to open."
-          : "Sign in to reach your tribes and coworking sessions."
+          : "Sign in to reach people who share your interests, and the communities built around them."
       }
       notice={
         notice ?? (isSupabaseConfigured() ? null : noticeFromSearchParams({ notice: "not-configured" }))

@@ -106,7 +106,7 @@ export function TribeMembershipButton({
     if (!canLeaveTribe(viewerRole)) {
       return (
         <p className="text-sm text-slate-600">
-          You own this tribe. Transfer ownership if you want to leave it.
+          You own this community. Transfer ownership if you want to leave it.
         </p>
       );
     }
@@ -141,7 +141,7 @@ export function TribeMembershipButton({
           ) : (
             <LogIn aria-hidden="true" className="size-4" />
           )}
-          {isRequest ? "Ask to join" : "Join tribe"}
+          {isRequest ? "Ask to join" : "Join community"}
         </SubmitButton>
         {isRequest ? (
           <span className="text-sm text-slate-500">

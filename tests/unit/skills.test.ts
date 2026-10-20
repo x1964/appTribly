@@ -48,7 +48,7 @@ describe("groupSkillsByCategory", () => {
   it("orders categories the way the UI lists them and sorts names", () => {
     const groups = groupSkillsByCategory(CATALOGUE);
     expect(groups.map((group) => group.category)).toEqual(["language", "frontend", "design"]);
-    expect(groups[0]?.label).toBe("Languages");
+    expect(groups[0]?.label).toBe("Programming languages");
     expect(groups[0]?.skills.map((skill) => skill.name)).toEqual(["Rust", "TypeScript"]);
   });
 

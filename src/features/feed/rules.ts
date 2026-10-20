@@ -102,7 +102,7 @@ export const FEED_TAB_LABELS: Record<FeedTab, string> = {
   "for-you": "For You",
   latest: "Latest",
   following: "Following",
-  tribes: "Tribes",
+  tribes: "Communities",
 };
 
 export function feedTabLabel(tab: FeedTab): string {
@@ -199,10 +199,10 @@ export function recommendationSlots(
 }
 
 export const TRIBE_COVER_TONES = [
-  "from-emerald-500 via-teal-500 to-cyan-600",
+  "from-brand-500 via-teal-500 to-cyan-600",
   "from-amber-400 via-orange-500 to-rose-500",
   "from-sky-500 via-indigo-500 to-violet-600",
-  "from-lime-400 via-emerald-500 to-teal-600",
+  "from-brand-300 via-brand-600 to-teal-600",
   "from-fuchsia-500 via-purple-500 to-indigo-600",
   "from-rose-400 via-pink-500 to-fuchsia-600",
 ] as const;

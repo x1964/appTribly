@@ -62,6 +62,9 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     isBookmarked: row.is_bookmarked,
     isAuthor: row.is_author,
     tagMatches: row.tag_matches,
+    // 0015. Absent on a database without the migration, where For You simply
+    // falls back to the topic and tribe signals it did have.
+    authorSharedInterests: row.author_shared_interests ?? undefined,
     inViewerTribe: row.in_viewer_tribe,
     focusDurationMinutes: row.focus_duration_minutes,
     // `select *` returns whatever the view really holds: this column only exists
@@ -83,9 +86,10 @@ export type FeedSearchResult = Paginated<FeedPost> & { failed: boolean };
  *   filter is `is_followed_author`, which the view derives from `auth.uid()`,
  *   so the viewer's id never leaves the database.
  * * `tribes`    — posts shared inside a tribe, newest first.
- * * `for-you`   — posts that share a topic with the viewer's own skills, or land
- *   in a tribe they belong to; most matches first, then newest. Never their own
- *   posts — see the note on the query itself.
+ * * `for-you`   — posts whose author shares an interest with the viewer, posts
+ *   in a community the viewer belongs to, or posts that share a topic with the
+ *   viewer; most shared interests first, then newest. Never their own posts —
+ *   see the note on the query itself.
  *
  * The four tabs return genuinely different rows because each one is a different
  * query, not a relabelled list.
@@ -116,8 +120,16 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
       .not("tribe_id", "is", null)
       .order("created_at", { ascending: false });
   } else {
+    // For You is interest-first. A post is relevant when its author shares an
+    // interest with the viewer, when it was posted in a community the viewer
+    // belongs to, or when it carries a topic the viewer knows. Shared interests
+    // rank first, then community membership, then shared topics, then recency —
+    // every signal is one the database actually derived, so the ordering can be
+    // explained by the row itself.
     query = query
-      .or("tag_matches.gt.0,in_viewer_tribe.is.true")
+      .or("author_shared_interests.gt.0,in_viewer_tribe.is.true,tag_matches.gt.0")
+      .order("author_shared_interests", { ascending: false })
+      .order("in_viewer_tribe", { ascending: false })
       .order("tag_matches", { ascending: false })
       .order("created_at", { ascending: false });
   }

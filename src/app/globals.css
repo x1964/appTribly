@@ -6,19 +6,32 @@
  * A restrained, light-first palette: one brand green used for primary actions
  * and small accents, neutral slate surfaces everywhere else. Contrast and
  * focus states matter more than decoration here.
+ *
+ * The brand scale is built around the product's exact primary green, #00c950
+ * (brand-500). It is a *bright* green, so white text on it fails WCAG AA
+ * (white on #00c950 is about 2.2:1). Two rules keep the palette accessible:
+ *
+ *   * solid brand fills (buttons, selected chips) use `text-brand-950` — the
+ *     near-black green — which measures about 6.7:1 on brand-500 and 4.6:1 on
+ *     brand-600, so it stays readable when a hover/active state darkens the fill;
+ *   * brand text on a white surface uses brand-700 or darker (4.8:1 and up), never
+ *     brand-500/600.
+ *
+ * `--color-brand-*` is the only place a green hex is written. Components refer to
+ * the tokens, so the palette can move without touching a single className.
  */
 @theme {
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-300: #6ee7b7;
-  --color-brand-400: #34d399;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
-  --color-brand-800: #065f46;
-  --color-brand-900: #064e3b;
-  --color-brand-950: #022c22;
+  --color-brand-50: #e6faf0;
+  --color-brand-100: #c3f2da;
+  --color-brand-200: #8ce6b8;
+  --color-brand-300: #4ed693;
+  --color-brand-400: #16cb6c;
+  --color-brand-500: #00c950;
+  --color-brand-600: #00a542;
+  --color-brand-700: #008436;
+  --color-brand-800: #066a30;
+  --color-brand-900: #09542a;
+  --color-brand-950: #032e16;
 
   --color-surface: #ffffff;
   --color-surface-muted: #f8fafc;
@@ -27,18 +40,15 @@
   --color-line: #e2e8f0;
 
   /*
-   * The lime of the product header, taken from the Feed design reference.
-   *
-   * It is deliberately a *third* colour, not another green: the brand green
-   * stays the colour of actions (a button, a chip, a link), while the header is
-   * the one large surface that carries the lime. `--color-lime-ink` is the dark
-   * green the header's own text and icons use — it is what keeps a bright bar
-   * readable instead of flattening contrast. The bar has no edge line of its
-   * own: it ends in a shadow, as it does in the reference, so there is no second
-   * lime tone to keep in step with it.
+   * The application chrome — the top navbar — is the one large surface that
+   * carries the brand green, so the product is recognisable from its shell
+   * rather than from a decorative accent. `--color-chrome-ink` is the near-black
+   * brand ink written on it: white on brand-500 is only about 2.2:1, while the
+   * dark ink is about 6.7:1, so a bright bar stays readable instead of flattening
+   * contrast. The bar has no edge line of its own: it ends in a shadow.
    */
-  --color-lime-brand: #ccf23f;
-  --color-lime-ink: #1c2a06;
+  --color-chrome: var(--color-brand-500);
+  --color-chrome-ink: var(--color-brand-950);
 
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -114,13 +124,14 @@ body {
 }
 
 /*
- * The ring follows its surface. On the lime bar the emerald outline is a mid-tone
- * against a mid-tone; `lime-ink` is the near-black the bar already writes its own
- * text in, so the ring is unmistakable there. Everywhere else keeps the ring
- * above. Nothing else about focus changes — it is still one ring, made once.
+ * The ring follows its surface. On the green chrome bar the brand outline is a
+ * mid-tone against a mid-tone; `chrome-ink` is the near-black the bar already
+ * writes its own text in, so the ring is unmistakable there. Everywhere else
+ * keeps the ring above. Nothing else about focus changes — it is still one ring,
+ * made once.
  */
 .app-topbar :focus-visible {
-  outline-color: var(--color-lime-ink);
+  outline-color: var(--color-chrome-ink);
 }
 
 /* Respect people who ask for less motion. */

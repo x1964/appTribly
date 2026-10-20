@@ -7,9 +7,11 @@
  */
 
 export const APP_NAME = "Tribly";
-export const APP_TAGLINE = "Find your people. Build your skills. Grow together.";
+export const APP_TAGLINE = "Find your people through what you love.";
 export const APP_DESCRIPTION =
-  "Tribly is a place for developers, designers and independent builders to find focused technology communities, join collaborative working sessions and keep each other moving forward.";
+  "Tribly is a place to discover people and communities who share your interests — photography, books, music, cooking, hiking, gaming, travel, technology and more — and turn common passions into real connections.";
+export const APP_PROMISE =
+  "Discover people who share your interests, join communities, and turn common passions into meaningful connections and experiences.";
 
 export const PRIMARY_ROLES = [
   { value: "frontend_developer", label: "Frontend Developer" },
@@ -19,7 +21,7 @@ export const PRIMARY_ROLES = [
   { value: "freelancer", label: "Freelancer" },
   { value: "indie_hacker", label: "Indie Hacker" },
   { value: "product_builder", label: "Product Builder" },
-  { value: "other", label: "Something else in tech" },
+  { value: "other", label: "Something else" },
 ] as const;
 
 export type PrimaryRole = (typeof PRIMARY_ROLES)[number]["value"];
@@ -56,7 +58,7 @@ export const PROFILE_VISIBILITY_OPTIONS = [
   {
     value: "private",
     label: "Private",
-    hint: "Only you can see your profile. You can still use tribes and sessions.",
+    hint: "Only you can see your profile. You can still use communities and sessions.",
   },
 ] as const;
 
@@ -67,42 +69,367 @@ export const PROFILE_VISIBILITY_VALUES = PROFILE_VISIBILITY_OPTIONS.map(
   (option) => option.value,
 ) as [ProfileVisibility, ...ProfileVisibility[]];
 
-export const INTEREST_OPTIONS = [
-  { value: "web_development", label: "Web development" },
-  { value: "mobile_development", label: "Mobile development" },
-  { value: "backend_apis", label: "Backend & APIs" },
-  { value: "frontend_ui", label: "Frontend & UI" },
-  { value: "design_systems", label: "Design systems" },
-  { value: "ui_ux_design", label: "UI/UX design" },
-  { value: "devops", label: "DevOps" },
-  { value: "cloud_infrastructure", label: "Cloud infrastructure" },
-  { value: "databases", label: "Databases" },
-  { value: "data_engineering", label: "Data engineering" },
-  { value: "machine_learning", label: "Machine learning" },
-  { value: "ai_applications", label: "AI applications" },
-  { value: "open_source", label: "Open source" },
-  { value: "developer_tools", label: "Developer tools" },
-  { value: "product_management", label: "Product management" },
-  { value: "startups", label: "Startups" },
-  { value: "freelancing", label: "Freelancing" },
-  { value: "technical_writing", label: "Technical writing" },
-  { value: "security", label: "Security" },
-  { value: "testing_quality", label: "Testing & quality" },
+/**
+ * The gender choices on the account editor.
+ *
+ * Mirrors `profiles_gender_valid` in supabase/migrations/0014_profile_identity.sql.
+ * "Prefer not to say" is a real stored answer rather than an empty value, so a
+ * member who chooses it is never asked again — and an empty value means the
+ * question has not been answered yet.
+ */
+export const ACCOUNT_GENDERS = [
+  { value: "male", label: "Male" },
+  { value: "female", label: "Female" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
 
+export type AccountGender = (typeof ACCOUNT_GENDERS)[number]["value"];
+
+export const ACCOUNT_GENDER_VALUES = ACCOUNT_GENDERS.map(
+  (gender) => gender.value,
+) as [AccountGender, ...AccountGender[]];
+
+/**
+ * The interest catalogue — the vocabulary the whole product is built around.
+ *
+ * Tribly is interest-first: this list is what onboarding, the account editor and
+ * discovery are made of, and it is deliberately *general* rather than a list of
+ * job titles. Technology is one group among many, not the product's default, and
+ * it is deliberately listed near the end rather than at the top so the first
+ * thing a member sees is not a skills directory.
+ *
+ * `group` is what lets the pickers draw the catalogue in labelled blocks, so a
+ * member scrolling for "Photography" is not made to read every technology chip
+ * first. The group is presentation only — the value is what is stored and what
+ * discovery matches on.
+ *
+ * A value is a stable slug, never a display label: the label can be reworded
+ * without rewriting a single stored row. Mirrors `profiles_interests_valid` in
+ * supabase/migrations/0016_interest_catalog.sql — that constraint is the union of
+ * this list and every value the database accepted before the transformation,
+ * because members have already selected the old values and the database would
+ * reject a row it can no longer recognise. Change this list and you must widen
+ * that constraint: the completeness test in tests/unit/discovery-rules.test.ts
+ * reads the migration and fails if the two drift apart.
+ */
+export const INTEREST_GROUPS = [
+  { value: "arts", label: "Arts & Creativity", emoji: "🎨" },
+  { value: "crafts", label: "Crafts & Making", emoji: "🧶" },
+  { value: "culture", label: "Books, Writing & Culture", emoji: "📚" },
+  { value: "performing_arts", label: "Music & Performing Arts", emoji: "🎵" },
+  { value: "sports", label: "Sports & Physical Activities", emoji: "🏃" },
+  { value: "outdoors", label: "Outdoors & Adventure", emoji: "🏕️" },
+  { value: "food", label: "Food & Cooking", emoji: "🍳" },
+  { value: "wellness", label: "Lifestyle & Wellness", emoji: "🧘" },
+  { value: "games", label: "Games & Entertainment", emoji: "🎮" },
+  { value: "nature", label: "Animals & Nature", emoji: "🐕" },
+  { value: "science", label: "Science & Space", emoji: "🔬" },
+  { value: "learning", label: "Learning & Intellectual Interests", emoji: "🎓" },
+  { value: "technology", label: "Technology & Digital Interests", emoji: "💻" },
+  { value: "business", label: "Business & Entrepreneurship", emoji: "💼" },
+  { value: "media", label: "Media & Content Creation", emoji: "🎬" },
+  { value: "community", label: "Community & Social Impact", emoji: "🤝" },
+  { value: "collecting", label: "Collecting & Hobbies", emoji: "🏺" },
+] as const;
+
+export type InterestGroup = (typeof INTEREST_GROUPS)[number]["value"];
+
+export const INTEREST_GROUP_VALUES = INTEREST_GROUPS.map((group) => group.value) as [
+  InterestGroup,
+  ...InterestGroup[],
+];
+
+export const INTEREST_OPTIONS = [
+  // Arts & Creativity
+  { value: "art", label: "Art", emoji: "🎨", group: "arts" },
+  { value: "painting", label: "Painting", emoji: "🎨", group: "arts" },
+  { value: "sketching", label: "Sketching", emoji: "✏️", group: "arts" },
+  { value: "drawing", label: "Drawing", emoji: "🖍️", group: "arts" },
+  { value: "graphic_design", label: "Graphic Design", emoji: "🎨", group: "arts" },
+  { value: "creativity", label: "Creativity", emoji: "🎨", group: "arts" },
+  { value: "calligraphy", label: "Calligraphy", emoji: "✒️", group: "arts" },
+  { value: "origami", label: "Origami", emoji: "🎎", group: "arts" },
+  { value: "photography", label: "Photography", emoji: "📸", group: "arts" },
+  // Crafts & Making
+  { value: "crafts", label: "Crafts", emoji: "🧶", group: "crafts" },
+  { value: "knitting", label: "Knitting", emoji: "🧶", group: "crafts" },
+  { value: "woodworking", label: "Woodworking", emoji: "🪵", group: "crafts" },
+  { value: "pottery", label: "Pottery", emoji: "🏺", group: "crafts" },
+  { value: "diy_projects", label: "DIY Projects", emoji: "🛠️", group: "crafts" },
+  { value: "3d_printing", label: "3D Printing", emoji: "🖨️", group: "crafts" },
+  // Books, Writing & Culture
+  { value: "reading", label: "Reading", emoji: "📚", group: "culture" },
+  { value: "writing", label: "Writing", emoji: "✍️", group: "culture" },
+  { value: "culture", label: "Culture", emoji: "🌍", group: "culture" },
+  { value: "comic_books", label: "Comic Books", emoji: "📚", group: "culture" },
+  { value: "anime_manga", label: "Anime & Manga", emoji: "🇯🇵", group: "culture" },
+  { value: "philosophy", label: "Philosophy", emoji: "📜", group: "culture" },
+  { value: "history", label: "History", emoji: "🏛️", group: "culture" },
+  // Music & Performing Arts
+  { value: "music", label: "Music", emoji: "🎵", group: "performing_arts" },
+  { value: "singing", label: "Singing", emoji: "🎤", group: "performing_arts" },
+  { value: "dancing", label: "Dancing", emoji: "💃", group: "performing_arts" },
+  { value: "stand_up_comedy", label: "Stand-up Comedy", emoji: "🎭", group: "performing_arts" },
+  { value: "magic_tricks", label: "Magic Tricks", emoji: "🎩", group: "performing_arts" },
+  { value: "juggling", label: "Juggling", emoji: "🤹‍♀️", group: "performing_arts" },
+  { value: "cosplay", label: "Cosplay", emoji: "🦸‍♀️", group: "performing_arts" },
+  // Sports & Physical Activities
+  { value: "swimming", label: "Swimming", emoji: "🏊‍♂️", group: "sports" },
+  { value: "running", label: "Running", emoji: "🏃‍♂️", group: "sports" },
+  { value: "gym", label: "Gym", emoji: "🏋️‍♂️", group: "sports" },
+  { value: "archery", label: "Archery", emoji: "🎯", group: "sports" },
+  { value: "golf", label: "Golf", emoji: "⛳", group: "sports" },
+  { value: "tennis", label: "Tennis", emoji: "🎾", group: "sports" },
+  { value: "basketball", label: "Basketball", emoji: "🏀", group: "sports" },
+  { value: "soccer", label: "Soccer", emoji: "⚽", group: "sports" },
+  { value: "volleyball", label: "Volleyball", emoji: "🏐", group: "sports" },
+  { value: "table_tennis", label: "Table Tennis", emoji: "🏓", group: "sports" },
+  { value: "martial_arts", label: "Martial Arts", emoji: "🥋", group: "sports" },
+  { value: "parkour", label: "Parkour", emoji: "🏃‍♂️", group: "sports" },
+  // Outdoors & Adventure
+  { value: "hiking", label: "Hiking", emoji: "🥾", group: "outdoors" },
+  { value: "rock_climbing", label: "Rock Climbing", emoji: "🧗‍♂️", group: "outdoors" },
+  { value: "skiing", label: "Skiing", emoji: "⛷️", group: "outdoors" },
+  { value: "snowboarding", label: "Snowboarding", emoji: "🏂", group: "outdoors" },
+  { value: "fishing", label: "Fishing", emoji: "🎣", group: "outdoors" },
+  { value: "camping", label: "Camping", emoji: "🏕️", group: "outdoors" },
+  { value: "horseback_riding", label: "Horseback Riding", emoji: "🏇", group: "outdoors" },
+  { value: "scuba_diving", label: "Scuba Diving", emoji: "🤿", group: "outdoors" },
+  { value: "surfing", label: "Surfing", emoji: "🏄‍♂️", group: "outdoors" },
+  { value: "skydiving", label: "Skydiving", emoji: "🪂", group: "outdoors" },
+  { value: "paragliding", label: "Paragliding", emoji: "🪁", group: "outdoors" },
+  { value: "sailing", label: "Sailing", emoji: "⛵", group: "outdoors" },
+  { value: "horse_racing", label: "Horse Racing", emoji: "🏇", group: "outdoors" },
+  { value: "urban_exploration", label: "Urban Exploration", emoji: "🏙️", group: "outdoors" },
+  // Food & Cooking
+  { value: "cooking", label: "Cooking", emoji: "🍳", group: "food" },
+  { value: "baking", label: "Baking", emoji: "🧁", group: "food" },
+  { value: "veganism", label: "Veganism", emoji: "🥗", group: "food" },
+  { value: "coffee_roasting", label: "Coffee Roasting", emoji: "☕", group: "food" },
+  // Lifestyle & Wellness
+  { value: "yoga", label: "Yoga", emoji: "🧘‍♀️", group: "wellness" },
+  { value: "meditation", label: "Meditation", emoji: "🧘‍♂️", group: "wellness" },
+  { value: "mindfulness", label: "Mindfulness", emoji: "🧘‍♀️", group: "wellness" },
+  { value: "personal_development", label: "Personal Development", emoji: "🎯", group: "wellness" },
+  { value: "ambition", label: "Ambition", emoji: "🌟", group: "wellness" },
+  { value: "tattoos", label: "Tattoos", emoji: "💉", group: "wellness" },
+  { value: "piercings", label: "Piercings", emoji: "💍", group: "wellness" },
+  { value: "travel", label: "Traveling", emoji: "✈️", group: "wellness" },
+  // Games & Entertainment
+  { value: "chess", label: "Chess", emoji: "♟️", group: "games" },
+  { value: "gaming", label: "Gaming", emoji: "🎮", group: "games" },
+  { value: "board_games", label: "Board Games", emoji: "🎲", group: "games" },
+  // Animals & Nature
+  { value: "pets", label: "Pets", emoji: "🐕", group: "nature" },
+  { value: "bird_watching", label: "Bird Watching", emoji: "🦜", group: "nature" },
+  { value: "aquarium_keeping", label: "Aquarium Keeping", emoji: "🐠", group: "nature" },
+  { value: "beekeeping", label: "Beekeeping", emoji: "🐝", group: "nature" },
+  { value: "gardening", label: "Gardening", emoji: "🌱", group: "nature" },
+  { value: "environmentalism", label: "Environmentalism", emoji: "🌍", group: "nature" },
+  // Science & Space
+  { value: "science", label: "Science", emoji: "🔬", group: "science" },
+  { value: "astronomy", label: "Astronomy", emoji: "🌌", group: "science" },
+  { value: "astrology", label: "Astrology", emoji: "♈", group: "science" },
+  { value: "space_exploration", label: "Space Exploration", emoji: "🚀", group: "science" },
+  { value: "psychology", label: "Psychology", emoji: "🧠", group: "science" },
+  { value: "cognitive_science", label: "Cognitive Science", emoji: "🧠", group: "science" },
+  { value: "mathematics", label: "Mathematics", emoji: "➗", group: "science" },
+  { value: "cryptography", label: "Cryptography", emoji: "🔐", group: "science" },
+  { value: "stargazing", label: "Stargazing", emoji: "🌠", group: "science" },
+  // Learning & Intellectual Interests
+  { value: "learning", label: "Learning", emoji: "🎓", group: "learning" },
+  { value: "language_learning", label: "Language Learning", emoji: "🗣️", group: "learning" },
+  { value: "sign_language", label: "Sign Language", emoji: "🤟", group: "learning" },
+  { value: "critical_thinking", label: "Critical Thinking", emoji: "🧐", group: "learning" },
+  { value: "problem_solving", label: "Problem Solving", emoji: "🧩", group: "learning" },
+  { value: "debating", label: "Debating", emoji: "🗣️", group: "learning" },
+  { value: "conversation", label: "Conversation", emoji: "💬", group: "learning" },
+  // Technology & Digital Interests
+  { value: "coding", label: "Coding", emoji: "💻", group: "technology" },
+  { value: "software_engineering", label: "Software Engineering", emoji: "💻", group: "technology" },
+  { value: "web_development", label: "Web Development", emoji: "🌐", group: "technology" },
+  { value: "mobile_development", label: "Mobile App Development", emoji: "📱", group: "technology" },
+  { value: "game_development", label: "Game Development", emoji: "🕹️", group: "technology" },
+  { value: "data_science", label: "Data Science", emoji: "📊", group: "technology" },
+  { value: "machine_learning", label: "Machine Learning", emoji: "🤖", group: "technology" },
+  { value: "ai", label: "AI", emoji: "🤖", group: "technology" },
+  { value: "blockchain", label: "Blockchain", emoji: "⛓️", group: "technology" },
+  { value: "cryptocurrency", label: "Cryptocurrency", emoji: "💰", group: "technology" },
+  { value: "virtual_reality", label: "Virtual Reality", emoji: "🥽", group: "technology" },
+  { value: "augmented_reality", label: "Augmented Reality", emoji: "📱", group: "technology" },
+  { value: "robotics", label: "Robotics", emoji: "🦾", group: "technology" },
+  { value: "drones", label: "Drones", emoji: "🛸", group: "technology" },
+  { value: "iot", label: "IoT", emoji: "🏠", group: "technology" },
+  { value: "cloud_computing", label: "Cloud Computing", emoji: "☁️", group: "technology" },
+  { value: "cybersecurity", label: "Cybersecurity", emoji: "🔒", group: "technology" },
+  { value: "ui_ux_design", label: "UX/UI Design", emoji: "🖌️", group: "technology" },
+  // Business & Entrepreneurship
+  { value: "startups", label: "Startups", emoji: "🚀", group: "business" },
+  { value: "entrepreneurship", label: "Entrepreneurship", emoji: "💼", group: "business" },
+  { value: "digital_marketing", label: "Digital Marketing", emoji: "📈", group: "business" },
+  { value: "ecommerce", label: "E-commerce", emoji: "🛒", group: "business" },
+  // Media & Content Creation
+  { value: "youtube", label: "YouTube", emoji: "📺", group: "media" },
+  { value: "content_creation", label: "Content Creation", emoji: "🎬", group: "media" },
+  { value: "social_media", label: "Social Media", emoji: "📱", group: "media" },
+  { value: "podcasting", label: "Podcasting", emoji: "🎙️", group: "media" },
+  { value: "blogging", label: "Blogging", emoji: "💻", group: "media" },
+  { value: "vlogging", label: "Vlogging", emoji: "📹", group: "media" },
+  // Community & Social Impact
+  { value: "volunteering", label: "Volunteering", emoji: "🤝", group: "community" },
+  { value: "community_building", label: "Community Building", emoji: "🏘️", group: "community" },
+  // Collecting & Hobbies
+  { value: "collecting_stamps", label: "Collecting Stamps", emoji: "📮", group: "collecting" },
+  { value: "collecting_coins", label: "Collecting Coins", emoji: "🪙", group: "collecting" },
+  { value: "antique_collecting", label: "Antique Collecting", emoji: "🏺", group: "collecting" },
+] as const;
+
+export type InterestValue = (typeof INTEREST_OPTIONS)[number]["value"];
+
+export const INTEREST_VALUES = INTEREST_OPTIONS.map((option) => option.value) as [
+  InterestValue,
+  ...InterestValue[],
+];
+
+/** The catalogue grouped, in declaration order, for the labelled pickers. */
+export function interestOptionsByGroup(): Array<{
+  value: InterestGroup;
+  label: string;
+  emoji: string;
+  options: Array<(typeof INTEREST_OPTIONS)[number]>;
+}> {
+  return INTEREST_GROUPS.map((group) => ({
+    value: group.value,
+    label: group.label,
+    emoji: group.emoji,
+    options: INTEREST_OPTIONS.filter((option) => option.group === group.value),
+  })).filter((group) => group.options.length > 0);
+}
+
+/**
+ * Readable labels for interest values that are no longer selectable.
+ *
+ * The transformation replaced the catalogue, but members who joined earlier
+ * still carry the old slugs on their profile. Those values stay valid in the
+ * database (see `profiles_interests_valid`) and are never rewritten, so they
+ * have to keep rendering as words rather than as `learning_new_skills`. The map
+ * is display-only: nothing here can be selected or written again, and a value
+ * missing from both lists still falls back to a humanised slug.
+ */
+export const LEGACY_INTEREST_LABELS: Record<string, string> = {
+  // The technology-only catalogue the product started with (0001).
+  backend_apis: "Backend & APIs",
+  frontend_ui: "Frontend & UI",
+  design_systems: "Design systems",
+  devops: "DevOps",
+  cloud_infrastructure: "Cloud infrastructure",
+  databases: "Databases",
+  data_engineering: "Data engineering",
+  ai_applications: "AI applications",
+  open_source: "Open source",
+  developer_tools: "Developer tools",
+  product_management: "Product management",
+  freelancing: "Freelancing",
+  technical_writing: "Technical writing",
+  security: "Security",
+  testing_quality: "Testing & quality",
+  // The general catalogue that briefly preceded this one (0015).
+  drawing_illustration: "Drawing & illustration",
+  crafts_diy: "Crafts & DIY",
+  fiction: "Fiction",
+  poetry: "Poetry",
+  book_clubs: "Book clubs",
+  comics_manga: "Comics & manga",
+  music_listening: "Music",
+  playing_instruments: "Playing an instrument",
+  concerts: "Live concerts",
+  music_production: "Music production",
+  movies: "Movies",
+  tv_series: "TV series",
+  anime: "Anime",
+  documentaries: "Documentaries",
+  theatre: "Theatre",
+  video_games: "Video games",
+  tabletop_rpg: "Tabletop RPGs",
+  esports: "Esports",
+  football: "Football",
+  cycling: "Cycling",
+  gym_training: "Gym training",
+  healthy_eating: "Healthy eating",
+  backpacking: "Backpacking",
+  road_trips: "Road trips",
+  languages: "Languages",
+  local_exploring: "Exploring my area",
+  coffee: "Coffee",
+  restaurants_food: "Food & restaurants",
+  vegetarian_vegan: "Vegetarian & vegan",
+  photo_editing: "Photo editing",
+  film_photography: "Film photography",
+  learning_new_skills: "Learning new skills",
+  study_groups: "Study groups",
+  public_speaking: "Public speaking",
+  mentoring: "Mentoring",
+  space: "Space",
+  physics: "Physics",
+  biology: "Biology",
+  environment_science: "Environmental science",
+  nature: "Nature",
+  animals_pets: "Animals & pets",
+  sustainability: "Sustainability",
+  side_projects: "Side projects",
+  marketing: "Marketing",
+  investing: "Investing",
+  community_service: "Community service",
+  animal_welfare: "Animal welfare",
+  environmental_causes: "Environmental causes",
+  fashion: "Fashion",
+  home_decor: "Home decor",
+  collecting: "Collecting",
+  self_improvement: "Self-improvement",
+  cars: "Cars",
+};
+
+/**
+ * What a member is open to doing with others.
+ *
+ * These started as developer-only collaboration modes (pair programming, code
+ * review). They are now general "things to do together" — the technical ones stay
+ * because a member may still want them, but they are a minority: learning,
+ * books, games, sport, recommendations and shared activities are all first-class.
+ * Nothing here is required to belong, and the profile editor marks the whole
+ * section optional.
+ *
+ * Mirrors `profiles_collaboration_goals_valid` in
+ * supabase/migrations/0017_general_collaboration_goals.sql — that constraint is
+ * the union of this list and the original eight, so a member who picked a
+ * developer option keeps it.
+ */
 export const COLLABORATION_GOALS = [
+  // Things to do together (general)
+  { value: "learn_together", label: "Learn something together" },
+  { value: "explore_hobby", label: "Explore a shared hobby" },
+  { value: "book_club", label: "Discuss books and ideas" },
+  { value: "play_games", label: "Play games together" },
+  { value: "practice_sport", label: "Practise a sport together" },
+  { value: "exchange_recommendations", label: "Exchange recommendations" },
+  { value: "attend_activities", label: "Attend activities together" },
+  { value: "create_together", label: "Create something together" },
+  { value: "volunteer_together", label: "Volunteer together" },
+  { value: "share_experiences", label: "Share experiences" },
+  { value: "meet_people", label: "Meet people with similar interests" },
+  { value: "networking", label: "Networking" },
+  // Technical collaboration (kept available, no longer the default)
   { value: "pair_programming", label: "Pair programming" },
   { value: "code_review", label: "Code review partners" },
+  { value: "build_together", label: "Build something together" },
+  { value: "open_source_contribution", label: "Open source contribution" },
   { value: "study_group", label: "Study groups" },
   { value: "portfolio_feedback", label: "Portfolio feedback" },
-  { value: "build_together", label: "Build something together" },
   { value: "mentoring", label: "Mentoring" },
-  { value: "networking", label: "Networking" },
-  { value: "open_source_contribution", label: "Open source contribution" },
 ] as const;
 
 export const SKILL_CATEGORIES = [
-  { value: "language", label: "Languages" },
+  { value: "language", label: "Programming languages" },
   { value: "frontend", label: "Frontend" },
   { value: "backend", label: "Backend" },
   { value: "database", label: "Databases" },
@@ -115,7 +442,17 @@ export const SKILL_CATEGORIES = [
   { value: "product", label: "Product" },
 ] as const;
 
+/**
+ * The categories a community (tribe) belongs to.
+ *
+ * Widened alongside the interest catalogue: a community is where an interest is
+ * explored together, so the list covers hobbies and causes as well as the
+ * technology categories the product started with. The technology and earlier
+ * general values are kept unchanged because communities already use them; see
+ * supabase/migrations/0016_interest_catalog.sql, which mirrors this list.
+ */
 export const TRIBE_CATEGORIES = [
+  // Technology (kept from the original list — existing communities use these)
   { value: "frontend", label: "Frontend" },
   { value: "backend", label: "Backend" },
   { value: "full_stack", label: "Full-stack" },
@@ -128,6 +465,28 @@ export const TRIBE_CATEGORIES = [
   { value: "freelancing", label: "Freelancing" },
   { value: "indie_hacking", label: "Indie hacking" },
   { value: "career", label: "Career & growth" },
+  // Interests beyond technology
+  { value: "technology", label: "Technology" },
+  { value: "art", label: "Art & creativity" },
+  { value: "books", label: "Books & reading" },
+  { value: "music", label: "Music" },
+  { value: "movies", label: "Movies & TV" },
+  { value: "gaming", label: "Gaming" },
+  { value: "sports", label: "Sports" },
+  { value: "fitness", label: "Fitness & wellness" },
+  { value: "travel", label: "Travel" },
+  { value: "food", label: "Food & cooking" },
+  { value: "photography", label: "Photography" },
+  { value: "education", label: "Education & learning" },
+  { value: "science", label: "Science" },
+  { value: "nature", label: "Nature & outdoors" },
+  { value: "entrepreneurship", label: "Entrepreneurship" },
+  { value: "volunteering", label: "Volunteering & causes" },
+  { value: "lifestyle", label: "Lifestyle & hobbies" },
+  { value: "crafts", label: "Crafts & making" },
+  { value: "outdoors", label: "Outdoors & adventure" },
+  { value: "media", label: "Media & content" },
+  { value: "collecting", label: "Collecting & hobbies" },
 ] as const;
 
 export type TribeCategory = (typeof TRIBE_CATEGORIES)[number]["value"];
@@ -141,17 +500,17 @@ export const TRIBE_VISIBILITY_OPTIONS = [
   {
     value: "public",
     label: "Public tribe",
-    hint: "Anyone can see the tribe and join instantly.",
+    hint: "Anyone can see the community and join instantly.",
   },
   {
     value: "private",
     label: "Private tribe",
-    hint: "Anyone can see the tribe exists and ask to join. A moderator decides.",
+    hint: "Anyone can see the community exists and ask to join. A moderator decides.",
   },
   {
     value: "invite_only",
     label: "Invite only",
-    hint: "Only members see the tribe. Nobody can ask to join: a moderator invites them.",
+    hint: "Only members see the community. Nobody can ask to join: a moderator invites them.",
   },
 ] as const;
 
@@ -239,8 +598,71 @@ export const PAGINATION = {
 /**
  * Upper bound on how many skills a profile may list. Mirrors the limit enforced
  * by `public.set_profile_skills()` in the migration.
+ *
+ * The interface no longer edits skills — the technical-skills section was removed
+ * from `/settings/profile` so the product is interest-first — but the database
+ * limit (and the stored skills it protects) still exists, so the number stays
+ * documented here beside the constraint it mirrors.
  */
 export const MAX_PROFILE_SKILLS = 15;
+
+/**
+ * The four lists of favourites a member writes about themselves.
+ *
+ * Mirrors the `profile_favorites_kind_valid` constraint in
+ * supabase/migrations/0013_profile_favorites.sql — change one and you must ship
+ * the other. The kind is not only a label: it decides which of the entry's
+ * three optional fields that entry may carry at all.
+ *
+ *   * `book`    — a credit (the author).
+ *   * `channel` — a credit (the handle, as the member writes it).
+ *   * `movie`   — a year.
+ *   * `show`    — a year, and an optional end year (null: still running).
+ *
+ * `profile_favorites_shape_valid` enforces that shape in the database; this list
+ * is what stops a value the interface has no card for from reaching it.
+ */
+export const FAVORITE_KINDS = [
+  { value: "book", label: "Favorite Books" },
+  { value: "channel", label: "Favorite Channels" },
+  { value: "movie", label: "Favorite Movies" },
+  { value: "show", label: "Favorite Shows" },
+] as const;
+
+export type FavoriteKind = (typeof FAVORITE_KINDS)[number]["value"];
+
+export const FAVORITE_KIND_VALUES = FAVORITE_KINDS.map((kind) => kind.value) as [
+  FavoriteKind,
+  ...FavoriteKind[],
+];
+
+/**
+ * How many entries one list may hold.
+ *
+ * Mirrors `profile_favorites_position_valid` (positions 0..9, unique per
+ * profile and kind), which is what makes a list at most ten long;
+ * `set_profile_favorites` refuses an eleventh by name.
+ */
+export const MAX_PROFILE_FAVORITES = 10;
+
+/** Entry text limits. Mirror the length checks in the same migration. */
+export const FAVORITE_TITLE_LENGTH = { min: 1, max: 120 } as const;
+export const FAVORITE_CREDIT_LENGTH = { min: 1, max: 120 } as const;
+
+/**
+ * The years a film or a show may carry. Mirrors `profile_favorites_year_valid`.
+ */
+export const FAVORITE_YEAR_RANGE = { min: 1800, max: 2200 } as const;
+
+/**
+ * How many entries of a profile list are drawn before the card offers the rest.
+ *
+ * Five, which is what the design reference draws and what keeps a profile from
+ * becoming one member's taste in full. Nothing is hidden: the card says how many
+ * more there are and opens them in place. Shared by the interests card and the
+ * favourite cards, so the two cannot fold at different counts.
+ */
+export const LIST_PREVIEW_COUNT = 5;
 
 /**
  * Profile pictures.
@@ -319,7 +741,7 @@ export const POST_COMMENT_PAGE_SIZE = 50;
 export const RESERVED_TRIBE_SLUGS = new Set(["new"]);
 
 /**
- * Tribe chat limits. Mirrors the CHECK constraint and the rate-limit trigger in
+ * Community chat limits. Mirrors the CHECK constraint and the rate-limit trigger in
  * supabase/migrations/0007_tribe_workspace.sql — change one and you must change
  * the other.
  */

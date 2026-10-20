@@ -180,7 +180,7 @@ export async function updateTribeAction(
     return errorState(toUserMessage(error, "We could not update the tribe. Please try again."));
   }
 
-  if (!data) return errorState("Only the tribe owner can change its details.");
+  if (!data) return errorState("Only the community owner can change its details.");
 
   revalidateTribe(data.slug);
   redirect(`/tribes/${data.slug}?notice=tribe-updated`);

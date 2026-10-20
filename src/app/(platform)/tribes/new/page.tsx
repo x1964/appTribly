@@ -21,7 +21,7 @@ export default function NewTribePage() {
 
 async function NewTribeScreen() {
   const viewer = await requireViewer("/tribes/new");
-  if (viewer.status === "setup-required") return <SetupNotice area="Starting a tribe" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Starting a community" />;
 
   const catalogue = await getSkillCatalogue();
   const groups = groupSkillsByCategory(catalogue);
@@ -36,7 +36,7 @@ async function NewTribeScreen() {
           <ArrowLeft aria-hidden="true" className="size-4" />
           Back to tribes
         </Link>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">Start a tribe</h1>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">Start a community</h1>
         <p className="mt-1 text-slate-600">
           A tribe is a small community around one thing. Keep it narrow enough that members can
           recognise each other.
@@ -46,7 +46,7 @@ async function NewTribeScreen() {
       {!viewer.profile?.onboarding_completed_at ? (
         <Alert tone="warning" title="Your profile is not finished">
           <p>
-            Members judge a tribe by its owner.{" "}
+            Members judge a community by its owner.{" "}
             <Link href="/onboarding" className="font-medium underline">
               Finish your profile
             </Link>{" "}
@@ -61,7 +61,7 @@ async function NewTribeScreen() {
             mode="create"
             maxTags={MAX_TRIBE_TAGS}
             tagGroups={groups}
-            submitLabel="Create tribe"
+            submitLabel="Create community"
             defaults={{
               name: "",
               slug: "",

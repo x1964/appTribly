@@ -239,6 +239,76 @@ again. See "When `db push` says a table already exists" below.
 > new member's display name is just derived from their address and they change it
 > in settings. Google's profile picture is deliberately **not** imported: the
 > column stores a relative object key in the member's own folder, never a URL.
+>
+> `0013_profile_favorites.sql` adds the four favourite lists a member writes on
+> their own profile (books, channels, films, shows). One table
+> (`public.profile_favorites`) holds all four: `kind` says which shelf a row is
+> on, `position` orders it, and a check constraint enforces the shape each kind
+> is allowed (a book has an author and no year, a show has a first and a last
+> year, a channel has a handle). Like `friendships`, **nobody writes it from the
+> application**: there are no `insert`, `update` or `delete` policies, and the
+> only writer is `public.set_profile_favorites(p_kind, p_items)`, a
+> `security definer` function that re-derives the caller from `auth.uid()` and
+> replaces one shelf in a single transaction (delete + insert). Reads go through
+> the existing `public.profile_is_readable` policy, so a private profile's lists
+> and a blocked viewer's are covered without restating visibility. It is
+> **strictly additive** — one table, one index, one policy, one function, one
+> `grant` — and creates no view. Until it is applied, a profile says its
+> favourite lists need a database update (PostgREST reports `42P01`/`PGRST205`,
+> which the read maps to that notice) instead of drawing five empty shelves.
+>
+> `0014_profile_identity.sql` adds the four identity fields the account editor
+> (`/account/edit`) collects: `profiles.occupation`, `birth_date`, `gender` and
+> `country`. It is **strictly additive** — four nullable columns, three check
+> constraints (occupation length, the three gender values, and the ISO
+> 3166-1 alpha-2 shape of a country) and one replaced view
+> (`v_profile_detail`, with the three new columns appended to the end). It changes
+> no policy and no privilege: a member already has `select, insert, update` on
+> their own `profiles` row, and RLS already scopes it, so a new column needs no new
+> rule. There is deliberately no range constraint on `birth_date`: `current_date`
+> is not immutable, so a check cannot express "not in the future" — the editor's
+> Zod rule does, and a hand-written request could only set the member's own row.
+> The raw birth date is never drawn on a profile; the card reduces it to a zodiac
+> sign. Until 0014 is applied, `/account/edit` says the account editor needs a
+> database update instead of drawing a form whose Save could not land, and every
+> other page keeps working.
+>
+> `0015_interest_communities.sql` is the interest-first transformation. It
+> **widens** two existing `check` constraints — `profiles_interests_valid` now
+> spans the general catalogue (technology is one group of seventeen) and
+> `tribes_category_valid` gains the interest categories a community can be
+> created in — keeping every value they already accepted, so no stored row is
+> invalidated and no `update` is run. It adds two `security definer` helpers,
+> `public.shared_interest_count(viewer, other)` and
+> `public.shared_interest_list(viewer, other)`, shaped like the existing
+> `shared_skill_count` / `shared_goal_count`, and **appends** columns to two
+> views: `v_profile_discovery` (`shared_interests`, `shared_interest_values`) and
+> `v_post_feed` (`author_shared_interests`). Appending is required — a view may
+> not reorder its columns (42P16) — and it preserves the grants from 0001/0003.
+> There is no new table, no new policy and no privilege change. Until it is
+> applied, the app still runs: discovery falls back to the skill/goal signals it
+> had, and the shared-interest line is simply absent, but **any write of a new
+> interest value or a new community category is rejected by the database**, so
+> apply 0015 before the new catalogue is used in production.
+>
+> `0016_interest_catalog.sql` makes the final general catalogue authoritative: 125
+> interests across 17 groups, with technology as one group among many. It again
+> **widens** the same two `check` constraints to the new values **plus every value
+> they already accepted**, so no row is invalidated and nothing is deleted: a
+> member who picked a value from an earlier catalogue keeps it, and the UI renders
+> it through `LEGACY_INTEREST_LABELS`. It is self-contained — it re-creates the
+> `shared_interest_*` helpers and the two views exactly as 0015 defined them, so it
+> is safe to apply whether or not 0015 was applied first. Until 0016 is applied,
+> new-catalogue values are rejected; apply it before the new catalogue is used in
+> production.
+>
+> `0017_general_collaboration_goals.sql` **widens** `profiles_goals_valid` so the
+> "what you would like to do with others" list is no longer programming-only: the
+> eight original technical goals stay valid and twelve general ones are added
+> (networking, swap recommendations, study together, and so on). It is
+> widen-only — it never removes a value — and re-runnable. Until it is applied,
+> the new goals are rejected by the database and the profile editor shows the
+> existing ones.
 
 ### Checking the grants landed
 
@@ -495,6 +565,9 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | A profile shows `Following needs a database update`, or the Following feed view reports that it could not load | Migration `0009_follows.sql` has not been applied, so `public.follows` and the follow columns on `v_profile_detail`/`v_post_feed` do not exist (PostgREST reports `PGRST205`/`42703`). Every other page keeps working, and the profile deliberately renders no counts rather than zeroes. Apply 0009. See §4. |
 | The bell shows no badge, and opening it says `Notifications need a database update` | Migration `0010_notifications.sql` has not been applied, so `public.notifications` and `v_notification_list` do not exist (PostgREST reports `PGRST205`/`42P01`). Every page keeps working, and the bell deliberately shows no count rather than a zero it cannot back up. Apply 0010. See §4. |
 | `/friends` says it needs a database update, and a profile draws a follow button but no friend control | Migration `0011_friendship.sql` has not been applied, so `public.friendships` and `v_friend_list` do not exist and the friendship columns are missing from `v_profile_detail`/`v_post_feed`/`v_profile_discovery` (PostgREST reports `PGRST205`/`42P01`, and the read model reports no friendship column). Every other page keeps working: the profile draws no friend count rather than a zero, and no *Add friend* button that could only fail. Apply 0011. See §4. |
+| A profile says `Favorite lists need a database update` instead of drawing its shelves | Migration `0013_profile_favorites.sql` has not been applied, so `public.profile_favorites` and `set_profile_favorites()` do not exist (PostgREST reports `PGRST205`/`42P01`, which the read maps to that notice). Every other page keeps working, and the interests shelf above it is unaffected. Apply 0013. See §4. |
+| `/account/edit` says `The account editor needs a database update` | Migration `0014_profile_identity.sql` has not been applied, so `profiles` has no `occupation`, `birth_date`, `gender` or `country` column and the account editor's Save could not land. Every other page keeps working. Apply 0014. See §4. |
+| Saving interests fails with a `profiles_interests_valid` check violation, or creating a community fails with `tribes_category_valid` | Migration `0016_interest_catalog.sql` (and, before it, `0015_interest_communities.sql`) has not been applied, so the database still only knows the older values. Discovery keeps working (it falls back to shared skills and goals and simply omits the shared-interest line), but the general catalogue cannot be stored. Apply 0015 then 0016. See §4. |
 | **Google** sign-in is refused with *Google sign-in is not switched on for this project yet* | The Google provider is off in the Supabase project (or the client ID/secret are missing), so `signInWithOAuth` returns `Unsupported provider: provider is not enabled`. Section 5 has the three steps; the e-mail form keeps working meanwhile. |
 | Google sends the member back to *Google would not return to this site: … not on this project's allowed list* | Two different lists have to agree, and one of them is not. Google's **Authorised redirect URIs** must contain `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase's address, not this app's), and Supabase's **Authentication → URL Configuration → Redirect URLs** must contain this app's `/auth/callback` address for every origin (localhost, preview, production). See section 5. |
 | Google's own screen says `redirect_uri_mismatch` | Same cause as the row above, but caught by Google before Supabase sees it: the address in the Google Cloud OAuth client does not match the project's Supabase callback exactly (scheme, host and `/auth/v1/callback` path all count). |

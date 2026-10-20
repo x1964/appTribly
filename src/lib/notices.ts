@@ -17,20 +17,21 @@ export type Notice = { tone: NoticeTone; message: string };
 export const PRODUCT_NOTICES: Record<string, Notice> = {
   "onboarding-complete": {
     tone: "success",
-    message: "Your profile is ready. Discover members, tribes and coworking sessions.",
+    message:
+      "Your profile is ready. Discover people who share your interests and the communities built around them.",
   },
   "profile-saved": { tone: "success", message: "Your profile is saved." },
   "tribe-created": {
     tone: "success",
-    message: "Tribe created. You are its owner — invite the right people.",
+    message: "Community created. You are its owner — invite the right people.",
   },
-  "tribe-updated": { tone: "success", message: "Tribe details updated." },
-  "tribe-joined": { tone: "success", message: "You joined the tribe." },
+  "tribe-updated": { tone: "success", message: "Community details updated." },
+  "tribe-joined": { tone: "success", message: "You joined the community." },
   "tribe-request-sent": {
     tone: "info",
-    message: "Request sent. The tribe's moderators decide who gets in.",
+    message: "Request sent. The community's moderators decide who gets in.",
   },
-  "tribe-left": { tone: "info", message: "You left the tribe." },
+  "tribe-left": { tone: "info", message: "You left the community." },
   "tribe-request-withdrawn": { tone: "info", message: "Your join request was withdrawn." },
   "tribe-invited": {
     tone: "success",
@@ -38,11 +39,11 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   },
   "tribe-invitation-accepted": {
     tone: "success",
-    message: "You joined the tribe. Say hello in the chat.",
+    message: "You joined the community. Say hello in the chat.",
   },
   "tribe-invitation-declined": { tone: "info", message: "Invitation declined." },
   "tribe-invitation-withdrawn": { tone: "info", message: "Invitation withdrawn." },
-  "project-created": { tone: "success", message: "Project added to the tribe." },
+  "project-created": { tone: "success", message: "Project added to the community." },
   "project-updated": { tone: "success", message: "Project updated." },
   "project-deleted": { tone: "info", message: "Project removed." },
   "task-created": { tone: "success", message: "Task added." },
@@ -50,11 +51,11 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   "task-deleted": { tone: "info", message: "Task removed." },
   "member-approved": { tone: "success", message: "Member approved." },
   "member-declined": { tone: "info", message: "Request declined." },
-  "member-removed": { tone: "info", message: "Member removed from the tribe." },
+  "member-removed": { tone: "info", message: "Member removed from the community." },
   "member-role-updated": { tone: "success", message: "Member role updated." },
   "ownership-transferred": {
     tone: "success",
-    message: "Ownership transferred. You are now a moderator of this tribe.",
+    message: "Ownership transferred. You are now a moderator of this community.",
   },
   "session-created": { tone: "success", message: "Session scheduled." },
   "session-updated": { tone: "success", message: "Session updated." },
@@ -75,7 +76,7 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
 
 /** Product-specific error codes (database errors are handled by name). */
 export const PRODUCT_ERRORS: Record<string, Notice> = {
-  "tribe-not-found": { tone: "error", message: "That tribe is no longer available." },
+  "tribe-not-found": { tone: "error", message: "That community is no longer available." },
   "session-not-found": { tone: "error", message: "That session is no longer available." },
   "profile-not-found": { tone: "error", message: "That member is no longer available." },
   "post-not-found": {

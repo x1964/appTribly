@@ -19,10 +19,10 @@ import type { FeedFilters, FeedTab } from "@/types/domain";
  */
 const TAB_HELP: Record<FeedTab, string> = {
   "for-you":
-    "Posts that share a topic with the skills on your profile, or come from a tribe you belong to — plus your own.",
+    "Posts that share a topic with the skills on your profile, or come from a community you belong to — plus your own.",
   latest: "Every post you can see, newest first.",
   following: "Posts from the members you follow, newest first.",
-  tribes: "Only posts that were shared inside a tribe you can see.",
+  tribes: "Only posts that were shared inside a community you can see.",
 };
 
 export function FeedTabs({

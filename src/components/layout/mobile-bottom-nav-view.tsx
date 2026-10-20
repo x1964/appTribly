@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
  * one tap each, an icon plus a readable label, and a 60px-tall target for every
  * item. It renders from the same navigation configuration and the same
  * active-state rule as the desktop sidebar, so the two can never disagree about
- * where "Tribes" goes or which destination is current.
+ * where "Communities" goes or which destination is current.
  *
  * It is only mounted below the `md` breakpoint (the tablet rail takes over from
  * there), sits above page content in the stacking order, and the product layout
@@ -44,12 +44,12 @@ export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
           const active = item.id === activeId;
 
           return (
-            <li key={item.id} className="flex-1">
+            <li key={item.id} className="min-w-0 flex-1">
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-[var(--shell-bottom-nav-height)] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                  "relative flex h-[var(--shell-bottom-nav-height)] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium transition-colors sm:gap-1 sm:text-[11px]",
                   active ? "text-brand-800" : "text-slate-500 hover:text-slate-900",
                 )}
               >
@@ -59,8 +59,10 @@ export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
                     className="absolute inset-x-0 top-0 mx-auto h-0.5 w-8 rounded-full bg-brand-600"
                   />
                 ) : null}
-                <item.icon aria-hidden="true" className="size-5" />
-                <span className={cn(active && "font-semibold")}>{item.label}</span>
+                <item.icon aria-hidden="true" className="size-5 shrink-0" />
+                <span className={cn("max-w-full truncate", active && "font-semibold")}>
+                  {item.label}
+                </span>
               </Link>
             </li>
           );

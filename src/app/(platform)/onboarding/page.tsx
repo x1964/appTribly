@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, Sparkles } from "lucide-react";
+import { CheckCircle2, Circle, Heart, Sparkles } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
+import { InterestsForm } from "@/features/profiles/components/interests-form";
 import { ProfileForm } from "@/features/profiles/components/profile-form";
 import { getOwnProfileDetail } from "@/features/profiles/queries";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import {
+  ACCOUNT_INTERESTS_MIN,
   EMPTY_PROFILE_FORM,
   profileCompleteness,
   profileFormDefaults,
@@ -18,6 +18,15 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
 
+/**
+ * Onboarding, in two steps.
+ *
+ * Step 1 is "choose what you love": the interest catalogue, on its own, saved by
+ * its own action so it cannot blank anything not filled in yet. Step 2 is the
+ * rest of the profile. The step the member sees is decided from their own profile
+ * row, so an interrupted sign-up resumes where it stopped rather than starting
+ * over, and a member who already picked enough interests goes straight to step 2.
+ */
 export default function OnboardingPage() {
   return (
     <Suspense fallback={<OnboardingFallback />}>
@@ -30,8 +39,7 @@ async function OnboardingScreen() {
   const viewer = await requireViewer("/onboarding");
   if (viewer.status === "setup-required") return <SetupNotice area="Onboarding" />;
 
-  const [own, catalogue] = await Promise.all([getOwnProfileDetail(), getSkillCatalogue()]);
-  const groups = groupSkillsByCategory(catalogue);
+  const own = await getOwnProfileDetail();
 
   if (own.status === "error") {
     return (
@@ -56,21 +64,71 @@ async function OnboardingScreen() {
     skillCount: defaults.skills.length,
   });
   const alreadyFinished = Boolean(viewer.profile?.onboarding_completed_at);
+  const hasInterests = defaults.interests.length >= ACCOUNT_INTERESTS_MIN;
+  // Only a member whose profile row already exists can use the interest step,
+  // since it writes one column of that row. A missing row is handled by step 2,
+  // which can create it.
+  const showInterestStep = own.status === "found" && !hasInterests && !alreadyFinished;
+
+  if (showInterestStep) {
+    return (
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex flex-col gap-6">
+          <header>
+            <p className="flex items-center gap-1.5 text-sm font-semibold tracking-wide text-brand-700 uppercase">
+              <Heart aria-hidden="true" className="size-4" />
+              Step 1 of 2
+            </p>
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+              What do you love?
+            </h1>
+            <p className="mt-1 max-w-2xl text-slate-600">
+              Pick the things you enjoy — photography, books, music, cooking, hiking, gaming, travel,
+              or anything else. Tribly uses them to suggest people and communities you will
+              actually have something in common with. There is no profession to choose here.
+            </p>
+          </header>
+
+          <InterestsForm defaultSelected={defaults.interests} />
+        </div>
+
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+          <Card>
+            <CardHeader>
+              <CardTitle>Why interests first?</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2 text-sm text-slate-600">
+              <p>
+                People connect more naturally when they have something in common. Your interests
+                decide who Discover puts in front of you and which communities it suggests.
+              </p>
+              <p>You can change them any time — nothing here is permanent.</p>
+              <div className="pt-1">
+                <ButtonLink href="/dashboard" variant="outline" size="sm">
+                  Skip for now
+                </ButtonLink>
+              </div>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex flex-col gap-6">
         <header>
-          <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-brand-700">
+          <p className="flex items-center gap-1.5 text-sm font-semibold tracking-wide text-brand-700 uppercase">
             <Sparkles aria-hidden="true" className="size-4" />
-            Step 1 of 1
+            {hasInterests ? "One more step" : "Step 2 of 2"}
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-            Set up your profile
+            Finish your profile
           </h1>
           <p className="mt-1 max-w-2xl text-slate-600">
-            Discovery, tribes and coworking sessions all work from this profile. It stays under your
-            control: you choose what is listed publicly.
+            A name, a short bio and the interests you already picked are enough to be found. The
+            rest — role, experience, links — is optional, and you choose what is listed publicly.
           </p>
         </header>
 
@@ -100,11 +158,10 @@ async function OnboardingScreen() {
 
         <ProfileForm
           defaults={defaults}
-          skillGroups={groups}
           submitLabel="Save and start exploring"
           pendingLabel="Saving your profile…"
           intent="onboarding"
-          footerNote="You can change everything later in Settings."
+          footerNote="Everything here can be changed later in Settings."
         />
       </div>
 
@@ -143,19 +200,19 @@ async function OnboardingScreen() {
               <Link href="/discover" className="font-medium text-brand-800 underline">
                 Discover
               </Link>{" "}
-              lists members who opted in, and explains shared skills and goals.
+              ranks people by the interests you share and explains why they were suggested.
             </p>
             <p>
               <Link href="/tribes" className="font-medium text-brand-800 underline">
-                Tribes
+                Communities
               </Link>{" "}
-              are small, focused communities you can join or start.
+              are where people enjoy an interest together — join one or start your own.
             </p>
             <p>
-              <Link href="/sessions" className="font-medium text-brand-800 underline">
-                Coworking sessions
+              <Link href="/feed" className="font-medium text-brand-800 underline">
+                The feed
               </Link>{" "}
-              are time-boxed, with a seat limit, run by another member.
+              shows what people in your interests and communities are sharing.
             </p>
             <div className="pt-1">
               <ButtonLink href="/dashboard" variant="outline" size="sm">

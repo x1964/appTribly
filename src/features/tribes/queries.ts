@@ -92,6 +92,41 @@ export async function searchTribes(filters: TribeFilters): Promise<TribeSearchRe
   };
 }
 
+/**
+ * Communities whose category is one of the given interest categories.
+ *
+ * Backs the "Communities for your interests" block on Discover. The categories
+ * come from the viewer's own interests (`communityCategoriesForInterests`), so
+ * the list is a real consequence of what the member picked rather than a fixed
+ * set of suggestions. Ordered by real member count, then name — the same
+ * explainable ordering the directory offers, never an invented "popularity".
+ *
+ * `v_tribe_listing` already filters to communities the viewer may see, so a
+ * private community is only ever returned when they are a member of it.
+ */
+export async function getCommunitiesForCategories(
+  categories: readonly string[],
+  limit = 3,
+): Promise<TribeSummary[]> {
+  if (categories.length === 0) return [];
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_tribe_listing")
+    .select("*")
+    .in("category", [...categories])
+    .order("member_count", { ascending: false })
+    .order("name", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error("[tribes] community suggestions failed:", error.message);
+    return [];
+  }
+
+  return (data ?? []).map(mapTribe);
+}
+
 /** One tribe by slug, or null when it does not exist / is not visible to the viewer. */
 export const getTribeBySlug = cache(async (slug: string): Promise<TribeSummary | null> => {
   const normalised = slug.trim().toLowerCase();

@@ -117,7 +117,7 @@ describe("feed vocabulary", () => {
     expect(feedTabLabel("for-you")).toBe("For You");
     expect(feedTabLabel("latest")).toBe("Latest");
     expect(feedTabLabel("following")).toBe("Following");
-    expect(feedTabLabel("tribes")).toBe("Tribes");
+    expect(feedTabLabel("tribes")).toBe("Communities");
   });
 
   it("keeps a member's own posts out of For You, and in the complete views", () => {

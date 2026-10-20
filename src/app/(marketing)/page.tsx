@@ -1,121 +1,128 @@
 import {
-  CalendarClock,
+  BookOpen,
   CheckCircle2,
   Compass,
   HandHeart,
+  Heart,
   Lock,
   MessagesSquare,
-  Repeat,
-  ShieldCheck,
-  UserRoundCheck,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { APP_NAME, APP_TAGLINE, PRIMARY_ROLES } from "@/lib/constants";
-
-const PROBLEMS = [
-  {
-    title: "Momentum dies in private",
-    body: "Learning and building alone means long stretches with nobody to review your work, ask a hard question, or notice when you stop showing up.",
-  },
-  {
-    title: "Big networks are not communities",
-    body: "Feeds and follower counts reward broadcasting. They do not help you find five people who care about the same stack as you.",
-  },
-  {
-    title: "Events are one-offs",
-    body: "You meet someone useful at a meetup and then nothing happens, because there is no lightweight place to keep working together.",
-  },
-];
+import {
+  APP_DESCRIPTION,
+  APP_NAME,
+  APP_PROMISE,
+  APP_TAGLINE,
+  INTEREST_GROUPS,
+  INTEREST_OPTIONS,
+} from "@/lib/constants";
 
 const STEPS = [
   {
-    icon: UserRoundCheck,
-    title: "Describe what you are working on",
-    body: "Pick your role, skills, interests and the kind of collaboration you are looking for. You choose whether you appear in discovery at all.",
+    icon: Heart,
+    title: "Choose what you love",
+    body: "Pick your interests — photography, reading, music, cooking, hiking, gaming, travel and more. That is the only thing Tribly needs to start helping you.",
   },
   {
     icon: Compass,
-    title: "Find people in your corner of tech",
-    body: "Filter by skill, role, interest, collaboration goal and city. Results show how much you have in common with a transparent, explainable rule.",
+    title: "Discover your people",
+    body: "See members who share your interests, with the shared interests named on every card so you can see exactly why somebody was suggested.",
   },
   {
     icon: Users,
-    title: "Join a tribe that stays small",
-    body: "Tribes are focused communities — a stack, a discipline, a practice. Public tribes open instantly; private tribes approve requests.",
+    title: "Join a community",
+    body: "Communities gather around one interest. Join a public one instantly, ask to join a private one, or start your own and invite people in.",
   },
   {
-    icon: Repeat,
-    title: "Keep showing up",
-    body: "Join coworking sessions: pair programming, code review, study groups, portfolio feedback, or an in-person work afternoon.",
+    icon: MessagesSquare,
+    title: "Take part",
+    body: "Reply to what people are sharing, follow the members you like, make friends, and turn an online chat into meeting up for the real thing.",
   },
 ];
 
 const FEATURES = [
   {
     icon: Compass,
-    title: "Discovery with filters that mean something",
-    body: "Search by name or bio, then narrow by role, experience, skills, interests and collaboration goals. Ordering puts members who share your skills and goals first — you can see exactly why someone ranks above someone else.",
+    title: "Discovery built on shared interests",
+    body: "Discover ranks people by the interests you actually have in common — not by follower counts or a hidden score — and says which interests you share.",
     points: [
-      "Server-side filtering and pagination, not a full table scan in the browser",
-      "Empty states that tell you which filter removed the results",
-      "Members can opt out of discovery entirely, so nobody is listed by surprise",
+      "Filter by interest, skill, role, experience or area if you want to narrow further",
+      "Every recommendation is explainable from real data",
+      "Members opt into being listed, and blocked members never appear",
     ],
   },
   {
     icon: Users,
-    title: "Tech tribes with real ownership rules",
-    body: "Every tribe has an owner, optional moderators and members. Membership, roles and join requests are enforced in the database, so a member cannot promote themselves or edit a tribe they do not own.",
+    title: "Communities for every interest",
+    body: "A community is a room for one interest, with real membership and moderation. Public communities open instantly; private ones review requests; invite-only ones are by invitation.",
     points: [
-      "Public tribes: instant join. Private tribes: request, approve, reject",
-      "Moderators can approve requests and remove members; only the owner can change roles",
-      "Ownership is transferred deliberately — a tribe can never be left without an owner",
+      "Discover communities suggested from your own interests",
+      "Members, moderators and an owner — with real ownership rules",
+      "Chat, shared projects and a task board live inside each community",
     ],
   },
   {
-    icon: CalendarClock,
-    title: "Coworking sessions with honest capacity",
-    body: "Host an online or in-person session with a capacity and a duration. Joining is atomic in the database, so a session can never oversell its last seat.",
+    icon: MessagesSquare,
+    title: "A feed that follows your interests",
+    body: "For You shows posts from people who share your interests and the communities you belong to. Latest, Following and Communities views each give a genuinely different list.",
     points: [
-      "Seats left are computed from actual participation, not a cached guess",
-      "Meeting links are readable only by the host and joined participants",
-      "Times are stored as exact instants and shown in each member's own time zone",
+      "No engagement scoring and no ranking you cannot explain",
+      "Like, comment and bookmark — with real counts from the database",
+      "An hourly cap keeps the feed from being flooded",
     ],
   },
   {
-    icon: ShieldCheck,
-    title: "Trust and safety you can see",
-    body: "Report a profile, tribe or session, and block a member so they disappear from your discovery results and cannot interact with you again.",
+    icon: BookOpen,
+    title: "A profile about you, not a résumé",
+    body: "Your profile leads with what you love. A bio, a few interests and a picture are enough to be found; your role, skills and links are there if you want them, never required.",
     points: [
-      "Reports are private to you — no other member can read them",
-      "Blocking is enforced in the database policies, not just in the interface",
-      "In-person sessions are nudged towards public venues instead of home addresses",
+      "Interests are editable any time and drive every recommendation",
+      "Show the books, films, shows and channels you would recommend",
+      "Choose whether you appear in discovery at all",
     ],
   },
 ];
 
 const INCLUDED = [
-  "Email and password accounts with email confirmation and password recovery",
-  "Professional profiles: role, experience, skills, interests, collaboration goals, links, optional city",
-  "Profile visibility control: listed, unlisted, or private",
-  "People discovery with relevance you can explain",
-  "Tech tribes with ownership, moderation and join requests",
-  "Coworking sessions: create, join, leave, cancel, with capacity limits",
+  "Email and password accounts, plus optional Google sign-in",
+  "An onboarding that starts with what you love, not your job title",
+  "Interest-based people discovery with explainable matches",
+  "Interest-based communities with ownership, moderation and join requests",
+  "Group working sessions with honest capacity limits",
+  "Following, friendships and notifications",
   "Reporting and blocking",
 ];
 
 const DEFERRED = [
-  "Real-time chat and direct messages",
-  "Notifications and email digests",
-  "Payments, tickets and paid memberships",
-  "Automated matching presented as artificial intelligence",
-  "Profile photos and file uploads",
+  "Direct messages between members",
+  "Email digests and push notifications",
+  "Payments and paid memberships",
+  "Book cover and poster artwork on profiles",
   "Calendar sync and reminders",
   "Native mobile applications",
   "Arabic and right-to-left layouts",
 ];
 
 export default function LandingPage() {
+  const previewInterests = INTEREST_OPTIONS.filter((option) =>
+    [
+      "photography",
+      "reading",
+      "music",
+      "cooking",
+      "hiking",
+      "travel",
+      "gaming",
+      "dancing",
+      "yoga",
+      "painting",
+      "volunteering",
+      "coffee_roasting",
+    ].includes(option.value),
+  );
+
   return (
     <div className="flex flex-col">
       {/* Hero */}
@@ -129,10 +136,7 @@ export default function LandingPage() {
             <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-5xl">
               {APP_TAGLINE}
             </h1>
-            <p className="max-w-xl text-lg leading-relaxed text-slate-600">
-              {APP_NAME} helps developers, designers, freelancers and independent builders find a
-              small group of people who work on what you work on — then keep meeting them.
-            </p>
+            <p className="max-w-xl text-lg leading-relaxed text-slate-600">{APP_DESCRIPTION}</p>
 
             <div className="flex flex-wrap items-center gap-3">
               <ButtonLink href="/sign-up" size="lg">
@@ -151,23 +155,29 @@ export default function LandingPage() {
 
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Who it is for
+              What people are into
             </h2>
-            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-              {PRIMARY_ROLES.map((role) => (
-                <li key={role.value} className="flex items-center gap-2 text-sm text-slate-700">
-                  <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-brand-600" />
-                  {role.label}
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {previewInterests.map((interest) => (
+                <li
+                  key={interest.value}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700"
+                >
+                  <span aria-hidden="true">{interest.emoji}</span>
+                  {interest.label}
                 </li>
               ))}
+              <li className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-500">
+                and {INTEREST_OPTIONS.length - previewInterests.length} more
+              </li>
             </ul>
             <div className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
               <p className="flex items-start gap-2 text-sm text-slate-600">
-                <MessagesSquare aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />
+                <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />
                 <span>
-                  {APP_NAME} is <strong className="font-semibold text-slate-800">not</strong> a feed,
-                  a follower graph or a job board. There is no algorithmic ranking of people and no
-                  engagement scoring.
+                  {APP_NAME} is built for people with shared interests — not only for developers or
+                  freelancers. There is no engagement scoring and no ranking of people you cannot
+                  check.
                 </span>
               </p>
             </div>
@@ -175,17 +185,24 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Problem */}
+      {/* Promise */}
       <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-        <h2 className="max-w-2xl text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-          The problem is not a lack of information. It is a lack of people.
+        <h2 className="max-w-3xl text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          There are people out there who enjoy the things you enjoy. {APP_NAME} helps you find them.
         </h2>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {PROBLEMS.map((problem) => (
-            <article key={problem.title} className="rounded-xl border border-slate-200 bg-white p-5">
-              <h3 className="text-base font-semibold text-slate-900">{problem.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{problem.body}</p>
-            </article>
+        <p className="mt-3 max-w-2xl text-lg text-slate-600">{APP_PROMISE}</p>
+
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {INTEREST_GROUPS.map((group) => (
+            <div
+              key={group.value}
+              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"
+            >
+              <span aria-hidden="true" className="text-xl">
+                {group.emoji}
+              </span>
+              <span className="text-sm font-medium text-slate-800">{group.label}</span>
+            </div>
           ))}
         </div>
       </section>
@@ -204,7 +221,7 @@ export default function LandingPage() {
             {STEPS.map((step, index) => (
               <li key={step.title} className="rounded-xl border border-slate-200 bg-slate-50 p-5">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex size-9 items-center justify-center rounded-lg bg-brand-700 text-white">
+                  <span className="inline-flex size-9 items-center justify-center rounded-lg bg-brand-500 text-brand-950">
                     <step.icon aria-hidden="true" className="size-5" />
                   </span>
                   <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -274,7 +291,9 @@ export default function LandingPage() {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-6">
-            <h2 className="text-lg font-semibold text-slate-900">What Tribly does not do</h2>
+            <h2 className="text-lg font-semibold text-slate-900">
+              What {APP_NAME} does not do (yet)
+            </h2>
             <p className="mt-1 text-sm text-slate-600">
               We would rather ship four complete journeys than ten half-finished ones.
             </p>
@@ -294,18 +313,18 @@ export default function LandingPage() {
       <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Find your people. Build your skills. Grow together.
+            {APP_TAGLINE}
           </h2>
           <p className="mx-auto mt-2 max-w-2xl text-slate-600">
-            Create a profile, join a tribe that matches what you are learning, and put a coworking
-            session in your calendar this week.
+            Choose what you love, discover the people and communities who love it too, and start
+            something together.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <ButtonLink href="/sign-up" size="lg">
               Create your account
             </ButtonLink>
-            <ButtonLink href="/tribes" size="lg" variant="outline">
-              Browse tribes
+            <ButtonLink href="/discover" size="lg" variant="outline">
+              Look around
             </ButtonLink>
           </div>
         </div>

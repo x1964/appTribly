@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
 
 /**
- * The top navbar — the lime bar.
+ * The top navbar — the green chrome bar.
  *
  * One bar for every width, with the controls that belong at that width: the
  * brand mark, a quiet context label, the member search that submits to the
@@ -29,7 +29,7 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * The bar follows the Feed design reference (`docs/design-references/`): the
  * mark is a white tile at the start of the bar at *every* width, and every
  * control at the end is the same white tile, so the chrome reads as one row of
- * buttons on the lime rather than as a field of mixed shapes. That tile is
+ * buttons on the green rather than as a field of mixed shapes. That tile is
  * `TOPBAR_CONTROL` (`@/components/ui/topbar-control`), declared once and shared
  * with the focus timer, the bell and the account menu, which are its other three
  * owners.
@@ -43,11 +43,11 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * the rail's band (`app-sidebar-view.tsx`) and is offered only where the rail can
  * actually expand.
  *
- * The header is the *one* large surface that carries the lime. Everything below
- * stays neutral and keeps the brand green for actions, so the bar reads as a
- * frame around the product rather than as decoration competing with it. Focus
- * rings on this surface are drawn in `lime-ink` rather than the brand emerald
- * (`globals.css`), and the search field is a white chip on the lime like the
+ * The header is the *one* large surface that carries the brand green. Everything
+ * below stays neutral and keeps green for actions, so the bar reads as a frame
+ * around the product rather than as decoration competing with it. Focus rings on
+ * this surface are drawn in `chrome-ink` rather than the brand green
+ * (`globals.css`), and the search field is a white chip on the green like the
  * tiles beside it, so its border, its placeholder and its icon all read at the
  * same weight.
  *
@@ -71,7 +71,7 @@ export function AppTopNavbarView({
   const title = pageTitleFor(pathname);
 
   return (
-    <header className="app-topbar sticky top-0 z-40 bg-lime-brand shadow-sm">
+    <header className="app-topbar sticky top-0 z-40 bg-chrome shadow-sm">
       <div className="mx-auto flex h-[var(--shell-topbar-height)] w-full max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-5">
         {/*
           A tile rather than a bare mark, and the same size as the controls at
@@ -86,7 +86,7 @@ export function AppTopNavbarView({
         />
 
         {title ? (
-          <p className="hidden min-w-0 truncate text-sm font-semibold text-lime-ink md:block">
+          <p className="hidden min-w-0 truncate text-sm font-semibold text-chrome-ink md:block">
             {title}
           </p>
         ) : null}
@@ -107,7 +107,7 @@ export function AppTopNavbarView({
               name="q"
               type="search"
               placeholder="Search members"
-              className="h-10 w-44 rounded-xl border border-black/5 bg-white ps-9 pe-3 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-ink/20 xl:w-60"
+              className="h-10 w-44 rounded-xl border border-black/5 bg-white ps-9 pe-3 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-chrome-ink/20 xl:w-60"
             />
           </Form>
 

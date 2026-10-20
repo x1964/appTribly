@@ -5,8 +5,6 @@ import { redirect } from "next/navigation";
 import type { ZodError } from "zod";
 import { getViewer } from "@/features/auth/queries";
 import { getOwnProfileDetail } from "@/features/profiles/queries";
-import { resolveSkillSlugs } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import {
   AVATAR_MAX_LABEL,
   avatarObjectPath,
@@ -14,7 +12,11 @@ import {
   shouldFinishOnboarding,
 } from "@/features/profiles/rules";
 import {
+  accountProfileFormValues,
+  accountProfileSchema,
   avatarFileSchema,
+  interestsFormValues,
+  interestsSchema,
   profileFormValues,
   profileSchema,
 } from "@/features/profiles/schemas";
@@ -74,26 +76,21 @@ export async function saveProfileAction(
   const input = parsed.data;
   const isOnboarding = formData.get("intent") === "onboarding";
 
-  // Resolve the submitted skill slugs against the catalogue before writing
-  // anything. A slug that is not in the catalogue means the form was tampered
-  // with, and we would rather reject the request than silently drop skills.
-  const catalogue = await getSkillCatalogue();
-  const resolved = resolveSkillSlugs(catalogue, input.skills);
-  if (!resolved) {
-    return fieldErrorState({
-      skills: "One of the selected skills is not in the catalogue. Pick them again.",
-    });
-  }
-  const skillIds = resolved.ids;
-
+  // Interests and skills are deliberately *not* read from this form. They are
+  // edited on their own (the interest card saves through `saveInterestsAction`,
+  // and the skills section is gone), so this action never writes those columns —
+  // which is exactly what stops saving a name or a bio from blanking a member's
+  // saved interests or the skills an older account still holds.
   if (isOnboarding) {
     const completeness = profileCompleteness({
       primaryRole: input.primaryRole,
       experienceLevel: input.experienceLevel,
       bio: input.bio,
-      interests: input.interests,
+      // Read from the member's own row, not the form: the interests were saved by
+      // the step before this one.
+      interests: own.status === "found" ? own.profile.interests : [],
       collaborationGoals: input.collaborationGoals,
-      skillCount: skillIds.length,
+      skillCount: own.status === "found" ? own.profile.skillSlugs.length : 0,
     });
 
     if (!shouldFinishOnboarding(completeness)) {
@@ -111,7 +108,6 @@ export async function saveProfileAction(
     bio: input.bio,
     primary_role: input.primaryRole,
     experience_level: input.experienceLevel,
-    interests: input.interests,
     collaboration_goals: input.collaborationGoals,
     city: input.city,
     portfolio_url: input.portfolioUrl,
@@ -147,19 +143,6 @@ export async function saveProfileAction(
     }
   }
 
-  const { error: skillsError } = await supabase.rpc("set_profile_skills", {
-    p_skill_ids: skillIds,
-  });
-
-  if (skillsError) {
-    return errorState(
-      toUserMessage(
-        skillsError,
-        "Your details were saved, but your skills could not be updated. Please try again.",
-      ),
-    );
-  }
-
   revalidatePath("/dashboard");
   revalidatePath("/discover");
   revalidatePath("/onboarding");
@@ -173,6 +156,166 @@ export async function saveProfileAction(
   }
 
   return successState("Your profile is saved.");
+}
+
+/**
+ * Save the account editor (/account/edit).
+ *
+ * A separate action from {@link saveProfileAction} because the two screens own
+ * different columns. This one writes the identity fields, personal details and
+ * location, and deliberately says nothing about the professional profile or the
+ * member's interests — so saving here can never blank a role, a skill, a link, a
+ * visibility choice or an interest pick that is edited elsewhere.
+ *
+ * The picture is not part of this submission: it has its own form and its own
+ * action (`saveAvatarAction`), so a failed profile save cannot leave an uploaded
+ * object behind and a picture upload does not wait for the rest of the page.
+ */
+export async function saveAccountProfileAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) {
+    return errorState(
+      "Tribly is not connected to Supabase yet. Add your project credentials to .env.local (see docs/SETUP.md).",
+    );
+  }
+
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId || !viewer.profile) {
+    return errorState("Your session has expired. Sign in again and retry.");
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const parsed = accountProfileSchema({
+    currentUsername: viewer.profile.username,
+    today,
+  }).safeParse(accountProfileFormValues(formData));
+
+  if (!parsed.success) return invalid(parsed.error);
+
+  const input = parsed.data;
+  const supabase = await createSupabaseServerClient();
+
+  const record = {
+    display_name: input.displayName,
+    username: input.username,
+    bio: input.bio,
+    occupation: input.occupation,
+    birth_date: input.birthDate,
+    gender: input.gender,
+    country: input.country,
+    city: input.city,
+  };
+
+  const { data: updated, error: updateError } = await supabase
+    .from("profiles")
+    .update(record)
+    .eq("id", viewer.userId)
+    .select("id")
+    .maybeSingle();
+
+  if (updateError) {
+    return errorState(
+      toUserMessage(updateError, "We could not save your profile. Please try again."),
+      updateError.code === "23505" && updateError.message.includes("username")
+        ? { username: "That username is already taken." }
+        : undefined,
+    );
+  }
+
+  if (!updated) {
+    // The auth trigger creates the row, so this is only reachable on a database
+    // that was initialised before the trigger existed. Create it for the same
+    // verified user id rather than leaving the member stuck.
+    const { error: insertError } = await supabase
+      .from("profiles")
+      .insert({ id: viewer.userId, ...record });
+
+    if (insertError) {
+      return errorState(
+        toUserMessage(insertError, "We could not create your profile. Please try again."),
+      );
+    }
+  }
+
+  revalidatePath("/account/edit");
+  revalidatePath("/dashboard");
+  revalidatePath("/discover");
+  revalidatePath("/settings/profile");
+  revalidatePath(`/members/${input.username}`);
+  if (viewer.profile.username !== input.username) {
+    revalidatePath(`/members/${viewer.profile.username}`);
+  }
+
+  return successState("Your profile is saved.");
+}
+
+/**
+ * Save the onboarding interest step.
+ *
+ * The first thing a new member is asked is what they love, and this action writes
+ * exactly one column — `profiles.interests` — for the verified session. It is
+ * deliberately separate from {@link saveProfileAction}: writing only the interests
+ * means the step cannot blank a bio or a username that has not been filled in
+ * yet, and the member can come back to the rest of onboarding without losing
+ * their picks. The identity is never taken from the payload; the row updated is
+ * always the caller's own.
+ */
+export async function saveInterestsAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) {
+    return errorState(
+      "Tribly is not connected to Supabase yet. Add your project credentials to .env.local (see docs/SETUP.md).",
+    );
+  }
+
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId) {
+    return errorState("Your session has expired. Sign in again and retry.");
+  }
+
+  const parsed = interestsSchema().safeParse(interestsFormValues(formData));
+  if (!parsed.success) return invalid(parsed.error);
+
+  // Onboarding and the profile editor share this action (and so share the one
+  // write to `profiles.interests`); only the confirmation wording differs.
+  const fromOnboarding = formData.get("intent") !== "profile";
+
+  const supabase = await createSupabaseServerClient();
+  const { data: updated, error } = await supabase
+    .from("profiles")
+    .update({ interests: parsed.data.interests })
+    .eq("id", viewer.userId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    return errorState(
+      toUserMessage(error, "We could not save your interests. Please try again."),
+    );
+  }
+
+  if (!updated) {
+    // The auth trigger creates the row, so this is only reachable on a database
+    // initialised before it. The interests step cannot create a profile on its
+    // own — it has no name or username — so it asks for the next step instead.
+    return errorState("Finish the rest of your profile first, then pick your interests.");
+  }
+
+  revalidatePath("/onboarding");
+  revalidatePath("/discover");
+  revalidatePath("/account/edit");
+  revalidatePath("/settings/profile");
+  if (viewer.profile?.username) revalidatePath(`/members/${viewer.profile.username}`);
+
+  return successState(
+    fromOnboarding
+      ? "Nice — now finish your profile so people can find you."
+      : "Your interests are saved.",
+  );
 }
 
 /* ---------------------------------------------------------------------------

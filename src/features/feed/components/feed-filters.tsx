@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { X } from "lucide-react";
+import {
+  Clock,
+  Sparkles,
+  UserRound,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { FEED_TAB_VALUES, feedQueryString } from "@/features/feed/filters";
 import { FEED_TAB_LABELS } from "@/features/feed/rules";
 import { cn } from "@/lib/utils";
@@ -28,13 +35,24 @@ import type { FeedFilters, FeedTab, FeedTopic } from "@/types/domain";
  */
 const TAB_HELP: Record<FeedTab, string> = {
   "for-you":
-    "Posts that share a topic with the skills on your profile, or come from a tribe you belong to — plus your own.",
+    "Posts that share a topic with the skills on your profile, or come from a community you belong to — plus your own.",
   latest: "Every post you can see, newest first.",
   following: "Posts from the members you follow, newest first.",
-  tribes: "Only posts that were shared inside a tribe you can see.",
+  tribes: "Only posts that were shared inside a community you can see.",
 };
 
-const PILL = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors";
+/**
+ * The reference draws every filter pill with its own mark; these are the ones
+ * that say what the view is without repeating the label.
+ */
+const TAB_ICONS: Record<FeedTab, LucideIcon> = {
+  "for-you": Sparkles,
+  latest: Clock,
+  following: UserRound,
+  tribes: Users,
+};
+
+const PILL = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors";
 const PILL_IDLE = "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900";
 const PILL_ACTIVE = "bg-slate-900 text-white hover:bg-slate-800";
 
@@ -62,6 +80,7 @@ export function FeedFilters({
       <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {FEED_TAB_VALUES.map((tab) => {
           const active = filters.tab === tab && !filters.tag;
+          const Icon = TAB_ICONS[tab];
           return (
             <Link
               key={tab}
@@ -70,6 +89,7 @@ export function FeedFilters({
               title={TAB_HELP[tab]}
               className={cn(PILL, active ? PILL_ACTIVE : PILL_IDLE)}
             >
+              <Icon aria-hidden="true" className="size-4" />
               {FEED_TAB_LABELS[tab]}
               <span className="sr-only"> — {TAB_HELP[tab]}</span>
             </Link>
@@ -107,7 +127,7 @@ export function FeedFilters({
           <Link
             href={`/feed${feedQueryString(filters, { tag: null, page: 1 })}`}
             title={`Stop filtering by ${tagLabel ?? extraTopic}`}
-            className={cn(PILL, "bg-brand-600 text-white hover:bg-brand-700")}
+            className={cn(PILL, "bg-brand-500 text-brand-950 hover:bg-brand-600")}
           >
             {tagLabel ?? extraTopic}
             <X aria-hidden="true" className="size-3.5" />

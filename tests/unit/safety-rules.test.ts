@@ -36,7 +36,7 @@ describe("report labels", () => {
 
   it("labels report subjects", () => {
     expect(reportSubjectLabel("profile")).toBe("Member");
-    expect(reportSubjectLabel("tribe")).toBe("Tribe");
+    expect(reportSubjectLabel("tribe")).toBe("Community");
     expect(reportSubjectLabel("session")).toBe("Session");
     expect(reportSubjectLabel(null)).toBe("Report");
   });

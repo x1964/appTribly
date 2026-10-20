@@ -244,6 +244,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      profile_favorites: {
+        Row: {
+          id: string;
+          profile_id: string;
+          kind: string;
+          position: number;
+          title: string;
+          credit: string | null;
+          year: number | null;
+          end_year: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          kind: string;
+          position: number;
+          title: string;
+          credit?: string | null;
+          year?: number | null;
+          end_year?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          kind?: string;
+          position?: number;
+          title?: string;
+          credit?: string | null;
+          year?: number | null;
+          end_year?: number | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       profile_skills: {
         Row: {
           profile_id: string;
@@ -278,6 +314,10 @@ export type Database = {
           github_url: string | null;
           profile_visibility: string;
           onboarding_completed_at: string | null;
+          occupation: string | null;
+          birth_date: string | null;
+          gender: string | null;
+          country: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -296,6 +336,10 @@ export type Database = {
           github_url?: string | null;
           profile_visibility?: string;
           onboarding_completed_at?: string | null;
+          occupation?: string | null;
+          birth_date?: string | null;
+          gender?: string | null;
+          country?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -314,6 +358,10 @@ export type Database = {
           github_url?: string | null;
           profile_visibility?: string;
           onboarding_completed_at?: string | null;
+          occupation?: string | null;
+          birth_date?: string | null;
+          gender?: string | null;
+          country?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -722,6 +770,7 @@ export type Database = {
           focus_duration_minutes: number | null;
           is_followed_author: boolean;
           author_friendship_status: string;
+          author_shared_interests: number;
         };
         Relationships: [];
       };
@@ -758,6 +807,9 @@ export type Database = {
           following_count: number;
           friendship_status: string;
           friend_count: number;
+          occupation: string | null;
+          country: string | null;
+          birth_date: string | null;
         };
         Relationships: [];
       };
@@ -782,6 +834,8 @@ export type Database = {
           shared_skills: number;
           shared_goals: number;
           friendship_status: string;
+          shared_interests: number;
+          shared_interest_values: string[];
         };
         Relationships: [];
       };
@@ -1034,6 +1088,10 @@ export type Database = {
       send_friend_request: {
         Args: { p_member: string };
         Returns: string;
+      };
+      set_profile_favorites: {
+        Args: { p_kind: string; p_items: Json };
+        Returns: number;
       };
       set_profile_skills: {
         Args: { p_skill_ids: string[] };

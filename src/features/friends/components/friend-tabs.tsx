@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * The two sections of /friends.
  *
- * Rendered as links in the same shape as a tribe's second navigation level (an
+ * Rendered as links in the same shape as a community's second navigation level (an
  * underlined row) because that is what this is: one screen with two views of the
  * same relationship data. Every tab is a URL, so it survives a refresh, can be
  * linked from a notification, and works without JavaScript.

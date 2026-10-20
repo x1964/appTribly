@@ -154,10 +154,10 @@ export function NotificationBell({
         {indicator === "setup" && !open ? (
           <span
             aria-hidden="true"
-            // A dot, not a number: the ring matches the lime bar so it reads as
+            // A dot, not a number: the ring matches the green bar so it reads as
             // sitting on the icon rather than as a second badge, and the colour
             // separates "something to do" from the red "something happened".
-            className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full bg-brand-700 ring-2 ring-lime-brand"
+            className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full bg-brand-700 ring-2 ring-chrome"
           />
         ) : null}
       </button>

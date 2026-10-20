@@ -2,11 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { AvatarForm } from "@/features/profiles/components/avatar-form";
 import { ProfileForm } from "@/features/profiles/components/profile-form";
 import { getOwnProfileDetail } from "@/features/profiles/queries";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import {
   EMPTY_PROFILE_FORM,
   profileCompleteness,
@@ -30,7 +28,7 @@ async function ProfileSettingsScreen() {
   const viewer = await requireViewer("/settings/profile");
   if (viewer.status === "setup-required") return <SetupNotice area="Profile settings" />;
 
-  const [own, catalogue] = await Promise.all([getOwnProfileDetail(), getSkillCatalogue()]);
+  const own = await getOwnProfileDetail();
 
   if (own.status === "error") {
     return (
@@ -41,7 +39,6 @@ async function ProfileSettingsScreen() {
   }
 
   const defaults = own.status === "found" ? profileFormDefaults(own.profile) : EMPTY_PROFILE_FORM;
-  const groups = groupSkillsByCategory(catalogue);
   const completeness = profileCompleteness({
     primaryRole: defaults.primaryRole,
     experienceLevel: defaults.experienceLevel || null,
@@ -85,7 +82,6 @@ async function ProfileSettingsScreen() {
 
       <ProfileForm
         defaults={defaults}
-        skillGroups={groups}
         submitLabel="Save profile"
         pendingLabel="Saving…"
         intent="save"

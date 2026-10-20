@@ -16,7 +16,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
- * Tribe chat Server Actions.
+ * Community chat Server Actions.
  *
  * The composer calls these imperatively (not through a form), the way the like
  * and bookmark controls do, because the chat has to know the outcome to keep or

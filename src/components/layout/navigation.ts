@@ -1,10 +1,7 @@
 import {
-  CalendarClock,
   Compass,
   Handshake,
-  LayoutDashboard,
   Newspaper,
-  Settings,
   UserRound,
   Users,
   type LucideIcon,
@@ -14,30 +11,31 @@ import { FRIENDS_HREF } from "@/features/friends/rules";
 /**
  * The single source of truth for Tribly's product navigation.
  *
- * The desktop sidebar, the top navbar and the mobile bottom bar all render from
- * this list, so a destination is described once: its id, its label, where it
- * goes, which icon it uses, which group it belongs to and how the current
- * pathname counts as "being on it". Adding a destination to the product means
- * adding one entry here — never a second, hand-maintained route list inside a
- * component.
+ * The desktop sidebar and the mobile bottom bar both render from this list, so a
+ * destination is described once: its id, its label, where it goes, which icon it
+ * uses, which group it belongs to and how the current pathname counts as "being
+ * on it". Adding a destination to the product means adding one entry here — never
+ * a second, hand-maintained route list inside a component.
  *
- * Only routes that actually exist are listed. Anything the MVP deliberately
- * left out (saved posts, messages) is documented as deferred in
- * `docs/PRODUCT_SPEC.md` and has no entry, because a navigation link to a page
- * that does not exist is a broken promise. Notifications are not a destination
- * either: they open from the bell in the top navbar, which is a disclosure and
- * not a route (`src/features/notifications/`).
+ * There are exactly **five primary destinations**, in this order:
+ *
+ *   Feed · Discover · Connections · Communities · Profiles
+ *
+ * Everything else is secondary and lives in the account menu (Settings, Trust &
+ * safety, Edit profile, Your profile) or is reached from a destination itself
+ * (Sessions from the feed, the dashboard from onboarding). Notifications are not
+ * a destination either: they open from the bell in the top navbar, which is a
+ * disclosure and not a route (`src/features/notifications/`).
+ *
+ * A link to a page that does not exist is a broken promise, so only routes that
+ * actually exist are listed. "Connections" is the existing `/friends` screen —
+ * friendship requests and the member's own friends — renamed on the surface
+ * without moving its route or its model. "Profiles" is the member's own profile;
+ * discovering *other* people is what Discover is for, so there is no separate
+ * directory to point it at.
  */
 
-export type NavItemId =
-  | "feed"
-  | "dashboard"
-  | "discover"
-  | "tribes"
-  | "sessions"
-  | "friends"
-  | "profile"
-  | "settings";
+export type NavItemId = "feed" | "discover" | "friends" | "tribes" | "profile";
 
 export type NavGroupId = "core" | "personal";
 
@@ -61,9 +59,10 @@ export type NavigationItem = {
   /**
    * The path this item owns, when that differs from where its link goes.
    *
-   * Settings is the reason it exists: there is no `/settings` page, so the link
-   * goes to `/settings/profile`, but the item still owns the whole `/settings`
-   * section so `/settings/safety` highlights it too.
+   * No item sets it today — every destination's link is also the path it owns —
+   * but it is kept because the two can legitimately differ (a link to
+   * `/settings/profile` that should still light up for `/settings/safety`), and
+   * `ownedPath`/`isNavItemActive` are the tested seam for that.
    */
   owns?: string;
 };
@@ -81,15 +80,18 @@ export type ShellUser = {
 /** Ordered visual groups. A group with no items is not rendered. */
 export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
   { id: "core", label: "Explore" },
-  { id: "personal", label: "You" },
+  { id: "personal", label: "Your space" },
 ];
 
-/** Destinations in the mobile bottom bar, in order. */
+/**
+ * Destinations in the mobile bottom bar, in order — the same five as the
+ * sidebar, in the same order, so the two can never disagree.
+ */
 export const MOBILE_NAV_IDS: ReadonlyArray<NavItemId> = [
   "feed",
   "discover",
+  "friends",
   "tribes",
-  "sessions",
   "profile",
 ];
 
@@ -110,9 +112,11 @@ export function profileHref(username: string): string {
 /**
  * Builds the navigation for a viewer.
  *
- * The personal destinations depend on the viewer's own username, so a visitor
- * without a profile simply gets the core destinations rather than a link that
- * could not resolve.
+ * Feed, Discover and Communities only need a session, so they are always
+ * present. Connections and Profiles need the viewer's own profile row (Connections
+ * is the member's own social screen, Profiles is their own profile), so a
+ * signed-in account whose profile row is missing gets the three browsable
+ * destinations rather than a link that could not resolve.
  */
 export function navigationItems(user: ShellUser | null): NavigationItem[] {
   const items: NavigationItem[] = [
@@ -125,14 +129,6 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       match: "prefix",
     },
     {
-      id: "dashboard",
-      label: "Dashboard",
-      href: "/dashboard",
-      icon: LayoutDashboard,
-      group: "core",
-      match: "exact",
-    },
-    {
       id: "discover",
       label: "Discover",
       href: DISCOVER_HREF,
@@ -140,45 +136,37 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       group: "core",
       match: "prefix",
     },
-    { id: "tribes", label: "Tribes", href: "/tribes", icon: Users, group: "core", match: "prefix" },
-    {
-      id: "sessions",
-      label: "Sessions",
-      href: "/sessions",
-      icon: CalendarClock,
-      group: "core",
-      match: "prefix",
-    },
   ];
 
   if (user) {
-    items.push(
-      {
-        id: "friends",
-        label: "Friends",
-        href: FRIENDS_HREF,
-        icon: Handshake,
-        group: "personal",
-        match: "exact",
-      },
-      {
-        id: "profile",
-        label: "Profile",
-        href: profileHref(user.username),
-        icon: UserRound,
-        group: "personal",
-        match: "exact",
-      },
-      {
-        id: "settings",
-        label: "Settings",
-        href: "/settings/profile",
-        icon: Settings,
-        group: "personal",
-        match: "prefix",
-        owns: "/settings",
-      },
-    );
+    items.push({
+      id: "friends",
+      label: "Connections",
+      href: FRIENDS_HREF,
+      icon: Handshake,
+      group: "personal",
+      match: "prefix",
+    });
+  }
+
+  items.push({
+    id: "tribes",
+    label: "Communities",
+    href: "/tribes",
+    icon: Users,
+    group: "personal",
+    match: "prefix",
+  });
+
+  if (user) {
+    items.push({
+      id: "profile",
+      label: "Profiles",
+      href: profileHref(user.username),
+      icon: UserRound,
+      group: "personal",
+      match: "exact",
+    });
   }
 
   return items;
@@ -236,15 +224,16 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/feed", title: "Feed", exact: true },
   { path: "/feed", title: "Post" },
   { path: "/dashboard", title: "Dashboard" },
-  { path: "/discover", title: "Discover members" },
-  { path: "/friends", title: "Friends", exact: true },
-  { path: "/tribes", title: "Tech tribes", exact: true },
-  { path: "/tribes/new", title: "Start a tribe" },
-  { path: "/tribes", title: "Tribe" },
+  { path: "/discover", title: "Discover" },
+  { path: "/friends", title: "Connections", exact: true },
+  { path: "/tribes", title: "Communities", exact: true },
+  { path: "/tribes/new", title: "Start a community" },
+  { path: "/tribes", title: "Community" },
   { path: "/sessions", title: "Coworking sessions", exact: true },
   { path: "/sessions/new", title: "Host a session" },
   { path: "/sessions", title: "Session" },
   { path: "/members", title: "Profile" },
+  { path: "/account", title: "Edit profile" },
   { path: "/settings", title: "Settings" },
   { path: "/onboarding", title: "Set up your profile" },
 ];

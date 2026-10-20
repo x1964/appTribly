@@ -2,7 +2,6 @@ import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
-import { FeedDiscovery } from "@/features/feed/components/feed-discovery";
 import { FeedFilters } from "@/features/feed/components/feed-filters";
 import { PostCard } from "@/features/feed/components/post-card";
 import { PostComposer } from "@/features/feed/components/post-composer";
@@ -21,7 +20,6 @@ import {
   rankTribeRecommendations,
   recommendationSlots,
 } from "@/features/feed/rules";
-import { searchProfiles } from "@/features/discovery/queries";
 import { searchSessions } from "@/features/sessions/queries";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
@@ -41,12 +39,16 @@ import type { FeedTab } from "@/types/domain";
  * The feed is **one column**, not a column plus a rail.
  *
  * That is the design reference (`docs/design-references/tribly-feed-reference.png.png`):
- * discovery strip, composer, filter pills, the meetup strip, then posts with a
- * tribe recommendation dropped in between, all in a single centred column of the
- * same measure as the cards. There is no right-hand rail — an earlier revision
- * had one, and the only unique thing in it (the topic counts) is already the
- * topic filter row below. A rail would have been a second place to read the same
+ * composer, filter pills, the meetup strip, then posts with a tribe
+ * recommendation dropped in between, all in a single centred column of the same
+ * measure as the cards. There is no right-hand rail — an earlier revision had
+ * one, and the only unique thing in it (the topic counts) is already the topic
+ * filter row below. A rail would have been a second place to read the same
  * facts, and would have squeezed the posts to pay for it.
+ *
+ * The member-discovery strip that used to open the feed is gone on purpose:
+ * recommending people belongs on Discover, and the feed stays on posts. Nothing
+ * about the recommendation query itself was removed — Discover still owns it.
  *
  * 42rem (`max-w-2xl`) is measured from that reference rather than guessed: in
  * its 1440px-wide shot the cards run from x=595 to x=1434, which is 630 CSS
@@ -60,10 +62,10 @@ import type { FeedTab } from "@/types/domain";
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
 
 const EMPTY_TITLE: Record<FeedTab, string> = {
-  "for-you": "Nothing matches your skills yet",
+  "for-you": "Nothing matches your interests yet",
   latest: "No posts yet",
   following: "Nobody you follow has posted yet",
-  tribes: "No tribe posts yet",
+  tribes: "No community posts yet",
 };
 
 export default function FeedPage({ searchParams }: { searchParams: SearchParams }) {
@@ -80,7 +82,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="The feed" />;
 
   const filters = parseFeedFilters(params);
-  const [result, catalogue, myTribes, topics, discovery, sessions, allTribes] = await Promise.all([
+  const [result, catalogue, myTribes, topics, sessions, allTribes] = await Promise.all([
     searchFeedPosts(filters),
     getSkillCatalogue(),
     searchTribes({
@@ -92,15 +94,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       page: 1,
     }),
     getFeedTopics(12),
-    searchProfiles({
-      q: null,
-      role: null,
-      experience: null,
-      goals: [],
-      skills: [],
-      city: null,
-      page: 1,
-    }),
     searchSessions({ q: null, format: null, tags: [], when: "upcoming", page: 1 }),
     searchTribes({
       q: null,
@@ -123,10 +116,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
-
-      {!discovery.failed ? (
-        <FeedDiscovery total={discovery.total} members={discovery.items} />
-      ) : null}
 
       {viewer.profile ? (
         <PostComposer
@@ -184,16 +173,16 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
               </ButtonLink>
             ) : filters.tab === "for-you" ? (
               <>
-                <ButtonLink href="/settings/profile">Add your skills</ButtonLink>
+                <ButtonLink href="/settings/profile">Add your interests</ButtonLink>
                 <ButtonLink href="/tribes" variant="outline">
-                  Browse tribes
+                  Browse communities
                 </ButtonLink>
               </>
             ) : filters.tab === "following" ? (
               <ButtonLink href="/discover">Find members to follow</ButtonLink>
             ) : filters.tab === "tribes" ? (
               <ButtonLink href="/tribes" variant="outline">
-                Browse tribes
+                Browse communities
               </ButtonLink>
             ) : (
               <a href="#composer" className={buttonClasses("primary", "md")}>
@@ -262,9 +251,9 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
   if (tab === "for-you") {
     return (
       <>
-        For You is built from the skills on your profile and the tribes you belong to, and it
-        never shows your own posts. It stays quiet until one of those is set — add a few skills,
-        or join a tribe whose members write.
+        For You is built from the interests on your profile and the communities you belong to, and
+        it never shows your own posts. It stays quiet until one of those is set — pick a few
+        interests, or join a community whose members write.
       </>
     );
   }
@@ -284,7 +273,7 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
   if (tab === "tribes") {
     return (
       <>
-        Posts shared inside a tribe show up here. Join a tribe, then choose it when you write a
+        Posts shared inside a tribe show up here. Join a community, then choose it when you write a
         post.
       </>
     );

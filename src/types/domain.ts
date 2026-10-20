@@ -25,6 +25,16 @@ export type ProfileSummary = {
   skillSlugs: string[];
   interests: string[];
   collaborationGoals: string[];
+  /**
+   * Number of interests the viewer and this member both picked (discovery only).
+   *
+   * This is the primary relevance signal — the whole point of an interest-first
+   * product — so it is drawn as an explanation ("You both enjoy Photography")
+   * rather than kept as a hidden score. `sharedInterestValues` holds the
+   * interests themselves, so the sentence is built from real data.
+   */
+  sharedInterests?: number;
+  sharedInterestValues?: string[];
   /** Number of skills the viewer shares with this member (discovery only). */
   sharedSkills?: number;
   sharedGoals?: number;
@@ -44,6 +54,18 @@ export type ProfileDetail = ProfileSummary & {
   /** Catalogue ids of the member's skills — used to pre-select the picker. */
   skillIds: string[];
   isSelf: boolean;
+  /** What the member does (0014). Shown beside their name. */
+  occupation: string | null;
+  /** ISO 3166-1 alpha-2 code (0014); the card renders the display name. */
+  country: string | null;
+  /**
+   * The member's own date of birth (0014), or null.
+   *
+   * Read by the member's account editor and reduced to a zodiac sign — through
+   * `zodiacFor` — before anything public is drawn. The raw date is never
+   * rendered on a profile.
+   */
+  birthDate: string | null;
 };
 
 /**
@@ -111,7 +133,7 @@ export type TribeMember = {
   joinedAt: string;
 };
 
-/** One message in a tribe's chat (read through `v_tribe_message_list`). */
+/** One message in a community's chat (read through `v_tribe_message_list`). */
 export type TribeMessage = {
   id: string;
   tribeId: string;
@@ -276,6 +298,8 @@ export type FeedPost = {
   isAuthor: boolean;
   /** How many of the post's topics are skills on the viewer's profile. */
   tagMatches: number;
+  /** How many interests the viewer shares with the author (0015). */
+  authorSharedInterests?: number;
   inViewerTribe: boolean;
   /** Non-null only for a post that started a live focus session. */
   focusDurationMinutes: number | null;
@@ -392,6 +416,8 @@ export type Paginated<T> = {
 
 export type DiscoveryFilters = {
   q: string | null;
+  /** Interest catalogue values. The primary filter of an interest-first product. */
+  interests: string[];
   role: string | null;
   experience: string | null;
   goals: string[];

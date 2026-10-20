@@ -9,7 +9,7 @@ const COMPLETE = {
   primaryRole: "full_stack_developer",
   experienceLevel: "mid",
   bio: "I build web things.",
-  interests: ["web_development"],
+  interests: ["photography", "reading", "hiking"],
   collaborationGoals: ["pair_programming"],
   skillCount: 3,
 };
@@ -23,7 +23,7 @@ describe("profileCompleteness", () => {
     expect(result.missing).toEqual([]);
   });
 
-  it("treats the fallback role and empty fields as missing", () => {
+  it("treats empty fields as missing and never asks for a profession", () => {
     const result = profileCompleteness({
       primaryRole: "other",
       experienceLevel: null,
@@ -34,14 +34,18 @@ describe("profileCompleteness", () => {
     });
     expect(result.completed).toBe(0);
     expect(result.isComplete).toBe(false);
-    expect(result.missing).toContain("Choose your primary role");
-    expect(result.missing).toContain("Add at least 3 skills");
+    expect(result.missing).toContain("Pick at least 3 interests");
+    expect(result.missing).toContain("Write a short bio");
+    // Interest-first: a role, skills and collaboration goals are welcome extras,
+    // never prerequisites.
+    expect(result.missing).not.toContain("Choose your primary role");
+    expect(result.missing).not.toContain("Add at least 3 skills");
   });
 
   it("counts a partially filled profile", () => {
     const result = profileCompleteness({ ...COMPLETE, bio: null, skillCount: 0 });
-    expect(result.completed).toBe(result.total - 2);
-    expect(result.percent).toBe(67);
+    expect(result.completed).toBe(result.total - 1);
+    expect(result.percent).toBe(50);
   });
 });
 
@@ -91,7 +95,7 @@ describe("the profile-setup nudge", () => {
   it("carries the member's own progress when there is something left to do", () => {
     const nudge = profileSetupNudge({ onboardingCompleted: false, completeness: empty });
     expect(nudge).not.toBeNull();
-    expect(nudge?.progress).toEqual({ completed: 0, total: 6, percent: 0 });
+    expect(nudge?.progress).toEqual({ completed: 0, total: 2, percent: 0 });
   });
 
   it("makes no numeric claim when the profile could not be read", () => {
@@ -104,8 +108,10 @@ describe("the profile-setup nudge", () => {
 
   it("reads as the standing invitation, pointing at the onboarding screen", () => {
     const nudge = profileSetupNudge({ onboardingCompleted: false, completeness: empty });
-    expect(nudge?.title).toBe("Finish your profile to get more out of Tribly.");
-    expect(nudge?.description).toBe("Add your skills and what you want to collaborate on.");
+    expect(nudge?.title).toBe("Tell Tribly what you love.");
+    expect(nudge?.description).toBe(
+      "Pick a few interests and add a short bio so the right people can find you.",
+    );
     expect(nudge?.actionLabel).toBe("Continue setup");
     expect(nudge?.href).toBe("/onboarding");
   });

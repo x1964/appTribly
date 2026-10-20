@@ -7,7 +7,7 @@ import type { Tables } from "@/types/database.types";
 import type { ChatAuthor, TribeChatSlice, TribeMessage } from "@/types/domain";
 
 /**
- * Tribe chat reads — always through the member's own RLS client, so a
+ * Community chat reads — always through the member's own RLS client, so a
  * non-member simply gets nothing back.
  */
 
@@ -80,7 +80,7 @@ export async function getTribeMessages(
 }
 
 /**
- * The people in a tribe, as the chat needs them: enough to label a message.
+ * The people in a community, as the chat needs them: enough to label a message.
  *
  * This is the same read model the member page uses (RLS hides private profiles
  * and pending requests), and it is loaded once per chat page rather than being

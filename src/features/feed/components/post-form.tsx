@@ -156,7 +156,7 @@ export function PostForm({
                 className={cn(
                   "rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition-colors",
                   focusMinutes === minutes
-                    ? "bg-brand-600 text-white ring-brand-600"
+                    ? "bg-brand-500 text-brand-950 ring-brand-500"
                     : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
                 )}
               >
@@ -232,11 +232,11 @@ export function PostForm({
             <SelectField
               id={tribeId}
               name="tribeId"
-              label="Share with a tribe (optional)"
+              label="Share with a community (optional)"
               options={tribeOptions}
               defaultValue={defaults.tribeId}
               placeholder="Everyone who can see my profile"
-              hint="Only tribes you belong to. Members of a private tribe must be able to see the tribe to read the post."
+              hint="Only communities you belong to. Members of a private community must be able to see the community to read the post."
               error={state.fieldErrors?.tribeId}
               className="sm:max-w-80"
             />

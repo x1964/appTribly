@@ -60,12 +60,12 @@ async function FriendsScreen({ searchParams }: { searchParams: SearchParams }) {
       <header className="flex flex-col gap-1">
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
           <Handshake aria-hidden="true" className="size-6 text-brand-700" />
-          Friends
+          Connections
         </h1>
         <p className="max-w-2xl text-slate-600">
-          Friendship is mutual: it starts with a request and only exists once the other member has
-          answered it. Following somebody is separate — it is one-way, and it never turns into a
-          friendship on its own.
+          Your connections are the people you have linked with here. A friendship is mutual: it
+          starts with a request and only exists once the other member has answered it. Following
+          somebody is separate — it is one-way, and it never turns into a friendship on its own.
         </p>
       </header>
 

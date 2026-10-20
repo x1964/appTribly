@@ -26,7 +26,7 @@ export function TribeHeader({ tribe }: { tribe: TribeSummary }) {
             {tribeVisibilityLabel(tribe.visibility)}
           </Badge>
         )}
-        {tribe.isOwner ? <Badge tone="brand">You own this tribe</Badge> : null}
+        {tribe.isOwner ? <Badge tone="brand">You own this community</Badge> : null}
       </div>
 
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">

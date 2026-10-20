@@ -5,7 +5,9 @@ import { requireViewer } from "@/features/auth/queries";
 import { AuthorPosts } from "@/features/feed/components/author-posts";
 import { FollowControl } from "@/features/follows/components/follow-control";
 import { FriendControl } from "@/features/friends/components/friend-control";
-import { ProfileHeader } from "@/features/profiles/components/profile-header";
+import { ProfileFavorites } from "@/features/favorites/components/profile-favorites";
+import { InterestsCard } from "@/features/profiles/components/interests-card";
+import { ProfileCard } from "@/features/profiles/components/profile-card";
 import { getProfileByUsername } from "@/features/profiles/queries";
 import { blockMemberAction } from "@/features/safety/actions";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
@@ -24,8 +26,9 @@ type SearchParams = Promise<RawSearchParams>;
  * A member's public profile.
  *
  * The route is thin: it reads the username, guards the viewer, and hands the
- * result to the header along with whatever controls this viewer is allowed.
- * `ProfileHeader` decides how all of that is laid out at every width.
+ * result to the profile card along with whatever controls this viewer is allowed
+ * and the shelves the card holds. `ProfileCard` decides how all of that is laid
+ * out at every width.
  *
  * The posts live in their own boundary underneath. They come from a different
  * read model, take longer to arrive than the profile row, and nothing above them
@@ -78,7 +81,7 @@ async function MemberProfileScreen({
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
-      <ProfileHeader
+      <ProfileCard
         profile={profile}
         relationship={
           result.friendshipState || result.followState ? (
@@ -109,7 +112,7 @@ async function MemberProfileScreen({
           profile.isSelf ? (
             <>
               <ButtonLink
-                href="/settings/profile"
+                href="/account/edit"
                 variant="outline"
                 size="sm"
                 className={TOUCH_HEIGHT}
@@ -146,7 +149,20 @@ async function MemberProfileScreen({
             </>
           )
         }
-      />
+      >
+        {/*
+          The member's own shelves: the interests they picked, then the four they
+          wrote. Inside the profile card, because the design is one card about one
+          person — and one Suspense boundary, because the interests come from the
+          profile row the page already has while the rest is their own read.
+        */}
+        <div className="divide-y divide-slate-100">
+          <InterestsCard interests={profile.interests} isSelf={profile.isSelf} />
+          <Suspense fallback={<FavoritesFallback />}>
+            <ProfileFavorites profileId={profile.id} isSelf={profile.isSelf} />
+          </Suspense>
+        </div>
+      </ProfileCard>
 
       {result.followState ? null : (
         <Alert tone="warning" title="Following needs a database update">
@@ -220,15 +236,36 @@ async function MemberProfileScreen({
 function ProfileFallback() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
-      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:gap-5 sm:p-6">
-        <Skeleton className="size-20 shrink-0 rounded-full sm:size-24" />
-        <div className="flex flex-1 flex-col gap-3">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-4 w-32" />
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-col items-center gap-3 px-4 pt-6 pb-5 sm:px-6">
+          <Skeleton className="size-20 rounded-full sm:size-24" />
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-4 w-28" />
           <Skeleton className="h-4 w-full max-w-sm" />
+        </div>
+        <div className="border-t border-slate-100 px-4 py-4 sm:px-6 sm:py-5">
+          <Skeleton className="h-3 w-32" />
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {[0, 1, 2, 3, 4].map((key) => (
+              <Skeleton key={key} className="h-6 w-20 rounded-full" />
+            ))}
+          </div>
         </div>
       </div>
       <Skeleton className="h-4 w-full max-w-72" />
+    </div>
+  );
+}
+
+function FavoritesFallback() {
+  return (
+    <div className="px-4 py-4 sm:px-6 sm:py-5">
+      <Skeleton className="h-3 w-32" />
+      <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3">
+        {[0, 1, 2, 3, 4].map((key) => (
+          <Skeleton key={key} className="aspect-[2/3] w-full rounded-lg" />
+        ))}
+      </div>
     </div>
   );
 }

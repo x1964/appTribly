@@ -39,7 +39,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/sign-up"
-            className="inline-flex h-10 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700"
+            className="inline-flex h-10 items-center rounded-lg bg-brand-500 px-4 text-sm font-medium text-brand-950 hover:bg-brand-600"
           >
             Create account
           </Link>

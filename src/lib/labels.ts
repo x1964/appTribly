@@ -1,7 +1,9 @@
 import {
   COLLABORATION_GOALS,
   EXPERIENCE_LEVELS,
+  FAVORITE_KINDS,
   INTEREST_OPTIONS,
+  LEGACY_INTEREST_LABELS,
   PRIMARY_ROLES,
   PROFILE_VISIBILITY_OPTIONS,
   PROJECT_STATUSES,
@@ -43,9 +45,36 @@ export const roleLabel = (value: string | null | undefined) =>
 export const experienceLabel = (value: string | null | undefined) =>
   findLabel(EXPERIENCE_LEVELS, value, "Experience not set");
 
-export const interestLabel = (value: string) => findLabel(INTEREST_OPTIONS, value);
+/**
+ * A member's interest, by its stored slug.
+ *
+ * Selectable values resolve through the catalogue; a value that is no longer
+ * selectable but is still stored on an older profile resolves through the legacy
+ * map, so nothing renders as raw snake_case. Unknown values still humanise.
+ */
+export const interestLabel = (value: string) =>
+  INTEREST_OPTIONS.find((option) => option.value === value)?.label ??
+  LEGACY_INTEREST_LABELS[value] ??
+  humanise(value);
+
+/**
+ * The emoji drawn beside an interest's label, or `""` when there is none.
+ *
+ * Only *selectable* catalogue values carry an emoji, and legacy values (stored on
+ * an older profile but no longer offered) resolve to a label with no glyph — the
+ * chip simply draws the label. Returning a string rather than `null` keeps it
+ * usable directly inside JSX.
+ */
+export const interestEmoji = (value: string): string =>
+  INTEREST_OPTIONS.find((option) => option.value === value)?.emoji ?? "";
 
 export const goalLabel = (value: string) => findLabel(COLLABORATION_GOALS, value);
+
+/** "Favorite Books" — the heading of one of a member's favourite lists. */
+export const favoriteKindLabel = (value: string | null | undefined) => {
+  const known = FAVORITE_KINDS.find((kind) => kind.value === value);
+  return known?.label ?? "Favorites";
+};
 
 export const tribeCategoryLabel = (value: string | null | undefined) =>
   findLabel(TRIBE_CATEGORIES, value, "Uncategorised");

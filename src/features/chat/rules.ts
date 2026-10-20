@@ -2,7 +2,7 @@ import type { Tables } from "@/types/database.types";
 import type { ChatAuthor, TribeChatSlice, TribeMessage } from "@/types/domain";
 
 /**
- * Tribe chat rules.
+ * Community chat rules.
  *
  * Pure functions only. They decide how a conversation is *drawn* — which
  * messages belong together, and whether the same sentence has already been

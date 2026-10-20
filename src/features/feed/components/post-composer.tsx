@@ -76,7 +76,7 @@ export function PostComposer({
               "What are you working on?"
             )}
           </span>
-          <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-sm font-medium text-white">
+          <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand-500 px-3 text-sm font-medium text-brand-950">
             <PenLine aria-hidden="true" className="size-4" />
             <span className="hidden sm:inline">Write a post</span>
           </span>

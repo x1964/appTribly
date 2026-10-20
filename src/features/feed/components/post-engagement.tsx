@@ -95,15 +95,19 @@ export function PostEngagement({
     });
   }
 
-  // The pills carry their own background, so they align with the card's text
-  // without the negative-margin trick the old ghost buttons needed.
+  // The pills match the reference: 36px tall, a soft slate fill, an 18px mark
+  // and the count only when there is one to state. Save is a secondary,
+  // icon-only control at the far end so the two reference pills stay the row's
+  // subject while the existing bookmark feature keeps its place.
   const actionClass =
-    "inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60";
+    "inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60";
   const activeClass = "bg-brand-100 text-brand-800 hover:bg-brand-200 hover:text-brand-900";
+  const saveClass =
+    "ms-auto inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5 pt-2.5">
+      <div className="flex flex-wrap items-center gap-2 pt-3">
         <button
           type="button"
           onClick={toggleLike}
@@ -111,10 +115,17 @@ export function PostEngagement({
           disabled={pending}
           className={cn(actionClass, liked && activeClass)}
         >
-          <ThumbsUp aria-hidden="true" className={cn("size-4", liked && "fill-current")} />
-          <span className="tabular-nums">{count}</span>
+          <ThumbsUp
+            aria-hidden="true"
+            className={cn("size-[18px]", liked && "fill-current")}
+          />
+          {count > 0 ? <span className="tabular-nums">{count}</span> : null}
           <span className="sr-only">
-            {liked ? "Remove your like from this post" : "Like this post"}
+            {liked
+              ? "Remove your like from this post"
+              : count > 0
+                ? `Like this post, ${count} ${count === 1 ? "like" : "likes"}`
+                : "Like this post, no likes yet"}
           </span>
         </button>
 
@@ -127,9 +138,11 @@ export function PostEngagement({
         >
           <MessageCircle
             aria-hidden="true"
-            className={cn("size-4", commentsOpen && "fill-current")}
+            className={cn("size-[18px]", commentsOpen && "fill-current")}
           />
-          <span className="tabular-nums">{commentTotal}</span>
+          {commentTotal > 0 ? (
+            <span className="tabular-nums">{commentTotal}</span>
+          ) : null}
           <span className="sr-only">
             {commentsOpen ? "Hide the comments" : showCommentsLabel(commentTotal)}
           </span>
@@ -140,13 +153,17 @@ export function PostEngagement({
           onClick={toggleBookmark}
           aria-pressed={bookmarked}
           disabled={pending}
-          className={cn(actionClass, bookmarked && activeClass)}
+          title={bookmarked ? "Remove from saved posts" : "Save this post"}
+          className={cn(
+            saveClass,
+            bookmarked &&
+              "bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-800",
+          )}
         >
           <Bookmark
             aria-hidden="true"
-            className={cn("size-4", bookmarked && "fill-current")}
+            className={cn("size-[18px]", bookmarked && "fill-current")}
           />
-          <span>{bookmarked ? "Saved" : "Save"}</span>
           <span className="sr-only">
             {bookmarked
               ? "Remove this post from your private saved posts"

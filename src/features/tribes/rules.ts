@@ -1,5 +1,5 @@
 /**
- * Tribe membership and moderation rules.
+ * Community membership and moderation rules.
  *
  * Pure functions so the interface can hide an action the database would refuse,
  * and so the same decision can be unit tested without a database. The database

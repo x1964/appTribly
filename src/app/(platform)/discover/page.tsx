@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Compass, Users } from "lucide-react";
+import { Compass, Sparkles, Users } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { DiscoveryFilters } from "@/features/discovery/components/discovery-filters";
 import {
@@ -10,9 +10,13 @@ import {
   type RawSearchParams,
 } from "@/features/discovery/filters";
 import { searchProfiles } from "@/features/discovery/queries";
+import { communityCategoriesForInterests } from "@/features/discovery/rules";
 import { MemberCard } from "@/features/profiles/components/member-card";
+import { getOwnProfileDetail } from "@/features/profiles/queries";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
+import { TribeCard } from "@/features/tribes/components/tribe-card";
+import { getCommunitiesForCategories } from "@/features/tribes/queries";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
@@ -36,9 +40,21 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
   if (viewer.status === "setup-required") return <SetupNotice area="Discovery" />;
 
   const filters = parseDiscoveryFilters(params);
-  const [result, catalogue] = await Promise.all([searchProfiles(filters), getSkillCatalogue()]);
+  const [result, catalogue, own] = await Promise.all([
+    searchProfiles(filters),
+    getSkillCatalogue(),
+    getOwnProfileDetail(),
+  ]);
   const skillGroups = groupSkillsByCategory(catalogue);
   const isFiltered = hasActiveDiscoveryFilters(filters);
+
+  // Have we picked interests ourselves? Then the communities shown are the ones
+  // those interests point at, and the members are ranked by what we share with
+  // them. Without interests there is nothing to recommend from, and the page
+  // says so rather than inventing a ranking.
+  const viewerInterests = own.status === "found" ? own.profile.interests : [];
+  const interestCategories = communityCategoriesForInterests(viewerInterests);
+  const communities = await getCommunitiesForCategories(interestCategories, 3);
 
   const firstResult = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
   const lastResult = Math.min(result.page * result.pageSize, result.total);
@@ -48,13 +64,50 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
       <header className="flex flex-col gap-1">
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
           <Compass aria-hidden="true" className="size-6 text-brand-700" />
-          Discover members
+          Discover people and communities
         </h1>
         <p className="max-w-3xl text-slate-600">
-          Every member here chose to be listed. Results are ordered by how many skills and
-          collaboration goals you already share — no black-box ranking.
+          Find people who enjoy what you enjoy, and communities built around it. Results put
+          members who share your interests first — and say which interests you share, so nothing is
+          a black box.
         </p>
       </header>
+
+      {viewerInterests.length === 0 ? (
+        <Alert tone="info" title="Pick a few interests to unlock recommendations">
+          <p>
+            <Link href="/onboarding" className="font-medium underline">
+              Choose what you love
+            </Link>{" "}
+            and this page will rank people by your shared interests and suggest communities for
+            them.
+          </p>
+        </Alert>
+      ) : null}
+
+      {communities.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <Sparkles aria-hidden="true" className="size-5 text-brand-700" />
+              Communities for your interests
+            </h2>
+            <Link
+              href="/tribes"
+              className="text-sm font-medium text-brand-800 underline"
+            >
+              See all communities
+            </Link>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {communities.map((tribe) => (
+              <li key={tribe.id}>
+                <TribeCard tribe={tribe} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <DiscoveryFilters
         filters={filters}
@@ -77,14 +130,14 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
           description={
             isFiltered ? (
               <>
-                Try removing a skill or a goal filter — members only appear when they opted into
-                discovery.
+                Try removing an interest or a skill filter — members only appear when they opted
+                into discovery.
               </>
             ) : (
               <>
                 Discovery fills up as members complete their profile. You can be the first:{" "}
-                <Link href="/settings/profile" className="font-medium text-brand-800 underline">
-                  check your own profile
+                <Link href="/account/edit" className="font-medium text-brand-800 underline">
+                  add your interests
                 </Link>{" "}
                 and make sure you are listed.
               </>
@@ -96,7 +149,7 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
                 Clear filters
               </ButtonLink>
             ) : (
-              <ButtonLink href="/tribes">Browse tribes instead</ButtonLink>
+              <ButtonLink href="/tribes">Browse communities instead</ButtonLink>
             )
           }
         />
@@ -134,9 +187,9 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
             you have blocked never do.
           </p>
           <p>
-            You are never shown your own card. Change how you appear from{" "}
-            <Link href="/settings/profile" className="font-medium text-brand-800 underline">
-              profile settings
+            You are never shown your own card. Change what you are found for from{" "}
+            <Link href="/account/edit" className="font-medium text-brand-800 underline">
+              your interests
             </Link>
             .
           </p>

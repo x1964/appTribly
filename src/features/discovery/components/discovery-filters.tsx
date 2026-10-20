@@ -5,6 +5,7 @@ import {
   COLLABORATION_GOALS,
   EXPERIENCE_LEVELS,
   PRIMARY_ROLES,
+  interestOptionsByGroup,
 } from "@/lib/constants";
 import type { SkillCategoryGroup } from "@/features/skills/types";
 import type { DiscoveryFilters } from "@/types/domain";
@@ -32,6 +33,7 @@ export function DiscoveryFilters({
     value: level.value,
     label: level.label,
   }));
+  const interestGroups = interestOptionsByGroup();
 
   return (
     <form method="get" action="/discover" className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
@@ -65,6 +67,53 @@ export function DiscoveryFilters({
           ) : null}
         </div>
       </div>
+
+      <details
+        className="rounded-lg border border-brand-200 bg-brand-50/40 p-3"
+        open={filters.interests.length > 0}
+      >
+        <summary className="cursor-pointer text-sm font-medium text-slate-800">
+          Filter by interest
+          {filters.interests.length > 0 ? ` (${filters.interests.length} selected)` : ""}
+        </summary>
+
+        <div className="mt-3 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3">
+          <div className="flex flex-col gap-4">
+            {interestGroups.map((group) => (
+              <fieldset key={group.value}>
+                <legend className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                  {group.label}
+                </legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {group.options.map((option) => {
+                    const checked = filters.interests.includes(option.value);
+                    return (
+                      <label
+                        key={option.value}
+                        className={
+                          checked
+                            ? "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand-600 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800"
+                            : "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-slate-400"
+                        }
+                      >
+                        <input
+                          type="checkbox"
+                          name="interests"
+                          value={option.value}
+                          defaultChecked={checked}
+                          className="sr-only"
+                        />
+                        <span aria-hidden="true">{option.emoji}</span>
+                        {option.label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+        </div>
+      </details>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <SelectField

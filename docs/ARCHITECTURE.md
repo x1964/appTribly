@@ -80,8 +80,8 @@ src/
 ```
 
 The capabilities today are `auth`, `profiles`, `discovery`, `tribes`, `chat`,
-`projects`, `tasks`, `sessions`, `feed`, `follows`, `friends`, `notifications`,
-`safety` and `skills`. `chat`, `projects` and `tasks` are the three that belong to
+`projects`, `tasks`, `sessions`, `feed`, `follows`, `friends`, `favorites`,
+`notifications`, `safety` and `skills`. `chat`, `projects` and `tasks` are the three that belong to
 a tribe
 rather than to the product as a whole: they are separate folders because they own
 their own schemas, rules and mutations, and they read the tribe's membership only
@@ -96,6 +96,11 @@ the bell stays a pure read of that inbox plus one standing invitation
 (`features/profiles/rules.ts` → `profileSetupNudge`). The bell's badge slot is
 shared between the two and never adds them: `notificationIndicator` gives it to
 the unread count when there is one and to a dot for the nudge otherwise.
+`favorites` owns the four lists a member writes on their own profile — one table,
+one `security definer` writer, and per-kind vocabulary in `rules.ts` shared by
+the shelf that draws an entry and the editor that produces it. Its `queries.ts`
+reads through the profile's own RLS policy, so the feature never restates who may
+see a list (see §5).
 
 ### The dependency rule
 
@@ -399,6 +404,127 @@ The `friends` feature folder follows the house split (`schemas.ts`, `rules.ts`,
 page renders `FriendControl` and `FollowControl` side by side, because the choice
 of which relationships to show belongs to the page, not to either feature.
 
+### Favourite lists: four shelves, one table (migration 0013)
+
+A member writes four lists on their own profile — favourite books, channels,
+films and shows. They are one table, not four:
+
+| Piece | Column | Why |
+| --- | --- | --- |
+| Which shelf | `kind` (`book` / `channel` / `movie` / `show`) | One discriminator, mirrored by `FAVORITE_KINDS` in `src/lib/constants.ts`. A new shelf is one constant plus a migration, not a new table and a new feature folder. |
+| Order | `position` (0–9, unique per `(profile_id, kind)`) | The member's order is theirs, and a unique index makes a duplicate position unpresentable rather than merely unlikely. |
+| Shape | `title`, `credit`, `year`, `end_year` | A book's `credit` is its author, a channel's is its handle; a film has one `year`, a show has `year`–`end_year`. The allowed combination is pinned by `profile_favorites_shape_valid`, so a channel with an end year or a film with an author is not storable — the four kinds share columns, but not a shape. |
+| Cap | `MAX_PROFILE_FAVORITES = 10` per kind | Enforced by the writer function; the editor offers "Add another" only below it. |
+
+Writes go through one `security definer` function, `set_profile_favorites(kind,
+items)`, which re-derives the caller from `auth.uid()` and replaces one shelf in a
+single transaction (delete + insert). There are **no** `insert`, `update` or
+`delete` policies and no write privilege on the table: a crafted `PATCH` can
+neither write a list for somebody else nor reorder one position at a time.
+Reads need no new policy — `profile_favorites` is gated by the existing
+`public.profile_is_readable(profile_id)`, so a private profile and a blocked
+viewer are covered the moment the profile is, and the feature never restates
+visibility.
+
+Two things are deliberately absent:
+
+* **No artwork.** The design reference draws covers and channel pictures.
+  A favourite here is a title the member typed, not a catalogue row with an
+  identifier, so there is nothing to look up; drawing somebody else's cover under
+  a member's name would be a claim the database cannot back. The shelf draws a
+  typographic tile instead (initials on a tint derived from the title), and the
+  caption carries everything the member actually wrote. Member-supplied artwork
+  is recorded as deferred in §10.
+* **No second "interests" list.** The Interests shelf reads
+  `profiles.interests` — the general catalogue that onboarding, the account
+  editor and discovery are built around, and that shared-interest counts are built
+  from. A free-text list beside it could be neither filtered nor matched, and two
+  sections called "interests" on one page would be two answers to one question.
+
+### Interest-first discovery (migrations 0015 and 0016)
+
+The catalogue and the matching signal were both widened by
+`0015_interest_communities.sql`; `0016_interest_catalog.sql` then made the full
+general catalogue authoritative:
+
+* `profiles_interests_valid` now spans the 125-interest catalogue in
+  `src/lib/constants.ts` (17 groups; technology is one group among many) **plus**
+  every value the database accepted before it — the original technology values
+  from 0001 and the general values added by 0015. Nothing already stored became
+  invalid, and a value that is no longer selectable still renders through
+  `LEGACY_INTEREST_LABELS` rather than being rewritten or dropped.
+* `tribes_category_valid` is widened the same way, so a community can be about
+  photography, knitting, hiking or chess — while every existing community keeps
+  its category.
+* `public.shared_interest_count(viewer, other)` /
+  `public.shared_interest_list(viewer, other)` are `security definer` helpers
+  shaped like the existing `shared_skill_count` / `shared_goal_count`. They
+  intersect the two lists without either list leaving the database, and they work
+  on raw text values, so the catalogue needed no change here.
+* `v_profile_discovery` appends `shared_interests` and `shared_interest_values`;
+  `v_post_feed` appends `author_shared_interests`. Both are *appends* — a view
+  replacement may not reorder columns (42P16), and appending keeps the grants.
+
+`tests/unit/interest-catalog.test.ts` pins the whole catalogue (every label and
+emoji) and reads `0016_interest_catalog.sql` to prove the constraint accepts
+every selectable value, every legacy value, and nothing without a label.
+
+Discovery orders by `shared_interests` first, then the older skill/goal overlaps
+and recency, and the card turns `shared_interest_values` into the sentence "You
+both enjoy Photography" (`src/features/discovery/rules.ts`). The Discover page
+also maps the viewer's interests to community categories
+(`communityCategoriesForInterests`) and lists matching communities through
+`getCommunitiesForCategories`. Nothing is a hidden score: every ordering can be
+read off the row that produced it.
+
+### Identity fields and the two editors (migration 0014)
+
+There are two profile editors, and they are two screens because they own two
+disjoint sets of columns:
+
+| Screen | Owns | Does not touch |
+| --- | --- | --- |
+| `/settings/profile` (`ProfileForm` → `saveProfileAction`) | display name, username, bio, primary role, experience level, collaboration goals, city, links, visibility | occupation, birth date, gender, country, interests, skills |
+| `/account/edit` (`AccountEditForm` → `saveAccountProfileAction`) | display name, username, bio, occupation, birth date, gender, country, city | role, experience, goals, links, visibility, interests, skills |
+
+Each action writes only the fields its screen shows. That is the whole reason
+`saveAccountProfileAction` exists beside `saveProfileAction`: an update that
+omitted the professional columns would write `null` over a member's role and
+links, so a form that cannot express them must not submit them. The two overlap on
+name, username, bio and city on purpose — those are fields both screens are
+allowed to change.
+
+**Interests and skills are written by neither form.** `saveInterestsAction` owns
+`profiles.interests` and is the only writer: onboarding's interest step, and the
+compact *What you love* card on both `/settings/profile` and `/account/edit`
+(`features/profiles/components/interest-picker-dialog.tsx`). Because the two
+profile forms no longer read or write `interests`, saving a name or a bio can no
+longer blank a member's picks — the failure mode the previous combined form had
+to be careful about. `profiles.skills` is not written by the interface at all any
+more: the technical-skills section was removed from `/settings/profile` so the
+product reads as interest-first, and `set_profile_skills()` is left in the schema
+so nothing an account already stored is disturbed. Those stored skills still draw
+on profile and member cards and still filter Discover.
+
+`0014_profile_identity.sql` adds `occupation`, `birth_date`, `gender` and
+`country` to `profiles` and appends them to `v_profile_detail`. Three details:
+
+* **`country` stores an ISO 3166-1 alpha-2 code**, never a display name, and the
+  list lives in `src/lib/countries.ts`. A name is presentation and changes; a code
+  is stable and is what a future country filter would match. The check constraint
+  is the *shape* (`^[A-Z]{2}$`), not the membership of the list: a code the
+  interface does not yet offer is still a real country.
+* **`gender` mirrors `ACCOUNT_GENDERS`** (`src/lib/constants.ts`) and treats
+  "prefer not to say" as a stored answer rather than a blank. `null` is
+  unanswered; the interface never draws a selected button for a value it has no
+  option for (`isAccountGender`).
+* **The birth date is never rendered raw.** `zodiacFor(profile.birthDate)` in
+  `src/features/profiles/rules.ts` is the one pure function that turns a stored
+  `YYYY-MM-DD` into a sign, and both the editor's live preview and the public
+  card call it, so a boundary day cannot read two ways. `ACCOUNT_INTERESTS_MIN`
+  (three) is the account editor's own rule and deliberately not a database
+  constraint, so a profile saved before it still loads.
+
 ---
 
 ## 6. Product rules and where they live
@@ -468,6 +594,15 @@ deployment has to be fixed). They read differently on purpose.
   self-hosts it, so no request reaches Google and the metric-adjusted fallback
   prevents a layout shift. `Geist Mono` (`--font-mono`) is reserved for code and
   diagnostics. No component sets a font family of its own.
+* **One brand green, written once.** The primary brand colour is **`#00c950`**,
+  declared as `--color-brand-500` in the `@theme` block of `globals.css`; every
+  other green is a step on that one scale (`--color-brand-50`…`950`). No component
+  writes a green hex of its own. `#00c950` is a *bright* green — white text on it
+  is only about 2.2:1 — so solid brand fills (buttons, selected chips, the chrome
+  bar) use the near-black `text-brand-950` (about 6.7:1), and brand text on white
+  uses `brand-700` or darker. The chrome bar and its ink are exposed as
+  `--color-chrome` / `--color-chrome-ink`, both derived from the brand scale.
+  Contrast is a rule of the palette, not a per-component judgement.
 * **The brand mark is one asset, rendered by one component.**
   `components/layout/logo.tsx` loads `public/logo.webp` (500×500) through
   `next/image`, so the bar cannot shift while it loads and no component has to
@@ -475,8 +610,8 @@ deployment has to be fixed). They read differently on purpose.
   mark. The mark carries its own dark ground instead of a transparent
   background, so it is drawn as a rounded tile on every surface — it does not
   take the colour of what is behind it and needs no plate of its own to stay
-  legible. The lime top bar is the one exception to the last part, and not for
-  legibility: it gives the mark a white plate (`TOPBAR_CONTROL`, the same tile
+  legible. The green chrome top bar is the one exception to the last part, and not
+  for legibility: it gives the mark a white plate (`TOPBAR_CONTROL`, the same tile
   the bar's controls use) so the brand reads as the first of a row of buttons in
   the design reference, rather than as the only dark square on a bright bar. The
   corner radius lives in that component (`rounded-[22%]`, a percentage so both
@@ -510,6 +645,22 @@ deployment has to be fixed). They read differently on purpose.
   the browser hydrates from that snapshot before switching to its own clock and
   time zone; the full UTC instant stays on `title` and the machine-readable one on
   `dateTime`.
+* **A profile is one card of sections.** `members/[username]/page.tsx` renders
+  `ProfileCard` — the identity block, with the sections handed to it as children
+  — so the profile is one object rather than a stack of unrelated cards. Each
+  section is a `ProfileSection` (`components/shared/profile-section.tsx`): an
+  uppercase heading with an icon, a count, one optional action and an optional
+  fold. The interests shelf and the four favourite shelves all use it, which is
+  why their headings, counts and pencils cannot drift apart; a new shelf is one
+  more `ProfileSection`, not a fifth layout.
+* **Two editors, two column sets.** `/settings/profile` is the professional
+  profile and `/account/edit` is identity (§5). Each form submits only the fields
+  it shows, through its own Server Action, so neither can blank the other's
+  columns. `/account/edit` draws its own white page header (`AccountEditForm`) —
+  back, a centred title and Save — because the design reference asks for one; the
+  Save button reaches the form below it through the `form` attribute rather than
+  by nesting, and shares the form's `useActionState` so both Save controls report
+  one pending state.
 * **Light theme, English, LTR only.** See §10.
 
 ---
@@ -547,24 +698,37 @@ navigation, so nothing depends on a link at the bottom of every screen.
 ### Route definitions
 
 `navigationItems(user)` is the only place a destination is described: an id, a
-label, an href, a `lucide-react` icon, a group and a match mode. The sidebar, the
-top bar and the bottom bar all read it, and none of them keeps a second list.
+label, an href, a `lucide-react` icon, a group and a match mode. The sidebar and
+the bottom bar both read it, and neither keeps a second list.
 
-Only routes that exist are listed. Saved posts and messages have no entry because
-the MVP did not build them (see §10) — a navigation link to a page that does not
-exist is a broken promise, not a placeholder. Notifications are in the product but
-still have no entry: the bell is a disclosure in the top bar
-(`features/notifications/`), not a page, so there is no route for a nav item to
-point at. The one destination that depends on the viewer is *Profile*, which needs
-their username, so a viewer without a profile gets the core destinations only
-rather than a link that could not resolve.
+The product has **five primary destinations**, in this order:
 
-*Friends* (`/friends`) is the newest entry and the first one that is a signed-in
-member's own screen rather than a shared one. It sits in the *You* group in the
-sidebar and in the account menu, and it is deliberately **not** in the mobile
-bottom bar: that bar has five slots, already at its limit at 320px, and *Profile*
-is the personal destination a phone needs most. The account menu is how a phone
-reaches it.
+| id | Label | Route |
+| --- | --- | --- |
+| `feed` | Feed | `/feed` |
+| `discover` | Discover | `/discover` |
+| `friends` | Connections | `/friends` |
+| `tribes` | Communities | `/tribes` |
+| `profile` | Profiles | `/members/<own username>` |
+
+Everything else is secondary and does not get a slot: Settings, Trust & safety,
+Edit profile and Your profile are in the account menu; the notification bell is a
+disclosure in the top bar (`features/notifications/`), not a page; sessions are
+reached from the feed and the dashboard from onboarding. Saved posts and messages
+have no entry because the MVP did not build them (see §10) — a navigation link to
+a page that does not exist is a broken promise, not a placeholder.
+
+*Connections* is the existing `/friends` screen and its friendship model, renamed
+on the surface only: the route, the tables and the Server Actions are untouched,
+so no second relationship system exists to match a new label. *Profiles* is the
+member's own profile, because **Discover is already the directory of other
+people** — a separate public-profile directory would be a second Discover under a
+different name.
+
+Only `friends` and `profile` need the viewer's own profile row; `feed`, `discover`
+and `tribes` need only a session. A viewer without a profile row therefore gets
+those three rather than a link that could not resolve, and the same rule drops
+the two personal entries from the bottom bar.
 
 The sidebar carries **navigation and the member, and nothing else**. It used to
 open with a *New post* button and a second focus-timer trigger, and both were
@@ -609,9 +773,10 @@ it is a broken promise, not a placeholder.
   `/tribesomething` does not match `/tribes`.
 * `match: "exact"` owns one page. That is what keeps someone else's profile at
   `/members/<their-username>` from lighting up *your* Profile item.
-* `owns` separates the two when they differ: the Settings link goes to
-  `/settings/profile` (there is no `/settings` page), but the item owns the whole
-  `/settings` section, so `/settings/safety` highlights it too.
+* `owns` separates the two when they differ — a link that should light up a wider
+  section than it points at. No item sets it today, because every destination's
+  link is also the path it owns, but the seam is kept (and tested) because the two
+  can legitimately diverge.
 
 Selection is never colour-only. In the rail the current destination is a tinted
 tile — a change of *surface*, which survives greyscale — with a brand-green icon
@@ -655,7 +820,7 @@ last post or a comment form.
 The sidebar's brand band is exactly `--shell-topbar-height` tall, so the rail and
 the top bar share one vertical centre across the seam and the rail's first
 destination starts level with the page beside it. It holds the fold control and
-not the brand mark: the mark stays on the lime at every width, and the page title
+not the brand mark: the mark stays on the green chrome at every width, and the page title
 is added beside it from `md` up, so the brand is drawn by exactly one component
 instead of being handed across at a breakpoint. Below `lg` the band is empty on
 purpose — the rail has nothing to expand into, so it offers no control that would
@@ -679,9 +844,9 @@ focus to its trigger. Icon-only links keep their accessible name from visually
 hidden text, and the site-wide `:focus-visible` ring is left in place.
 
 Two details of that ring are deliberate. Its **colour follows the surface**: on
-the lime bar it is drawn in `lime-ink` (`.app-topbar` in `globals.css`) rather
-than the brand emerald, because an emerald outline on lime is a mid-tone against
-a mid-tone. And it **follows the element's own corner radius**: the global rule
+the green chrome bar it is drawn in `chrome-ink` (`.app-topbar` in `globals.css`)
+rather than the brand green, because a green outline on green is a mid-tone
+against a mid-tone. And it **follows the element's own corner radius**: the global rule
 does not set one, because setting it changed the *element's* shape while the
 keyboard was on it — an 8px pill snapped to a 4px box for as long as it held
 focus — rather than rounding the ring.
@@ -699,12 +864,19 @@ from them.
 
 ### Adding a destination
 
+The primary navigation is fixed at five, so adding a sixth is a product decision,
+not a routine edit. A secondary surface (settings, help, a directory) belongs in
+the account menu or behind a destination that already exists.
+
+For a genuine new **primary** destination:
+
 1. Make sure the route exists under `src/app/(platform)/`.
 2. Add one entry to `navigationItems()` with an id, label, href, icon, group and
-   match mode.
-3. Add the id to `MOBILE_NAV_IDS` only if it belongs in the five-item bottom bar.
+   match mode, and add the id to the `NavItemId` union.
+3. Add the id to `MOBILE_NAV_IDS` so the bottom bar shows the same set, and check
+   that five-plus labels still fit at the narrowest supported width.
 4. Add a route title to `PAGE_TITLES` if the top bar should name it.
-5. Extend `tests/unit/navigation.test.ts`.
+5. Update the fixed-list guards in `tests/unit/navigation.test.ts`.
 
 The `NavItemId` union and the `LucideIcon` type on `icon` turn a typo into a
 typecheck failure instead of a dead link. Icons come from `lucide-react` only —
@@ -781,6 +953,9 @@ half-implemented:
 | A notifications page | The bell is a disclosure in the top bar, not a route: it loads the newest 20 and says how many more there are. Filters, paging and an archive are deferred until an inbox is large enough to need them. |
 | A notification for a join request, a decline or a removal | A request waiting on a moderator is already the pending count on the tribe page and in the directory; declining deliberately records nothing (see `0001_initial_schema.sql`); and a removed member learns by opening a tribe they can no longer enter. Each would be a second copy of something the product already says. (A **friend** request and a friend acceptance do notify — `0011` — because a request addressed to one member is not visible anywhere else, and there is no page that would otherwise show it.) |
 | Post images / media | The feed takes text and topics only. Profile pictures have a bucket of their own (migration `0005`), scoped to the owner's folder and to exactly one picture per member; post media would need per-post policy on top of that, plus a moderation story. A picker that could not upload would be a lie, so there is none. |
+| Favourite cover art, and an upload for it | The design reference draws book covers, channel pictures and film posters; the profile draws typographic tiles instead. A favourite is a title a member typed, not a catalogue identifier, so there is nothing to look up — and an upload would need a bucket, per-object policies and a moderation story on top of the avatar bucket `0005` already has. The tile is decoration, and the caption underneath carries everything the member wrote. |
+| Importing favourites from another service | Reading a Goodreads shelf, a Letterboxd watchlist or a list of subscribed channels needs a provider, an OAuth scope, a catalogue match and a sync story. The four lists are written by hand, which is what a profile about the member — rather than their accounts elsewhere — can honestly show. |
+| Ratings and reviews for a favourite | A star rating is a second number per entry and a review is a second body of text; neither is in the reference, and both invite aggregation ("4.2 average") the product has no honest source for. The list says *what* the member likes, not how much. |
 | A "Following" feed view | Shipped in `0009_follows.sql`: the follow relationship exists now, so the view is built from data that really exists. |
 | A list of followers, or of who somebody follows | The counts are public; the lists are not. Publishing a relationship graph for every member is a privacy decision nobody has made, so the read surface of `follows` is two counts and one yes/no answer. (The member's **own** friend list is a different thing and shipped in `0011`: `v_friend_list` returns only rows the caller is part of. Publishing *somebody else's* friend list is still not built, and the profile shows a friend count instead.) |
 | Friends (a mutual relationship with a request and an answer) | Shipped in `0011_friendship.sql`: one row per pair, four functions for the life cycle, one derived status, and `/friends` for the member's own list and requests. |
@@ -822,7 +997,10 @@ placeholder button in the UI.
    showing an empty list. `0010_notifications.sql` is authored and unapplied too:
    its read model is a view that does not exist yet, so the navbar draws no badge
    (rather than a zero it cannot back up) and opening the bell reports that the
-   database needs the update. See [SETUP.md](./SETUP.md#4-database).
+   database needs the update. `0013_profile_favorites.sql` is authored and
+   unapplied as well: a profile says its favourite lists need a database update
+   instead of drawing five empty shelves, because the read maps `42P01`/`PGRST205`
+   to that notice. See [SETUP.md](./SETUP.md#4-database).
 3. No E2E suite (see §9).
 4. No operator interface for reviewing reports; it is SQL-only.
 5. `npm audit` reports 5 high-severity transitive advisories, untriaged.
@@ -877,3 +1055,20 @@ placeholder button in the UI.
     `0012_oauth_profile_names.sql` is in the same position: parsed by
     `npm run db:validate`, never executed against a real `auth.users` insert. The
     manual checks are [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 12.
+13. `0013_profile_favorites.sql` has been parsed, not executed. Nothing here has
+    ever written a favourite list, so `set_profile_favorites()` — its caller
+    derivation, its cap, its delete-and-insert in one transaction — and the
+    `profile_favorites_shape_valid` constraint have only been read, and the RLS
+    path is the existing `profile_is_readable` policy rather than a new one.
+    `tests/unit/favorites-rules.test.ts` covers the per-kind vocabulary, the year
+    formatting, the preview/fold arithmetic and the draft-to-payload mapping: the
+    wording and the shapes, never the database. The manual checks are
+    [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 13.
+14. `0014_profile_identity.sql` has been parsed, not executed. Nothing here has
+    ever written an occupation, a birth date, a gender or a country, so its three
+    check constraints (occupation length, the gender vocabulary, the alpha-2 shape
+    of a country) have only been read, and the replaced `v_profile_detail` has not
+    been compared against a live view. `tests/unit/account-profile.test.ts` covers
+    the zodiac boundaries, the row-to-defaults mapping and the submission schema —
+    the wording and the shapes, never the database. The manual checks are
+    [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 14.

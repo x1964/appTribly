@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
 
 /**
- * Tribe settings — the owner's tab.
+ * Community settings — the owner's tab.
  *
  * Only the owner sees it (the tab list is built from the viewer's role) and only
  * the owner can use it: `updateTribeAction` writes through the RLS client, and
@@ -35,7 +35,7 @@ async function TribeSettingsScreen({ params }: { params: Params }) {
   const { slug } = await params;
 
   const viewer = await requireViewer(`/tribes/${slug}/settings`);
-  if (viewer.status === "setup-required") return <SetupNotice area="Tribe settings" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Community settings" />;
 
   const tribe = await getTribeBySlug(slug);
   if (!tribe) notFound();
@@ -44,7 +44,7 @@ async function TribeSettingsScreen({ params }: { params: Params }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Tribe settings are the owner&apos;s</CardTitle>
+          <CardTitle>Community settings are the owner&apos;s</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p className="text-sm text-slate-600">

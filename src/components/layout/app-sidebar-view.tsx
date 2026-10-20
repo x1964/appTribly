@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils";
  * without colour — and it still carries `aria-current="page"` for anything that
  * cannot see the tile at all. The band at the top is the bar's height and holds
  * the one control that is not a destination: the chevron that folds the rail
- * away, which the reference keeps in the rail rather than on the lime.
+ * away, which the reference keeps in the rail rather than on the green.
  *
  * Three sizes, all from the same markup:
  *   * >= 1024px, expanded — full labels, collapsible from the band at the top.
@@ -77,7 +77,7 @@ export function AppSidebarView({ user }: { user: ShellUser | null }) {
         starts level with the page beside it.
 
         It holds the fold control and not the brand mark: the mark lives on the
-        lime at every width, which is where the reference puts it, so the rail
+        green at every width, which is where the reference puts it, so the rail
         does not draw a second copy of it. Below `lg` the rail cannot expand, so
         the band is deliberately empty rather than offering a control that would
         do nothing.

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * The brand mark, shipped from `public/`. It is 500×500 and carries its own dark
  * ground rather than a transparent background, so it does not take the colour of
- * the surface behind it: the header and the lime top bar, the footer, the auth
+ * the surface behind it: the header and the green chrome top bar, the footer, the auth
  * card and the 404 all show the same dark mark.
  */
 const MARK_SRC = "/logo.webp";

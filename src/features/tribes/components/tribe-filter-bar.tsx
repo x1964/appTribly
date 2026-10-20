@@ -70,10 +70,10 @@ export function TribeFilterBar({
           name="membership"
           label="My membership"
           options={[
-            { value: "all", label: "All tribes" },
-            { value: "joined", label: "Tribes I am in" },
+            { value: "all", label: "All communities" },
+            { value: "joined", label: "Communities I am in" },
             { value: "invited", label: "Invitations to answer" },
-            { value: "owned", label: "Tribes I own" },
+            { value: "owned", label: "Communities I own" },
           ]}
           defaultValue={filters.membership}
         />
@@ -103,7 +103,7 @@ export function TribeFilterBar({
             groups={tagGroups}
             defaultSelectedSlugs={filters.tags}
             max={MAX_TRIBE_TAGS}
-            hint="A tribe matches when it carries any of the tags you pick."
+            hint="A community matches when it carries any of the tags you pick."
             placeholder="Filter tags, for example Rust or Docker"
           />
         </div>

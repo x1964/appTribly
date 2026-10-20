@@ -44,6 +44,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
     searchSessions({ q: null, format: null, tags: [], when: "hosting", page: 1 }),
     searchProfiles({
       q: null,
+      interests: [],
       role: null,
       experience: null,
       goals: [],
@@ -79,7 +80,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
             Welcome back, {firstName}
           </h1>
           <p className="mt-1 max-w-2xl text-slate-600">
-            Your tribes, your sessions and the members you have the most in common with.
+            Your communities, your sessions and the members you have the most in common with.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -89,7 +90,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
           </ButtonLink>
           <ButtonLink href="/tribes/new" variant="outline">
             <Users aria-hidden="true" className="size-4" />
-            Start a tribe
+            Start a community
           </ButtonLink>
         </div>
       </header>
@@ -117,7 +118,11 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <ButtonLink href="/settings/profile" variant={completeness.isComplete ? "outline" : "primary"} size="sm">
+              <ButtonLink
+                href={completeness.isComplete ? "/settings/profile" : "/onboarding"}
+                variant={completeness.isComplete ? "outline" : "primary"}
+                size="sm"
+              >
                 <UserRoundCheck aria-hidden="true" className="size-4" />
                 {completeness.isComplete ? "Edit profile" : "Finish profile"}
               </ButtonLink>
@@ -134,15 +139,15 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
       <TribeInvitationList invitations={invitations} />
 
       <DashboardSection
-        title="Your tribes"
+        title="Your communities"
         description="Communities you already belong to."
         href="/tribes?membership=joined"
-        linkLabel="All your tribes"
+        linkLabel="All your communities"
         icon={<Users aria-hidden="true" className="size-5 text-brand-700" />}
       >
         {tribes.items.length === 0 ? (
           <EmptyLine>
-            You have not joined a tribe yet.{" "}
+            You have not joined a community yet.{" "}
             <Link href="/tribes" className="font-medium text-brand-800 underline">
               Browse the directory
             </Link>
@@ -204,8 +209,8 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
       ) : null}
 
       <DashboardSection
-        title="Members to meet"
-        description="Ordered by the skills and goals you share — never by an unexplained ranking."
+        title="People who share your interests"
+        description="Ordered by the interests you actually have in common — never by an unexplained ranking."
         href="/discover"
         linkLabel="Open discovery"
         icon={<Compass aria-hidden="true" className="size-5 text-brand-700" />}
@@ -213,7 +218,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
         {members.items.length === 0 ? (
           <EmptyLine>
             No other members are listed yet.{" "}
-            <Link href="/settings/profile" className="font-medium text-brand-800 underline">
+            <Link href="/account/edit" className="font-medium text-brand-800 underline">
               Make sure your own profile is listed
             </Link>
             .

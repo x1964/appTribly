@@ -30,7 +30,7 @@ export default function TribesPage({ searchParams }: { searchParams: SearchParam
 async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const viewer = await requireViewer("/tribes");
-  if (viewer.status === "setup-required") return <SetupNotice area="Tribes" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Communities" />;
 
   const filters = parseTribeFilters(params);
   const [result, catalogue, invitations] = await Promise.all([
@@ -60,7 +60,7 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
 
         <ButtonLink href="/tribes/new">
           <Plus aria-hidden="true" className="size-4" />
-          Start a tribe
+          Start a community
         </ButtonLink>
       </header>
 
@@ -71,13 +71,13 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
       <TribeFilterBar filters={filters} tagGroups={groupSkillsByCategory(catalogue)} />
 
       {result.failed ? (
-        <Alert tone="error" title="We could not load tribes">
+        <Alert tone="error" title="We could not load communities">
           <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
         </Alert>
       ) : result.items.length === 0 ? (
         <EmptyState
           icon={<Users aria-hidden="true" className="size-6" />}
-          title={isFiltered ? "No tribes match these filters" : "No tribes yet"}
+          title={isFiltered ? "No communities match these filters" : "No communities yet"}
           description={
             isFiltered ? (
               <>
@@ -88,7 +88,7 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
                 . Private tribes only appear if you are a member.
               </>
             ) : (
-              <>Nothing here yet — the first tribe sets the tone for everything that follows.</>
+              <>Nothing here yet — the first community sets the tone for everything that follows.</>
             )
           }
           action={<ButtonLink href="/tribes/new">Start the first tribe</ButtonLink>}

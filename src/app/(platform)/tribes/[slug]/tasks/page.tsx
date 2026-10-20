@@ -52,7 +52,7 @@ async function TribeTasksScreen({
   const query = await searchParams;
 
   const viewer = await requireViewer(`/tribes/${slug}/tasks`);
-  if (viewer.status === "setup-required") return <SetupNotice area="Tribe tasks" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Community tasks" />;
 
   const tribe = await getTribeBySlug(slug);
   if (!tribe) notFound();

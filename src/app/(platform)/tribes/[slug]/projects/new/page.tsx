@@ -37,7 +37,7 @@ async function NewTribeProjectScreen({ params }: { params: Params }) {
   const { slug } = await params;
 
   const viewer = await requireViewer(`/tribes/${slug}/projects/new`);
-  if (viewer.status === "setup-required") return <SetupNotice area="Tribe projects" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Community projects" />;
 
   const tribe = await getTribeBySlug(slug);
   if (!tribe) notFound();

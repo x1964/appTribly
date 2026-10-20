@@ -45,6 +45,12 @@ function mapProfileDetail(row: Tables<"v_profile_detail">, viewerId: string | nu
     skillSlugs: row.skill_slugs,
     skillNames: row.skill_names,
     isSelf: viewerId !== null && viewerId === row.id,
+    // 0014. Absent on a database without the identity columns, where the view has
+    // no such field at all: `select *` simply does not return it, so these are
+    // undefined rather than null and the `?? null` is what keeps the type honest.
+    occupation: row.occupation ?? null,
+    country: row.country ?? null,
+    birthDate: row.birth_date ?? null,
   };
 }
 
