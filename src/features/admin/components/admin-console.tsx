@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Check, CircleAlert, ClipboardCheck, MessageSquareText, Users, UsersRound, CalendarDays } from "lucide-react";
-import { resolveAdminReportAction } from "@/features/admin/actions";
+import { issueAdminWarningAction, resolveAdminReportAction } from "@/features/admin/actions";
 import type { AdminFeedback, AdminMetrics, AdminReport } from "@/features/admin/queries";
 import { formatLocalDateTime } from "@/lib/datetime";
 import { Badge } from "@/components/ui/badge";
@@ -61,6 +61,20 @@ function ReportActions({ reportId }: { reportId: string }) {
           {state.message}
         </span>
       ) : null}
+    </form>
+  );
+}
+
+function WarningForm() {
+  const [state, action] = useActionState(issueAdminWarningAction, INITIAL_STATE);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className="text-sm font-medium text-slate-800" htmlFor="warning-username">Member username</label>
+      <input id="warning-username" name="username" required autoComplete="off" placeholder="username" className="h-10 rounded-lg border border-slate-300 px-3 text-sm" />
+      <label className="text-sm font-medium text-slate-800" htmlFor="warning-message">Warning</label>
+      <textarea id="warning-message" name="message" required minLength={10} maxLength={500} rows={4} placeholder="Explain what needs to change and what happens next." className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <SubmitButton variant="danger" pendingLabel="Sending…">Send member warning</SubmitButton>
+      {state.status !== "idle" ? <p role="status" className={state.status === "error" ? "text-sm text-red-700" : "text-sm text-brand-800"}>{state.message}</p> : null}
     </form>
   );
 }
@@ -150,6 +164,14 @@ export function AdminConsole({ metrics, reports, feedback }: {
           </CardContent>
         </Card>
       </section>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Member warning</CardTitle>
+          <p className="text-sm text-slate-600">Sends a visible, recorded warning to one member. Use clear, specific language.</p>
+        </CardHeader>
+        <CardContent className="max-w-xl"><WarningForm /></CardContent>
+      </Card>
     </div>
   );
 }

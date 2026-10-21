@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopNavbar } from "@/components/layout/app-top-navbar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
+import { MemberWarningBanner } from "@/features/admin/components/member-warning-banner";
 
 /**
  * The signed-in application shell.
@@ -48,6 +49,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Suspense>
 
           <main id="main" className="flex-1">
+            <Suspense fallback={null}>
+              <MemberWarningBanner />
+            </Suspense>
             {children}
           </main>
         </div>

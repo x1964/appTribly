@@ -25,6 +25,12 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      member_warnings: {
+        Row: { id: string; recipient_id: string; issued_by: string; message: string; created_at: string; acknowledged_at: string | null };
+        Insert: { id?: string; recipient_id: string; issued_by: string; message: string; created_at?: string; acknowledged_at?: string | null };
+        Update: { id?: string; recipient_id?: string; issued_by?: string; message?: string; created_at?: string; acknowledged_at?: string | null };
+        Relationships: [];
+      };
       circle_album_items: {
         Row: {
           id: string;
@@ -1467,6 +1473,8 @@ export type Database = {
       };
     };
     Functions: {
+      admin_issue_member_warning: { Args: { p_username: string; p_message: string }; Returns: undefined; };
+      admin_member_warnings: { Args: Record<string, never>; Returns: { id: string; recipient_username: string; recipient_display_name: string; message: string; created_at: string; acknowledged_at: string | null }[]; };
       admin_dashboard_metrics: {
         Args: Record<string, never>;
         Returns: {

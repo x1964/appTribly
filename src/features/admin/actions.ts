@@ -8,6 +8,32 @@ import type { ActionState } from "@/types/domain";
 
 const REPORT_STATUSES = new Set(["reviewed", "dismissed"]);
 
+/** Sends a visible, auditable warning through the database-admin boundary. */
+export async function issueAdminWarningAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+  const username = formData.get("username");
+  const message = formData.get("message");
+  if (typeof username !== "string" || !/^[a-zA-Z0-9_]{3,30}$/.test(username)) {
+    return errorState("Enter a valid member username.");
+  }
+  if (typeof message !== "string" || message.trim().length < 10 || message.trim().length > 500) {
+    return errorState("The warning must be between 10 and 500 characters.");
+  }
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_issue_member_warning", {
+    p_username: username,
+    p_message: message,
+  });
+  if (error) return errorState(toUserMessage(error, "We could not send that warning."));
+  revalidatePath("/admin");
+  return successState(`Warning sent to @${username}.`);
+}
+
 /** Resolves a report through a definer function that derives the admin from auth.uid(). */
 export async function resolveAdminReportAction(
   _previous: ActionState,

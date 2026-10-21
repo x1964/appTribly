@@ -13,6 +13,8 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   NOT_AUTHORIZED: "You do not have permission to do that.",
   REPORT_NOT_FOUND: "That report is no longer waiting for review.",
   REPORT_STATUS_INVALID: "That is not a valid report resolution.",
+  WARNING_MESSAGE_INVALID: "The warning must be between 10 and 500 characters.",
+  CANNOT_WARN_SELF: "You cannot send a warning to yourself.",
   PROFILE_NOT_FOUND: "We could not find your profile. Try signing in again.",
   TOO_MANY_SKILLS: "That is more skills than a profile can hold.",
   SKILL_NOT_FOUND: "One of the selected skills is not in the catalogue.",
