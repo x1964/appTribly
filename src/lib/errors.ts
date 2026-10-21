@@ -11,6 +11,8 @@ import type { ActionState } from "@/types/domain";
 const NAMED_ERROR_MESSAGES: Record<string, string> = {
   NOT_AUTHENTICATED: "Please sign in again and retry.",
   NOT_AUTHORIZED: "You do not have permission to do that.",
+  REPORT_NOT_FOUND: "That report is no longer waiting for review.",
+  REPORT_STATUS_INVALID: "That is not a valid report resolution.",
   PROFILE_NOT_FOUND: "We could not find your profile. Try signing in again.",
   TOO_MANY_SKILLS: "That is more skills than a profile can hold.",
   SKILL_NOT_FOUND: "One of the selected skills is not in the catalogue.",

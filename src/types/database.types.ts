@@ -1467,6 +1467,45 @@ export type Database = {
       };
     };
     Functions: {
+      admin_dashboard_metrics: {
+        Args: Record<string, never>;
+        Returns: {
+          member_count: number;
+          community_count: number;
+          scheduled_event_count: number;
+          open_report_count: number;
+          feedback_count: number;
+        }[];
+      };
+      admin_feedback: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          author_username: string;
+          author_display_name: string;
+          body: string;
+          created_at: string;
+        }[];
+      };
+      admin_reports: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          reporter_username: string;
+          reporter_display_name: string;
+          subject_type: string;
+          subject_id: string;
+          reason: string;
+          details: string | null;
+          status: string;
+          created_at: string;
+          reviewed_at: string | null;
+        }[];
+      };
+      admin_set_report_status: {
+        Args: { p_report: string; p_status: string };
+        Returns: undefined;
+      };
       advance_connection_game: {
         Args: { p_game: string };
         Returns: Json;

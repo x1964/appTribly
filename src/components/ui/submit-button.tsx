@@ -19,6 +19,8 @@ export function SubmitButton({
   size = "md",
   className,
   disabled,
+  name,
+  value,
 }: {
   children: React.ReactNode;
   pendingLabel?: string;
@@ -27,6 +29,9 @@ export function SubmitButton({
   className?: string;
   /** Blocks submission for reasons the form itself knows (an empty composer, a full counter). */
   disabled?: boolean;
+  /** Enables forms with more than one deliberate submit outcome. */
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
 
@@ -37,6 +42,8 @@ export function SubmitButton({
       size={size}
       disabled={pending || disabled}
       className={className}
+      name={name}
+      value={value}
     >
       {pending ? (
         <>

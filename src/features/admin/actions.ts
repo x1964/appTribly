@@ -1,0 +1,38 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getViewer } from "@/features/auth/queries";
+import { errorState, successState, toUserMessage } from "@/lib/errors";
+import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import type { ActionState } from "@/types/domain";
+
+const REPORT_STATUSES = new Set(["reviewed", "dismissed"]);
+
+/** Resolves a report through a definer function that derives the admin from auth.uid(). */
+export async function resolveAdminReportAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+
+  const reportId = formData.get("reportId");
+  const status = formData.get("status");
+  if (typeof reportId !== "string" || !/^[0-9a-f-]{36}$/i.test(reportId)) {
+    return errorState("That report is no longer available.");
+  }
+  if (typeof status !== "string" || !REPORT_STATUSES.has(status)) {
+    return errorState("Choose a valid resolution.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_set_report_status", {
+    p_report: reportId,
+    p_status: status,
+  });
+  if (error) return errorState(toUserMessage(error, "We could not update that report."));
+
+  revalidatePath("/admin");
+  return successState(status === "reviewed" ? "Report marked reviewed." : "Report dismissed.");
+}
