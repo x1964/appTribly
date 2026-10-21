@@ -990,6 +990,59 @@ export const POST_RATE_LIMITS = {
 export const POST_COMMENT_PAGE_SIZE = 50;
 
 /**
+ * The pictures attached to a post.
+ *
+ * The bucket is private — a picture is read through a short-lived signed URL
+ * minted for a member who may see the post — and its size and type limits
+ * mirror the bucket row and the `post_images_object_path` constraint in 0028.
+ * The browser downscales to POST_IMAGE_MAX_EDGE before upload, so a phone
+ * photo normally arrives well under the limit; the bucket still accepts up to
+ * 2 MiB for a client that could not resize.
+ */
+export const POST_IMAGE_BUCKET = "post-images";
+export const POST_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+export const POST_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export type PostImageMimeType = (typeof POST_IMAGE_MIME_TYPES)[number];
+
+export const POST_IMAGE_FILE_EXTENSIONS: Record<PostImageMimeType, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export const POST_IMAGE_ACCEPT = POST_IMAGE_MIME_TYPES.join(",");
+
+/**
+ * Longest edge the browser downscales to before upload.
+ *
+ * A picture in the feed is never drawn wider than the feed column, so 1600px is
+ * generous even on a 3x display while keeping four pictures inside the Server
+ * Action body limit.
+ */
+export const POST_IMAGE_MAX_EDGE = 1600;
+
+/**
+ * How many pictures one post may carry.
+ *
+ * Mirrors `enforce_post_image_limit` in 0028 — the database refuses a fifth
+ * picture whatever the interface says.
+ */
+export const POST_IMAGE_MAX_COUNT = 4;
+
+/**
+ * How many bytes the pictures of one post may take together.
+ *
+ * A request is one body: four pictures of 2 MiB each would not fit through the
+ * Server Action limit, so the browser refuses the combination and says so
+ * rather than letting the request fail at the server.
+ */
+export const POST_IMAGE_MAX_TOTAL_BYTES = 4 * 1024 * 1024;
+
+/** How long a minted picture URL stays valid. */
+export const POST_IMAGE_URL_TTL_SECONDS = 60 * 60;
+
+/**
  * Tribe slugs live at /tribes/<slug>, so route names are off limits.
  *
  * The workspace tabs sit *below* the slug (`/tribes/<slug>/chat`), so they are

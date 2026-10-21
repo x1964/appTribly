@@ -715,11 +715,53 @@ never lists the bucket.
   uploader or the circle's owner.
 * The bucket caps size (8 MiB) and type (JPEG / PNG / WebP) itself, mirroring
   `CIRCLE_ALBUM_*` in `src/lib/constants.ts`. The browser downscales a large photo
-  before upload because the Server Action body limit is 3 MB, but that is a
+  before upload because the Server Action body limit is 10 MB, but that is a
   courtesy: the action validates the type and the bytes and the bucket validates
   them again.
 * A failed signature leaves `imageUrl` null and the tile says the picture could
   not be loaded; it is never drawn as an empty or invented image.
+
+#### Pictures on a post (migration 0028)
+
+The third upload path follows the circle album: `post-images` is **private**, so
+there is no object URL to share and the authenticated storage API can only read
+an object through the SELECT policy. The feed page asks the server for
+short-lived signed URLs for the pictures of the posts it is drawing, and those
+URLs are minted with the viewer's own session.
+
+* The object path is `<author-id>/<random>.<jpg|png|webp>`, and a `check` on
+  `post_images.object_path` pins that shape. The first folder is the uploader's
+  own id, so the Storage insert and delete policies can require
+  `(storage.foldername(name))[1] = (select auth.uid())::text` — a member writes
+  only inside their own folder, exactly as they do for a profile picture.
+* Reading is the same question the post itself answers: `post_image_visible(name)`
+  finds the row that names the object and asks `post_is_visible(post_id)`. A
+  picture is therefore visible exactly when its post is — losing a tribe
+  membership or blocking a member hides the picture at the same moment it hides
+  the text. The function is `security definer` so the Storage policy does not
+  have to re-enter the policies of two other tables.
+* Attaching a picture is a write to `post_images`, whose insert policy requires
+  the caller to be the post's author (`is_post_author`) and to write the row as
+  themselves. The uploader is the post's author, so the two cannot be separated
+  by a crafted request.
+* Changing the set of pictures on a post is **one** call:
+  `replace_post_images(p_post, p_keep, p_new_paths)` is a `security definer`
+  function that re-derives the caller from `auth.uid()`, refuses a post that is
+  not the member's own, drops the rows that were left out, renumbers what stays
+  and adds the new ones. It returns the object keys it dropped, and the Server
+  Action removes those objects afterwards — the rows first, the objects second,
+  so a failure can never leave a row pointing at an object nobody can name.
+* The bucket caps size (2 MiB) and type (JPEG / PNG / WebP) itself, mirroring
+  `POST_IMAGE_*` in `src/lib/constants.ts`, and `enforce_post_image_limit` refuses
+  a fifth picture on a post. The browser downscales before upload, because the
+  Server Action body limit is 10 MB and four phone photos are larger than that;
+  the action validates the type, the size and the count again, and the bucket
+  validates them once more.
+* `file.type` is what the client *claims*, not an inspection of the bytes, and
+  it chooses the extension the `check` constraint accepts. A picture is served as
+  an image from the Storage origin and is never parsed as markup by this app.
+* Deleting a post removes its pictures: the rows go with the cascade, and the
+  Server Action reads the keys first and removes the objects afterwards.
 
 ### Username availability (the one public question)
 
@@ -980,11 +1022,15 @@ iteration.
    automated test that signs in as two different members. The feed's
    `post_likes` / `post_bookmarks` policies in particular have **no** automated
    regression test at all.
-8. **The `avatars` bucket policies have no automated test either.** The object-key
-   rule they depend on is unit-tested (`tests/unit/profile-avatar.test.ts`), and
-   the public-read choice means a picture is reachable by anyone who knows its URL.
-   Nobody has yet signed in as two members and tried to write into the other's
-   folder while the policies were live.
+8. **The bucket policies have no automated test either.** The object-key rules
+   they depend on are unit-tested (`tests/unit/profile-avatar.test.ts`,
+   `tests/unit/post-images.test.ts`), and the public-read choice for `avatars`
+   means a picture is reachable by anyone who knows its URL. Nobody has yet
+   signed in as two members and tried to write into the other's folder while the
+   policies were live. The `post-images` policies are newer still: nothing has
+   confirmed that a picture of a post in a tribe a stranger cannot see is
+   unreadable to that stranger, and that `replace_post_images` refuses a post
+   that is not the caller's own.
 9. **The username registration flow has not been exercised against Postgres.**
    The policy, the request plan and the wording are unit-tested
    (`tests/unit/username-policy.test.ts`, `tests/unit/auth-username.test.ts`,
@@ -1026,7 +1072,10 @@ If you are auditing this MVP, these are the highest-value checks, in order:
    policy. Then try to make them fail: as member A, upload to `avatars/<B's id>/…`
    and attempt to write `<B's id>/x.jpg` into A's own `avatar_path` — both must be
    refused, by the policy and by `profiles_avatar_path_owned_folder`
-   respectively.
+   respectively. Do the same for `post-images`: the `insert` and `delete` policies
+   must refuse a key outside A's own folder, the `select` policy must refuse an
+   object whose post a stranger may not see, and `replace_post_images` must
+   refuse a post that is not A's own.
 8. Walk the workspace, because nothing automated has (see §7.2). With three
    accounts — an owner, a member and a stranger — check, in order:
    * the stranger cannot see an `invite_only` tribe in `/tribes`, cannot `INSERT`

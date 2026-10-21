@@ -4,6 +4,7 @@ import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
 import { PostFocusTimer } from "@/features/feed/components/post-focus-timer";
+import { PostImages } from "@/features/feed/components/post-images";
 import { PostTimestamp } from "@/features/feed/components/post-timestamp";
 import { postPath } from "@/features/feed/rules";
 import { Avatar } from "@/components/ui/avatar";
@@ -149,6 +150,8 @@ export function PostCard({
         <div className="mt-3">
           <PostContent content={post.content} collapsible={!detail} />
         </div>
+
+        {post.images.length > 0 ? <PostImages images={post.images} /> : null}
 
         {post.focusDurationMinutes ? (
           <PostFocusTimer

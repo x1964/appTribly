@@ -137,6 +137,7 @@ describe("form values", () => {
       topicTags: [],
       tribeId: "",
       focusMinutes: null,
+      images: [],
     });
   });
 

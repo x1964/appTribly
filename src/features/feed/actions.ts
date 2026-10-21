@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ZodError } from "zod";
 import { getViewer } from "@/features/auth/queries";
 import {
@@ -10,9 +11,13 @@ import {
   commentSchema,
   postFormValues,
   postIdSchema,
+  postImageFileSchema,
+  postImageFiles,
+  postKeptImageIds,
   postSchema,
 } from "@/features/feed/schemas";
 import { getPostComments } from "@/features/feed/queries";
+import { postImageObjectPath, isMissingPostImagesError } from "@/features/feed/rules";
 import { resolveSkillSlugs } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
 import {
@@ -22,10 +27,16 @@ import {
   successState,
   toUserMessage,
 } from "@/lib/errors";
+import {
+  POST_IMAGE_BUCKET,
+  POST_IMAGE_MAX_COUNT,
+  type PostImageMimeType,
+} from "@/lib/constants";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { PostCommentsResult } from "@/features/feed/queries";
 import type { ActionState } from "@/types/domain";
+import type { Database } from "@/types/database.types";
 
 /**
  * Community feed Server Actions.
@@ -74,6 +85,136 @@ export type EngagementResult = {
 };
 
 // ---------------------------------------------------------------------------
+// Pictures
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads whatever was thrown as an error the message helpers understand.
+ *
+ * The upload path can fail with a driver error, with a plain `Error` or with
+ * nothing at all, and the member is owed a sentence in every case.
+ */
+function thrownError(error: unknown): { message?: string; code?: string } | null {
+  if (!error || typeof error !== "object" || !("message" in error)) return null;
+
+  const candidate = error as { message?: unknown; code?: unknown };
+  return {
+    message: typeof candidate.message === "string" ? candidate.message : undefined,
+    code: typeof candidate.code === "string" ? candidate.code : undefined,
+  };
+}
+
+/**
+ * True when the project has not applied the migration that adds the pictures.
+ *
+ * The check is a code, never the error text: PostgREST says a relation it
+ * cannot find in two ways — `PGRST205` and the Postgres code `42P01` behind it
+ * — and both mean the same thing here.
+ */
+async function picturesAreAvailable(
+  supabase: SupabaseClient<Database>,
+): Promise<boolean> {
+  const { error } = await supabase.from("post_images").select("id").limit(1);
+  if (!error) return true;
+
+  return !isMissingPostImagesError(error);
+}
+
+/**
+ * Removes objects from the picture bucket.
+ *
+ * Called when the rows that named them are already gone, and when an upload
+ * failed half way: an object without a row is invisible, so a leftover one
+ * costs storage and nothing else. The failure is logged rather than raised —
+ * the member's post is what matters, and it is already written.
+ */
+async function removePostImages(
+  supabase: SupabaseClient<Database>,
+  paths: readonly string[],
+): Promise<void> {
+  if (paths.length === 0) return;
+
+  const { error } = await supabase.storage.from(POST_IMAGE_BUCKET).remove([...paths]);
+  if (error) {
+    console.error("[feed] failed to remove post images:", error.message);
+  }
+}
+
+/**
+ * Uploads the pictures of a post into the member's own folder.
+ *
+ * The objects go in first and the rows come after: a row without an object
+ * would draw a broken picture, while an object without a row is invisible. If an
+ * upload fails half way, the objects that did make it are removed again, so a
+ * failed attempt leaves nothing behind.
+ *
+ * Throws when an upload fails; the caller cleans up and reports.
+ */
+async function uploadPostImages(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  files: readonly File[],
+): Promise<string[]> {
+  const paths: string[] = [];
+
+  try {
+    for (const file of files) {
+      const mime = file.type as PostImageMimeType;
+      const path = postImageObjectPath(userId, globalThis.crypto.randomUUID(), mime);
+
+      if (!path) {
+        throw new Error("POST_IMAGE_TYPE_UNSUPPORTED");
+      }
+
+      const { error } = await supabase.storage
+        .from(POST_IMAGE_BUCKET)
+        .upload(path, file, { contentType: mime, upsert: false });
+
+      if (error) {
+        throw error;
+      }
+
+      paths.push(path);
+    }
+  } catch (error) {
+    await removePostImages(supabase, paths);
+    throw error;
+  }
+
+  return paths;
+}
+
+/**
+ * The friendly checks on the pictures a post was offered.
+ *
+ * The count and the size are the interface's job; the bucket and the database
+ * refuse anything else afterwards, so a request that skips this is still safe.
+ */
+function validatePostImages(
+  files: readonly File[],
+): { ok: true } | { ok: false; message: string } {
+  if (files.length > POST_IMAGE_MAX_COUNT) {
+    return {
+      ok: false,
+      message: `A post can carry up to ${POST_IMAGE_MAX_COUNT} pictures.`,
+    };
+  }
+
+  for (const file of files) {
+    const parsed = postImageFileSchema.safeParse({ size: file.size, type: file.type });
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message:
+          parsed.error.issues[0]?.message ?? "That picture cannot be attached to a post.",
+      };
+    }
+  }
+
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
 // Publishing, editing, deleting
 // ---------------------------------------------------------------------------
 
@@ -98,7 +239,33 @@ export async function createPostAction(
     });
   }
 
+  const files = postImageFiles(formData);
+  const images = validatePostImages(files);
+  if (!images.ok) return fieldErrorState({ image: images.message });
+
   const supabase = await createSupabaseServerClient();
+
+  // The pictures are uploaded before the post is written, so a failed upload
+  // never leaves a post behind with a picture on it that cannot be shown.
+  let paths: string[] = [];
+  if (files.length > 0) {
+    if (!(await picturesAreAvailable(supabase))) {
+      return errorState(toUserMessage({ message: "POST_IMAGE_MIGRATION_MISSING" }));
+    }
+
+    try {
+      paths = await uploadPostImages(supabase, userId, files);
+    } catch (error) {
+      console.error("[feed] post image upload failed:", error);
+      return errorState(
+        toUserMessage(
+          thrownError(error),
+          "We could not attach your picture. Please try again.",
+        ),
+      );
+    }
+  }
+
   const { data, error } = await supabase
     .from("posts")
     .insert({
@@ -111,10 +278,32 @@ export async function createPostAction(
     .select("id")
     .maybeSingle();
 
-  if (error) {
+  if (error || !data) {
+    await removePostImages(supabase, paths);
     return errorState(toUserMessage(error, "We could not publish your post. Please try again."));
   }
-  if (!data) return errorState("We could not publish your post. Please try again.");
+
+  if (paths.length > 0) {
+    const { error: imageError } = await supabase.from("post_images").insert(
+      paths.map((path, index) => ({
+        post_id: data.id,
+        author_id: userId,
+        object_path: path,
+        position: index,
+      })),
+    );
+
+    if (imageError) {
+      // The post is live but its pictures are not: take the post down again
+      // rather than leave a row pointing at an object nobody can name.
+      console.error("[feed] post image row failed:", imageError.message);
+      await supabase.from("posts").delete().eq("id", data.id);
+      await removePostImages(supabase, paths);
+      return errorState(
+        toUserMessage(imageError, "We could not attach your picture. Please try again."),
+      );
+    }
+  }
 
   // Re-rendering the feed here is what keeps it current for everyone else: the
   // new post shows in Global, which carries every post including the author's
@@ -150,7 +339,64 @@ export async function updatePostAction(
     });
   }
 
+  const files = postImageFiles(formData);
+  const images = validatePostImages(files);
+  if (!images.ok) return fieldErrorState({ image: images.message });
+
+  // The pictures that are staying on the post. The editor sends the ids of the
+  // ones it did not remove; everything else is taken off.
+  const keptIds = postKeptImageIds(formData);
+
   const supabase = await createSupabaseServerClient();
+
+  // The pictures on a post live in a table that a project without the migration
+  // does not have. One cheap read decides whether the pictures of this post can
+  // be changed at all.
+  const picturesAvailable = await picturesAreAvailable(supabase);
+
+  if (files.length > 0 && !picturesAvailable) {
+    return errorState(toUserMessage({ message: "POST_IMAGE_MIGRATION_MISSING" }));
+  }
+
+  // The new pictures are uploaded before anything is changed, so a failed
+  // upload leaves the post exactly as it was.
+  let paths: string[] = [];
+  if (files.length > 0) {
+    try {
+      paths = await uploadPostImages(supabase, userId, files);
+    } catch (error) {
+      console.error("[feed] post image upload failed:", error);
+      return errorState(
+        toUserMessage(
+          thrownError(error),
+          "We could not attach your picture. Please try again.",
+        ),
+      );
+    }
+  }
+
+  // One call decides the whole set: what stays, what goes and what is added.
+  // The function re-derives the caller from `auth.uid()` and refuses a post
+  // that is not the member's own.
+  if (picturesAvailable) {
+    const { data: removed, error: replaceError } = await supabase.rpc("replace_post_images", {
+      p_post: postId.data,
+      p_keep: keptIds,
+      p_new_paths: paths,
+    });
+
+    if (replaceError) {
+      console.error("[feed] replacing post images failed:", replaceError.message);
+      await removePostImages(supabase, paths);
+      return errorState(
+        toUserMessage(replaceError, "We could not change your pictures. Please try again."),
+      );
+    }
+
+    // The rows are gone; now the objects they named.
+    await removePostImages(supabase, (removed as string[] | null) ?? []);
+  }
+
   const { data, error } = await supabase
     .from("posts")
     .update({
@@ -183,6 +429,13 @@ export async function deletePostAction(formData: FormData): Promise<void> {
   if (!userId) redirect("/login");
 
   const supabase = await createSupabaseServerClient();
+
+  // The rows of the pictures go with the post, so their keys are read first.
+  const { data: images } = await supabase
+    .from("post_images")
+    .select("object_path")
+    .eq("post_id", postId.data);
+
   const { data, error } = await supabase
     .from("posts")
     .delete()
@@ -196,6 +449,10 @@ export async function deletePostAction(formData: FormData): Promise<void> {
     revalidatePath(`/feed/${postId.data}`);
     redirect(`/feed/${postId.data}?error=${code}`);
   }
+
+  // The objects go with the rows, so the bucket does not keep what the post no
+  // longer names.
+  await removePostImages(supabase, (images ?? []).map((row) => row.object_path));
 
   revalidatePath("/feed");
   redirect("/feed?notice=post-deleted");

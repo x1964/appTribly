@@ -399,6 +399,20 @@ export type IrlMatch = {
 };
 
 /**
+ * One picture attached to a post.
+ *
+ * The path is the object key inside the private `post-images` bucket; the URL
+ * is the short-lived signed URL minted for the member who is reading. A picture
+ * whose URL could not be minted keeps its path and has no URL, so the card says
+ * so instead of drawing a broken image.
+ */
+export type FeedPostImage = {
+  id: string;
+  path: string;
+  url: string | null;
+};
+
+/**
  * One post in the community feed (read through `v_post_feed`).
  *
  * The author fields are nullable because the view left-joins `profiles`: RLS
@@ -441,6 +455,8 @@ export type FeedPost = {
    * then draws no relationship row rather than guessing one.
    */
   authorFriendshipStatus?: FriendshipStatus;
+  /** The pictures attached to the post, in the order the member chose. */
+  images: FeedPostImage[];
 };
 
 /** One comment on a post (read through `v_post_comments`). */

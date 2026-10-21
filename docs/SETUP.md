@@ -324,6 +324,17 @@ again. See "When `db push` says a table already exists" below.
 > feedback (`author_id = auth.uid()`); there is no update or delete grant, and the
 > operator reads the table with the service role or the SQL editor. Until it is
 > applied, the Feedback form cannot insert and reports that the note did not send.
+>
+> `0028_post_images.sql` adds pictures to the feed. It creates the
+> `public.post_images` table, the **private** `post-images` Storage bucket (2 MiB,
+> JPEG/PNG/WebP) with the three `storage.objects` policies that confine writes
+> to the uploader's own folder, and the `security definer` function
+> `replace_post_images` that changes the set of pictures on a post in one call.
+> It also **appends** `image_ids` and `image_paths` to `v_post_feed`, so the
+> feed read model keeps its column order. It is additive and can be applied to a
+> live project without downtime. Until it is applied, the feed draws no pictures,
+> and a publish that carries a picture is refused with a message naming the
+> migration — the composer never pretends a picture can be uploaded.
 
 ### Checking the grants landed
 

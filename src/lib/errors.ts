@@ -80,6 +80,9 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   POST_TAG_UNKNOWN: "One of the selected topics is not in the skill catalogue.",
   POST_RATE_LIMITED:
     "You have posted a lot in the last hour. Give it a few minutes, then post again.",
+  POST_IMAGE_LIMIT: "A post can carry up to four pictures.",
+  POST_IMAGE_MIGRATION_MISSING:
+    "Post pictures need a database update. Apply 0028_post_images.sql to the project first.",
   COMMENT_RATE_LIMITED:
     "You have commented a lot in the last hour. Give it a few minutes, then reply again.",
   COWORK_SESSION_START_IN_PAST: "Pick a start time in the future.",

@@ -255,10 +255,11 @@ variables lazily and exposes `isSupabaseConfigured()`, which lets a page render
 `<SetupNotice/>` instead of throwing when a developer has not created
 `.env.local` yet. That is why `next build` works on a fresh clone.
 
-The same client reaches Supabase Storage for the one bucket the product uses
-(`avatars`, migration `0005`). Uploads happen inside Server Actions, so the file
-never touches a browser-side client and there is no signed-URL path to configure —
-the policies that scope writes to the member's own folder are in
+The same client reaches Supabase Storage for the three buckets the product uses:
+`avatars` (public-read, migration `0005`), `circle-album` (private, `0022`) and
+`post-images` (private, `0028`). Uploads happen inside Server Actions, so the
+file never touches a browser-side client and there is no signed-URL path to
+configure — the policies that scope writes to the member's own folder are in
 [SECURITY.md](./SECURITY.md).
 
 ### The one browser-side client (Realtime only)
@@ -314,7 +315,9 @@ relevance signals (`tag_matches`, `in_viewer_tribe`) in one row, so a page of
 posts costs one round trip instead of one query per card. Counts and
 "did *I* like this" come from narrowly scoped `security definer` helpers rather
 than from a policy on `post_likes`, because a like list is not something the
-product ever needs to show.
+product ever needs to show. Migration `0028` appends `image_ids` and
+`image_paths` to the same row, so the pictures of a post travel with it and the
+page signs them all in one call.
 
 Two things are intentionally *not* modelled as foreign keys:
 
@@ -1174,7 +1177,7 @@ half-implemented:
 | Realtime notification delivery | The bell's count is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. The chat is the one place with a Realtime subscription; a second one for the bell would need its own fan-out and its own reconnection behaviour, for a badge. |
 | A notifications page | The bell is a disclosure in the top bar, not a route: it loads the newest 20 and says how many more there are. Filters, paging and an archive are deferred until an inbox is large enough to need them. |
 | A notification for a join request, a decline or a removal | A request waiting on a moderator is already the pending count on the tribe page and in the directory; declining deliberately records nothing (see `0001_initial_schema.sql`); and a removed member learns by opening a tribe they can no longer enter. Each would be a second copy of something the product already says. (A **friend** request and a friend acceptance do notify — `0011` — because a request addressed to one member is not visible anywhere else, and there is no page that would otherwise show it.) |
-| Post images / media | The feed takes text and topics only. Profile pictures have a bucket of their own (migration `0005`), scoped to the owner's folder and to exactly one picture per member; post media would need per-post policy on top of that, plus a moderation story. A picker that could not upload would be a lie, so there is none. |
+| Post images / media | Shipped in `0028_post_images.sql`: a post may carry up to four pictures, stored in a private `post-images` bucket and read through short-lived signed URLs. A picture is visible exactly when its post is, and the set of pictures on a post is changed by one `security definer` call. **Video, audio and documents are still deferred**: they need a player, a transcoder and a moderation story that a picture does not. |
 | Favourite cover art, and an upload for it | The design reference draws book covers, channel pictures and film posters; the profile draws typographic tiles instead. A favourite is a title a member typed, not a catalogue identifier, so there is nothing to look up — and an upload would need a bucket, per-object policies and a moderation story on top of the avatar bucket `0005` already has. The tile is decoration, and the caption underneath carries everything the member wrote. |
 | Importing favourites from another service | Reading a Goodreads shelf, a Letterboxd watchlist or a list of subscribed channels needs a provider, an OAuth scope, a catalogue match and a sync story. The four lists are written by hand, which is what a profile about the member — rather than their accounts elsewhere — can honestly show. |
 | Ratings and reviews for a favourite | A star rating is a second number per entry and a review is a second body of text; neither is in the reference, and both invite aggregation ("4.2 average") the product has no honest source for. The list says *what* the member likes, not how much. |
@@ -1225,7 +1228,10 @@ placeholder button in the UI.
    to that notice. `0022_circles_workspace.sql` and
    `0023_irl_meetup_categories.sql` are authored and unapplied too; the circle
    workspace needs 0022, and the sessions list, detail and create screens need
-   0023's category/city columns. Neither migration is applied automatically. See
+   0023's category/city columns. `0028_post_images.sql` is authored and unapplied
+   as well: the feed draws no pictures until it is applied, and a publish that
+   carries a picture is refused with a message naming the migration rather than
+   quietly dropping the picture. Neither migration is applied automatically. See
    [SETUP.md](./SETUP.md#4-database).
 3. No E2E suite (see §9).
 4. No operator interface for reviewing reports; it is SQL-only.
@@ -1233,10 +1239,10 @@ placeholder button in the UI.
 6. Locally generated types: `src/types/database.types.ts` is kept in step with the
    SQL schema by hand, or regenerated against a local database with
    `npm run db:types`. Nothing in `npm run verify` checks that it still matches.
-7. The `avatars` bucket and its three `storage.objects` policies have no automated
-   test. `npm run db:validate` parses them and the unit suite covers the object-key
-   rule they depend on, but nothing signs in as one member and attempts to write
-   into another member's folder.
+7. The three buckets (`avatars`, `circle-album`, `post-images`) and their
+   `storage.objects` policies have no automated test. `npm run db:validate` parses
+   them and the unit suite covers the object-key rule they depend on, but nothing
+   signs in as one member and attempts to write into another member's folder.
 8. `0007_tribe_workspace.sql` has been parsed, not executed. No local Supabase
    stack is available in this environment, so the chat, the invitation flow, the
    project board and the task board have **no** database-level verification: the

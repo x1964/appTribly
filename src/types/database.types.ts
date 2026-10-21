@@ -583,6 +583,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      post_images: {
+        Row: {
+          id: string;
+          post_id: string;
+          author_id: string;
+          object_path: string;
+          position: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          post_id: string;
+          author_id: string;
+          object_path: string;
+          position?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          post_id?: string;
+          author_id?: string;
+          object_path?: string;
+          position?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       post_likes: {
         Row: {
           post_id: string;
@@ -1279,6 +1306,8 @@ export type Database = {
           author_friendship_status: string;
           author_shared_interests: number;
           author_country: string | null;
+          image_ids: string[];
+          image_paths: string[];
         };
         Relationships: [];
       };
@@ -1806,6 +1835,10 @@ export type Database = {
       post_like_count: {
         Args: { p_post_id: string };
         Returns: number;
+      };
+      replace_post_images: {
+        Args: { p_post: string; p_keep: string[]; p_new_paths: string[] };
+        Returns: string[];
       };
       reject_tribe_membership: {
         Args: { p_tribe_id: string; p_user_id: string };

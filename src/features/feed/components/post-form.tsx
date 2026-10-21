@@ -1,21 +1,40 @@
 "use client";
 
-import { useActionState, useId, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
+import { useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ChevronDown,
   Globe2,
   Hash,
+  ImagePlus,
   Send,
   Timer,
   Trash2,
+  Undo2,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { createPostAction, updatePostAction } from "@/features/feed/actions";
-import { charactersLeft, isOverLimit } from "@/features/feed/rules";
+import {
+  POST_IMAGE_MAX_LABEL,
+  charactersLeft,
+  fitsPostImageBudget,
+  isOverLimit,
+} from "@/features/feed/rules";
 import type { PostFormDefaults } from "@/features/feed/schemas";
-import { FOCUS_POST_MINUTES, MAX_POST_TOPIC_TAGS, POST_CONTENT_LENGTH } from "@/lib/constants";
+import {
+  FOCUS_POST_MINUTES,
+  MAX_POST_TOPIC_TAGS,
+  POST_CONTENT_LENGTH,
+  POST_IMAGE_ACCEPT,
+  POST_IMAGE_MAX_BYTES,
+  POST_IMAGE_MAX_COUNT,
+  POST_IMAGE_MAX_EDGE,
+  POST_IMAGE_MIME_TYPES,
+  type PostImageMimeType,
+} from "@/lib/constants";
+import { prepareImageForUpload } from "@/lib/image";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { SelectField, controlClass } from "@/components/ui/form";
@@ -27,6 +46,18 @@ import type { SkillCategoryGroup } from "@/features/skills/types";
 
 /** The two optional panels the toolbar can slide open. `null` is the closed state. */
 type ComposerPanel = "topics" | "community" | null;
+
+/**
+ * One picture the member has picked and not published yet.
+ *
+ * The file is the downscaled one — the bytes that will actually be sent — and
+ * the preview is a local object URL of those same bytes.
+ */
+type PickedPicture = {
+  id: string;
+  file: File;
+  previewUrl: string;
+};
 
 /**
  * The focus lengths on the toolbar's segmented control, written as the surface
@@ -62,6 +93,12 @@ const FOCUS_OPTIONS: ReadonlyArray<{
  * supabase/migrations/0004_post_feed.sql, so a tampered form cannot publish an
  * empty or oversized post. The topics are real checkbox inputs, so the form still
  * submits without JavaScript.
+ *
+ * Pictures are the one part of the form that needs JavaScript: the file is
+ * downscaled in the browser and the downscaled bytes are put on the form by
+ * hand, because a phone photo is far larger than any upload budget. The
+ * Server Action checks the type, the size and the count again, and the bucket
+ * refuses anything else afterwards — this is convenience, not permission.
  *
  * The action is wrapped in a client function whose only job is to clear the
  * composer once the write has really succeeded; that is why publishing needs
@@ -121,11 +158,109 @@ export function PostForm({
   // Bumped after a successful publish: the topic picker keeps its own state, so
   // remounting it is what clears the chips a cleared form no longer submits.
   const [pickerKey, setPickerKey] = useState(0);
+  // The pictures the member has picked and not published yet. The ref is the
+  // source of truth for what is sent: the action reads it at the moment of the
+  // submit, so the bytes that travel are the ones that were downscaled here.
+  const [pictures, setPictures] = useState<PickedPicture[]>([]);
+  const picturesRef = useRef<PickedPicture[]>([]);
+  const pictureIdRef = useRef(0);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  // The pictures already on an edited post that the member has taken off. They
+  // stay on screen, greyed out, until the change is saved or undone.
+  const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
   const fieldId = useId();
   const contentId = `${fieldId}-content`;
   const contentErrorId = `${contentId}-error`;
   const topicsPanelId = `${fieldId}-topics`;
   const communityPanelId = `${fieldId}-community`;
+
+  // The object URLs of the previews belong to this component: they are released
+  // when it goes away, so a closed composer does not keep the bytes of a
+  // picture in memory.
+  useEffect(() => {
+    return () => {
+      for (const picture of picturesRef.current) URL.revokeObjectURL(picture.previewUrl);
+    };
+  }, []);
+
+  function writePictures(next: PickedPicture[]) {
+    picturesRef.current = next;
+    setPictures(next);
+  }
+
+  function removePicture(id: string) {
+    const current = picturesRef.current;
+    const picture = current.find((entry) => entry.id === id);
+    if (picture) URL.revokeObjectURL(picture.previewUrl);
+    writePictures(current.filter((entry) => entry.id !== id));
+    setImageError(null);
+  }
+
+  /**
+   * Takes the files the member picked, downsizes them and keeps the results.
+   *
+   * The downscale happens here so the bytes that are sent are the small ones:
+   * a phone photo is far larger than any upload budget. A file the browser
+   * cannot decode is kept as it is and left for the Server Action to judge.
+   */
+  async function chooseImages(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (files.length === 0) return;
+
+    setImageError(null);
+
+    // The pictures already on the post count towards the limit too.
+    const onThePost = defaults.images.filter(
+      (image) => !removedImageIds.includes(image.id),
+    ).length;
+
+    const next = [...picturesRef.current];
+    const added: PickedPicture[] = [];
+
+    for (const file of files) {
+      if (onThePost + next.length >= POST_IMAGE_MAX_COUNT) {
+        setImageError(`A post can carry up to ${POST_IMAGE_MAX_COUNT} pictures.`);
+        break;
+      }
+
+      if (!POST_IMAGE_MIME_TYPES.includes(file.type as PostImageMimeType)) {
+        setImageError("Pictures must be a JPEG, PNG or WebP image.");
+        continue;
+      }
+
+      const prepared = await prepareImageForUpload(file, {
+        maxEdge: POST_IMAGE_MAX_EDGE,
+        mimeTypes: POST_IMAGE_MIME_TYPES,
+        resizeAboveBytes: POST_IMAGE_MAX_BYTES,
+        fileName: "post-picture",
+      });
+
+      if (prepared.size > POST_IMAGE_MAX_BYTES) {
+        setImageError(`Pictures must be ${POST_IMAGE_MAX_LABEL} or smaller.`);
+        continue;
+      }
+
+      pictureIdRef.current += 1;
+      const picture: PickedPicture = {
+        id: `picture-${pictureIdRef.current}`,
+        file: prepared,
+        previewUrl: URL.createObjectURL(prepared),
+      };
+      next.push(picture);
+      added.push(picture);
+    }
+
+    // Every picture of a post travels in one request, so they share one budget.
+    if (!fitsPostImageBudget(next.map((picture) => picture.file.size))) {
+      for (const picture of added) URL.revokeObjectURL(picture.previewUrl);
+      setImageError("Those pictures are too large together. Remove one or choose fewer.");
+      return;
+    }
+
+    writePictures(next);
+  }
 
   // A successful publish clears the composer so the next thought starts clean.
   // The reset lives in the action wrapper rather than in an effect: an effect
@@ -133,6 +268,14 @@ export function PostForm({
   // changed", whereas this runs exactly once, when the write has really landed.
   const [state, formAction] = useActionState(
     async (previous: ActionState, formData: FormData) => {
+      // The picked pictures are put on the form by hand: the file input itself
+      // carries no name, so the browser never submits the original — possibly
+      // enormous — file.
+      formData.delete("image");
+      for (const picture of picturesRef.current) {
+        formData.append("image", picture.file, picture.file.name);
+      }
+
       const result = await (mode === "edit" ? updatePostAction : createPostAction)(
         previous,
         formData,
@@ -144,6 +287,9 @@ export function PostForm({
         setTopicCount(0);
         setTribeId("");
         setPickerKey((current) => current + 1);
+        for (const picture of picturesRef.current) URL.revokeObjectURL(picture.previewUrl);
+        writePictures([]);
+        setRemovedImageIds([]);
         onDraftChange?.("");
       }
       return result;
@@ -166,9 +312,21 @@ export function PostForm({
       : null;
   const openPanel = panel ?? erroredPanel;
   const selectedTribe = tribeOptions.find((option) => option.value === tribeId);
+  // The pictures that are staying on an edited post: everything that was not
+  // taken off. The editor sends their ids, and the ones it does not send are
+  // the ones the member removed.
+  const keptImageIds = defaults.images
+    .filter((image) => !removedImageIds.includes(image.id))
+    .map((image) => image.id);
+  const pictureCount = keptImageIds.length + pictures.length;
   // Discarding an untouched editor would only throw away the member's place, so
   // the control appears once there is something to lose.
-  const hasUnsavedInput = content.trim().length > 0 || topicCount > 0 || tribeId.length > 0;
+  const hasUnsavedInput =
+    content.trim().length > 0 ||
+    topicCount > 0 ||
+    tribeId.length > 0 ||
+    pictures.length > 0 ||
+    removedImageIds.length > 0;
 
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-3">
@@ -260,6 +418,91 @@ export function PostForm({
         </div>
       </div>
 
+      {/*
+        The pictures already on the post, and the ones the member has picked.
+
+        The two are drawn apart on purpose: the first row is what the post
+        carries today, and a picture there can only be taken off; the second is
+        what this publish will add.
+      */}
+      {defaults.images.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" aria-label="Pictures on this post">
+          {defaults.images.map((image) => {
+            const removed = removedImageIds.includes(image.id);
+
+            return (
+              <li key={image.id} className="relative">
+                {image.url ? (
+                  <Image
+                    src={image.url}
+                    alt="A picture on this post"
+                    width={80}
+                    height={80}
+                    unoptimized
+                    className={cn(
+                      "size-20 rounded-lg object-cover ring-1 ring-slate-200",
+                      removed && "opacity-35 grayscale",
+                    )}
+                  />
+                ) : (
+                  <span className="grid size-20 place-items-center rounded-lg bg-slate-100 text-[11px] text-slate-500 ring-1 ring-slate-200">
+                    Picture
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRemovedImageIds((current) =>
+                      removed
+                        ? current.filter((id) => id !== image.id)
+                        : [...current, image.id],
+                    )
+                  }
+                  aria-label={removed ? "Keep this picture" : "Remove this picture"}
+                  title={removed ? "Keep this picture" : "Remove this picture"}
+                  className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-slate-900/85 text-white shadow-sm transition-colors hover:bg-slate-900"
+                >
+                  {removed ? (
+                    <Undo2 aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    <X aria-hidden="true" className="size-3.5" />
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      {pictures.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" aria-label="Pictures you picked">
+          {pictures.map((picture) => (
+            <li key={picture.id} className="relative">
+              {/* The preview is a local object URL; next/image cannot optimise a blob. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={picture.previewUrl}
+                alt="The picture you picked"
+                className="size-20 rounded-lg object-cover ring-1 ring-slate-200"
+              />
+              <button
+                type="button"
+                onClick={() => removePicture(picture.id)}
+                aria-label="Remove this picture"
+                title="Remove this picture"
+                className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-slate-900/85 text-white shadow-sm transition-colors hover:bg-slate-900"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {imageError ? <Alert tone="error">{imageError}</Alert> : null}
+      {state.fieldErrors?.image ? <Alert tone="error">{state.fieldErrors.image}</Alert> : null}
+
       <div
         className={cn(
           "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-100 pt-3",
@@ -309,6 +552,32 @@ export function PostForm({
             label="Topics"
             count={topicCount}
           />
+
+          {/*
+            The picture picker. The button is the control the member uses; the
+            file input behind it carries no name, so the browser never submits
+            the original file — the downscaled one is put on the form by hand
+            when the post is published.
+          */}
+          <button
+            type="button"
+            onClick={() => imageInputRef.current?.click()}
+            disabled={pictureCount >= POST_IMAGE_MAX_COUNT}
+            className={cn(
+              "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              pictureCount >= POST_IMAGE_MAX_COUNT
+                ? "cursor-not-allowed border-slate-200 bg-white text-slate-400"
+                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
+            )}
+          >
+            <ImagePlus aria-hidden="true" className="size-4" />
+            Pictures
+            {pictureCount > 0 ? (
+              <span className="rounded-full bg-brand-100 px-1.5 text-[11px] font-semibold tabular-nums text-brand-800">
+                {pictureCount}
+              </span>
+            ) : null}
+          </button>
 
           {tribeOptions.length > 0 && !compact ? (
             <PanelToggle
@@ -364,6 +633,32 @@ export function PostForm({
       </div>
 
       {!isEditing ? <input type="hidden" name="focusMinutes" value={focusMinutes ?? ""} /> : null}
+      {/*
+        The pictures that stay on the post. The editor sends the ids of the ones
+        it did not remove, and the database drops the rest — the member's
+        intention, not the interface's guess.
+      */}
+      {isEditing ? (
+        <input type="hidden" name="keepImageIds" value={keptImageIds.join(",")} />
+      ) : null}
+
+      {/*
+        The picker behind the toolbar button. It carries no name on purpose: the
+        browser would otherwise submit the original file, and the downscaled
+        picture is the one that is meant to travel. It is hidden from the tab
+        order and from screen readers as well, because the toolbar button is the
+        control a member uses.
+      */}
+      <input
+        ref={imageInputRef}
+        type="file"
+        multiple
+        accept={POST_IMAGE_ACCEPT}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="sr-only"
+        onChange={(event) => void chooseImages(event.currentTarget)}
+      />
       <div
         id={topicsPanelId}
         hidden={openPanel !== "topics"}

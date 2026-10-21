@@ -1,7 +1,8 @@
 import "server-only";
 
 import { cache } from "react";
-import { POST_COMMENT_PAGE_SIZE } from "@/lib/constants";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { POST_COMMENT_PAGE_SIZE, POST_IMAGE_BUCKET, POST_IMAGE_URL_TTL_SECONDS } from "@/lib/constants";
 import { isFriendshipStatus } from "@/features/friends/rules";
 import {
   FEED_AUTHOR_COUNTRY_MIGRATION,
@@ -10,7 +11,7 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { paginationRange, totalPages } from "@/lib/utils";
-import type { Tables } from "@/types/database.types";
+import type { Database, Tables } from "@/types/database.types";
 import type {
   FeedComment,
   FeedFilters,
@@ -49,6 +50,12 @@ let warnedAuthorCountryMissing = false;
 export const AUTHOR_POST_PAGE_SIZE = 5;
 
 function mapPost(row: Tables<"v_post_feed">): FeedPost {
+  // The two arrays come from the same aggregation in the same order, so the id
+  // at one position belongs to the path at that position. A picture whose path
+  // is missing is dropped rather than drawn as a broken image.
+  const imageIds = row.image_ids ?? [];
+  const imagePaths = row.image_paths ?? [];
+
   return {
     id: row.id,
     authorId: row.author_id,
@@ -83,7 +90,50 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     authorFriendshipStatus: isFriendshipStatus(row.author_friendship_status)
       ? row.author_friendship_status
       : undefined,
+    images: imageIds
+      .map((id, index) => ({ id, path: imagePaths[index] ?? "", url: null }))
+      .filter((image) => image.path.length > 0),
   };
+}
+
+/**
+ * Mints the signed URLs of the pictures on a page of posts.
+ *
+ * The `post-images` bucket is private, so the rows alone are not enough to draw
+ * anything: the server mints short-lived URLs for the objects the rows name.
+ * A URL that cannot be minted leaves `url` null and the card says so instead of
+ * drawing a broken image.
+ *
+ * One call for the whole page: the pictures of ten posts are signed together.
+ */
+async function signPostImages(
+  supabase: SupabaseClient<Database>,
+  posts: FeedPost[],
+): Promise<void> {
+  const paths = [
+    ...new Set(posts.flatMap((post) => post.images.map((image) => image.path))),
+  ];
+  if (paths.length === 0) return;
+
+  const { data, error } = await supabase.storage
+    .from(POST_IMAGE_BUCKET)
+    .createSignedUrls(paths, POST_IMAGE_URL_TTL_SECONDS);
+
+  if (error) {
+    console.error("[feed] failed to sign post image URLs:", error.message);
+    return;
+  }
+
+  const urls = new Map<string, string>();
+  for (const entry of data ?? []) {
+    if (entry.path && entry.signedUrl) urls.set(entry.path, entry.signedUrl);
+  }
+
+  for (const post of posts) {
+    for (const image of post.images) {
+      image.url = urls.get(image.path) ?? null;
+    }
+  }
 }
 
 export type FeedSearchResult = Paginated<FeedPost> & {
@@ -177,9 +227,11 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
   }
 
   const total = count ?? 0;
+  const items = (data ?? []).map(mapPost);
+  await signPostImages(supabase, items);
 
   return {
-    items: (data ?? []).map(mapPost),
+    items,
     total,
     page: filters.page,
     pageSize,
@@ -221,9 +273,11 @@ export async function searchAuthorPosts(
   }
 
   const total = count ?? 0;
+  const items = (data ?? []).map(mapPost);
+  await signPostImages(supabase, items);
 
   return {
-    items: (data ?? []).map(mapPost),
+    items,
     total,
     page,
     pageSize,
@@ -246,7 +300,12 @@ export const getPostById = cache(async (id: string): Promise<FeedPost | null> =>
     return null;
   }
 
-  return data ? mapPost(data) : null;
+  if (!data) return null;
+
+  const post = mapPost(data);
+  await signPostImages(supabase, [post]);
+
+  return post;
 });
 
 export type PostCommentsResult = {

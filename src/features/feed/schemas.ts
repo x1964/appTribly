@@ -4,7 +4,11 @@ import {
   MAX_POST_TOPIC_TAGS,
   POST_COMMENT_LENGTH,
   POST_CONTENT_LENGTH,
+  POST_IMAGE_MAX_BYTES,
+  POST_IMAGE_MIME_TYPES,
+  type PostImageMimeType,
 } from "@/lib/constants";
+import { POST_IMAGE_MAX_LABEL } from "@/features/feed/rules";
 
 /**
  * Community feed validation.
@@ -61,6 +65,61 @@ export const postSchema = z.object({
 
 export type PostInput = z.infer<typeof postSchema>;
 
+/**
+ * One picture offered for upload.
+ *
+ * The friendly checks: the browser downsizes before sending, but a request that
+ * skips the browser is refused by the bucket and by the Server Action rather
+ * than trusted. Mirrors the `post-images` bucket in 0028.
+ */
+export const postImageFileSchema = z.object({
+  size: z
+    .number()
+    .int()
+    .positive("That picture file is empty.")
+    .max(POST_IMAGE_MAX_BYTES, `Pictures must be ${POST_IMAGE_MAX_LABEL} or smaller.`),
+  type: z
+    .string()
+    .refine(
+      (value) => POST_IMAGE_MIME_TYPES.includes(value as PostImageMimeType),
+      "Pictures must be a JPEG, PNG or WebP image.",
+    ),
+});
+
+export type PostImageFileInput = z.infer<typeof postImageFileSchema>;
+
+/**
+ * The pictures offered in a form.
+ *
+ * A file input that was never touched submits nothing, and one that was
+ * cleared submits an entry with an empty name and no type — both are "no
+ * picture", not "a broken picture".
+ */
+export function postImageFiles(formData: FormData): File[] {
+  return formData
+    .getAll("image")
+    .filter((value): value is File => value instanceof File && value.size > 0);
+}
+
+/**
+ * The ids of the pictures that are staying on an edited post.
+ *
+ * The editor keeps the pictures it is not removing and sends their ids; the
+ * ones it does not send are the ones the member took off the post. The ids are
+ * filtered to the shape of a uuid here, because the list is a request and not a
+ * promise.
+ */
+export function postKeptImageIds(formData: FormData): string[] {
+  const ids = formData
+    .getAll("keepImageIds")
+    .filter((value): value is string => typeof value === "string")
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+
+  return [...new Set(ids)].filter((id) => UUID_PATTERN.test(id));
+}
+
 export const commentSchema = z.object({
   content: z
     .string()
@@ -74,16 +133,29 @@ export const commentSchema = z.object({
 
 export type CommentInput = z.infer<typeof commentSchema>;
 
+/**
+ * One picture already attached to a post, as the editor needs it.
+ *
+ * The id is what the editor sends back to say "this one stays"; the URL is the
+ * short-lived signed URL the page drew it from.
+ */
+export type PostFormImage = {
+  id: string;
+  url: string | null;
+};
+
 /** What the composer and the edit form need to pre-fill themselves. */
 export type PostFormDefaults = {
   content: string;
   topicTags: string[];
   tribeId: string;
   focusMinutes: number | null;
+  /** The pictures already on the post. Only the edit form has any. */
+  images: PostFormImage[];
 };
 
 export function emptyPostForm(): PostFormDefaults {
-  return { content: "", topicTags: [], tribeId: "", focusMinutes: null };
+  return { content: "", topicTags: [], tribeId: "", focusMinutes: null, images: [] };
 }
 
 function formValue(formData: FormData, key: string): string {

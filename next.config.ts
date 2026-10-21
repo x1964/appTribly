@@ -66,12 +66,17 @@ const nextConfig: NextConfig = {
     /**
      * A profile picture is capped at 2 MiB (AVATAR_MAX_BYTES) plus the 10–20 KB
      * that `multipart/form-data` adds for boundaries and part headers, which is
-     * over the 1 MiB default for Server Action bodies. The bucket and the Zod
-     * schema enforce the real limit; this only has to be large enough for a
-     * request that is going to be accepted.
+     * over the 1 MiB default for Server Action bodies. A post may carry four
+     * pictures of up to 2 MiB each (POST_IMAGE_MAX_BYTES), so the body of one
+     * publish is up to 8 MiB plus the parts of the form around it.
+     *
+     * The limit is deliberately larger than any single file: the Server Action
+     * checks the count, the type and the size of every picture it is given, and
+     * the bucket refuses anything it does not accept, so a bigger body limit
+     * cannot make the product store more than it means to.
      */
     serverActions: {
-      bodySizeLimit: "3mb",
+      bodySizeLimit: "10mb",
     },
   },
   cacheComponents: true,

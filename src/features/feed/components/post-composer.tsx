@@ -27,10 +27,10 @@ import type { SkillCategoryGroup } from "@/features/skills/types";
  * preserves, and the only destructive control — *Discard draft* — asks first.
  *
  * It shows the signed-in member's real picture and name and nothing else — no
- * placeholder author, no invented reach numbers. Image attachments are still not
- * offered: the `avatars` bucket holds profile pictures only, and post images
- * need a bucket and policy set of their own (documented as deferred in
- * docs/PRODUCT_SPEC.md).
+ * placeholder author, no invented reach numbers. Pictures are offered here:
+ * they are picked in the editor, downscaled in the browser and stored in the
+ * private `post-images` bucket, where the Storage policies ask the same
+ * visibility question the post's own policies ask.
  */
 export function PostComposer({
   viewer,
@@ -128,8 +128,8 @@ export function PostComposer({
             />
           </div>
           <p className="text-sm leading-relaxed text-slate-600">
-            Your text and the topics you picked will be gone. Closing the composer keeps the draft
-            instead.
+            Your text, the topics you picked and the pictures you attached will be gone. Closing
+            the composer keeps the draft instead.
           </p>
           <div className="mt-1 flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => discardRef.current?.close()}>
