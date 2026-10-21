@@ -5,6 +5,7 @@ import { PAGINATION } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { likePattern, paginationRange, sanitizeSearchTerm, totalPages } from "@/lib/utils";
+import { monthQueryRange } from "@/features/sessions/calendar";
 import { sessionWindowBounds } from "@/features/sessions/filters";
 import type { Tables } from "@/types/database.types";
 import type {
@@ -62,7 +63,7 @@ export async function searchSessions(
   if (filters.q) {
     const pattern = likePattern(filters.q);
     query = query.or(
-      `title.ilike.${pattern},description.ilike.${pattern},city.ilike.${pattern},location_text.ilike.${pattern}`,
+      `title.ilike.${pattern},description.ilike.${pattern},city.ilike.${pattern},location_text.ilike.${pattern},host_username.ilike.${pattern},host_display_name.ilike.${pattern}`,
     );
   }
 
@@ -120,6 +121,143 @@ export async function searchSessions(
     totalPages: totalPages(total, pageSize),
     failed: false,
   };
+}
+
+/**
+ * The same rows as `searchSessions`, bounded by an instant range instead of a
+ * page.
+ *
+ * The Calendar and Schedule views need every event in a month (or a year), not
+ * the first nine. This applies exactly the same filters — search, format,
+ * activity, area, topics, the hosting/joined relationship and open seats — so a
+ * view can never disagree with the cards about what matches.
+ *
+ * `limit + 1` is requested so truncation can be reported instead of silently
+ * dropping rows; the caller decides whether that matters.
+ */
+export type SessionRange = {
+  /** Inclusive ISO instant. */
+  from: string;
+  /** Exclusive ISO instant. */
+  to: string;
+  order?: "asc" | "desc";
+  limit?: number;
+};
+
+export type SessionRangeResult = {
+  items: CoworkSessionSummary[];
+  failed: boolean;
+  truncated: boolean;
+};
+
+export async function getSessionsInRange(
+  filters: CoworkSessionFilters,
+  range: SessionRange,
+): Promise<SessionRangeResult> {
+  const limit = range.limit ?? 200;
+  const supabase = await createSupabaseServerClient();
+
+  let query = supabase
+    .from("v_cowork_session_listing")
+    .select("*")
+    .gte("starts_at", range.from)
+    .lt("starts_at", range.to)
+    .order("starts_at", { ascending: range.order !== "desc" })
+    .order("id", { ascending: true })
+    .limit(limit + 1);
+
+  if (filters.q) {
+    const pattern = likePattern(filters.q);
+    query = query.or(
+      `title.ilike.${pattern},description.ilike.${pattern},city.ilike.${pattern},location_text.ilike.${pattern},host_username.ilike.${pattern},host_display_name.ilike.${pattern}`,
+    );
+  }
+
+  if (filters.format) query = query.eq("format", filters.format);
+  if (filters.category) query = query.eq("activity_category", filters.category);
+  if (filters.city) query = query.eq("city", filters.city);
+  if (filters.tags.length > 0) query = query.overlaps("topic_tags", filters.tags);
+
+  if (filters.when === "hosting") query = query.eq("is_host", true);
+  else if (filters.when === "joined") query = query.eq("is_joined", true);
+  else if (filters.when === "past") query = query.lt("starts_at", new Date().toISOString());
+
+  if (filters.openOnly) query = query.gt("available_places", 0);
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error("[sessions] ranged session read failed:", error.message);
+    return { items: [], failed: true, truncated: false };
+  }
+
+  const rows = (data ?? []).map(mapSession);
+  const truncated = rows.length > limit;
+
+  return {
+    items: truncated ? rows.slice(0, limit) : rows,
+    failed: false,
+    truncated,
+  };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Every event in one displayed month.
+ *
+ * The query is padded by two days each side so the browser can group by the
+ * reader's own day; the "next 7 / 30 days" window still narrows the result when
+ * it is active, so the calendar cannot show rows the cards would hide.
+ */
+export async function getCalendarSessions(
+  filters: CoworkSessionFilters,
+  year: number,
+  month: number,
+): Promise<SessionRangeResult> {
+  const range = monthQueryRange(year, month);
+  let from = range.from;
+  let to = range.to;
+
+  if (filters.when === "upcoming" && filters.within !== "any") {
+    const window = sessionWindowBounds(filters.within, new Date());
+    if (window.from > from) from = window.from;
+    if (window.to && window.to < to) to = window.to;
+  }
+
+  if (from >= to) return { items: [], failed: false, truncated: false };
+
+  return getSessionsInRange(filters, { from, to, limit: 500 });
+}
+
+/**
+ * The Schedule view's chronological window.
+ *
+ * Upcoming and personal views look a year ahead; Past looks a year back and is
+ * newest first. The date-window filter applies to the upcoming lens exactly as
+ * it does in the list.
+ */
+export async function getScheduleSessions(
+  filters: CoworkSessionFilters,
+): Promise<SessionRangeResult> {
+  const now = new Date();
+
+  if (filters.when === "past") {
+    return getSessionsInRange(filters, {
+      from: new Date(now.getTime() - 365 * DAY_MS).toISOString(),
+      to: now.toISOString(),
+      order: "desc",
+      limit: 200,
+    });
+  }
+
+  const window = sessionWindowBounds(filters.within, now);
+  return getSessionsInRange(filters, {
+    from: window.from,
+    to: window.to ?? new Date(now.getTime() + 365 * DAY_MS).toISOString(),
+    order: "asc",
+    limit: 200,
+  });
 }
 
 /**

@@ -166,6 +166,150 @@ export type Database = {
         };
         Relationships: [];
       };
+      connection_game_answers: {
+        Row: {
+          id: string;
+          game_id: string;
+          round_id: string;
+          user_id: string;
+          answer: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          game_id: string;
+          round_id: string;
+          user_id: string;
+          answer: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          game_id?: string;
+          round_id?: string;
+          user_id?: string;
+          answer?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      connection_game_players: {
+        Row: {
+          game_id: string;
+          user_id: string;
+          role: string;
+          status: string;
+          invited_by: string | null;
+          created_at: string;
+          updated_at: string;
+          joined_at: string | null;
+        };
+        Insert: {
+          game_id: string;
+          user_id: string;
+          role?: string;
+          status?: string;
+          invited_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          joined_at?: string | null;
+        };
+        Update: {
+          game_id?: string;
+          user_id?: string;
+          role?: string;
+          status?: string;
+          invited_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          joined_at?: string | null;
+        };
+        Relationships: [];
+      };
+      connection_game_rounds: {
+        Row: {
+          id: string;
+          game_id: string;
+          round_number: number;
+          prompt_id: string;
+          prompt_text: string;
+          theme: string;
+          status: string;
+          answer_count: number;
+          created_at: string;
+          updated_at: string;
+          revealed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          game_id: string;
+          round_number: number;
+          prompt_id: string;
+          prompt_text: string;
+          theme?: string;
+          status?: string;
+          answer_count?: number;
+          created_at?: string;
+          updated_at?: string;
+          revealed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          game_id?: string;
+          round_number?: number;
+          prompt_id?: string;
+          prompt_text?: string;
+          theme?: string;
+          status?: string;
+          answer_count?: number;
+          created_at?: string;
+          updated_at?: string;
+          revealed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      connection_games: {
+        Row: {
+          id: string;
+          code: string;
+          host_id: string;
+          status: string;
+          round_count: number;
+          current_round: number;
+          created_at: string;
+          updated_at: string;
+          started_at: string | null;
+          finished_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          host_id: string;
+          status?: string;
+          round_count?: number;
+          current_round?: number;
+          created_at?: string;
+          updated_at?: string;
+          started_at?: string | null;
+          finished_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          host_id?: string;
+          status?: string;
+          round_count?: number;
+          current_round?: number;
+          created_at?: string;
+          updated_at?: string;
+          started_at?: string | null;
+          finished_at?: string | null;
+        };
+        Relationships: [];
+      };
       cowork_sessions: {
         Row: {
           id: string;
@@ -1323,6 +1467,85 @@ export type Database = {
       };
     };
     Functions: {
+      advance_connection_game: {
+        Args: { p_game: string };
+        Returns: Json;
+      };
+      cancel_connection_game: {
+        Args: { p_game: string };
+        Returns: undefined;
+      };
+      connection_game_invite_candidates: {
+        Args: { p_game: string; p_query: string };
+        Returns: {
+          user_id: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+        }[];
+      };
+      connection_game_my_games: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          code: string;
+          status: string;
+          role: string;
+          player_status: string;
+          round_count: number;
+          current_round: number;
+          joined_count: number;
+          host_display_name: string;
+          host_username: string;
+          host_avatar_path: string | null;
+          created_at: string;
+          updated_at: string;
+        }[];
+      };
+      connection_game_state: {
+        Args: { p_code: string };
+        Returns: Json;
+      };
+      create_connection_game: {
+        Args: { p_rounds?: number };
+        Returns: Json;
+      };
+      invite_connection_game_player: {
+        Args: { p_game: string; p_member: string };
+        Returns: undefined;
+      };
+      join_connection_game: {
+        Args: { p_code: string };
+        Returns: Json;
+      };
+      leave_connection_game: {
+        Args: { p_game: string };
+        Returns: Json;
+      };
+      remove_connection_game_player: {
+        Args: { p_game: string; p_member: string };
+        Returns: Json;
+      };
+      respond_connection_game_invitation: {
+        Args: { p_game: string; p_accept: boolean };
+        Returns: Json;
+      };
+      restart_connection_game: {
+        Args: { p_game: string };
+        Returns: Json;
+      };
+      reveal_connection_game_round: {
+        Args: { p_game: string };
+        Returns: Json;
+      };
+      start_connection_game: {
+        Args: { p_game: string; p_prompts: Json };
+        Returns: Json;
+      };
+      submit_connection_game_answer: {
+        Args: { p_game: string; p_round: number; p_answer: string };
+        Returns: Json;
+      };
       circle_id_from_object_path: {
         Args: { p_name: string };
         Returns: string | null;

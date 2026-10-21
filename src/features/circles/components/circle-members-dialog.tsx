@@ -3,7 +3,7 @@
 import { useId, useRef, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, UserMinus } from "lucide-react";
+import { UserMinus } from "lucide-react";
 import { removeCircleMemberAction } from "@/features/circles/actions";
 import { circleMemberSummary } from "@/features/circles/rules";
 import type { CircleMember } from "@/features/circles/types";
@@ -11,6 +11,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 
 /**
@@ -185,7 +186,7 @@ function RemoveMemberControl({
           Cancel
         </Button>
         <Button type="submit" variant="danger" size="sm" disabled={pending}>
-          {pending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : null}
+          {pending ? <TriblyLeaves size="sm" /> : null}
           {pending ? "Removing…" : "Remove"}
         </Button>
       </div>

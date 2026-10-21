@@ -6,6 +6,7 @@ import type {
   NotificationKind,
   SessionCategory,
   SessionDateWindow,
+  SessionView,
 } from "@/lib/constants";
 
 /**
@@ -590,6 +591,13 @@ export type CoworkSessionFilters = {
   openOnly: boolean;
   tags: string[];
   when: "upcoming" | "past" | "hosting" | "joined";
+  /**
+   * Presentation only. Cards, Calendar and Schedule run the same query; the
+   * value exists so a link can reopen the same presentation.
+   */
+  view: SessionView;
+  /** Calendar month as `YYYY-MM`, or null for the current month. */
+  month: string | null;
   page: number;
 };
 

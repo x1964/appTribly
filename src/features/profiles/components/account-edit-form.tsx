@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Eye, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, Eye } from "lucide-react";
 import { saveAccountProfileAction } from "@/features/profiles/actions";
 import {
   ACCOUNT_BIO_MAX,
@@ -19,6 +19,7 @@ import { USERNAME_MAX_LENGTH, USERNAME_MESSAGES } from "@/lib/username";
 import { Alert } from "@/components/ui/alert";
 import { Field, SelectField, TextField, controlClass, fieldAria } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE } from "@/types/domain";
 
 const FORM_ID = "account-profile-form";
@@ -316,7 +317,7 @@ function PageHeader({ backHref, pending }: { backHref: string; pending: boolean 
           className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-4 text-sm font-medium text-brand-950 transition-colors hover:bg-brand-600 active:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {pending ? (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            <TriblyLeaves size="sm" />
           ) : (
             <Check aria-hidden="true" className="size-4" />
           )}

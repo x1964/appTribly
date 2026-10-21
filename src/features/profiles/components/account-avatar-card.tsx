@@ -3,12 +3,13 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useFormStatus } from "react-dom";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera } from "lucide-react";
 import { saveAvatarAction } from "@/features/profiles/actions";
 import { downscaleImage } from "@/features/profiles/avatar-image";
 import { AVATAR_MAX_LABEL } from "@/features/profiles/rules";
 import { AVATAR_ACCEPT } from "@/lib/constants";
 import { Avatar } from "@/components/ui/avatar";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 
 /**
@@ -184,7 +185,7 @@ function UploadProgress() {
 
   return (
     <span className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/50">
-      <Loader2 aria-hidden="true" className="size-6 animate-spin text-white" />
+      <TriblyLeaves size="md" className="text-white" />
       <span className="sr-only">Uploading your photo</span>
     </span>
   );

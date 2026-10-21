@@ -86,6 +86,29 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   SESSION_CITY_REQUIRED:
     "Add the city or area this meetup is in so members nearby can find it.",
   SESSION_CITY_REQUIRES_IN_PERSON: "Only in-person meetups have a city.",
+  // Connection Game (0025)
+  GAME_NOT_FOUND: "That game room is no longer available. Ask for a fresh link.",
+  GAME_ENDED: "That game has already ended.",
+  GAME_ALREADY_STARTED: "This game has already started. Ask the host for a new room.",
+  GAME_FULL: "This room is full. A game holds up to eight players.",
+  GAME_NEEDS_PLAYERS: "A game needs at least two players. Invite someone first.",
+  GAME_ROUNDS_INVALID: "Pick 3, 5 or 7 rounds.",
+  GAME_DECK_INVALID: "We could not prepare the questions. Refresh and try again.",
+  GAME_CODE_UNAVAILABLE: "We could not create a room code. Please try again.",
+  GAME_MEMBER_REMOVED: "The host removed you from that game, so the link no longer works for you.",
+  GAME_INVITATION_NOT_FOUND: "That invitation is no longer waiting.",
+  GAME_NOT_A_MEMBER: "You are not in that game.",
+  GAME_NOT_PLAYING: "That game is not running.",
+  GAME_ROUND_NOT_FOUND: "That round is no longer available.",
+  GAME_ROUND_CLOSED: "That round has already been revealed.",
+  GAME_ROUND_NOT_REVEALED: "Reveal the round before moving on.",
+  GAME_ANSWER_INVALID: "Write an answer between 1 and 280 characters.",
+  GAME_NOT_ENDED: "That game is still running.",
+  GAME_CANNOT_REMOVE_HOST: "The host cannot be removed. Ask them to leave the room instead.",
+  GAME_CANNOT_INVITE_SELF: "You are already in this room.",
+  GAME_ALREADY_MEMBER: "They are already in this room.",
+  GAME_ALREADY_INVITED: "They already have an invitation to this room.",
+  GAME_CANDIDATES_UNAVAILABLE: "We could not search members just now. Try again in a moment.",
 };
 
 /** Postgres error codes we can explain better than the raw driver message. */

@@ -57,7 +57,7 @@ export function SessionCard({ session }: { session: CoworkSessionSummary }) {
   const hostName = session.hostDisplayName ?? session.hostUsername;
 
   return (
-    <Card className="flex h-full flex-col transition-colors hover:border-brand-200">
+    <Card className="flex h-full flex-col rounded-2xl border-slate-200/80 shadow-sm transition-colors hover:border-brand-200">
       <div className="flex items-start gap-3 p-5 pb-3">
         <SessionDateBadge value={session.startsAt} />
 

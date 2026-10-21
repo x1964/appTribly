@@ -1,8 +1,8 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useFormStatus } from "react-dom";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 
 /**
@@ -40,7 +40,7 @@ export function SubmitButton({
     >
       {pending ? (
         <>
-          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+          <TriblyLeaves size="xs" />
           {pendingLabel ?? "Working…"}
         </>
       ) : (
@@ -75,7 +75,7 @@ export function SubmitIconButton({
       aria-label={label}
     >
       <span className={cn("inline-flex items-center gap-2", pending && "opacity-70")}>
-        {pending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : children}
+        {pending ? <TriblyLeaves size="xs" /> : children}
       </span>
     </Button>
   );

@@ -1,12 +1,13 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Link2, Loader2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { getCircleInviteLinkAction } from "@/features/circles/actions";
 import { CircleInviteLink } from "@/features/circles/components/circle-invite-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 
 type LinkState =
   | { status: "loading" }
@@ -82,7 +83,7 @@ export function CircleShareButton({ circleId, circleName }: { circleId: string; 
 
           {state.status === "loading" ? (
             <p className="flex items-center gap-2 text-sm text-slate-500" role="status">
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              <TriblyLeaves size="sm" />
               Creating the link…
             </p>
           ) : state.status === "error" ? (

@@ -98,6 +98,8 @@ async function SessionScreen({
   ]);
 
   const feedback = productFeedbackFromSearchParams(query);
+  const rawEdit = Array.isArray(query.edit) ? query.edit[0] : query.edit;
+  const openEdit = rawEdit === "1";
   const state = sessionState({
     status: session.status,
     startsAt: session.startsAt,
@@ -335,7 +337,11 @@ async function SessionScreen({
       )}
 
       {canEdit ? (
-        <details className="rounded-xl border border-slate-200 bg-white p-5">
+        <details
+          id="edit"
+          open={openEdit}
+          className="rounded-xl border border-slate-200 bg-white p-5"
+        >
           <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-800">
             <Settings2 aria-hidden="true" className="size-4" />
             Edit {noun} details

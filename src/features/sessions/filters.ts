@@ -4,6 +4,7 @@ import {
   SESSION_DATE_WINDOW_VALUES,
   SESSION_DATE_WINDOWS,
   SESSION_FORMAT_VALUES,
+  SESSION_VIEW_VALUES,
   type SessionDateWindow,
 } from "@/lib/constants";
 import { parsePage, sanitizeSearchTerm } from "@/lib/utils";
@@ -22,6 +23,7 @@ import type { CoworkSessionFilters } from "@/types/domain";
 
 const SKILL_SLUG_PATTERN = /^[a-z0-9][a-z0-9+#.-]{0,38}$/;
 const WHEN_VALUES = ["upcoming", "past", "hosting", "joined"] as const;
+const MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 /** A useful default for callers that only need "the next few sessions". */
 export const EMPTY_SESSION_FILTERS: CoworkSessionFilters = {
@@ -33,13 +35,15 @@ export const EMPTY_SESSION_FILTERS: CoworkSessionFilters = {
   openOnly: false,
   tags: [],
   when: "upcoming",
+  view: "cards",
+  month: null,
   page: 1,
 };
 
 type SessionFilterOverrides = Partial<
   Pick<
     CoworkSessionFilters,
-    "page" | "when" | "category" | "city" | "within" | "openOnly"
+    "q" | "page" | "when" | "category" | "city" | "within" | "openOnly" | "view" | "month"
   >
 >;
 
@@ -78,6 +82,16 @@ function cityTerm(value: string | null): string | null {
   return cleaned.length >= SESSION_CITY_LENGTH.min ? cleaned : null;
 }
 
+/**
+ * `2026-10` is the only accepted month shape.
+ *
+ * A malformed or out-of-range month is "the current month", not an error page:
+ * the month is a view of the list, so a stale link still opens the list.
+ */
+function monthTerm(value: string | null): string | null {
+  return value && MONTH_PATTERN.test(value) ? value : null;
+}
+
 export function parseSessionFilters(params: RawSearchParams): CoworkSessionFilters {
   const tags = [...new Set(list(params.tags))]
     .filter((tag) => SKILL_SLUG_PATTERN.test(tag))
@@ -92,6 +106,8 @@ export function parseSessionFilters(params: RawSearchParams): CoworkSessionFilte
     openOnly: first(params.open) === "1",
     tags,
     when: oneOf(first(params.when), WHEN_VALUES) ?? "upcoming",
+    view: oneOf(first(params.view), SESSION_VIEW_VALUES) ?? "cards",
+    month: monthTerm(first(params.month)),
     page: parsePage(first(params.page) ?? undefined),
   };
 }
@@ -174,15 +190,18 @@ function buildSessionQuery(
   overrides: SessionFilterOverrides,
   includeFormat: boolean,
 ): string {
+  const q = overrides.q === undefined ? filters.q : overrides.q;
   const category = overrides.category === undefined ? filters.category : overrides.category;
   const city = overrides.city === undefined ? filters.city : overrides.city;
   const within = overrides.within === undefined ? filters.within : overrides.within;
   const openOnly = overrides.openOnly === undefined ? filters.openOnly : overrides.openOnly;
   const when = overrides.when ?? filters.when;
+  const view = overrides.view ?? filters.view;
+  const month = overrides.month === undefined ? filters.month : overrides.month;
   const page = overrides.page ?? filters.page;
 
   const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
+  if (q) params.set("q", q);
   if (includeFormat && filters.format) params.set("format", filters.format);
   if (category) params.set("category", category);
   if (city) params.set("city", city);
@@ -190,6 +209,8 @@ function buildSessionQuery(
   if (openOnly) params.set("open", "1");
   if (filters.tags.length > 0) params.set("tags", filters.tags.join(","));
   if (when !== "upcoming") params.set("when", when);
+  if (view !== "cards") params.set("view", view);
+  if (month) params.set("month", month);
   if (page > 1) params.set("page", String(page));
 
   const query = params.toString();

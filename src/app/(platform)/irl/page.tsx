@@ -168,7 +168,7 @@ async function IrlHubScreen({ searchParams }: PageProps) {
             href="/irl/connection-game"
             icon={Sparkles}
             title="Connection game"
-            description="Questions to get past small talk, before or during."
+            description="A room to play from anywhere, or a card for the table."
           />
         </div>
       </section>

@@ -91,6 +91,48 @@ export const CONNECTION_GAME_PROMPTS: ReadonlyArray<ConnectionGamePrompt> = [
     theme: "Ideas",
     text: "What is a small favour this group could actually help with?",
   },
+  {
+    id: "together-proud",
+    mode: "together",
+    theme: "Stories",
+    text: "What is something you are proud of that people here might not know?",
+  },
+  {
+    id: "together-place",
+    mode: "together",
+    theme: "Warm-up",
+    text: "Which place nearby feels most like yours?",
+  },
+  {
+    id: "together-advice",
+    mode: "together",
+    theme: "Ideas",
+    text: "What is the best piece of advice you have heard recently?",
+  },
+  {
+    id: "together-help",
+    mode: "together",
+    theme: "Ideas",
+    text: "What could someone in this room help you with this week?",
+  },
+  {
+    id: "together-smile",
+    mode: "together",
+    theme: "Warm-up",
+    text: "What made you smile today?",
+  },
+  {
+    id: "together-free-month",
+    mode: "together",
+    theme: "Ideas",
+    text: "What would you start if you had a free month?",
+  },
+  {
+    id: "together-learned",
+    mode: "together",
+    theme: "Stories",
+    text: "What is something you learned from someone in this room?",
+  },
 
   // Before you go.
   {
@@ -162,6 +204,33 @@ export const CONNECTION_GAME_MODES: ReadonlyArray<{
 
 export function promptsFor(mode: ConnectionGameMode): ConnectionGamePrompt[] {
   return CONNECTION_GAME_PROMPTS.filter((prompt) => prompt.mode === mode);
+}
+
+/** The largest deck the room can ask for. Mirrors `connection_games_round_count_valid`. */
+export const CONNECTION_GAME_MAX_ROUNDS = 7;
+
+/**
+ * The deck for one online room.
+ *
+ * Only `together` prompts are dealt: the solo deck is a private preparation
+ * exercise for one member, not something to put in front of a group. The order
+ * is shuffled so two rooms on the same evening do not open with the same
+ * question, and every prompt appears at most once.
+ *
+ * The result is a snapshot the server action hands to `start_connection_game()`;
+ * the room keeps the questions it started with even if the catalogue changes
+ * later.
+ */
+export function connectionGameDeck(
+  roundCount: number,
+  random: () => number = Math.random,
+): ConnectionGamePrompt[] {
+  const count = Math.min(
+    Math.max(Math.trunc(roundCount) || 0, 0),
+    CONNECTION_GAME_MAX_ROUNDS,
+  );
+  if (count === 0) return [];
+  return shufflePrompts(promptsFor("together"), random).slice(0, count);
 }
 
 /** The next prompt, wrapping at the end. An empty list stays at zero. */

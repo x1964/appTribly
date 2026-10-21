@@ -526,6 +526,27 @@ export const SESSION_FORMATS = [
 ] as const;
 
 /**
+ * The three presentations of the one events query.
+ *
+ * A view is not a filter: Cards, Calendar and Schedule answer the same question
+ * with the same rows, and switching keeps the search, the activity, the area and
+ * the date window. The value travels in `?view=` so a shared link opens the
+ * presentation the sender was looking at.
+ */
+export const SESSION_VIEWS = [
+  { value: "cards", label: "Cards" },
+  { value: "calendar", label: "Calendar" },
+  { value: "schedule", label: "Schedule" },
+] as const;
+
+export type SessionView = (typeof SESSION_VIEWS)[number]["value"];
+
+export const SESSION_VIEW_VALUES = SESSION_VIEWS.map((view) => view.value) as [
+  SessionView,
+  ...SessionView[],
+];
+
+/**
  * What kind of meetup a session is.
  *
  * This is the IRL discovery axis, so it is deliberately about *doing something
@@ -686,6 +707,77 @@ export const IRL_LINE_REFRESH_SECONDS = 20;
 
 /** The most matched people one line screen draws. Mirrors the function's limit. */
 export const IRL_MATCH_LIMIT = 24;
+
+/* ---------------------------------------------------------------------------
+ * The Connection Game room (0025)
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The three deck lengths.
+ *
+ * A deck is short on purpose: the game is a way into a conversation, not an
+ * evening's programme. Three rounds suit a first meeting, five a meetup, seven a
+ * long table. Mirrors `connection_games_round_count_valid` in 0025.
+ */
+export const CONNECTION_GAME_ROUND_OPTIONS = [
+  { value: 3, label: "3 rounds", hint: "A quick warm-up" },
+  { value: 5, label: "5 rounds", hint: "The usual table" },
+  { value: 7, label: "7 rounds", hint: "A longer evening" },
+] as const;
+
+export type ConnectionGameRoundCount = (typeof CONNECTION_GAME_ROUND_OPTIONS)[number]["value"];
+
+export const CONNECTION_GAME_ROUND_VALUES = CONNECTION_GAME_ROUND_OPTIONS.map(
+  (option) => option.value,
+) as [ConnectionGameRoundCount, ...ConnectionGameRoundCount[]];
+
+export const CONNECTION_GAME_DEFAULT_ROUNDS: ConnectionGameRoundCount = 5;
+
+/** Mirrors the `p_joined >= 8` and `v_total >= 8` checks in 0025. */
+export const CONNECTION_GAME_MAX_PLAYERS = 8;
+
+/** A game needs one other person. Mirrors `GAME_NEEDS_PLAYERS`. */
+export const CONNECTION_GAME_MIN_PLAYERS = 2;
+
+/** Mirrors `connection_game_answers_length` in 0025. */
+export const CONNECTION_GAME_ANSWER_MAX = 280;
+
+/** The longest a name or answer is allowed to be before the database refuses it. */
+export const CONNECTION_GAME_SEARCH_MIN = 1;
+
+/**
+ * How often the room re-reads itself when Realtime is unavailable.
+ *
+ * Realtime is the fast path; this poll is the one that still works behind a
+ * proxy that blocks websockets. Twenty seconds matches the IRL line's pace.
+ */
+export const CONNECTION_GAME_REFRESH_SECONDS = 20;
+
+/** The canonical room path. `/irl/game` remains an alias for old links. */
+export const CONNECTION_GAME_PATH = "/irl/connection-game";
+
+export const CONNECTION_GAME_STATUSES = [
+  { value: "waiting", label: "Waiting for players" },
+  { value: "playing", label: "Playing" },
+  { value: "finished", label: "Finished" },
+  { value: "cancelled", label: "Cancelled" },
+] as const;
+
+export type ConnectionGameStatus = (typeof CONNECTION_GAME_STATUSES)[number]["value"];
+
+export const CONNECTION_GAME_STATUS_VALUES = CONNECTION_GAME_STATUSES.map(
+  (status) => status.value,
+) as [ConnectionGameStatus, ...ConnectionGameStatus[]];
+
+export const CONNECTION_GAME_PLAYER_STATUSES = [
+  { value: "invited", label: "Invited" },
+  { value: "joined", label: "In the room" },
+  { value: "declined", label: "Declined" },
+  { value: "removed", label: "Removed" },
+] as const;
+
+export type ConnectionGamePlayerStatus =
+  (typeof CONNECTION_GAME_PLAYER_STATUSES)[number]["value"];
 
 export const SESSION_DURATION_OPTIONS = [
   { value: 30, label: "30 minutes" },

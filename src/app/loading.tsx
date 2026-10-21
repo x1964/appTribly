@@ -1,15 +1,13 @@
-import { Loader2 } from "lucide-react";
+import { TriblyLoader } from "@/components/ui/tribly-loader";
 
-/** Root-level loading state. Kept deliberately plain so it never flashes. */
+/**
+ * The first paint of the application, before any route shell exists.
+ *
+ * This is the one genuinely blocking load, so it gets the full-viewport
+ * treatment: the three-leaf signature, the wordmark, and a single honest label.
+ * The mark is inline SVG and the panel is sized in `dvh`, so nothing reflows
+ * when the page underneath arrives.
+ */
 export default function Loading() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex flex-1 items-center justify-center gap-2 px-4 py-24 text-sm text-slate-500"
-    >
-      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-      Loading…
-    </div>
-  );
+  return <TriblyLoader variant="page" label="Loading" />;
 }

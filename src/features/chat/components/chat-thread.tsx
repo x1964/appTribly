@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowRight, Loader2, RefreshCw, Send, Wifi, WifiOff } from "lucide-react";
+import { ArrowDown, ArrowRight, RefreshCw, Send, Wifi, WifiOff } from "lucide-react";
 import {
   CircleMessageList,
   type CircleReaction,
@@ -20,6 +20,7 @@ import { PRODUCT_ERRORS } from "@/lib/notices";
 import { getSupabaseRealtimeClient } from "@/lib/supabase/browser";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 import type { ChatAuthor, ChatMessage, ChatSlice } from "@/types/domain";
 
@@ -574,7 +575,7 @@ function ConnectionStatus({
   if (connection === "connecting") {
     return (
       <span className="flex items-center gap-1.5 text-xs text-slate-500">
-        <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+        <TriblyLeaves size="xs" />
         Connecting…
       </span>
     );
@@ -678,7 +679,7 @@ function Composer({
           className="size-11 shrink-0 rounded-xl p-0"
         >
           {sending ? (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            <TriblyLeaves size="sm" />
           ) : (
             <ArrowRight aria-hidden="true" className="size-4" />
           )}
@@ -740,7 +741,7 @@ function Composer({
           className="size-11 shrink-0 rounded-full p-0"
         >
           {sending ? (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            <TriblyLeaves size="sm" />
           ) : (
             <Send aria-hidden="true" className="size-4" />
           )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { CircleAlert, CircleCheck } from "lucide-react";
 import { checkUsernameAvailabilityAction } from "@/features/auth/actions";
 import {
   USERNAME_CHECK_DEBOUNCE_MS,
@@ -10,6 +10,7 @@ import {
 } from "@/features/auth/rules";
 import { USERNAME_MAX_LENGTH, USERNAME_MESSAGES, planUsernameCheck } from "@/lib/username";
 import { Field, controlClass, fieldAria } from "@/components/ui/form";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 
 /**
@@ -152,7 +153,7 @@ export function UsernameField({
           <CircleAlert aria-hidden="true" className="mt-px size-3.5 shrink-0" />
         ) : null}
         {answer.status === "checking" ? (
-          <LoaderCircle aria-hidden="true" className="mt-px size-3.5 shrink-0 animate-spin" />
+          <TriblyLeaves size="xs" className="mt-px" />
         ) : null}
         <span>{feedback.message}</span>
       </p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { uploadCircleAlbumItemAction } from "@/features/circles/actions";
 import { prepareAlbumImage } from "@/features/circles/album-image";
 import {
@@ -14,6 +14,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/form";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 
 /**
@@ -140,7 +141,7 @@ export function CircleAlbumUploader({ circleId }: { circleId: string }) {
         ) : (
           <span className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
             {preparing ? (
-              <Loader2 aria-hidden="true" className="size-6 animate-spin" />
+              <TriblyLeaves size="md" className="text-brand-700" />
             ) : (
               <ImagePlus aria-hidden="true" className="size-6" />
             )}
@@ -191,7 +192,7 @@ export function CircleAlbumUploader({ circleId }: { circleId: string }) {
       <div className="flex justify-end">
         <Button type="submit" size="md" disabled={busy || !prepared}>
           {pending ? (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            <TriblyLeaves size="sm" />
           ) : null}
           {pending ? "Adding…" : "Add to album"}
         </Button>

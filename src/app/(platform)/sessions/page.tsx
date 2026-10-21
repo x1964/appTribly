@@ -1,10 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CalendarClock, MapPin, Plus } from "lucide-react";
+import { CalendarCheck, CalendarClock, MapPin, Plus } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import { EventsCalendarSection } from "@/features/sessions/components/events-calendar-section";
+import { EventsScheduleSection } from "@/features/sessions/components/events-schedule-section";
 import { IrlHero } from "@/features/sessions/components/irl-hero";
 import { SessionCard } from "@/features/sessions/components/session-card";
 import { SessionFilterBar } from "@/features/sessions/components/session-filter-bar";
+import {
+  SessionSearch,
+  SessionViewSwitcher,
+} from "@/features/sessions/components/session-toolbar";
+import { isDateKey } from "@/features/sessions/calendar";
 import {
   EMPTY_SESSION_FILTERS,
   hasNarrowingIrlFilters,
@@ -18,6 +25,7 @@ import { getSessionCities, searchSessions } from "@/features/sessions/queries";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
+import { cn } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
@@ -58,8 +66,10 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
   const irl = rawFormat === "in_person";
   const filters = irl ? parseIrlFilters(params) : parseSessionFilters(params);
 
+  // Cards are paginated; Calendar and Schedule run their own bounded reads. A
+  // page never fetches the card page and then throws it away.
   const [result, catalogue, cities] = await Promise.all([
-    searchSessions(filters),
+    filters.view === "cards" ? searchSessions(filters) : Promise.resolve(null),
     getSkillCatalogue(),
     getSessionCities(),
   ]);
@@ -67,28 +77,44 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
   const feedback = productFeedbackFromSearchParams(params);
   const narrowed = irl ? hasNarrowingIrlFilters(filters) : hasNarrowingSessionFilters(filters);
   // Resetting the narrowing filters should not also throw away the view the
-  // member chose (Past, Hosting or Joined).
+  // member chose (Past, Hosting or Joined) or the presentation they are in.
   const resetFilters = {
     ...EMPTY_SESSION_FILTERS,
     format: irl ? ("in_person" as const) : null,
     when: filters.when,
+    view: filters.view,
+    month: filters.month,
   };
   const resetHref = `/sessions${
     irl ? irlQueryString(resetFilters) : sessionQueryString(resetFilters)
   }`;
   const hostHref = irl ? "/sessions/new?format=in_person" : "/sessions/new";
+  const myEventsHref = irl ? "/sessions?format=in_person&when=joined" : "/sessions?when=joined";
   const unit = irl ? "meetup" : "session";
+  const calendarUnit = irl ? "meetup" : "event";
+
+  const rawDay = Array.isArray(params.day) ? params.day[0] : params.day;
+  const initialDay = isDateKey(rawDay) ? rawDay : null;
 
   // A count is only a fact when nothing is narrowing the query and the read
   // succeeded. Otherwise the hero says what the controls do instead of guessing.
   const upcomingCount =
-    irl && !narrowed && filters.when === "upcoming" && !result.failed ? result.total : null;
+    irl && result && !narrowed && filters.when === "upcoming" && !result.failed
+      ? result.total
+      : null;
 
-  const firstResult = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
-  const lastResult = Math.min(result.page * result.pageSize, result.total);
+  const firstResult =
+    result && result.total > 0 ? (result.page - 1) * result.pageSize + 1 : 0;
+  const lastResult = result ? Math.min(result.page * result.pageSize, result.total) : 0;
+  const headerCount = !irl && result && !result.failed && result.total > 0 ? result.total : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div
+      className={cn(
+        "mx-auto flex w-full flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8",
+        irl ? "max-w-6xl" : "max-w-3xl",
+      )}
+    >
       {irl ? (
         <>
           <IrlHero
@@ -97,7 +123,7 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
             cities={cities}
           />
 
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-xl font-semibold tracking-tight text-slate-900">
                 Find a meetup
@@ -106,31 +132,41 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
                 Filter by activity, area and date. Every meetup names a host and a public place.
               </p>
             </div>
-            <ButtonLink href={hostHref}>
-              <Plus aria-hidden="true" className="size-4" />
-              Host a meetup
-            </ButtonLink>
+            <div className="flex flex-col gap-2 sm:items-end">
+              <div className="w-full sm:w-64">
+                <SessionSearch filters={filters} irl={irl} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <ButtonLink href={myEventsHref} variant="outline" size="sm">
+                  <CalendarCheck aria-hidden="true" className="size-4" />
+                  My meetups
+                </ButtonLink>
+                <ButtonLink href={hostHref} size="sm">
+                  <Plus aria-hidden="true" className="size-4" />
+                  Host a meetup
+                </ButtonLink>
+              </div>
+            </div>
           </div>
         </>
       ) : (
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
-              <CalendarClock aria-hidden="true" className="size-6 text-brand-700" />
-              Events and meetups
-            </h1>
-            <p className="mt-1 max-w-2xl text-slate-600">
-              Online sessions and in-person meetups, each with a start time and a limited number of
-              seats. Join someone else&apos;s, or host your own and keep the group small on purpose.
-            </p>
+        <header className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Events</h1>
+          {headerCount !== null ? (
+            <span
+              aria-label={`${headerCount} events`}
+              className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-200"
+            >
+              {headerCount}
+            </span>
+          ) : null}
+          <div className="ml-auto w-36 shrink-0 sm:w-56">
+            <SessionSearch filters={filters} irl={irl} />
           </div>
-
-          <ButtonLink href={hostHref}>
-            <Plus aria-hidden="true" className="size-4" />
-            Host an event
-          </ButtonLink>
         </header>
       )}
+
+      <SessionViewSwitcher filters={filters} />
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
@@ -141,83 +177,98 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
         irl={irl}
       />
 
-      {result.failed ? (
-        <Alert tone="error" title={irl ? "We could not load meetups" : "We could not load events"}>
-          <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
-        </Alert>
-      ) : result.items.length === 0 ? (
-        <EmptyState
-          icon={
-            irl ? (
-              <MapPin aria-hidden="true" className="size-6" />
-            ) : (
-              <CalendarClock aria-hidden="true" className="size-6" />
-            )
-          }
-          title={
-            narrowed
-              ? irl
-                ? "No meetups match these filters"
-                : "No sessions match these filters"
-              : irl
-                ? "No meetups here yet"
-                : "No sessions here yet"
-          }
-          description={
-            narrowed ? (
-              <>
-                Try a broader search, or{" "}
-                <Link href={resetHref} className="font-medium text-brand-800 underline">
-                  reset the filters
-                </Link>
-                .
-              </>
-            ) : (
-              <>{emptyCopy(irl, filters.when)}</>
-            )
-          }
-          action={<ButtonLink href={hostHref}>{irl ? "Host a meetup" : "Host a session"}</ButtonLink>}
+      {filters.view === "calendar" ? (
+        <EventsCalendarSection
+          filters={filters}
+          unit={calendarUnit}
+          initialDay={initialDay}
         />
-      ) : (
-        <>
-          <p className="text-sm text-slate-500">
-            Showing {firstResult}–{lastResult} of {result.total}{" "}
-            {result.total === 1 ? unit : `${unit}s`}
-            {narrowed ? " matching your filters" : ""}.
-          </p>
-
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {result.items.map((session) => (
-              <li key={session.id}>
-                <SessionCard session={session} />
-              </li>
-            ))}
-          </ul>
-
-          <Pagination
-            page={result.page}
-            totalPages={result.totalPages}
-            hrefFor={(page) => {
-              const query = irl
-                ? irlQueryString(filters, { page })
-                : sessionQueryString(filters, { page });
-              return `/sessions${query}`;
-            }}
+      ) : filters.view === "schedule" ? (
+        <EventsScheduleSection filters={filters} unit={calendarUnit} />
+      ) : result ? (
+        result.failed ? (
+          <Alert tone="error" title={irl ? "We could not load meetups" : "We could not load events"}>
+            <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
+          </Alert>
+        ) : result.items.length === 0 ? (
+          <EmptyState
+            className="rounded-2xl border-solid border-slate-200 bg-white py-16"
+            icon={
+              irl ? (
+                <MapPin aria-hidden="true" className="size-6" />
+              ) : (
+                <CalendarClock aria-hidden="true" className="size-6" />
+              )
+            }
+            title={
+              narrowed
+                ? irl
+                  ? "No meetups match these filters"
+                  : "No sessions match these filters"
+                : irl
+                  ? "No meetups here yet"
+                  : "No sessions here yet"
+            }
+            description={
+              narrowed ? (
+                <>
+                  Try a broader search, or{" "}
+                  <Link href={resetHref} className="font-medium text-brand-800 underline">
+                    reset the filters
+                  </Link>
+                  .
+                </>
+              ) : (
+                <>{emptyCopy(irl, filters.when)}</>
+              )
+            }
+            action={<ButtonLink href={hostHref}>{irl ? "Host a meetup" : "Host a session"}</ButtonLink>}
           />
-        </>
-      )}
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className="text-xs font-medium text-slate-500">
+              Showing {firstResult}–{lastResult} of {result.total}{" "}
+              {result.total === 1 ? unit : `${unit}s`}
+              {narrowed ? " matching your filters" : ""}.
+            </p>
+
+            <ul className="grid gap-4">
+              {result.items.map((session) => (
+                <li key={session.id}>
+                  <SessionCard session={session} />
+                </li>
+              ))}
+            </ul>
+
+            <Pagination
+              page={result.page}
+              totalPages={result.totalPages}
+              hrefFor={(page) => {
+                const query = irl
+                  ? irlQueryString(filters, { page })
+                  : sessionQueryString(filters, { page });
+                return `/sessions${query}`;
+              }}
+            />
+          </div>
+        )
+      ) : null}
     </div>
   );
 }
 
 function SessionsFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-56 w-full rounded-xl" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((key) => (
-          <Skeleton key={key} className="h-48 w-full rounded-xl" />
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-8 w-28" />
+        <Skeleton className="ml-auto h-9 w-40 rounded-full" />
+      </div>
+      <Skeleton className="h-10 w-full rounded-full" />
+      <Skeleton className="h-10 w-full rounded-full" />
+      <div className="flex flex-col gap-4">
+        {[0, 1, 2].map((key) => (
+          <Skeleton key={key} className="h-40 w-full rounded-2xl" />
         ))}
       </div>
     </div>

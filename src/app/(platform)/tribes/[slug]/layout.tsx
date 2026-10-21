@@ -5,7 +5,8 @@ import { TribeHeader } from "@/features/tribes/components/tribe-header";
 import { TribeTabs } from "@/features/tribes/components/tribe-tabs";
 import { getTribeBySlug } from "@/features/tribes/queries";
 import { tribeTabs } from "@/features/tribes/rules";
-import { EmptyState, Skeleton } from "@/components/ui/feedback";
+import { Skeleton } from "@/components/ui/feedback";
+import { TriblyLoader } from "@/components/ui/tribly-loader";
 import { SetupNotice } from "@/components/shared/setup-notice";
 
 /**
@@ -72,7 +73,12 @@ function TribeShellFallback() {
         <Skeleton className="h-4 w-full max-w-80" />
       </div>
       <Skeleton className="h-9 w-full max-w-md" />
-      <EmptyState title="Loading this community…" />
+      <TriblyLoader
+        variant="section"
+        size="sm"
+        label="Loading this community"
+        className="rounded-xl border border-slate-200 bg-white py-10"
+      />
     </div>
   );
 }

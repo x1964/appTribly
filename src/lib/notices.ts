@@ -95,6 +95,22 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   },
   "circle-album-deleted": { tone: "info", message: "Picture removed from the album." },
   "irl-left": { tone: "info", message: "You left the line. Your plan was not shared with anyone." },
+  "game-invited": {
+    tone: "success",
+    message: "Invitation sent. They will see it when they open the Connection Game.",
+  },
+  "game-invitation-declined": { tone: "info", message: "Invitation declined." },
+  "game-joined": {
+    tone: "success",
+    message: "You are in the room. The host can see you joined.",
+  },
+  "game-left": { tone: "info", message: "You left the game room." },
+  "game-cancelled": { tone: "info", message: "The game room was cancelled." },
+  "game-member-removed": { tone: "info", message: "Player removed from the room." },
+  "game-restarted": {
+    tone: "success",
+    message: "A fresh deck is ready. Invite the room and start again.",
+  },
 };
 
 /** Product-specific error codes (database errors are handled by name). */
@@ -154,6 +170,27 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
     tone: "warning",
     message:
       "Tribly is not connected to Supabase yet. Add your credentials to .env.local (see docs/SETUP.md).",
+  },
+  "game-unavailable": {
+    tone: "warning",
+    message:
+      "Online game rooms are not available on this deployment yet. The in-the-room game below still works, with no account and no storage.",
+  },
+  "game-create-failed": {
+    tone: "error",
+    message: "We could not open a game room. Please try again.",
+  },
+  "game-join-failed": {
+    tone: "error",
+    message: "We could not join that room. Check the link and try again.",
+  },
+  "game-action-failed": {
+    tone: "error",
+    message: "We could not do that just now. Refresh the room and try again.",
+  },
+  "game-not-found": {
+    tone: "error",
+    message: "That game room is no longer available. Ask for a fresh link.",
   },
 };
 

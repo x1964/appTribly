@@ -3,7 +3,7 @@
 import { useDeferredValue, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Search, UserPlus, X } from "lucide-react";
+import { Plus, Search, UserPlus, X } from "lucide-react";
 import { startDirectConversationAction } from "@/features/chat/actions";
 import { directConversationHref } from "@/features/chat/rules";
 import { FRIENDS_HREF } from "@/features/friends/rules";
@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClasses } from "@/components/ui/button";
 import { DIALOG_PANEL, DIALOG_SHEET, DialogCloseButton } from "@/components/ui/dialog";
+import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 import type { MessageFriend } from "@/types/domain";
 
@@ -294,10 +295,7 @@ export function NewMessageDialog({
                             </span>
                           </span>
                           {pending ? (
-                            <Loader2
-                              aria-hidden="true"
-                              className="size-4 shrink-0 animate-spin text-slate-400"
-                            />
+                            <TriblyLeaves size="sm" className="text-slate-400" />
                           ) : (
                             <Plus
                               aria-hidden="true"
