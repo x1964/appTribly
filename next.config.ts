@@ -11,6 +11,15 @@ import type { NextConfig } from "next";
  * the application's rendering model intact while limiting all other resource
  * classes to the origins it actually uses.
  */
+// React's development error overlay reconstructs call stacks with `eval()`.
+// Keep that exception local to `next dev`: production bundles do not need it,
+// and production CSP must continue to forbid dynamically evaluated scripts.
+const SCRIPT_SOURCES = [
+  "'self'",
+  "'unsafe-inline'",
+  ...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []),
+].join(" ");
+
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -21,7 +30,7 @@ const CONTENT_SECURITY_POLICY = [
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com",
   "font-src 'self'",
   // Next.js App Router currently needs inline bootstrap scripts and styles.
-  "script-src 'self' 'unsafe-inline'",
+  `script-src ${SCRIPT_SOURCES}`,
   "style-src 'self' 'unsafe-inline'",
   "upgrade-insecure-requests",
 ].join("; ");

@@ -114,7 +114,7 @@ export type FeedSearchResult = Paginated<FeedPost> & {
  */
 export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchResult> {
   const pageSize = FEED_PAGE_SIZE;
-  const { from, to } = paginationRange(filters.page, pageSize);
+  const { to } = paginationRange(filters.page, pageSize);
   const supabase = await createSupabaseServerClient();
 
   let query = supabase.from("v_post_feed").select("*", { count: "exact" });
@@ -139,7 +139,12 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
   // view is the same list with one honest predicate applied.
   query = query.order("created_at", { ascending: false });
 
-  const { data, error, count } = await query.range(from, to);
+  // The feed grows in place: `page=2` returns the first two batches rather
+  // than replacing the first batch with a second, disconnected screen. The
+  // URL is still the progressive-enhancement boundary, so the control works
+  // without browser-side data access and the database evaluates RLS on every
+  // request.
+  const { data, error, count } = await query.range(0, to);
 
   if (error) {
     if (isMissingAuthorCountryError(error)) {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { FeedFilters } from "@/features/feed/components/feed-filters";
+import { FeedLoadMore } from "@/features/feed/components/feed-load-more";
 import { PostCard } from "@/features/feed/components/post-card";
 import { PostComposer } from "@/features/feed/components/post-composer";
 import { SessionStrip } from "@/features/feed/components/session-strip";
@@ -30,7 +31,6 @@ import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
-import { Pagination } from "@/components/ui/pagination";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import type { RawSearchParams } from "@/features/discovery/filters";
 import type { FeedFilters as FeedFilterState, FeedTab } from "@/types/domain";
@@ -199,10 +199,11 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
             })}
           </ul>
 
-          <Pagination
-            page={result.page}
-            totalPages={result.totalPages}
-            hrefFor={(page) => `/feed${feedQueryString(filters, { page })}`}
+          <FeedLoadMore
+            hasMore={result.page < result.totalPages}
+            href={`/feed${feedQueryString(filters, { page: result.page + 1 })}`}
+            shown={result.items.length}
+            total={result.total}
           />
         </>
       )}
