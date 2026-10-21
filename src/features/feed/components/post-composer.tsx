@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { PenLine, Trash2 } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { PostForm } from "@/features/feed/components/post-form";
 import { emptyPostForm } from "@/features/feed/schemas";
 import { Avatar } from "@/components/ui/avatar";
@@ -14,10 +14,12 @@ import type { SkillCategoryGroup } from "@/features/skills/types";
 /**
  * The composer at the top of the feed.
  *
- * It is **closed by default**: a single row with the member's real picture, a
- * prompt and a Focus shortcut. The editor — the textarea, the counter, the topic
- * catalogue — is not even mounted until the member opens it, so a reader who
- * only came to read never pays for the catalogue.
+ * It is **closed by default**: one row with the member's real picture, the
+ * prompt and a pen. There is no instruction paragraph — the field carries the
+ * prompt, and every other control of the editor is an icon on the editor's own
+ * toolbar (`post-form.tsx`), which is also where the wording for those icons
+ * lives. The editor is not even mounted until the member opens it, so a reader
+ * who only came to read never pays for the skill catalogue.
  *
  * Once opened it stays mounted, even while closed again, which is what keeps an
  * unsaved draft (text *and* chosen topics) from being thrown away by an
@@ -59,6 +61,8 @@ export function PostComposer({
     setExpanded(false);
   };
 
+  const draftText = draft.trim();
+
   return (
     <Card id="composer" className="scroll-mt-24 overflow-hidden">
       {!expanded ? (
@@ -69,56 +73,36 @@ export function PostComposer({
         >
           <Avatar name={viewer.displayName} src={viewer.avatarUrl} className="ring-1 ring-slate-900/5" />
           <span className="min-w-0 flex-1 truncate text-sm text-slate-500">
-            {draft.trim().length > 0 ? (
+            {draftText.length > 0 ? (
               <>
-                <span className="font-medium text-slate-700">Draft saved — </span>
-                {draft.trim()}
+                <span className="font-medium text-slate-700">Draft · </span>
+                {draftText}
               </>
             ) : (
-              "What are you working on?"
+              "What are you building?"
             )}
           </span>
           <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand-500 px-3 text-sm font-medium text-brand-950">
             <PenLine aria-hidden="true" className="size-4" />
-            <span className="hidden sm:inline">Write a post</span>
+            <span className="hidden sm:inline">Post</span>
           </span>
         </button>
       ) : null}
 
       <div hidden={!expanded} className={expanded ? "p-3 sm:p-4" : undefined}>
         {mounted ? (
-          <>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-sm text-slate-600">
-                <span className="font-medium text-slate-900">{viewer.displayName}</span>, share
-                what you are building, learning or stuck on.
-              </p>
-              <div className="flex shrink-0 items-center gap-1">
-                {draft.trim().length > 0 ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => discardRef.current?.showModal()}
-                  >
-                    <Trash2 aria-hidden="true" className="size-4" />
-                    Discard
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-
-            <PostForm
-              key={formKey}
-              mode="create"
-              defaults={{ ...emptyPostForm(), content: draft }}
-              tagGroups={tagGroups}
-              tribeOptions={tribeOptions}
-              compact
-              onCancel={() => setExpanded(false)}
-              onDraftChange={setDraft}
-            />
-          </>
+          <PostForm
+            key={formKey}
+            mode="create"
+            defaults={{ ...emptyPostForm(), content: draft }}
+            tagGroups={tagGroups}
+            tribeOptions={tribeOptions}
+            author={viewer}
+            compact
+            onCancel={() => setExpanded(false)}
+            onDiscard={() => discardRef.current?.showModal()}
+            onDraftChange={setDraft}
+          />
         ) : null}
       </div>
 
@@ -138,8 +122,8 @@ export function PostComposer({
             />
           </div>
           <p className="text-sm leading-relaxed text-slate-600">
-            Your text and the topics you picked will be gone. Closing the composer instead keeps
-            the draft for later.
+            Your text and the topics you picked will be gone. Closing the composer keeps the draft
+            instead.
           </p>
           <div className="mt-1 flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => discardRef.current?.close()}>

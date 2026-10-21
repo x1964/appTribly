@@ -26,6 +26,7 @@ export function TagPicker({
   hint,
   error,
   placeholder = "Filter the catalogue",
+  onSelectionChange,
 }: {
   name: string;
   legend: string;
@@ -35,6 +36,12 @@ export function TagPicker({
   hint?: string;
   error?: string;
   placeholder?: string;
+  /**
+   * Reports the slugs after every change. The picker owns its selection, so this
+   * is how a surrounding control (a toolbar count, for one) can show it without
+   * keeping a second copy of the state.
+   */
+  onSelectionChange?: (slugs: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>(defaultSelectedSlugs);
@@ -52,13 +59,14 @@ export function TagPicker({
   );
 
   const toggle = (slug: string) => {
-    setSelected((current) =>
-      current.includes(slug)
-        ? current.filter((value) => value !== slug)
-        : current.length >= max
-          ? current
-          : [...current, slug],
-    );
+    const next = selected.includes(slug)
+      ? selected.filter((value) => value !== slug)
+      : selected.length >= max
+        ? selected
+        : [...selected, slug];
+
+    setSelected(next);
+    onSelectionChange?.(next);
   };
 
   return (
