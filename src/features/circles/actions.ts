@@ -12,7 +12,7 @@ import {
   updateCircleSchema,
 } from "@/features/circles/schemas";
 import { circleAlbumPath, circlePath, circleJoinPath } from "@/features/circles/rules";
-import { FRIENDS_HREF } from "@/features/friends/rules";
+import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import {
   CIRCLE_ALBUM_BUCKET,
   CIRCLE_ALBUM_FILE_EXTENSIONS,
@@ -90,8 +90,8 @@ export async function createCircleAction(
     );
   }
 
-  revalidatePath(FRIENDS_HREF);
-  redirect(`${FRIENDS_HREF}?notice=circle-created`);
+  revalidatePath(CONNECTIONS_HREF);
+  redirect(`${CONNECTIONS_HREF}?notice=circle-created`);
 }
 
 /** The owner renames the circle and rewrites its line, colour and symbol. */
@@ -126,7 +126,7 @@ export async function updateCircleAction(
 
   revalidatePath(circlePath(circleId.data));
   revalidatePath(circleAlbumPath(circleId.data));
-  revalidatePath(FRIENDS_HREF);
+  revalidatePath(CONNECTIONS_HREF);
   return successState("Circle updated.");
 }
 
@@ -229,21 +229,21 @@ export async function removeCircleMemberAction(
   }
 
   revalidatePath(circlePath(circleId.data));
-  revalidatePath(FRIENDS_HREF);
+  revalidatePath(CONNECTIONS_HREF);
   return successState("Member removed from the circle.");
 }
 
 /** A member leaves a circle; the owner is told to delete it instead. */
 export async function leaveCircleAction(formData: FormData): Promise<void> {
-  if (!isSupabaseConfigured()) redirect(`${FRIENDS_HREF}?error=not-configured`);
+  if (!isSupabaseConfigured()) redirect(`${CONNECTIONS_HREF}?error=not-configured`);
 
   const viewer = await getViewer();
   if (viewer.status !== "ready" || !viewer.userId) {
-    redirect(`${FRIENDS_HREF}?error=NOT_AUTHENTICATED`);
+    redirect(`${CONNECTIONS_HREF}?error=NOT_AUTHENTICATED`);
   }
 
   const circleId = circleIdSchema.safeParse(formData.get("circleId"));
-  if (!circleId.success) redirect(`${FRIENDS_HREF}?error=circle-not-found`);
+  if (!circleId.success) redirect(`${CONNECTIONS_HREF}?error=circle-not-found`);
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("leave_circle", { p_circle: circleId.data });
@@ -256,24 +256,24 @@ export async function leaveCircleAction(formData: FormData): Promise<void> {
     );
   }
 
-  revalidatePath(FRIENDS_HREF);
+  revalidatePath(CONNECTIONS_HREF);
   revalidatePath(circlePath(circleId.data));
-  redirect(`${FRIENDS_HREF}?notice=circle-left`);
+  redirect(`${CONNECTIONS_HREF}?notice=circle-left`);
 }
 
 export async function deleteCircleAction(formData: FormData): Promise<void> {
   if (!isSupabaseConfigured()) {
-    redirect(`${FRIENDS_HREF}?error=not-configured`);
+    redirect(`${CONNECTIONS_HREF}?error=not-configured`);
   }
 
   const viewer = await getViewer();
   if (viewer.status !== "ready" || !viewer.userId) {
-    redirect(`${FRIENDS_HREF}?error=NOT_AUTHENTICATED`);
+    redirect(`${CONNECTIONS_HREF}?error=NOT_AUTHENTICATED`);
   }
 
   const parsed = circleIdSchema.safeParse(formData.get("circleId"));
   if (!parsed.success) {
-    redirect(`${FRIENDS_HREF}?error=circle-not-found`);
+    redirect(`${CONNECTIONS_HREF}?error=circle-not-found`);
   }
 
   const supabase = await createSupabaseServerClient();
@@ -287,8 +287,8 @@ export async function deleteCircleAction(formData: FormData): Promise<void> {
     );
   }
 
-  revalidatePath(FRIENDS_HREF);
-  redirect(`${FRIENDS_HREF}?notice=circle-deleted`);
+  revalidatePath(CONNECTIONS_HREF);
+  redirect(`${CONNECTIONS_HREF}?notice=circle-deleted`);
 }
 
 /**
@@ -317,7 +317,7 @@ export async function joinCircleByTokenAction(formData: FormData): Promise<void>
     redirect(`${joinPath}?error=${encodeURIComponent(named ?? "CIRCLE_LINK_INVALID")}`);
   }
 
-  revalidatePath(FRIENDS_HREF);
+  revalidatePath(CONNECTIONS_HREF);
   revalidatePath(circlePath(data));
   redirect(`${circlePath(data)}?notice=circle-joined`);
 }
@@ -392,17 +392,17 @@ export async function uploadCircleAlbumItemAction(
 
 /** Remove one picture: its uploader, or the circle's owner (decided by RLS). */
 export async function deleteCircleAlbumItemAction(formData: FormData): Promise<void> {
-  if (!isSupabaseConfigured()) redirect(`${FRIENDS_HREF}?error=not-configured`);
+  if (!isSupabaseConfigured()) redirect(`${CONNECTIONS_HREF}?error=not-configured`);
 
   const viewer = await getViewer();
   if (viewer.status !== "ready" || !viewer.userId) {
-    redirect(`${FRIENDS_HREF}?error=NOT_AUTHENTICATED`);
+    redirect(`${CONNECTIONS_HREF}?error=NOT_AUTHENTICATED`);
   }
 
   const circleId = circleIdSchema.safeParse(formData.get("circleId"));
   const itemId = circleIdSchema.safeParse(formData.get("itemId"));
   if (!circleId.success || !itemId.success) {
-    redirect(`${FRIENDS_HREF}?error=circle-not-found`);
+    redirect(`${CONNECTIONS_HREF}?error=circle-not-found`);
   }
 
   const albumPath = circleAlbumPath(circleId.data);

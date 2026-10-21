@@ -83,7 +83,7 @@ describe("circle colour and icon values", () => {
 
 describe("circle presentation", () => {
   it("builds the circle route inside Connections", () => {
-    expect(circlePath("abc")).toBe("/friends/circles/abc");
+    expect(circlePath("abc")).toBe("/connections/circles/abc");
   });
 
   it("draws a real singular and plural member count", () => {
@@ -175,22 +175,22 @@ describe("the circle's own line", () => {
 
 describe("the workspace tabs and the invite link", () => {
   it("routes the chat at the circle and the album beneath it", () => {
-    expect(circlePath("abc")).toBe("/friends/circles/abc");
-    expect(circleAlbumPath("abc")).toBe("/friends/circles/abc/album");
+    expect(circlePath("abc")).toBe("/connections/circles/abc");
+    expect(circleAlbumPath("abc")).toBe("/connections/circles/abc/album");
     expect(circleTabs("abc").map((tab) => tab.id)).toEqual(["chat", "album"]);
   });
 
   it("marks the album tab for the album and its children", () => {
-    expect(activeCircleTab("/friends/circles/abc", "abc")).toBe("chat");
-    expect(activeCircleTab("/friends/circles/abc/album", "abc")).toBe("album");
-    expect(activeCircleTab("/friends/circles/abc/album/anything", "abc")).toBe("album");
+    expect(activeCircleTab("/connections/circles/abc", "abc")).toBe("chat");
+    expect(activeCircleTab("/connections/circles/abc/album", "abc")).toBe("album");
+    expect(activeCircleTab("/connections/circles/abc/album/anything", "abc")).toBe("album");
   });
 
   it("builds an absolute invite URL from the page token", () => {
     const token = "a".repeat(CIRCLE_SHARE_TOKEN_LENGTH);
-    expect(circleJoinPath(token)).toBe(`/friends/circles/join/${token}`);
+    expect(circleJoinPath(token)).toBe(`/connections/circles/join/${token}`);
     expect(circleInviteUrl("https://tribly.app/", token)).toBe(
-      `https://tribly.app/friends/circles/join/${token}`,
+      `https://tribly.app/connections/circles/join/${token}`,
     );
   });
 

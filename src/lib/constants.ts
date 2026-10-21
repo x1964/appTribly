@@ -1115,7 +1115,7 @@ export const FRIENDSHIP_INTENTS = [
 export type FriendshipIntent = (typeof FRIENDSHIP_INTENTS)[number];
 
 /**
- * How many rows a list on /friends loads at once.
+ * How many rows a list on /connections loads at once.
  *
  * Requests are capped rather than paged — a member with hundreds of unanswered
  * requests is a problem the list should not hide, so the panel says how many it

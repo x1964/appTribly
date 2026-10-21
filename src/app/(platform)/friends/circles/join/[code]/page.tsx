@@ -6,7 +6,7 @@ import { joinCircleByTokenAction } from "@/features/circles/actions";
 import { getCirclePreviewByToken } from "@/features/circles/queries";
 import { circleMemberSummary } from "@/features/circles/rules";
 import { circleShareTokenSchema } from "@/features/circles/schemas";
-import { FRIENDS_HREF } from "@/features/friends/rules";
+import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import { circleIconEmoji } from "@/lib/labels";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 /**
- * /friends/circles/join/[code] — the page an invite link opens.
+ * /connections/circles/join/[code] — the page an invite link opens.
  *
  * The token is the only input. `circle_preview_by_token` shows just enough to
  * decide — name, line, colour, symbol and a real member count — and never the
@@ -54,7 +54,7 @@ async function CircleJoinScreen({
 }) {
   const { code } = await params;
 
-  const viewer = await requireViewer(`/friends/circles/join/${code}`);
+  const viewer = await requireViewer(`/connections/circles/join/${code}`);
   if (viewer.status === "setup-required") return <SetupNotice area="Circle invitations" />;
 
   const parsed = circleShareTokenSchema.safeParse(decodeURIComponent(code));
@@ -76,7 +76,7 @@ async function CircleJoinScreen({
             a fresh link, or look at the circles you are already in.
           </p>
           <Link
-            href={FRIENDS_HREF}
+            href={CONNECTIONS_HREF}
             className="mt-5 inline-flex text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline"
           >
             Back to Connections
@@ -125,7 +125,7 @@ async function CircleJoinScreen({
           <input type="hidden" name="token" value={parsed.success ? parsed.data : ""} />
           <SubmitButton pendingLabel="Joining…">Join circle</SubmitButton>
           <Link
-            href={FRIENDS_HREF}
+            href={CONNECTIONS_HREF}
             className="text-sm font-medium text-slate-600 hover:text-slate-900"
           >
             Not now

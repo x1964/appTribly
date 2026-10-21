@@ -68,7 +68,7 @@ export function notificationAction(item: {
  * A follow leads to the follower's profile — which is also the only way to learn
  * who follows you, since the follower count deliberately exposes no list. A post
  * notification leads to the post and a tribe notification to the tribe. A friend
- * request leads to the requests list on /friends rather than to the asker's
+ * request leads to the requests list on /connections rather than to the asker's
  * profile: the asker's profile can only offer the same two answers, and standing
  * on the member page to answer a request leaves every other request unanswered.
  */

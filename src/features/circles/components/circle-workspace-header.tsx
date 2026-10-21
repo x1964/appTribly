@@ -4,7 +4,7 @@ import { CircleMembersDialog } from "@/features/circles/components/circle-member
 import { CircleSettingsDialog } from "@/features/circles/components/circle-settings-dialog";
 import { CircleShareButton } from "@/features/circles/components/circle-share-button";
 import { circlePath, circleStreakLabel } from "@/features/circles/rules";
-import { FRIENDS_HREF } from "@/features/friends/rules";
+import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import type { CircleDetail } from "@/features/circles/types";
 import { circleIconEmoji } from "@/lib/labels";
 
@@ -30,7 +30,7 @@ export function CircleWorkspaceHeader({ circle }: { circle: CircleDetail }) {
     <header className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start gap-2.5 sm:flex-nowrap sm:items-center sm:gap-3">
         <Link
-          href={FRIENDS_HREF}
+          href={CONNECTIONS_HREF}
           aria-label="Back to Connections"
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
         >

@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MESSAGES_HREF } from "@/features/chat/rules";
-import { FRIENDS_HREF } from "@/features/friends/rules";
+import { CONNECTIONS_HREF } from "@/features/friends/rules";
 
 // One route constant, owned by the feature that acts on it and re-exported here
 // for the shell components that need the same destination.
@@ -46,7 +46,7 @@ export { MESSAGES_HREF };
  * disclosure and not a route (`src/features/notifications/`).
  *
  * A link to a page that does not exist is a broken promise, so only routes that
- * actually exist are listed. "Connections" is the existing `/friends` screen —
+ * actually exist are listed. "Connections" is the existing relationship screen —
  * friendship requests and the member's own friends — renamed on the surface
  * without moving its route or its model. "Account" is the member's own profile;
  * discovering *other* people is what Discovery is for, so there is no separate
@@ -213,7 +213,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
     items.push({
       id: "friends",
       label: "Connections",
-      href: FRIENDS_HREF,
+      href: CONNECTIONS_HREF,
       icon: Share2,
       group: "personal",
       match: "prefix",
@@ -328,9 +328,9 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/discover", title: "Discovery" },
   { path: "/messages", title: "Messages", exact: true },
   { path: "/feedback", title: "Feedback", exact: true },
-  { path: "/friends", title: "Connections", exact: true },
-  { path: "/friends/circles/join", title: "Join a circle" },
-  { path: "/friends/circles", title: "Circle" },
+  { path: "/connections", title: "Connections", exact: true },
+  { path: "/connections/circles/join", title: "Join a circle" },
+  { path: "/connections/circles", title: "Circle" },
   { path: "/irl/line", title: "In line", exact: true },
   { path: "/irl/activities", title: "Activity" },
   { path: "/irl/meetups", title: "Meetups" },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FRIENDSHIP_STATUSES, type FriendshipStatus } from "@/lib/constants";
 import {
-  FRIENDS_HREF,
+  CONNECTIONS_HREF,
   FRIEND_REQUESTS_HREF,
   friendActionResultMessage,
   friendActions,
@@ -174,7 +174,7 @@ describe("reading the tab and the status", () => {
   });
 
   it("keeps the request destination inside the friends screen", () => {
-    expect(FRIEND_REQUESTS_HREF.startsWith(FRIENDS_HREF)).toBe(true);
+    expect(FRIEND_REQUESTS_HREF.startsWith(CONNECTIONS_HREF)).toBe(true);
     expect(FRIEND_REQUESTS_HREF).toContain("tab=requests");
   });
 });

@@ -21,7 +21,7 @@ export default function robots(): MetadataRoute.Robots {
         "/events/",
         "/feedback/",
         "/feed/",
-        "/friends/",
+        "/connections/",
         "/forgot-password",
         "/irl/",
         "/login",

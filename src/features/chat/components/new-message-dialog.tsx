@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Search, UserPlus, X } from "lucide-react";
 import { startDirectConversationAction } from "@/features/chat/actions";
 import { directConversationHref } from "@/features/chat/rules";
-import { FRIENDS_HREF } from "@/features/friends/rules";
+import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClasses } from "@/components/ui/button";
@@ -253,7 +253,7 @@ export function NewMessageDialog({
                     can start a private conversation.
                   </p>
                   <Link
-                    href={FRIENDS_HREF}
+                    href={CONNECTIONS_HREF}
                     className="mt-4 text-sm font-semibold text-brand-700 hover:text-brand-800"
                   >
                     Open Connections

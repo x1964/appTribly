@@ -15,7 +15,7 @@ import { FriendList } from "@/features/friends/components/friend-list";
 import { FriendTabs } from "@/features/friends/components/friend-tabs";
 import { getFriendOverview } from "@/features/friends/queries";
 import {
-  FRIENDS_HREF,
+  CONNECTIONS_HREF,
   friendCountSummary,
   parseFriendTab,
   requestListOverflow,
@@ -41,7 +41,7 @@ import type { RawSearchParams } from "@/features/discovery/filters";
 import type { FriendOverview, FriendOverviewResult } from "@/features/friends/types";
 
 /**
- * /friends — Connections.
+ * /connections — Connections (rewritten to this route in next.config.ts).
  *
  * The dashboard is the design-reference layout: the member's real communities,
  * a discover shelf, a prompt that opens the feed composer, the connections
@@ -69,7 +69,7 @@ export default function FriendsPage({ searchParams }: { searchParams: SearchPara
 
 async function FriendsScreen({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const viewer = await requireViewer(FRIENDS_HREF);
+  const viewer = await requireViewer(CONNECTIONS_HREF);
   if (viewer.status === "setup-required") return <SetupNotice area="Connections" />;
 
   const tab = parseFriendTab(params.tab);
@@ -125,7 +125,7 @@ function ConnectionsListHeader() {
   return (
     <header className="flex flex-col gap-2">
       <Link
-        href={FRIENDS_HREF}
+        href={CONNECTIONS_HREF}
         className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -208,7 +208,7 @@ function FriendsSection({ overview, page }: { overview: FriendOverview; page: nu
         <Pagination
           page={page}
           totalPages={overview.friends.totalPages}
-          hrefFor={(next) => `${FRIENDS_HREF}?tab=friends&page=${next}`}
+          hrefFor={(next) => `${CONNECTIONS_HREF}?tab=friends&page=${next}`}
         />
       ) : null}
     </section>

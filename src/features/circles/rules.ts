@@ -31,7 +31,7 @@ export function isCircleIcon(value: string | null | undefined): value is CircleI
 
 /** The circle's chat — also its landing page. */
 export function circlePath(circleId: string): string {
-  return `/friends/circles/${circleId}`;
+  return `/connections/circles/${circleId}`;
 }
 
 /** The circle's shared album. */
@@ -41,7 +41,7 @@ export function circleAlbumPath(circleId: string): string {
 
 /** The page an invite link opens. The token is not a permission on its own. */
 export function circleJoinPath(token: string): string {
-  return `/friends/circles/join/${encodeURIComponent(token)}`;
+  return `/connections/circles/join/${encodeURIComponent(token)}`;
 }
 
 /** The absolute link the owner sends to somebody. */

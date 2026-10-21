@@ -19,10 +19,10 @@ import type { FriendshipIntent, FriendshipStatus } from "@/lib/constants";
  */
 
 /** The member's own social screen: connections and the requests waiting on an answer. */
-export const FRIENDS_HREF = "/friends";
+export const CONNECTIONS_HREF = "/connections";
 
 /** Where a request is answered: the requests tab of the same screen. */
-export const FRIEND_REQUESTS_HREF = `${FRIENDS_HREF}?tab=requests`;
+export const FRIEND_REQUESTS_HREF = `${CONNECTIONS_HREF}?tab=requests`;
 
 /**
  * The Connections screen has one dashboard and two detail views.

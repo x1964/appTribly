@@ -117,7 +117,7 @@ describe("where a notification leads", () => {
         subjectTribeSlug: null,
         subjectCircleId: "circle-1",
       }),
-    ).toBe("/friends/circles/circle-1");
+    ).toBe("/connections/circles/circle-1");
     expect(
       notificationPath({
         kind: "circle_invitation",
@@ -136,7 +136,7 @@ describe("where a notification leads", () => {
         subjectId: null,
         subjectTribeSlug: null,
       }),
-    ).toBe("/friends?tab=requests");
+    ).toBe("/connections?tab=requests");
     expect(
       notificationPath({
         kind: "friend_accepted",

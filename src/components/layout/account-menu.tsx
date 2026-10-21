@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction } from "@/features/auth/actions";
-import { FRIENDS_HREF } from "@/features/friends/rules";
+import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
 import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
@@ -181,7 +181,7 @@ export function AccountMenu({
         label="Your profile"
         onSelect={close}
       />
-      <MenuLink href={FRIENDS_HREF} icon={Handshake} label="Connections" onSelect={close} />
+      <MenuLink href={CONNECTIONS_HREF} icon={Handshake} label="Connections" onSelect={close} />
       <MenuLink href="/account/edit" icon={UserCog} label="Edit profile" onSelect={close} />
       <MenuLink
         href="/settings/safety"

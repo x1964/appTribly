@@ -36,6 +36,16 @@ const CONTENT_SECURITY_POLICY = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  async rewrites() {
+    return [
+      {
+        // Preserve the existing App Router implementation while publishing the
+        // product's connection vocabulary in every visible URL.
+        source: "/connections/:path*",
+        destination: "/friends/:path*",
+      },
+    ];
+  },
   async headers() {
     return [
       {

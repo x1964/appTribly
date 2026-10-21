@@ -34,6 +34,7 @@ const PRODUCT_PREFIXES = [
   "/sessions",
   "/irl",
   "/members",
+  "/connections",
   "/friends",
   "/settings",
   "/feedback",
@@ -58,6 +59,16 @@ function safeNextPath(request: NextRequest): string | null {
 export async function proxy(request: NextRequest) {
   const { response, claims } = await updateSession(request);
   const { pathname } = request.nextUrl;
+
+  // Connections used to live at `/friends`. Keep shared and bookmarked legacy
+  // URLs working, but make `/connections` the single public destination.
+  if (pathname === "/friends" || pathname.startsWith("/friends/")) {
+    const destination = new URL(request.url);
+    destination.pathname = pathname.replace(/^\/friends/, "/connections");
+    const redirect = NextResponse.redirect(destination);
+    copyCookies(response, redirect);
+    return redirect;
+  }
 
   if (claims) {
     // The public landing page is for visitors without a session. A member who

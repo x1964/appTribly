@@ -114,7 +114,7 @@ describe("isNavItemActive", () => {
   it("does not match a sibling route that merely shares a prefix", () => {
     expect(isNavItemActive("/tribesomething", { href: "/tribes", match: "prefix" })).toBe(false);
     expect(isNavItemActive("/feedbacks", { href: "/feed", match: "prefix" })).toBe(false);
-    expect(isNavItemActive("/friendship", { href: "/friends", match: "prefix" })).toBe(false);
+    expect(isNavItemActive("/friendship", { href: "/connections", match: "prefix" })).toBe(false);
   });
 
   it("matches an exact destination only when it is the whole pathname", () => {
@@ -129,7 +129,7 @@ describe("activeNavItemId", () => {
     ["/feed", "feed"],
     ["/feed/8b1c", "feed"],
     ["/discover", "discover"],
-    ["/friends", "friends"],
+    ["/connections", "friends"],
     ["/events", "events"],
     ["/events/8b1c", "events"],
     ["/irl", "irl"],
@@ -167,7 +167,7 @@ describe("activeNavItemId", () => {
       "/feed",
       "/feed/1",
       "/discover",
-      "/friends",
+      "/connections",
       "/tribes/new",
       "/tribes/rust",
       "/irl/line",
@@ -190,7 +190,7 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/feed")).toBe("Home");
     expect(pageTitleFor("/feed/8b1c")).toBe("Post");
     expect(pageTitleFor("/discover")).toBe("Discovery");
-    expect(pageTitleFor("/friends")).toBe("Connections");
+    expect(pageTitleFor("/connections")).toBe("Connections");
     expect(pageTitleFor("/messages")).toBe("Messages");
     expect(pageTitleFor("/feedback")).toBe("Feedback");
     expect(pageTitleFor("/tribes")).toBe("Communities");

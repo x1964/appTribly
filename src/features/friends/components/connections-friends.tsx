@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Compass, Inbox, UserRoundPlus } from "lucide-react";
 import {
-  FRIENDS_HREF,
+  CONNECTIONS_HREF,
   FRIEND_REQUESTS_HREF,
   friendCountSummary,
 } from "@/features/friends/rules";
@@ -55,7 +55,7 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
         count={overview.friends.total}
         action={
           <>
-            <ButtonLink href={`${FRIENDS_HREF}?tab=friends`} variant="outline" size="sm">
+            <ButtonLink href={`${CONNECTIONS_HREF}?tab=friends`} variant="outline" size="sm">
               See all
             </ButtonLink>
             <ButtonLink href="/discover" variant="outline" size="sm">
@@ -114,7 +114,7 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
             {overview.friends.total > friends.length ? (
               <li className="w-16 shrink-0">
                 <Link
-                  href={`${FRIENDS_HREF}?tab=friends`}
+                  href={`${CONNECTIONS_HREF}?tab=friends`}
                   className="group flex flex-col items-center gap-2 text-center"
                 >
                   <span className="flex size-14 items-center justify-center rounded-full border border-dashed border-slate-300 bg-white text-lg font-semibold text-slate-500 transition-colors group-hover:border-slate-400 group-hover:text-slate-700">

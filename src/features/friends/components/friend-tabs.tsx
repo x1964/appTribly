@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { FRIENDS_HREF, type FriendTab } from "@/features/friends/rules";
+import { CONNECTIONS_HREF, type FriendTab } from "@/features/friends/rules";
 import { cn } from "@/lib/utils";
 
 /**
  * The two list views behind Connections.
  *
- * The dashboard is the default at /friends; these tabs open the complete
+ * The dashboard is the default at /connections; these tabs open the complete
  * connections list and the requests waiting on an answer. Rendered as links in
  * the same shape as a community's second navigation level (an underlined row)
  * because that is what this is: one capability with three URLs. Every tab
@@ -53,7 +53,7 @@ export function FriendTabs({
           return (
             <li key={tab.id}>
               <Link
-                href={`${FRIENDS_HREF}?tab=${tab.id}`}
+                href={`${CONNECTIONS_HREF}?tab=${tab.id}`}
                 aria-current={isActive ? "page" : undefined}
                 title={tab.title}
                 className={cn(

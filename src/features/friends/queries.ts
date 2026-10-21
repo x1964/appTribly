@@ -55,7 +55,7 @@ function mapFriendRow(row: Tables<"v_friend_list">): FriendRow {
 }
 
 /**
- * Everything /friends draws, in one read.
+ * Everything on Connections draws, in one read.
  *
  * `cache()` shares one result per request, so the tab that is not being looked
  * at is not queried twice.
