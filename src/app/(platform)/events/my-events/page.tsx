@@ -29,5 +29,5 @@ async function MyEventsAlias({ searchParams }: PageProps): Promise<never> {
   }
   query.set("when", "joined");
 
-  return redirect(`/sessions?${query.toString()}`);
+  return redirect(`/events?${query.toString()}`);
 }

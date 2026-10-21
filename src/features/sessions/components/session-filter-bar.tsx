@@ -50,7 +50,7 @@ export function SessionFilterBar({
 }) {
   const hrefFor = (
     overrides: Parameters<typeof sessionQueryString>[1] = {},
-  ): string => `/sessions${irl ? irlQueryString(filters, overrides) : sessionQueryString(filters, overrides)}`;
+  ): string => `/events${irl ? irlQueryString(filters, overrides) : sessionQueryString(filters, overrides)}`;
 
   const resetFilters = {
     ...EMPTY_SESSION_FILTERS,
@@ -61,7 +61,7 @@ export function SessionFilterBar({
     view: filters.view,
     month: filters.month,
   };
-  const resetHref = `/sessions${
+  const resetHref = `/events${
     irl ? irlQueryString(resetFilters) : sessionQueryString(resetFilters)
   }`;
   const showUpcomingControls = filters.when === "upcoming";
@@ -109,7 +109,7 @@ export function SessionFilterBar({
 
         {irl ? (
           <Link
-            href="/sessions"
+            href="/events"
             className="w-fit text-xs font-medium text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline"
           >
             Looking for online sessions too? See all events
@@ -139,7 +139,7 @@ export function SessionFilterBar({
 
         <form
           method="get"
-          action="/sessions"
+          action="/events"
           className="flex flex-col gap-4 border-t border-slate-100 p-4 sm:p-5"
         >
           {filters.when !== "upcoming" ? (

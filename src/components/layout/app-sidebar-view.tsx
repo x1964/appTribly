@@ -29,7 +29,7 @@ const ROW_ACTIVE = "bg-slate-100 font-semibold text-brand-700";
  * under "Your communities" scrolls, and it does so without a visible scrollbar.
  *
  * Every destination is real. IRL is the line flow (`/irl`), Events is the
- * scheduled meetups list (`/sessions`), Messages is the community-chat inbox,
+ * scheduled meetups list (`/events`), Messages is the community-chat inbox,
  * and Your communities is the member's actual active membership read through
  * `v_tribe_listing`. A viewer with no communities gets a link to the directory,
  * never an invented row.
@@ -57,7 +57,7 @@ export function AppSidebarView({
   const items = navigationItems(user);
 
   // Each destination owns its own path now (IRL is `/irl`, Events is
-  // `/sessions`), so the shared longest-prefix rule is the whole answer.
+  // `/events`), so the shared longest-prefix rule is the whole answer.
   const activeId = activeNavItemId(pathname, items);
 
   // The rail's own order, read from the one navigation list. Communities is the

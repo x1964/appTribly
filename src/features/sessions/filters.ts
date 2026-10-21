@@ -227,7 +227,7 @@ export function sessionQueryString(
 /**
  * Query string for links on the IRL lens.
  *
- * The lens lives at `/sessions?format=in_person`, so every link built here keeps
+ * The lens lives at `/events?format=in_person`, so every link built here keeps
  * that parameter: without it a category chip would quietly switch the member to
  * the all-events view. `parseIrlFilters` always supplies the format, so the
  * parameter is never missing.

@@ -7,7 +7,7 @@ type PageProps = { searchParams: Promise<RawSearchParams> };
 /**
  * `/irl/meetups/create` forwards to the one meetup creation form.
  *
- * `/sessions/new` already validates the title, description, time, duration,
+ * `/events/new` already validates the title, description, time, duration,
  * capacity, public venue and meeting link, and writes through the same Server
  * Action and RLS as every other meetup. This alias forces the in-person format
  * and carries the activity and area the member came from, so the form opens
@@ -32,5 +32,5 @@ async function IrlCreateMeetupAlias({ searchParams }: PageProps): Promise<never>
     if (typeof entry === "string" && entry.length > 0) query.set(key, entry);
   }
 
-  return redirect(`/sessions/new?${query.toString()}`);
+  return redirect(`/events/new?${query.toString()}`);
 }

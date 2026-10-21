@@ -52,14 +52,14 @@ export function SessionStrip({ sessions }: { sessions: CoworkSessionSummary[] })
         </h2>
         <div className="ms-auto flex items-center gap-1">
           <Link
-            href="/sessions/new"
+            href="/events/new"
             className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <Plus aria-hidden="true" className="size-3.5" />
             Host one
           </Link>
           <Link
-            href="/sessions"
+            href="/events"
             className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-50"
           >
             See all
@@ -93,7 +93,7 @@ function SessionStripCard({ session }: { session: CoworkSessionSummary }) {
     <Card className="flex h-full flex-col gap-2 rounded-2xl p-3">
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 break-words text-sm font-semibold leading-snug text-slate-900">
-          <Link href={`/sessions/${session.id}`} className="hover:text-brand-800">
+          <Link href={`/events/${session.id}`} className="hover:text-brand-800">
             {session.title}
           </Link>
         </h3>

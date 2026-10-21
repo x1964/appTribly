@@ -50,7 +50,7 @@ function first(value: string | string[] | undefined): string | null {
  * read is reported as unavailable, never drawn as a zero.
  *
  * The meetups are the existing event system, not a second one: "Browse" and
- * "Host" open `/sessions?format=in_person`, and the activity screen joins a
+ * "Host" open `/events?format=in_person`, and the activity screen joins a
  * meetup through the same `join_cowork_session()` RPC as the events directory.
  */
 export default function IrlHubPage({ searchParams }: PageProps) {
@@ -82,8 +82,8 @@ async function IrlHubScreen({ searchParams }: PageProps) {
 
   const notice = productFeedbackFromSearchParams(params);
   const currentActivity = line.entry?.city === city.value ? line.entry.activityCategory : null;
-  const meetupsHref = `/sessions?format=in_person&city=${encodeURIComponent(city.label)}`;
-  const hostHref = `/sessions/new?format=in_person&city=${encodeURIComponent(city.label)}`;
+  const meetupsHref = `/events?format=in_person&city=${encodeURIComponent(city.label)}`;
+  const hostHref = `/events/new?format=in_person&city=${encodeURIComponent(city.label)}`;
 
   return (
     <IrlFlowShell

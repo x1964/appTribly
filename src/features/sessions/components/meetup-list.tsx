@@ -49,7 +49,7 @@ export function MeetupList({ meetups }: { meetups: CoworkSessionSummary[] }) {
 
               <div className="min-w-0 flex-1">
                 <h3 className="break-words text-sm font-semibold leading-snug text-slate-900">
-                  <Link href={`/sessions/${meetup.id}`} className="hover:text-brand-800" dir="auto">
+                  <Link href={`/events/${meetup.id}`} className="hover:text-brand-800" dir="auto">
                     {meetup.title}
                   </Link>
                 </h3>
@@ -97,7 +97,7 @@ export function MeetupList({ meetups }: { meetups: CoworkSessionSummary[] }) {
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <Link
-                    href={`/sessions/${meetup.id}`}
+                    href={`/events/${meetup.id}`}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-brand-800 hover:text-brand-900"
                   >
                     View meetup

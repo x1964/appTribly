@@ -255,7 +255,7 @@ export default function LandingPage() {
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <ButtonLink href="/irl">Open IRL</ButtonLink>
-              <ButtonLink href="/sessions?format=in_person" variant="outline">
+              <ButtonLink href="/events?format=in_person" variant="outline">
                 Browse meetups
               </ButtonLink>
             </div>

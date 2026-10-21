@@ -46,8 +46,8 @@ export async function EventsCalendarSection({
   const nowIso = new Date(requestTime()).toISOString();
 
   const monthHref = (value: string) =>
-    `/sessions${sessionQueryString(filters, { month: value, page: 1 })}`;
-  const exportHref = `/sessions/calendar.ics${sessionQueryString(filters, {
+    `/events${sessionQueryString(filters, { month: value, page: 1 })}`;
+  const exportHref = `/events/calendar.ics${sessionQueryString(filters, {
     month: monthParam,
     page: 1,
   })}`;

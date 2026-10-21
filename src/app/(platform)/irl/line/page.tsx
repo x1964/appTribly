@@ -196,7 +196,7 @@ async function IrlLineScreen() {
 
       <div className="mt-8 flex flex-col items-center gap-2">
         <Link
-          href={`/sessions?format=in_person&city=${encodeURIComponent(cityLabel(entry.city))}`}
+          href={`/events?format=in_person&city=${encodeURIComponent(cityLabel(entry.city))}`}
           className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
         >
           Browse scheduled meetups in {cityLabel(entry.city)}

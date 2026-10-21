@@ -71,7 +71,7 @@ export function SessionAgendaRow({
 
       <div className="min-w-0 flex-1">
         <Link
-          href={`/sessions/${event.id}`}
+          href={`/events/${event.id}`}
           className="text-sm font-semibold text-slate-900 hover:text-brand-800"
         >
           {event.title}

@@ -29,7 +29,7 @@ export async function EventsScheduleSection({
   }
 
   const order = filters.when === "past" ? "desc" : "asc";
-  const cardsHref = `/sessions${sessionQueryString(filters, {
+  const cardsHref = `/events${sessionQueryString(filters, {
     view: "cards",
     month: null,
     page: 1,

@@ -130,8 +130,8 @@ describe("activeNavItemId", () => {
     ["/feed/8b1c", "feed"],
     ["/discover", "discover"],
     ["/friends", "friends"],
-    ["/sessions", "events"],
-    ["/sessions/8b1c", "events"],
+    ["/events", "events"],
+    ["/events/8b1c", "events"],
     ["/irl", "irl"],
     ["/irl/line", "irl"],
     ["/irl/alexandria", "irl"],
@@ -196,9 +196,9 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/tribes")).toBe("Communities");
     expect(pageTitleFor("/tribes/new")).toBe("Start a community");
     expect(pageTitleFor("/tribes/rust-cairo")).toBe("Community");
-    expect(pageTitleFor("/sessions")).toBe("Events");
-    expect(pageTitleFor("/sessions/new")).toBe("Host an event");
-    expect(pageTitleFor("/sessions/42")).toBe("Meetup");
+    expect(pageTitleFor("/events")).toBe("Events");
+    expect(pageTitleFor("/events/new")).toBe("Host an event");
+    expect(pageTitleFor("/events/42")).toBe("Event");
     expect(pageTitleFor("/irl")).toBe("IRL");
     expect(pageTitleFor("/irl/line")).toBe("In line");
     expect(pageTitleFor("/irl/activities/coffee")).toBe("Activity");

@@ -86,7 +86,7 @@ export async function joinIrlLineAction(
 
   revalidatePath("/irl", "layout");
   revalidatePath("/irl/line");
-  revalidatePath("/sessions");
+  revalidatePath("/events");
   redirect("/irl/line");
 }
 
@@ -114,6 +114,6 @@ export async function leaveIrlLineAction(): Promise<void> {
 
   revalidatePath("/irl", "layout");
   revalidatePath("/irl/line");
-  revalidatePath("/sessions");
+  revalidatePath("/events");
   redirect("/irl?notice=irl-left");
 }

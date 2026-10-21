@@ -77,10 +77,10 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
   ]);
 
   const waitingCount = waiting.failed ? null : (waiting.counts[activity] ?? 0);
-  const hostHref = `/sessions/new?format=in_person&category=${encodeURIComponent(
+  const hostHref = `/events/new?format=in_person&category=${encodeURIComponent(
     activity,
   )}&city=${encodeURIComponent(city.label)}`;
-  const allMeetupsHref = `/sessions?format=in_person&category=${encodeURIComponent(
+  const allMeetupsHref = `/events?format=in_person&category=${encodeURIComponent(
     activity,
   )}&city=${encodeURIComponent(city.label)}`;
 

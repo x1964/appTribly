@@ -26,10 +26,10 @@ export function SessionSearch({
   filters: CoworkSessionFilters;
   irl: boolean;
 }) {
-  const clearHref = `/sessions${sessionQueryString(filters, { q: null, page: 1 })}`;
+  const clearHref = `/events${sessionQueryString(filters, { q: null, page: 1 })}`;
 
   return (
-    <form method="get" action="/sessions" role="search" className="relative w-full">
+    <form method="get" action="/events" role="search" className="relative w-full">
       <HiddenFilters filters={filters} />
       <Search
         aria-hidden="true"
@@ -70,7 +70,7 @@ export function SessionSearch({
  */
 export function SessionViewSwitcher({ filters }: { filters: CoworkSessionFilters }) {
   const viewHref = (view: SessionView) =>
-    `/sessions${sessionQueryString(filters, { view, page: 1 })}`;
+    `/events${sessionQueryString(filters, { view, page: 1 })}`;
 
   return (
     <nav aria-label="Event layout" className="flex w-full rounded-full bg-slate-100 p-1">

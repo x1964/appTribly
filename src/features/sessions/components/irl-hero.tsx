@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 /**
  * The IRL introduction.
  *
- * It is only drawn on the in-person lens (`/sessions?format=in_person`) and it
+ * It is only drawn on the in-person lens (`/events?format=in_person`) and it
  * never invents a number: `upcomingCount` is the real total from the same query
  * that fills the list, and is null whenever a filter is active, the read failed,
  * or the member is looking at past/hosted meetups. In those cases the panel makes
@@ -52,7 +52,7 @@ export function IrlHero({
               Find your people
             </ButtonLink>
             <ButtonLink
-              href="/sessions/new?format=in_person"
+              href="/events/new?format=in_person"
               variant="outline"
               className="border-white/25 bg-transparent text-white hover:border-white/40 hover:bg-white/10 hover:text-white"
             >
@@ -114,7 +114,7 @@ export function IrlHero({
                 <>
                   There are meetups in{" "}
                   <Link
-                    href={`/sessions?format=in_person&city=${encodeURIComponent(matchedCity)}`}
+                    href={`/events?format=in_person&city=${encodeURIComponent(matchedCity)}`}
                     className="font-semibold text-white underline underline-offset-2"
                   >
                     {matchedCity}
@@ -125,7 +125,7 @@ export function IrlHero({
                 <>
                   No meetup has named {viewerCity} yet.{" "}
                   <Link
-                    href="/sessions/new?format=in_person"
+                    href="/events/new?format=in_person"
                     className="font-semibold text-white underline underline-offset-2"
                   >
                     Host the first one

@@ -4,7 +4,7 @@ import { isSafeInternalPath, safeRedirectPath } from "@/lib/redirects";
 describe("isSafeInternalPath", () => {
   it("accepts same-origin absolute paths", () => {
     expect(isSafeInternalPath("/dashboard")).toBe(true);
-    expect(isSafeInternalPath("/sessions/new")).toBe(true);
+    expect(isSafeInternalPath("/events/new")).toBe(true);
   });
 
   it("rejects protocol-relative and absolute URLs", () => {

@@ -109,7 +109,7 @@ export async function createSessionAction(
     });
 
     if (linkError) {
-      revalidatePath("/sessions");
+      revalidatePath("/events");
       return errorState(
         `The session was scheduled, but the meeting link could not be saved (${toUserMessage(
           linkError,
@@ -119,10 +119,10 @@ export async function createSessionAction(
     }
   }
 
-  revalidatePath("/sessions");
+  revalidatePath("/events");
   revalidatePath("/dashboard");
   revalidatePath("/irl", "layout");
-  redirect(`/sessions/${session.id}?notice=session-created`);
+  redirect(`/events/${session.id}?notice=session-created`);
 }
 
 export async function updateSessionAction(
@@ -180,7 +180,7 @@ export async function updateSessionAction(
       .upsert({ session_id: sessionId.data, join_url: input.meetingUrl }, { onConflict: "session_id" });
 
     if (linkError) {
-      revalidatePath(`/sessions/${sessionId.data}`);
+      revalidatePath(`/events/${sessionId.data}`);
       return errorState(
         `The session was updated, but the meeting link could not be saved (${toUserMessage(
           linkError,
@@ -190,10 +190,10 @@ export async function updateSessionAction(
     }
   }
 
-  revalidatePath("/sessions");
-  revalidatePath(`/sessions/${sessionId.data}`);
+  revalidatePath("/events");
+  revalidatePath(`/events/${sessionId.data}`);
   revalidatePath("/irl", "layout");
-  redirect(`/sessions/${sessionId.data}?notice=session-updated`);
+  redirect(`/events/${sessionId.data}?notice=session-updated`);
 }
 
 /** Host-only: store or replace the online meeting link. */
@@ -224,14 +224,14 @@ export async function saveMeetingLinkAction(
     return errorState(toUserMessage(error, "We could not save the meeting link."));
   }
 
-  revalidatePath(`/sessions/${parsed.data.sessionId}`);
+  revalidatePath(`/events/${parsed.data.sessionId}`);
   return successState("Meeting link saved. Joined members can see it now.");
 }
 
 /** Host-only: cancel a session, keeping it visible for everyone who joined. */
 export async function cancelSessionAction(formData: FormData): Promise<void> {
   const sessionId = sessionIdSchema.safeParse(formData.get("sessionId"));
-  if (!sessionId.success) redirect("/sessions?error=NOT_AUTHORIZED");
+  if (!sessionId.success) redirect("/events?error=NOT_AUTHORIZED");
 
   const userId = await requireViewerId();
   if (!userId) redirect("/login");
@@ -246,15 +246,15 @@ export async function cancelSessionAction(formData: FormData): Promise<void> {
     .maybeSingle();
 
   if (error || !data) {
-    revalidatePath(`/sessions/${sessionId.data}`);
-    redirect(`/sessions/${sessionId.data}?error=${error ? "unknown" : "NOT_AUTHORIZED"}`);
+    revalidatePath(`/events/${sessionId.data}`);
+    redirect(`/events/${sessionId.data}?error=${error ? "unknown" : "NOT_AUTHORIZED"}`);
   }
 
-  revalidatePath("/sessions");
-  revalidatePath(`/sessions/${sessionId.data}`);
+  revalidatePath("/events");
+  revalidatePath(`/events/${sessionId.data}`);
   revalidatePath("/dashboard");
   revalidatePath("/irl", "layout");
-  redirect(`/sessions/${sessionId.data}?notice=session-cancelled`);
+  redirect(`/events/${sessionId.data}?notice=session-cancelled`);
 }
 
 // ---------------------------------------------------------------------------
@@ -281,8 +281,8 @@ export async function joinSessionAction(
   if (error) return errorState(toUserMessage(error, "We could not join you to that session."));
 
   const result = data?.[0];
-  revalidatePath("/sessions");
-  revalidatePath(`/sessions/${sessionId.data}`);
+  revalidatePath("/events");
+  revalidatePath(`/events/${sessionId.data}`);
   revalidatePath("/dashboard");
   // The same meetup is drawn on its IRL activity screen, with the seat count on
   // the row; a join there must not leave that copy stale.
@@ -314,8 +314,8 @@ export async function leaveSessionAction(
   if (error) return errorState(toUserMessage(error, "We could not update your place."));
 
   const result = data?.[0];
-  revalidatePath("/sessions");
-  revalidatePath(`/sessions/${sessionId.data}`);
+  revalidatePath("/events");
+  revalidatePath(`/events/${sessionId.data}`);
   revalidatePath("/dashboard");
   revalidatePath("/irl", "layout");
 

@@ -24,5 +24,5 @@ async function CreateEventAlias({ searchParams }: PageProps): Promise<never> {
   }
 
   const suffix = query.toString();
-  return redirect(`/sessions/new${suffix ? `?${suffix}` : ""}`);
+  return redirect(`/events/new${suffix ? `?${suffix}` : ""}`);
 }

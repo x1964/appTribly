@@ -85,7 +85,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <ButtonLink href="/sessions/new">
+          <ButtonLink href="/events/new">
             <Plus aria-hidden="true" className="size-4" />
             Host a session
           </ButtonLink>
@@ -168,14 +168,14 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
       <DashboardSection
         title="Sessions you are joining"
         description="Coworking sessions with a seat reserved for you."
-        href="/sessions?when=joined"
+        href="/events?when=joined"
         linkLabel="All joined sessions"
         icon={<CalendarClock aria-hidden="true" className="size-5 text-brand-700" />}
       >
         {joined.items.length === 0 ? (
           <EmptyLine>
             You have not joined a session yet.{" "}
-            <Link href="/sessions" className="font-medium text-brand-800 underline">
+            <Link href="/events" className="font-medium text-brand-800 underline">
               Find one to join
             </Link>
             .
@@ -195,7 +195,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
         <DashboardSection
           title="Sessions you host"
           description="You set the time and the seats."
-          href="/sessions?when=hosting"
+          href="/events?when=hosting"
           linkLabel="All hosted sessions"
           icon={<CalendarClock aria-hidden="true" className="size-5 text-brand-700" />}
         >

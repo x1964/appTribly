@@ -22,7 +22,7 @@ import { SetupNotice } from "@/components/shared/setup-notice";
  *   * a joined meetup is a **confirmed seat** in a `cowork_sessions` row, and
  *     leaving frees it for somebody else;
  *   * a hosted meetup is **organizer** work: the row is the viewer's, and its
- *     management controls live on `/sessions/[id]`.
+ *     management controls live on `/events/[id]`.
  *
  * Every read is scoped to the caller by RLS (`is_joined`/`is_host` are computed
  * from the caller's own participant rows), so this page cannot show another
@@ -77,7 +77,7 @@ async function IrlMyActivityScreen() {
                 Meetups still work: browse what is scheduled or host the first one in your area.
               </p>
               <ButtonLink
-                href="/sessions?format=in_person"
+                href="/events?format=in_person"
                 size="sm"
                 className={`${TOUCH_HEIGHT} mt-4`}
               >
@@ -124,7 +124,7 @@ async function IrlMyActivityScreen() {
             </p>
           </div>
           <Link
-            href="/sessions?format=in_person&when=joined"
+            href="/events?format=in_person&when=joined"
             className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
           >
             See all
@@ -145,7 +145,7 @@ async function IrlMyActivityScreen() {
                 A joined meetup holds a real seat until you leave it.
               </p>
               <ButtonLink
-                href="/sessions?format=in_person"
+                href="/events?format=in_person"
                 size="sm"
                 className={`${TOUCH_HEIGHT} mt-4`}
               >
@@ -174,7 +174,7 @@ async function IrlMyActivityScreen() {
             </p>
           </div>
           <Link
-            href="/sessions?format=in_person&when=hosting"
+            href="/events?format=in_person&when=hosting"
             className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
           >
             See all
@@ -191,7 +191,7 @@ async function IrlMyActivityScreen() {
                 Name a public place, pick a time and keep the group small on purpose.
               </p>
               <ButtonLink
-                href="/sessions/new?format=in_person"
+                href="/events/new?format=in_person"
                 size="sm"
                 className={`${TOUCH_HEIGHT} mt-4`}
               >

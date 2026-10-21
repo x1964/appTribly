@@ -7,7 +7,7 @@ type PageProps = { searchParams: Promise<RawSearchParams> };
 /**
  * `/irl/meetups` is the IRL entry point to the existing events directory.
  *
- * The product has exactly one meetup directory: `/sessions`, with
+ * The product has exactly one meetup directory: `/events`, with
  * `format=in_person` and the IRL filter bar (activity, area, date window, open
  * seats, search, and the Upcoming / Past / Hosting / Joined views). Creating a
  * second one under `/irl` would mean two places to keep in step and two answers
@@ -36,5 +36,5 @@ async function IrlMeetupsAlias({ searchParams }: PageProps): Promise<never> {
   }
   query.set("format", "in_person");
 
-  return redirect(`/sessions?${query.toString()}`);
+  return redirect(`/events?${query.toString()}`);
 }

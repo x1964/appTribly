@@ -171,7 +171,7 @@ export const DISCOVER_HREF = "/discover";
 export const IRL_HREF = "/irl";
 
 /** The real sessions list, which the rail labels Events. */
-export const EVENTS_HREF = "/sessions";
+export const EVENTS_HREF = "/events";
 
 /** The private product-feedback form. */
 export const FEEDBACK_HREF = "/feedback";
@@ -341,10 +341,8 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/tribes", title: "Communities", exact: true },
   { path: "/tribes/new", title: "Start a community" },
   { path: "/tribes", title: "Community" },
-  { path: "/sessions", title: "Events", exact: true },
-  { path: "/sessions/new", title: "Host an event" },
-  { path: "/sessions", title: "Meetup" },
   { path: "/events", title: "Events", exact: true },
+  { path: "/events/new", title: "Host an event" },
   { path: "/events/create", title: "Host an event" },
   { path: "/events/my-events", title: "My events", exact: true },
   { path: "/events", title: "Event" },

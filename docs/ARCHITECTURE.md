@@ -522,7 +522,7 @@ it.
 ### IRL meetups on the sessions read model (migration 0023)
 
 IRL is not a second events system. It is the existing `cowork_sessions` model
-seen through `/sessions?format=in_person`, and `0023_irl_meetup_categories.sql`
+seen through `/events?format=in_person`, and `0023_irl_meetup_categories.sql`
 adds only the two discovery facts the lens needs:
 
 * `activity_category` — a non-null `text` with a default of `coworking`, mirrored
@@ -550,13 +550,13 @@ The application side follows the established feature split:
 | Filter state | `features/sessions/filters.ts` | Parses `category`, `city`, `within`, `open`, `q`, `tags` and `when`; `parseIrlFilters()` fixes the format; `sessionWindowBounds()` turns `week`/`month` into absolute instants. |
 | Read | `features/sessions/queries.ts` | One query against `v_cowork_session_listing`; category/area filters, rolling window, `available_places > 0`, deterministic `(starts_at, id)` order, and `getSessionCities()` for the area select. |
 | Controls | `features/sessions/components/session-filter-bar.tsx` | View tabs and category chips are links; the rest is a plain GET form. On IRL, `irlQueryString()` keeps `format=in_person` in every link. |
-| Cards and detail | `session-card.tsx`, `session-seats.tsx`, `sessions/[id]/page.tsx` | Category, local date block, host avatar, real seat ratio, city + public venue, safety card, join/leave and report. |
+| Cards and detail | `session-card.tsx`, `session-seats.tsx`, `events/[id]/page.tsx` | Category, local date block, host avatar, real seat ratio, city + public venue, safety card, join/leave and report. |
 | View state | `features/sessions/filters.ts` | `view=cards|calendar|schedule` and `month=YYYY-MM` are presentation, not filters: they travel in the URL, every filter link and both forms carry them, and they never change the query. Cards stays the default. |
 | Calendar and schedule reads | `features/sessions/queries.ts` | `getSessionsInRange()` applies the same search, format, activity, area, topics, relationship and open-seat filters without a page. `getCalendarSessions()` reads a month padded by two days so the browser can group by the reader's day; `getScheduleSessions()` reads a year forward (a year back for Past). |
 | Calendar geometry | `features/sessions/calendar.ts` | Pure date-only grid: Sunday first, four to six rows as the month requires, leap years and year transitions from `Date.UTC`, no hardcoded month arrays. The browser regroups instants by the reader's local day after a UTC server snapshot. |
 | Calendar, schedule, toolbar | `calendar-view.tsx`, `schedule-view.tsx`, `session-toolbar.tsx` | Month heading and real count, previous/next links, day selection with keyboard arrows, a daily list with join controls, a chronological agenda, and a search form that carries the current filters and view. |
-| Export | `features/sessions/ics.ts`, `app/(platform)/sessions/calendar.ics/route.ts` | A valid RFC 5545 VCALENDAR for the exact UTC month, built from the RLS-visible rows, with escaped text, stable `<id>@tribly` UIDs, UTC times and folded lines. The page disables the control when the displayed month has no events. |
-| `/events` aliases | `app/(platform)/events/**` | `/events`, `/events/[id]`, `/events/create`, `/events/[id]/edit` and `/events/my-events` forward to the one sessions directory, detail page and form. The edit alias lands on the host-only inline panel; My Events lands on the existing Joined lens. |
+| Export | `features/sessions/ics.ts`, `app/(platform)/events/calendar.ics/route.ts` | A valid RFC 5545 VCALENDAR for the exact UTC month, built from the RLS-visible rows, with escaped text, stable `<id>@tribly` UIDs, UTC times and folded lines. The page disables the control when the displayed month has no events. |
+| Aliases | `app/(platform)/events/**`, `app/(platform)/sessions/**` | `/events` owns the directory, `/events/[id]` the detail page and `/events/new` the form. `/events/create`, `/events/[id]/edit` and `/events/my-events` forward to them; `/sessions` and every path under it forward to `/events` with the filters, view and month intact. The edit alias lands on the host-only inline panel and My Events on the existing Joined lens. |
 
 The hero's count is the same query's `total`, and only when the view is Upcoming
 with no narrowing filter and the read succeeded. The hero's primary action opens
@@ -587,7 +587,7 @@ different: "who else is free near me, at the same kind of time?" It lives in
 | `/irl/line` | "You're in line": the plan, the real matches, leave and invite. |
 | `/irl/my-activity` | The viewer's own IRL: the place in line (an interest), joined upcoming meetups (a confirmed seat) and hosted meetups (organizer). Reads only the caller's rows. |
 | `/irl/connection-game` | The Connection Game: original prompts, two modes, no storage. |
-| `/irl/meetups`, `/irl/meetups/[id]`, `/irl/meetups/create` | Redirects into the one events system (`/sessions?format=in_person`, `/sessions/[id]`, `/sessions/new`). They preserve the filters (`activity` is accepted as an alias for `category`). No second meetup directory. |
+| `/irl/meetups`, `/irl/meetups/[id]`, `/irl/meetups/create` | Redirects into the one events system (`/events?format=in_person`, `/events/[id]`, `/events/new`). They preserve the filters (`activity` is accepted as an alias for `category`). No second meetup directory. |
 | `/irl/[city]`, `/irl/[city]/[activity]`, `/irl/game` | Redirect aliases for links written before the hub and activity routes took their current shape. |
 
 The city is a **filter, not a path segment**: `/irl?city=alexandria` is the hub
@@ -596,7 +596,7 @@ place while the filter changes. `resolveIrlCity()` never fails — requested cit
 then the viewer's live line, then the area on their profile, then the first
 supported city — so a stale bookmark opens the hub instead of a 404. The activity
 id is the only identity in the activity path; an unknown one is a real not-found.
-The meetup routes are aliases rather than pages because `/sessions` already is
+The meetup routes are aliases rather than pages because `/events` already is
 the directory, the detail and the creation form; duplicating them under `/irl`
 would mean two answers to "what is scheduled?".
 
@@ -637,7 +637,7 @@ returns the next few rows for one activity plus the real total. Both match the
 area with `ilike` on a sanitised term, because the IRL city is a product label
 ("Alexandria") while `cowork_sessions.city` is what the host typed. Joining from
 that list is the same `SessionJoinButton` and the same `join_cowork_session()`
-RPC as `/sessions`; there is no IRL-specific participation path. A failed read is
+RPC as `/events`; there is no IRL-specific participation path. A failed read is
 drawn as an error, never as "no meetups".
 
 **The Connection Game** (`features/irl/game.ts`) is a pure catalogue of original
@@ -895,7 +895,7 @@ The desktop rail is the design reference's full list, in this order:
 | `discover` | Discovery | `/discover` | The member directory |
 | `friends` | Connections | `/friends` | Friendship requests and the member's friends |
 | `irl` | IRL | `/irl` | The IRL hub: city filter, activity grid, the viewer's line, meetups, My IRL and the game |
-| `events` | Events | `/sessions` | The scheduled meetups and sessions list |
+| `events` | Events | `/events` | The scheduled meetups and sessions list |
 | `messages` | Messages | `/messages` | The community-chat inbox, ordered by newest message |
 | `tribes` | Communities | `/tribes` | Listed in the rail's *Your communities* section, not as a row |
 | `profile` | Account | `/members/<own username>` | The Account row, drawn by the shared account menu |
@@ -907,9 +907,9 @@ leaves out and the rail keeps. `mobileNavItems()` maps the five onto the viewer'
 real destinations; the fallback case is described above.
 
 *IRL* is its own flow (`/irl`) and *Events* is the real `cowork_sessions` read
-model (`/sessions`): the hub and the line answer "who is free near me?" while the
+model (`/events`): the hub and the line answer "who is free near me?" while the
 calendar answers "what is scheduled?". They share members and cities, not a route
-or a table, and the IRL meetup routes are redirects into `/sessions` rather than a
+or a table, and the IRL meetup routes are redirects into `/events` rather than a
 second directory. *Messages* is the viewer's own communities that have a
 conversation to open (`v_tribe_listing` rows with `message_count > 0`), not direct
 messages, which the MVP does not have. There is no third inbox and no invented

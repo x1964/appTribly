@@ -5,7 +5,7 @@ import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 const PRODUCT_LINKS = [
   { href: "/discover", label: "Discover people" },
   { href: "/tribes", label: "Tech tribes" },
-  { href: "/sessions", label: "Coworking sessions" },
+  { href: "/events", label: "Events" },
 ];
 
 const ACCOUNT_LINKS = [

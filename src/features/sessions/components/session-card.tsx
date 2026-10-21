@@ -71,7 +71,7 @@ export function SessionCard({ session }: { session: CoworkSessionSummary }) {
           </div>
 
           <h3 className="mt-1 break-words text-base font-semibold leading-snug text-slate-900">
-            <Link href={`/sessions/${session.id}`} className="hover:text-brand-800" dir="auto">
+            <Link href={`/events/${session.id}`} className="hover:text-brand-800" dir="auto">
               {session.title}
             </Link>
           </h3>
@@ -139,7 +139,7 @@ export function SessionCard({ session }: { session: CoworkSessionSummary }) {
         />
 
         <Link
-          href={`/sessions/${session.id}`}
+          href={`/events/${session.id}`}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-800 hover:text-brand-900"
         >
           {isOnline ? "View session" : "View meetup"}

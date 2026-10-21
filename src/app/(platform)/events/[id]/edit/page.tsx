@@ -18,5 +18,5 @@ export default function EditEventAliasPage(props: PageProps) {
 
 async function EditEventAlias({ params }: PageProps): Promise<never> {
   const { id } = await params;
-  return redirect(`/sessions/${encodeURIComponent(id)}?edit=1#edit`);
+  return redirect(`/events/${encodeURIComponent(id)}?edit=1#edit`);
 }
