@@ -25,7 +25,7 @@ import type { ChatAuthor } from "@/types/domain";
  * Two real conversation models share the screen: a private thread with a friend
  * (`direct_messages`) and a community chat (`tribe_messages`). There is no
  * third, synthetic model filling the space. The URL is the selection:
- * `?dm=<id>` opens a friend, `?tribe=<slug>` opens a community, and `/messages`
+ * `?dm=<id>` opens a connection, `?tribe=<slug>` opens a community, and `/messages`
  * alone is the list.
  */
 export default function MessagesPage({

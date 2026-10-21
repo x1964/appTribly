@@ -81,7 +81,7 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   "circle-updated": { tone: "success", message: "Circle updated." },
   "circle-deleted": {
     tone: "info",
-    message: "Circle deleted, together with its chat and album. Friendships were not changed.",
+    message: "Circle deleted, together with its chat and album. Connections were not changed.",
   },
   "circle-joined": {
     tone: "success",

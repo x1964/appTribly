@@ -43,9 +43,9 @@ export function notificationAction(item: {
     case "follow":
       return "started following you";
     case "friend_request":
-      return "asked to be your friend";
+      return "asked to connect";
     case "friend_accepted":
-      return "accepted your friend request";
+      return "accepted your connection request";
     case "post_like":
       return "liked your post";
     case "post_comment":

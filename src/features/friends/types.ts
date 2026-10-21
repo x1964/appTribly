@@ -44,7 +44,7 @@ export type FriendOverviewResult =
       /**
        * True on a project that has not had `0011_friendship.sql` applied. The
        * screen then names the migration instead of drawing an empty list, which
-       * would be indistinguishable from "you have no friends".
+       * would be indistinguishable from "you have no connections".
        */
       status: "error";
       needsMigration: boolean;

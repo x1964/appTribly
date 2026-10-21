@@ -38,11 +38,11 @@ export type FriendshipResult = {
 
 /** What each intent is called when it fails, so the member is not left guessing. */
 const FALLBACK_MESSAGES: Record<FriendshipIntent, string> = {
-  request: "We could not send that friend request. Please try again.",
+  request: "We could not send that connection request. Please try again.",
   cancel: "We could not withdraw that request. Please try again.",
   accept: "We could not accept that request. Please try again.",
   decline: "We could not decline that request. Please try again.",
-  remove: "We could not remove that friend. Please try again.",
+  remove: "We could not remove that connection. Please try again.",
 };
 
 async function requireViewerId(): Promise<string | null> {
@@ -123,7 +123,7 @@ export async function setFriendshipAction(input: {
   // The database refuses a self-friendship too (`friendships_not_self`); the
   // interface does not offer one, so reaching this is a tampered request.
   if (userId === viewerId) {
-    return { status: "error", message: "You cannot add yourself as a friend." };
+    return { status: "error", message: "You cannot connect with yourself." };
   }
 
   const supabase = await createSupabaseServerClient();

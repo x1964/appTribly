@@ -19,7 +19,7 @@ import type { Tables } from "@/types/database.types";
  * outgoing — rather than three different ideas of what a friendship is.
  *
  * Nothing here paginates in the client: a page of friends is a `range` and a
- * count, so "12 friends" and the rows under it come from the same read.
+ * count, so "12 connections" and the rows under it come from the same read.
  */
 
 /**

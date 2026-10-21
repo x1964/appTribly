@@ -10,13 +10,13 @@ import type { FriendRow } from "@/features/friends/types";
 /**
  * One list of members, drawn from `v_friend_list`.
  *
- * The same component draws friends, incoming requests and outgoing requests,
+ * The same component draws connections, incoming requests and outgoing requests,
  * because they are the same row with a different sentence above it: a member's
  * summary, the state of the relationship, when it was asked or answered, and
  * whichever actions that state allows. `at` is the timestamp the database
- * stored — a request's `created_at`, a friendship's `responded_at` — and is
+ * stored — a request's `created_at`, a connection's `responded_at` — and is
  * labelled with the verb that matches, so "asked 3 days ago" is never printed
- * about an accepted friendship.
+ * about an accepted connection.
  *
  * Every row carries its own control, which reads its status back from the
  * database after a mutation and then re-renders the route: accepting a request
@@ -31,7 +31,7 @@ export function FriendList({
   emptyAction,
 }: {
   rows: FriendRow[];
-  /** What the timestamp means in this list: "asked" or "became friends". */
+  /** What the timestamp means in this list: "asked" or "connected". */
   verb: string;
   emptyTitle: string;
   emptyDescription: string;

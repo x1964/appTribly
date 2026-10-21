@@ -44,10 +44,10 @@ import type { FriendOverview, FriendOverviewResult } from "@/features/friends/ty
  * /friends — Connections.
  *
  * The dashboard is the design-reference layout: the member's real communities,
- * a discover shelf, a prompt that opens the feed composer, the friends preview
- * and the member's own circles. `?tab=friends` and `?tab=requests` open the two
- * complete relationship lists that used to be the whole page, so the redesign
- * adds a surface without hiding a capability.
+ * a discover shelf, a prompt that opens the feed composer, the connections
+ * preview and the member's own circles. `?tab=friends` and `?tab=requests` open
+ * the two complete relationship lists that used to be the whole page, so the
+ * redesign adds a surface without hiding a capability.
  *
  * Everything on the page is read from the database through the member's RLS
  * client. When a migration a section needs has not been applied, that section
@@ -136,9 +136,9 @@ function ConnectionsListHeader() {
         Connections
       </h1>
       <p className="max-w-2xl text-slate-600">
-        A friendship is mutual: it starts with a request and exists once the other member has
+        A connection is mutual: it starts with a request and exists once the other member has
         answered it. Following somebody is separate — it is one-way, and it never turns into a
-        friendship on its own.
+        connection on its own.
       </p>
     </header>
   );
@@ -155,14 +155,14 @@ function ConnectionsList({
 }) {
   if (result.status === "error") {
     return result.needsMigration ? (
-      <Alert tone="warning" title="Friends needs a database update">
+      <Alert tone="warning" title="Connections need a database update">
         <p>
           This project has not had <code>supabase/migrations/0011_friendship.sql</code> applied yet,
-          so there is no friendship to read or to change. Apply the migration and reload this page.
+          so there is no connection to read or to change. Apply the migration and reload this page.
         </p>
       </Alert>
     ) : (
-      <Alert tone="error" title="We could not load your friends">
+      <Alert tone="error" title="We could not load your connections">
         <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
       </Alert>
     );
@@ -186,16 +186,16 @@ function ConnectionsList({
 
 function FriendsSection({ overview, page }: { overview: FriendOverview; page: number }) {
   return (
-    <section className="flex flex-col gap-4" aria-label="Friends">
+    <section className="flex flex-col gap-4" aria-label="Connections">
       {overview.friends.total > 0 ? (
         <p className="text-sm text-slate-500">{friendCountSummary(overview.friends.total)}.</p>
       ) : null}
 
       <FriendList
         rows={overview.friends.items}
-        verb="became friends"
-        emptyTitle="No friends yet"
-        emptyDescription="Find members who share what you are working on, then ask them. The friendship begins when they accept."
+        verb="connected"
+        emptyTitle="No connections yet"
+        emptyDescription="Find members who share what you are working on, then ask them. The connection begins when they accept."
         emptyAction={
           <ButtonLink href="/discover">
             <UserRoundPlus aria-hidden="true" className="size-4" />
@@ -228,7 +228,7 @@ function RequestsSection({ overview }: { overview: FriendOverview }) {
   );
 
   return (
-    <section className="flex flex-col gap-6" aria-label="Friend requests">
+    <section className="flex flex-col gap-6" aria-label="Connection requests">
       <p className="text-sm text-slate-600">
         {requestsSummary(overview.incoming.total, overview.outgoing.total)}
       </p>
@@ -240,7 +240,7 @@ function RequestsSection({ overview }: { overview: FriendOverview }) {
           rows={overview.incoming.items}
           verb="asked"
           emptyTitle="Nothing waiting for you"
-          emptyDescription="When somebody asks to be your friend, they appear here with the two answers."
+          emptyDescription="When somebody asks to connect, they appear here with the two answers."
         />
       </div>
 

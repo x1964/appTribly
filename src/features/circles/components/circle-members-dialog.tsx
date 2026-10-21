@@ -119,7 +119,7 @@ export function CircleMembersDialog({
           {isOwner ? (
             <p className="text-xs leading-relaxed text-slate-500">
               Removing somebody takes them out of the circle and its chat. It does not remove your
-              friendship. They can join again with a fresh invite link.
+              connection. They can join again with a fresh invite link.
             </p>
           ) : null}
         </div>

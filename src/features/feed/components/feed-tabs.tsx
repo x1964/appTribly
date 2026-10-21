@@ -22,7 +22,7 @@ const TAB_HELP: Record<FeedTab, string> = {
   egypt: "Posts by members whose profile country is Egypt.",
   alexandria: "Posts by members whose profile city is Alexandria.",
   communities: "Only posts that were shared inside a community you can see.",
-  friends: "Posts from members who are your friends.",
+  friends: "Posts from members you are connected with.",
   "just-you": "Only the posts you wrote.",
 };
 

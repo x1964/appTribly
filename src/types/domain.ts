@@ -49,7 +49,7 @@ export type ProfileSummary = {
   /**
    * Where the viewer stands with this member (discovery only, and only on a
    * database that has `0011_friendship.sql`): optional because a card that had
-   * no status to read must offer nothing rather than guess "not friends".
+   * no status to read must offer nothing rather than guess "not connected".
    */
   friendshipStatus?: FriendshipStatus;
 };

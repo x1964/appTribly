@@ -56,7 +56,7 @@ export function CircleShelf({
           title="No circles yet"
           description={
             <span>
-              A circle is a small shared space for friends — the coffee people, the work buddies,
+              A circle is a small shared space for connections — the coffee people, the work buddies,
               the ones you travel with. It has its own chat, a shared album, and a link anybody can
               join with.
             </span>

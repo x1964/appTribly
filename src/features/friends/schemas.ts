@@ -14,7 +14,7 @@ import { FRIENDSHIP_INTENTS } from "@/lib/constants";
 
 export const friendshipIntentSchema = z.enum(
   FRIENDSHIP_INTENTS,
-  "That is not something we can do to a friendship.",
+  "That is not something we can do to a connection.",
 );
 
 export const friendshipRequestSchema = z.object({

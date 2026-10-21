@@ -27,10 +27,10 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   HOST_CANNOT_JOIN_OWN_SESSION: "You are hosting this session.",
   BLOCKED_RELATIONSHIP: "You cannot interact with this member.",
   MEMBER_NOT_FOUND: "That member is no longer part of this community.",
-  // Friendship (0011)
-  FRIEND_REQUEST_SELF: "You cannot add yourself as a friend.",
-  FRIEND_REQUEST_NOT_FOUND: "That friend request is no longer waiting.",
-  NOT_FRIENDS: "You are not friends with that member.",
+  // Connections (0011)
+  FRIEND_REQUEST_SELF: "You cannot connect with yourself.",
+  FRIEND_REQUEST_NOT_FOUND: "That connection request is no longer waiting.",
+  NOT_FRIENDS: "You are not connected with that member.",
   // Direct messages (0021)
   CANNOT_MESSAGE_SELF: "You cannot send a direct message to yourself.",
   CONVERSATION_NOT_FOUND: "That conversation is no longer available.",
@@ -40,7 +40,7 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   CIRCLE_COLOR_INVALID: "Pick one of the circle colours.",
   CIRCLE_ICON_INVALID: "Pick one of the circle symbols.",
   CIRCLE_MEMBERS_LIMIT: "A circle can hold up to 24 members, including you.",
-  CIRCLE_MEMBER_NOT_FRIEND: "A circle can only include people you are friends with.",
+  CIRCLE_MEMBER_NOT_FRIEND: "A circle can only include people you are connected with.",
   CIRCLE_NOT_FOUND: "That circle no longer exists.",
   CIRCLE_LINK_INVALID: "That invite link is not valid any more. Ask for a fresh one.",
   CIRCLE_OWNER_CANNOT_LEAVE:

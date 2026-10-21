@@ -79,7 +79,7 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     focusDurationMinutes: row.focus_duration_minutes,
     // `select *` returns whatever the view really holds: this column only exists
     // once 0011 is applied, so an absent one means "this build has no status to
-    // draw" rather than "not friends".
+    // draw" rather than "not connected".
     authorFriendshipStatus: isFriendshipStatus(row.author_friendship_status)
       ? row.author_friendship_status
       : undefined,

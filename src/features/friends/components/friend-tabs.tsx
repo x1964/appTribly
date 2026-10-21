@@ -5,11 +5,12 @@ import { cn } from "@/lib/utils";
 /**
  * The two list views behind Connections.
  *
- * The dashboard is the default at /friends; these tabs open the complete friends
- * list and the requests waiting on an answer. Rendered as links in the same shape
- * as a community's second navigation level (an underlined row) because that is
- * what this is: one capability with three URLs. Every tab survives a refresh, can
- * be linked from a notification, and works without JavaScript.
+ * The dashboard is the default at /friends; these tabs open the complete
+ * connections list and the requests waiting on an answer. Rendered as links in
+ * the same shape as a community's second navigation level (an underlined row)
+ * because that is what this is: one capability with three URLs. Every tab
+ * survives a refresh, can be linked from a notification, and works without
+ * JavaScript.
  *
  * The tabs carry the counts the database actually returned, so a member with
  * nothing to answer can see that there is nothing to answer without opening the
@@ -32,7 +33,7 @@ export function FriendTabs({
   }> = [
     {
       id: "friends",
-      label: "Friends",
+      label: "Connections",
       count: friendCount,
       title: "The members who accepted you, and who you accepted.",
     },
@@ -45,7 +46,7 @@ export function FriendTabs({
   ];
 
   return (
-    <nav aria-label="Friends sections" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav aria-label="Connections sections" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <ul className="flex min-w-max items-center gap-1 border-b border-slate-200">
         {tabs.map((tab) => {
           const isActive = tab.id === active;

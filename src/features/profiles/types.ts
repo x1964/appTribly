@@ -27,7 +27,7 @@ export type ProfileDetailResult =
        * Null on a project that has not had `0011_friendship.sql` applied: the
        * view carries no friendship column, so there is no relationship to
        * describe and no button that could be drawn honestly. Null rather than
-       * "none", because "not friends" is a claim and an absent migration is not
+       * "none", because "not connected" is a claim and an absent migration is not
        * evidence for it.
        */
       friendshipState: FriendshipState | null;

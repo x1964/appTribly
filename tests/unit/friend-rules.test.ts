@@ -30,7 +30,7 @@ describe("which actions a relationship offers", () => {
     const actions = friendActions("none", "Lina", false);
     expect(actions.map((action) => action.intent)).toEqual(["request"]);
     expect(actions[0]?.tone).toBe("primary");
-    expect(actions[0]?.label).toBe("Add friend");
+    expect(actions[0]?.label).toBe("Connect");
   });
 
   it("offers withdrawing, not asking again, while a request is unanswered", () => {
@@ -81,8 +81,8 @@ describe("which actions a relationship offers", () => {
 describe("what the control says about the state", () => {
   it("explains a state the member did not choose", () => {
     expect(relationshipNote("pending_outgoing", "Lina")).toBe("Waiting for Lina to answer.");
-    expect(relationshipNote("pending_incoming", "Lina")).toBe("Lina asked to be your friend.");
-    expect(relationshipNote("friends", "Lina")).toBe("You and Lina are friends.");
+    expect(relationshipNote("pending_incoming", "Lina")).toBe("Lina asked to connect.");
+    expect(relationshipNote("friends", "Lina")).toBe("You and Lina are connected.");
   });
 
   it("says nothing when the buttons are the whole story", () => {
@@ -92,8 +92,8 @@ describe("what the control says about the state", () => {
   it("has a short label for a surface with no room for the sentence", () => {
     expect(friendshipStateLabel("none")).toBeNull();
     expect(friendshipStateLabel("pending_outgoing")).toBe("Request sent");
-    expect(friendshipStateLabel("pending_incoming")).toBe("Wants to be friends");
-    expect(friendshipStateLabel("friends")).toBe("Friends");
+    expect(friendshipStateLabel("pending_incoming")).toBe("Wants to connect");
+    expect(friendshipStateLabel("friends")).toBe("Connected");
   });
 
   it("does not give a short label a state and a sentence the same answer", () => {
@@ -108,7 +108,7 @@ describe("what the control says about the state", () => {
 describe("what the screen says after an action", () => {
   it("calls out the one outcome that was not the one that was clicked", () => {
     expect(friendActionResultMessage("request", "friends", "Lina")).toBe(
-      "You and Lina are now friends.",
+      "You and Lina are now connected.",
     );
   });
 
@@ -122,13 +122,13 @@ describe("what the screen says after an action", () => {
 
 describe("counts and summaries", () => {
   it("reads a real zero as zero, never as blank", () => {
-    expect(friendCountSummary(0)).toBe("0 friends");
-    expect(friendCountSummary(1)).toBe("1 friend");
-    expect(friendCountSummary(12)).toBe("12 friends");
+    expect(friendCountSummary(0)).toBe("0 connections");
+    expect(friendCountSummary(1)).toBe("1 connection");
+    expect(friendCountSummary(12)).toBe("12 connections");
   });
 
   it("says what is actually waiting, in both directions", () => {
-    expect(requestsSummary(0, 0)).toBe("No friend requests are waiting.");
+    expect(requestsSummary(0, 0)).toBe("No connection requests are waiting.");
     expect(requestsSummary(2, 0)).toBe("2 waiting for your answer.");
     expect(requestsSummary(0, 3)).toBe("Nothing to answer. You have 3 waiting on an answer.");
     expect(requestsSummary(1, 4)).toBe(

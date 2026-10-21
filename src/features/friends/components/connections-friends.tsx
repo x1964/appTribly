@@ -14,28 +14,28 @@ import type { FriendOverviewResult } from "@/features/friends/types";
 const FRIEND_ROW_LIMIT = 10;
 
 /**
- * "Your Friends", as the Connections dashboard draws it.
+ * "Your connections", as the Connections dashboard draws it.
  *
- * The avatars are accepted friendships from the same `v_friend_list` the full
+ * The avatars are accepted connections from the same `v_friend_list` the full
  * list reads. The row is a preview with an explicit "See all", never the whole
  * list pretending to be complete. A missing 0011 is named rather than drawn as
- * "no friends".
+ * "no connections".
  */
 export function ConnectionsFriends({ result }: { result: FriendOverviewResult }) {
   if (result.status === "error") {
     return (
-      <section aria-labelledby="your-friends-heading" className="flex flex-col gap-4">
-        <BarSectionHeading id="your-friends-heading" title="Your Friends" />
+      <section aria-labelledby="your-connections-heading" className="flex flex-col gap-4">
+        <BarSectionHeading id="your-connections-heading" title="Your connections" />
         {result.needsMigration ? (
-          <Alert tone="warning" title="Friends needs a database update">
+          <Alert tone="warning" title="Connections need a database update">
             <p>
               This project has not had{" "}
               <code>supabase/migrations/0011_friendship.sql</code> applied yet, so there is no
-              friendship to read. Apply the migration and reload this page.
+              connection to read. Apply the migration and reload this page.
             </p>
           </Alert>
         ) : (
-          <Alert tone="error" title="We could not load your friends">
+          <Alert tone="error" title="We could not load your connections">
             <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
           </Alert>
         )}
@@ -48,10 +48,10 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
   const incoming = overview.incoming.total;
 
   return (
-    <section aria-labelledby="your-friends-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="your-connections-heading" className="flex flex-col gap-4">
       <BarSectionHeading
-        id="your-friends-heading"
-        title="Your Friends"
+        id="your-connections-heading"
+        title="Your connections"
         count={overview.friends.total}
         action={
           <>
@@ -66,7 +66,7 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
               href={FRIEND_REQUESTS_HREF}
               variant="outline"
               size="sm"
-              aria-label={`Friend requests, ${incoming} waiting`}
+              aria-label={`Connection requests, ${incoming} waiting`}
             >
               <Inbox aria-hidden="true" className="size-4" />
               Requests
@@ -81,7 +81,7 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
       {friends.length === 0 ? (
         <div className="flex flex-col gap-3 rounded-xl border border-dashed border-slate-300 bg-white/60 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium text-slate-900">No friends yet</p>
+            <p className="text-sm font-medium text-slate-900">No connections yet</p>
             <p className="mt-0.5 text-sm text-slate-600">{friendCountSummary(0)}. Find somebody who shares what you are working on.</p>
           </div>
           <ButtonLink href="/discover" size="sm" className="shrink-0">

@@ -69,7 +69,7 @@ export function LineActions({ refreshSeconds }: { refreshSeconds: number }) {
           ) : (
             <Copy aria-hidden="true" className="size-4" />
           )}
-          {copied ? "Link copied" : "Invite friends"}
+          {copied ? "Link copied" : "Invite people"}
         </button>
 
         <button
@@ -84,7 +84,7 @@ export function LineActions({ refreshSeconds }: { refreshSeconds: number }) {
 
       {copyFailed ? (
         <p className="text-xs text-slate-500">
-          Copy this page&apos;s address to invite a friend.
+          Copy this page&apos;s address to invite somebody.
         </p>
       ) : null}
     </div>

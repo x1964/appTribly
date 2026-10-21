@@ -44,7 +44,7 @@ export type MessagesSelection =
  * rail is the shell, the conversation list is the middle column, and the open
  * conversation fills the rest. Below `lg` it becomes two states: the list, then
  * one conversation with a back link. The URL selects the open conversation —
- * `?dm=<conversation-id>` for a friend, `?tribe=<slug>` for a community — so the
+ * `?dm=<conversation-id>` for a connection, `?tribe=<slug>` for a community — so the
  * browser's back button and a shared link both work.
  *
  * Every row is a real conversation. A direct row comes from
@@ -190,8 +190,8 @@ function NoConversation() {
       </span>
       <h2 className="mt-4 text-lg font-semibold text-slate-900">Your messages</h2>
       <p className="mt-1 max-w-sm text-sm text-slate-600">
-        Choose a friend or a community from the list. Use the + button to start a
-        private conversation with one of your friends.
+        Choose a connection or a community from the list. Use the + button to start a
+        private conversation with one of your connections.
       </p>
       <ButtonLink href="/tribes" variant="outline" className="mt-5">
         Browse communities
@@ -220,7 +220,7 @@ function MissingConversation() {
         </span>
         <p className="mt-4 text-base font-semibold text-slate-900">This conversation is not here</p>
         <p className="mt-1 max-w-sm text-sm text-slate-600">
-          The friend may no longer be in your friends list, the community may no longer be one
+          The connection may no longer be in your connections list, the community may no longer be one
           you belong to, or the link may be out of date.
         </p>
         <ButtonLink href={MESSAGES_HREF} variant="outline" className="mt-5">

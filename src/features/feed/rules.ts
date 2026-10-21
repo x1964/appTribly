@@ -103,7 +103,7 @@ export const FEED_TAB_LABELS: Record<FeedTab, string> = {
   egypt: "Egypt",
   alexandria: "Alexandria",
   communities: "Communities",
-  friends: "Friends",
+  friends: "Connections",
   "just-you": "Just You",
 };
 

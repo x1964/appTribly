@@ -18,7 +18,7 @@ import type { ChatAuthor, ChatSlice } from "@/types/domain";
  * One direct conversation, wired to `direct_messages`.
  *
  * This is intentionally the same `ChatThread` the community chat uses. The
- * differences that matter are in the wrapper and the database: a friend's
+ * differences that matter are in the wrapper and the database: a connection's
  * conversation carries read receipts and an explicit "can I still send?" answer,
  * and every write is authorized again by the policies on `direct_messages`.
  */
@@ -82,7 +82,7 @@ export function DirectChat({
       disabledReason={
         canSend
           ? null
-          : "You can read this history, but you can no longer send messages here because you are not friends anymore."
+          : "You can read this history, but you can no longer send messages here because you are not connected anymore."
       }
       transport={{
         send: ({ body, clientId }) =>

@@ -18,7 +18,7 @@ import type { FriendshipIntent, FriendshipStatus } from "@/lib/constants";
  * disagree about what the relationship is.
  */
 
-/** The member's own social screen: friends and the requests waiting on an answer. */
+/** The member's own social screen: connections and the requests waiting on an answer. */
 export const FRIENDS_HREF = "/friends";
 
 /** Where a request is answered: the requests tab of the same screen. */
@@ -28,8 +28,8 @@ export const FRIEND_REQUESTS_HREF = `${FRIENDS_HREF}?tab=requests`;
  * The Connections screen has one dashboard and two detail views.
  *
  * `overview` is the design-reference layout: communities, the update prompt,
- * friends and circles. `friends` and `requests` are the two existing lists, and
- * every one is a URL so a notification can link straight to the view it is
+ * connections and circles. `friends` and `requests` are the two existing lists,
+ * and every one is a URL so a notification can link straight to the view it is
  * about. Nonsense falls back to the dashboard rather than to a list the member
  * did not ask for.
  */
@@ -37,7 +37,7 @@ export type FriendTab = "overview" | "friends" | "requests";
 
 export const FRIEND_TABS: ReadonlyArray<{ id: FriendTab; label: string }> = [
   { id: "overview", label: "Connections" },
-  { id: "friends", label: "Friends" },
+  { id: "friends", label: "Connections" },
   { id: "requests", label: "Requests" },
 ];
 
@@ -71,12 +71,12 @@ export type FriendAction = {
  * Every action a relationship offers, in the order they are drawn.
  *
  * Exhaustive over the four statuses, and empty for the member's own profile: a
- * self-friendship is refused by `friendships_not_self`, so the control is not
+ * self-connection is refused by `friendships_not_self`, so the control is not
  * drawn rather than offered and then refused.
  *
  * Only one destructive choice is ever drawn at a time, and never beside its
  * opposite: a pending incoming request offers accept and decline instead of
- * "add friend", and an accepted friendship offers removal instead of either.
+ * "Connect", and an accepted connection offers removal instead of either.
  */
 export function friendActions(
   status: FriendshipStatus,
@@ -90,8 +90,8 @@ export function friendActions(
       return [
         {
           intent: "request",
-          label: "Add friend",
-          accessibleLabel: `Ask ${displayName} to be friends`,
+          label: "Connect",
+          accessibleLabel: `Ask ${displayName} to connect`,
           tone: "primary",
         },
       ];
@@ -100,7 +100,7 @@ export function friendActions(
         {
           intent: "cancel",
           label: "Cancel request",
-          accessibleLabel: `Withdraw your friend request to ${displayName}`,
+          accessibleLabel: `Withdraw your connection request to ${displayName}`,
           tone: "outline",
         },
       ];
@@ -109,13 +109,13 @@ export function friendActions(
         {
           intent: "accept",
           label: "Accept",
-          accessibleLabel: `Accept ${displayName}'s friend request`,
+          accessibleLabel: `Accept ${displayName}'s connection request`,
           tone: "primary",
         },
         {
           intent: "decline",
           label: "Decline",
-          accessibleLabel: `Decline ${displayName}'s friend request`,
+          accessibleLabel: `Decline ${displayName}'s connection request`,
           tone: "outline",
         },
       ];
@@ -123,8 +123,8 @@ export function friendActions(
       return [
         {
           intent: "remove",
-          label: "Remove friend",
-          accessibleLabel: `Remove ${displayName} from your friends`,
+          label: "Remove connection",
+          accessibleLabel: `Remove ${displayName} from your connections`,
           tone: "outline",
         },
       ];
@@ -134,7 +134,7 @@ export function friendActions(
 /**
  * The sentence under the buttons, or null when the buttons say it all.
  *
- * "Nothing between us" has no sentence — the "Add friend" button is the whole
+ * "Nothing between us" has no sentence — the "Connect" button is the whole
  * story — while a state the member did not choose (waiting, or being asked)
  * explains itself rather than leaving a disabled-looking control unexplained.
  */
@@ -148,9 +148,9 @@ export function relationshipNote(
     case "pending_outgoing":
       return `Waiting for ${displayName} to answer.`;
     case "pending_incoming":
-      return `${displayName} asked to be your friend.`;
+      return `${displayName} asked to connect.`;
     case "friends":
-      return `You and ${displayName} are friends.`;
+      return `You and ${displayName} are connected.`;
   }
 }
 
@@ -158,7 +158,7 @@ export function relationshipNote(
  * What the control says after a mutation that changed what the buttons mean.
  *
  * Asking somebody who had already asked the viewer is the one case where the
- * answer is not the one that was clicked: the database completes the friendship
+ * answer is not the one that was clicked: the database completes the connection
  * instead of leaving two requests waiting, and the interface has to say so
  * rather than appear to have done nothing.
  */
@@ -168,14 +168,14 @@ export function friendActionResultMessage(
   displayName: string,
 ): string | null {
   if (intent === "request" && status === "friends") {
-    return `You and ${displayName} are now friends.`;
+    return `You and ${displayName} are now connected.`;
   }
   return null;
 }
 
-/** The count line, always drawn: a member with no friends reads "0 friends". */
+/** The count line, always drawn: a member with no connections reads "0 connections". */
 export function friendCountSummary(friendCount: number): string {
-  return `${friendCount} ${friendCount === 1 ? "friend" : "friends"}`;
+  return `${friendCount} ${friendCount === 1 ? "connection" : "connections"}`;
 }
 
 /**
@@ -183,7 +183,7 @@ export function friendCountSummary(friendCount: number): string {
  *
  * A card in the member directory and a row in the feed's author menu draw this
  * instead of `relationshipNote`, so a relationship the member did not choose
- * ("Wants to be friends") is still stated rather than left to a button alone.
+ * ("Wants to connect") is still stated rather than left to a button alone.
  */
 export function friendshipStateLabel(status: FriendshipStatus): string | null {
   switch (status) {
@@ -192,9 +192,9 @@ export function friendshipStateLabel(status: FriendshipStatus): string | null {
     case "pending_outgoing":
       return "Request sent";
     case "pending_incoming":
-      return "Wants to be friends";
+      return "Wants to connect";
     case "friends":
-      return "Friends";
+      return "Connected";
   }
 }
 
@@ -203,7 +203,7 @@ export function friendshipStateLabel(status: FriendshipStatus): string | null {
  * actually waiting — a member with nothing to answer is told so plainly.
  */
 export function requestsSummary(incoming: number, outgoing: number): string {
-  if (incoming === 0 && outgoing === 0) return "No friend requests are waiting.";
+  if (incoming === 0 && outgoing === 0) return "No connection requests are waiting.";
   if (incoming === 0) return `Nothing to answer. You have ${outgoing} waiting on an answer.`;
   if (outgoing === 0) return `${incoming} waiting for your answer.`;
   return `${incoming} waiting for your answer, and ${outgoing} of yours waiting on theirs.`;

@@ -66,7 +66,7 @@ const EMPTY_TITLE: Record<FeedTab, string> = {
   egypt: "No posts from Egypt yet",
   alexandria: "No posts from Alexandria yet",
   communities: "No community posts yet",
-  friends: "None of your friends have posted yet",
+  friends: "None of your connections have posted yet",
   "just-you": "You have not posted yet",
 };
 
@@ -223,7 +223,7 @@ function emptyAction(filters: FeedFilterState): React.ReactNode {
   }
 
   if (filters.tab === "friends") {
-    return <ButtonLink href="/discover">Find friends</ButtonLink>;
+    return <ButtonLink href="/discover">Find members</ButtonLink>;
   }
 
   if (filters.tab === "communities") {
@@ -294,11 +294,11 @@ function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
   if (tab === "friends") {
     return (
       <>
-        Friends shows posts from the members you have added. Open{" "}
+        Connections shows posts from the members you have connected with. Open{" "}
         <Link href="/discover" className="font-medium text-brand-800 underline">
           discovery
         </Link>{" "}
-        and send a friend request.
+        and send a connection request.
       </>
     );
   }

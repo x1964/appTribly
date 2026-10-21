@@ -41,7 +41,7 @@ export const createCircleSchema = z.object({
   color: circleColor,
   icon: circleIcon,
   memberIds: z
-    .array(z.uuid("That friend reference is not valid."))
+    .array(z.uuid("That connection reference is not valid."))
     .max(
       CIRCLE_MEMBER_LIMIT - 1,
       `A circle can hold up to ${CIRCLE_MEMBER_LIMIT} members, including you.`,

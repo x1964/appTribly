@@ -39,7 +39,7 @@ const STEPS = [
   {
     icon: MessagesSquare,
     title: "Take part",
-    body: "Reply to what people are sharing, follow the members you like, make friends, and turn an online chat into meeting up for the real thing.",
+    body: "Reply to what people are sharing, follow the members you like, build connections, and turn an online chat into meeting up for the real thing.",
   },
 ];
 
@@ -67,7 +67,7 @@ const FEATURES = [
   {
     icon: MessagesSquare,
     title: "A feed that follows your interests",
-    body: "Global brings every post on Tribly into one feed. Egypt, Alexandria, Communities, Friends and Just You each narrow it to a real slice of the community.",
+    body: "Global brings every post on Tribly into one feed. Egypt, Alexandria, Communities, Connections and Just You each narrow it to a real slice of the community.",
     points: [
       "No engagement scoring and no ranking you cannot explain",
       "Like, comment and bookmark — with real counts from the database",
@@ -92,7 +92,7 @@ const INCLUDED = [
   "Interest-based people discovery with explainable matches",
   "Interest-based communities with ownership, moderation and join requests",
   "Group working sessions with honest capacity limits",
-  "Following, friendships and notifications",
+  "Following, connections and notifications",
   "Reporting and blocking",
 ];
 

@@ -21,7 +21,7 @@ import type { FeedFilters, FeedTab, FeedTopic } from "@/types/domain";
  * feed — and keeping them together is what stops the row from becoming a stack
  * of controls that pushes the posts off the first screen:
  *
- *   * the six **views** (Global / Egypt / Alexandria / Communities / Friends /
+ *   * the six **views** (Global / Egypt / Alexandria / Communities / Connections /
  *     Just You), which are genuinely different queries;
  *   * the **topics** that actually occur in posts the viewer can see, with the
  *     counts the database produced.
@@ -40,7 +40,7 @@ const TAB_HELP: Record<FeedTab, string> = {
   egypt: "Posts by members whose profile country is Egypt.",
   alexandria: "Posts by members whose profile city is Alexandria.",
   communities: "Only posts that were shared inside a community you can see.",
-  friends: "Posts from members who are your friends.",
+  friends: "Posts from members you are connected with.",
   "just-you": "Only the posts you wrote.",
 };
 

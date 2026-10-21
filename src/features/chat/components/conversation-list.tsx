@@ -40,7 +40,7 @@ export type ConversationListItem = {
 /**
  * The conversation column.
  *
- * Two kinds of real conversation share one list: a direct thread with a friend,
+ * Two kinds of real conversation share one list: a direct thread with a connection,
  * and a community the viewer belongs to. The rows carry no invented activity —
  * a person's unread count and preview come from `v_direct_conversation_list`, and
  * a community's preview comes from its newest `v_tribe_message_list` row.
@@ -98,7 +98,7 @@ export function ConversationList({
           <div className="min-w-0">
             <h1 className="text-xl font-semibold tracking-tight text-slate-900">Messages</h1>
             <p className="mt-0.5 truncate text-xs text-slate-500">
-              Friends and communities
+              Connections and communities
             </p>
           </div>
 
@@ -177,7 +177,7 @@ export function ConversationList({
             description={
               directMessagesUnavailable
                 ? "Join a community to open its chat and start a conversation."
-                : "Start a private conversation with a friend, or join a community to open its chat."
+                : "Start a private conversation with a connection, or join a community to open its chat."
             }
             action={
               <>

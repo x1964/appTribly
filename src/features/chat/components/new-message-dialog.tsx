@@ -18,9 +18,9 @@ import type { MessageFriend } from "@/types/domain";
 /**
  * The + affordance on Messages.
  *
- * It opens the viewer's real accepted friends — the same `v_friend_list` rows
+ * It opens the viewer's real accepted connections — the same `v_friend_list` rows
  * Connections draws — and starts (or reopens) the one direct conversation with
- * the chosen friend. It never lists a member who is not a friend: the database
+ * the chosen connection. It never lists a member who is not connected: the database
  * refuses such a conversation anyway, and offering it would be a button that
  * cannot work.
  *
@@ -151,7 +151,7 @@ export function NewMessageDialog({
                 New message
               </h2>
               <p id={descriptionId} className="mt-1 text-sm text-slate-600">
-                Choose a friend to open a private conversation.
+                Choose a connection to open a private conversation.
               </p>
             </div>
             <DialogCloseButton
@@ -164,7 +164,7 @@ export function NewMessageDialog({
           <div className="border-b border-slate-100 px-5 py-3">
             <div className="relative">
               <label htmlFor={`${titleId}-search`} className="sr-only">
-                Search friends
+                Search connections
               </label>
               <Search
                 aria-hidden="true"
@@ -176,14 +176,14 @@ export function NewMessageDialog({
                 autoFocus
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search friends"
+                placeholder="Search connections"
                 className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 ps-9 pe-9 text-base text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:appearance-none"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
-                  aria-label="Clear friend search"
+                  aria-label="Clear connection search"
                   className="absolute end-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-none"
                 >
                   <X aria-hidden="true" className="size-4" />
@@ -222,20 +222,20 @@ export function NewMessageDialog({
 
             {friendsNeedMigration ? (
               <div className="px-5 pt-4">
-                <Alert tone="warning" title="Friends need a database update">
+                <Alert tone="warning" title="Connections need a database update">
                   <p>
                     This project has not had{" "}
                     <code className="rounded bg-amber-100/70 px-1 py-0.5 font-mono text-xs">
                       supabase/migrations/0011_friendship.sql
                     </code>{" "}
-                    applied yet, so there is no friend list to read. Apply the migration and
+                    applied yet, so there is no connection list to read. Apply the migration and
                     reload this page.
                   </p>
                 </Alert>
               </div>
             ) : friendsFailed ? (
               <div className="px-5 pt-4">
-                <Alert tone="error" title="We could not load your friends">
+                <Alert tone="error" title="We could not load your connections">
                   Refresh the page to try again.
                 </Alert>
               </div>
@@ -247,9 +247,9 @@ export function NewMessageDialog({
                   <span className="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
                     <UserPlus aria-hidden="true" className="size-6" />
                   </span>
-                  <p className="mt-3 text-sm font-semibold text-slate-900">No friends yet</p>
+                  <p className="mt-3 text-sm font-semibold text-slate-900">No connections yet</p>
                   <p className="mt-1 max-w-sm text-sm text-slate-600">
-                    Add a friend from Connections. Once they accept, they appear here and you
+                    Connect with a member from Connections. Once they accept, they appear here and you
                     can start a private conversation.
                   </p>
                   <Link
@@ -261,13 +261,13 @@ export function NewMessageDialog({
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="px-6 py-12 text-center">
-                  <p className="text-sm font-medium text-slate-900">No friends match</p>
+                  <p className="text-sm font-medium text-slate-900">No connections match</p>
                   <p className="mt-1 text-sm text-slate-500">
                     Try another name or username.
                   </p>
                 </div>
               ) : (
-                <ul className="py-2" aria-label="Your friends">
+                <ul className="py-2" aria-label="Your connections">
                   {filtered.map((friend) => {
                     const pending = pendingId === friend.memberId;
                     const disabled = unavailable || Boolean(pendingId);

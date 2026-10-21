@@ -178,9 +178,9 @@ async function MemberProfileScreen({
       )}
 
       {result.friendshipState ? null : (
-        <Alert tone="warning" title="Friends need a database update">
+        <Alert tone="warning" title="Connections need a database update">
           <p>
-            This database has no friendship yet, so nobody can be added as a friend. Apply{" "}
+            This database has no connection model yet, so nobody can be connected. Apply{" "}
             <code className="rounded bg-amber-100 px-1 py-0.5 text-xs">
               supabase/migrations/0011_friendship.sql
             </code>{" "}

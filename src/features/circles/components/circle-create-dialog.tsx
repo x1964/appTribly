@@ -29,7 +29,7 @@ import { IDLE_ACTION_STATE } from "@/types/domain";
  *
  * The colour and the symbol are the member's choice and are stored on the row,
  * so every surface draws the circle they made rather than a house theme. The
- * friend picker is fed by the accepted-friend read, and the database re-checks
+ * connection picker is fed by the accepted-connection read, and the database re-checks
  * each pick: a circle can only contain people the member is actually friends
  * with at the moment it is created.
  *
@@ -162,7 +162,7 @@ function CreateCircleForm({
             New circle
           </h2>
           <p id={descriptionId} className="text-sm text-slate-600">
-            A small shared space for friends: a chat, a shared album, and a link anybody can join
+            A small shared space for connections: a chat, a shared album, and a link anybody can join
             with.
           </p>
         </div>
@@ -269,7 +269,7 @@ function CreateCircleForm({
         </fieldset>
 
         <fieldset>
-          <legend className="text-sm font-medium text-slate-800">Friends</legend>
+          <legend className="text-sm font-medium text-slate-800">Connections</legend>
           <p className="mt-0.5 text-xs text-slate-500">
             {CIRCLE_MEMBER_LIMIT_LABEL} {selectedFriends.length} selected
             {slots === 1 ? " · 1 place left" : ` · ${slots} places left`}.
@@ -277,8 +277,8 @@ function CreateCircleForm({
 
           {friends.length === 0 ? (
             <p className="mt-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 text-sm text-slate-600">
-              You do not have any accepted friends yet. You can still create a circle; it will hold
-              just you until you have friends to add.
+              You do not have any accepted connections yet. You can still create a circle; it will
+              hold just you until you have connections to add.
             </p>
           ) : (
             <div className="mt-2 flex flex-col gap-2">
@@ -295,7 +295,7 @@ function CreateCircleForm({
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.currentTarget.value)}
-                  placeholder="Search your friends"
+                  placeholder="Search your connections"
                   className="min-h-11 w-full rounded-lg border border-slate-300 bg-white py-2 pe-3 ps-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:text-sm"
                 />
               </div>
@@ -339,7 +339,7 @@ function CreateCircleForm({
                 })}
                 {filteredFriends.length === 0 ? (
                   <li className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
-                    No friends match “{query.trim()}”.
+                    No connections match “{query.trim()}”.
                   </li>
                 ) : null}
               </ul>
@@ -354,7 +354,7 @@ function CreateCircleForm({
         <p className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
           Everyone you add can see the circle, read and write in its chat and add pictures to its
           album. You can share an invite link with anybody else once the circle exists, and
-          deleting the circle never changes a friendship.
+          deleting the circle never changes a connection.
         </p>
       </div>
 
