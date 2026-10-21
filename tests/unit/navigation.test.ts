@@ -201,6 +201,10 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/sessions/42")).toBe("Meetup");
     expect(pageTitleFor("/irl")).toBe("IRL");
     expect(pageTitleFor("/irl/line")).toBe("In line");
+    expect(pageTitleFor("/irl/activities/coffee")).toBe("Activity");
+    expect(pageTitleFor("/irl/meetups")).toBe("Meetups");
+    expect(pageTitleFor("/irl/my-activity")).toBe("My IRL");
+    expect(pageTitleFor("/irl/connection-game")).toBe("Connection game");
     expect(pageTitleFor("/irl/alexandria")).toBe("Find your people");
     expect(pageTitleFor("/irl/alexandria/coffee/when")).toBe("Find your people");
     expect(pageTitleFor("/members/sara")).toBe("Profile");

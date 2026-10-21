@@ -5,6 +5,7 @@ import {
   HandHeart,
   Heart,
   Lock,
+  MapPin,
   MessagesSquare,
   Sparkles,
   Users,
@@ -233,6 +234,47 @@ export default function LandingPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* In real life */}
+      <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
+        <div className="grid gap-6 rounded-2xl border border-brand-200 bg-brand-50 p-6 sm:p-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+          <div>
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-800">
+              <MapPin aria-hidden="true" className="size-4" />
+              In real life
+            </p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-brand-950 sm:text-3xl">
+              The group chat is great. Meeting up is better.
+            </h2>
+            <p className="mt-2 max-w-2xl leading-relaxed text-brand-900/80">
+              Say which city you are in, what you feel like doing and when you are free. Tribly
+              shows who else is waiting for the same thing, and the meetups that already have a
+              host, a public place and a time.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <ButtonLink href="/irl">Open IRL</ButtonLink>
+              <ButtonLink href="/sessions?format=in_person" variant="outline">
+                Browse meetups
+              </ButtonLink>
+            </div>
+          </div>
+
+          <ul className="flex flex-col gap-2 rounded-xl border border-brand-200 bg-white p-5 text-sm text-slate-700">
+            <li className="flex items-start gap-2">
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-600" />
+              Public places only - a home address is rejected.
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-600" />
+              Real seat counts, first come, first served.
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-600" />
+              A place in line is an interest, not a booking.
+            </li>
+          </ul>
         </div>
       </section>
 

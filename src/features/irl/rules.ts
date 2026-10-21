@@ -56,6 +56,40 @@ export function findIrlCity(value: string): IrlCity | null {
   return IRL_CITIES.find((city) => city.value === value) ?? null;
 }
 
+/**
+ * Which city an IRL screen should open on.
+ *
+ * The city is a filter, not an identity, so this never fails: a requested value
+ * wins when it is a real city; otherwise the viewer's live line, then the area on
+ * their profile ("Alexandria, Egypt" matches Alexandria), then the first
+ * supported city. Returning a city rather than `null` means a stale bookmark
+ * opens the hub instead of a 404 — the filter is wrong, the page is not.
+ */
+export function resolveIrlCity(input: {
+  requested?: string | null;
+  lineCity?: string | null;
+  profileCity?: string | null;
+}): IrlCity {
+  const requested = input.requested ? findIrlCity(input.requested) : null;
+  if (requested) return requested;
+
+  const line = input.lineCity ? findIrlCity(input.lineCity) : null;
+  if (line) return line;
+
+  const profile = input.profileCity?.trim().toLowerCase();
+  if (profile) {
+    const matched = IRL_CITIES.find(
+      (city) =>
+        city.value === profile ||
+        city.label.toLowerCase() === profile ||
+        profile.includes(city.label.toLowerCase()),
+    );
+    if (matched) return matched;
+  }
+
+  return IRL_CITIES[0];
+}
+
 export function isIrlActivity(value: string): value is SessionCategory {
   return (SESSION_CATEGORY_VALUES as readonly string[]).includes(value);
 }

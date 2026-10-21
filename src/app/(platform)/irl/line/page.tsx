@@ -7,7 +7,7 @@ import { leaveIrlLineAction } from "@/features/irl/actions";
 import { IrlFlowShell } from "@/features/irl/components/flow-shell";
 import { LineActions } from "@/features/irl/components/line-actions";
 import { LineBlobs } from "@/features/irl/components/line-blobs";
-import { irlCityHref } from "@/features/irl/filters";
+import { irlStepHref } from "@/features/irl/filters";
 import { getLineMatches, getMyLine } from "@/features/irl/queries";
 import {
   activityMeta,
@@ -157,7 +157,7 @@ async function IrlLineScreen() {
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-base font-semibold text-slate-900">Your line</h2>
           <Link
-            href={`${irlCityHref(entry.city)}/${encodeURIComponent(entry.activityCategory)}/when`}
+            href={irlStepHref(entry.city, entry.activityCategory, "when")}
             className="text-xs font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
           >
             Change

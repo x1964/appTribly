@@ -30,9 +30,11 @@ const PRODUCT_PREFIXES = [
   "/discover",
   "/tribes",
   "/sessions",
+  "/irl",
   "/members",
   "/friends",
   "/settings",
+  "/feedback",
   "/onboarding",
 ];
 

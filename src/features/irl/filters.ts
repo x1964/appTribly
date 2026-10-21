@@ -54,8 +54,16 @@ export function irlStepHref(
   }`;
 }
 
+/**
+ * The IRL hub, filtered to one city.
+ *
+ * The city is a query parameter rather than a path segment because it is a
+ * filter on one screen, not a different screen: the hub keeps its heading, its
+ * activity grid and its links while the city changes. `/irl/<city>` still exists
+ * as a redirect for links written before this shape, so no bookmark breaks.
+ */
 export function irlCityHref(city: string): string {
-  return `/irl/${encodeURIComponent(city)}`;
+  return `/irl?city=${encodeURIComponent(city)}`;
 }
 
 /**
@@ -64,7 +72,7 @@ export function irlCityHref(city: string): string {
  * this is the one link the grid needs.
  */
 export function irlActivityHref(city: string, activity: string): string {
-  return `${irlCityHref(city)}/${encodeURIComponent(activity)}`;
+  return `/irl/activities/${encodeURIComponent(activity)}?city=${encodeURIComponent(city)}`;
 }
 
 export function irlLineHref(): string {

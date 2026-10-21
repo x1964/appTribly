@@ -21,6 +21,7 @@ import {
   lineSummary,
   matchReason,
   meetupCopy,
+  resolveIrlCity,
   timeLabel,
   timesSummary,
   waitingCopy,
@@ -115,6 +116,28 @@ describe("IRL cities and areas", () => {
     expect(findIrlCity("atlantis")).toBeNull();
     expect(isIrlCityValue(CAIRO)).toBe(true);
     expect(isIrlCityValue("atlantis")).toBe(false);
+  });
+
+  it("opens on the requested city, then the line, then the profile area", () => {
+    expect(
+      resolveIrlCity({ requested: CAIRO, lineCity: ALEXANDRIA, profileCity: "Alexandria" }).value,
+    ).toBe(CAIRO);
+
+    expect(
+      resolveIrlCity({ requested: "atlantis", lineCity: CAIRO, profileCity: "Alexandria" }).value,
+    ).toBe(CAIRO);
+
+    expect(
+      resolveIrlCity({ requested: null, lineCity: null, profileCity: "Alexandria, Egypt" }).value,
+    ).toBe(ALEXANDRIA);
+    expect(resolveIrlCity({ profileCity: "cairo" }).value).toBe(CAIRO);
+  });
+
+  it("never fails to pick a city, so a stale filter opens the hub", () => {
+    expect(resolveIrlCity({ requested: "atlantis", profileCity: "Nowhere" }).value).toBe(
+      IRL_CITIES[0].value,
+    );
+    expect(resolveIrlCity({}).value).toBe(IRL_CITIES[0].value);
   });
 
   it("labels stored areas and title-cases an unknown value", () => {
@@ -255,10 +278,14 @@ describe("IRL step state", () => {
     expect(url.searchParams.get("times")).toBe("evening");
   });
 
-  it("encodes values and exposes the city and line entry points", () => {
-    expect(irlCityHref("new york")).toBe("/irl/new%20york");
-    expect(irlActivityHref(ALEXANDRIA, "coffee")).toBe("/irl/alexandria/coffee");
-    expect(irlActivityHref("new york", "games")).toBe("/irl/new%20york/games");
+  it("encodes values and exposes the city, activity and line entry points", () => {
+    expect(irlCityHref("new york")).toBe("/irl?city=new%20york");
+    expect(irlActivityHref(ALEXANDRIA, "coffee")).toBe(
+      "/irl/activities/coffee?city=alexandria",
+    );
+    expect(irlActivityHref("new york", "games")).toBe(
+      "/irl/activities/games?city=new%20york",
+    );
     expect(irlLineHref()).toBe("/irl/line");
   });
 });

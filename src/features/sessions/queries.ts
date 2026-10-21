@@ -252,6 +252,70 @@ export const getCityMeetups = cache(
   },
 );
 
+export type MyIrlMeetups = {
+  /** Upcoming in-person meetups the viewer joined, excluding ones they host. */
+  joined: CoworkSessionSummary[];
+  /** Upcoming in-person meetups the viewer hosts, cancelled ones included. */
+  hosting: CoworkSessionSummary[];
+  failed: boolean;
+};
+
+/**
+ * The viewer's own IRL meetups: joined and hosted, upcoming only.
+ *
+ * "My IRL" needs a question the directory's views cannot answer in one read —
+ * joined *and* upcoming, without a past meetup pushing it off the first page.
+ * It is still the same view and the same RLS: `is_joined` and `is_host` are
+ * computed by `v_cowork_session_listing` from the caller's own rows, so this
+ * function cannot be pointed at another member.
+ *
+ * A hosted meetup that the viewer also joined is listed once, under hosting: the
+ * host's row is the one with the management controls.
+ */
+export const getMyIrlMeetups = cache(async (): Promise<MyIrlMeetups> => {
+  const supabase = await createSupabaseServerClient();
+  const now = new Date().toISOString();
+
+  const [joined, hosting] = await Promise.all([
+    supabase
+      .from("v_cowork_session_listing")
+      .select("*")
+      .eq("format", "in_person")
+      .eq("is_joined", true)
+      .eq("status", "scheduled")
+      .gt("starts_at", now)
+      .order("starts_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(20),
+    supabase
+      .from("v_cowork_session_listing")
+      .select("*")
+      .eq("format", "in_person")
+      .eq("is_host", true)
+      .gt("starts_at", now)
+      .order("starts_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(20),
+  ]);
+
+  if (joined.error || hosting.error) {
+    console.error(
+      "[sessions] failed to load the viewer's IRL meetups:",
+      joined.error?.message ?? hosting.error?.message,
+    );
+    return { joined: [], hosting: [], failed: true };
+  }
+
+  const hostingItems = (hosting.data ?? []).map(mapSession);
+  const hostedIds = new Set(hostingItems.map((item) => item.id));
+
+  return {
+    joined: (joined.data ?? []).map(mapSession).filter((item) => !hostedIds.has(item.id)),
+    hosting: hostingItems,
+    failed: false,
+  };
+});
+
 export const getSessionById = cache(
   async (id: string): Promise<CoworkSessionSummary | null> => {
     const supabase = await createSupabaseServerClient();

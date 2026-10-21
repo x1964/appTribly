@@ -143,12 +143,14 @@ settings tab. Everything is built on the same membership row.
 ### 4.6 Sessions, IRL meetups and the line
 
 There are two ways into real-world meeting. `/sessions` is **Events** (online and
-in person), the scheduled meetups list. `/irl` is the **line**: a member says
-which city, activity, days, times and areas work for them, and the database
-returns other members whose live line overlaps. `/sessions?format=in_person`
-remains the calendar lens on the same meetup model, reached from the line flow
-and from the old IRL hero. There is no second meetup table, route or
-participation path for scheduled meetups.
+in person), the scheduled meetups list. `/irl` is the **hub** for in-person
+meeting: a member picks a city, sees the activity grid with the real number of
+people waiting, and can get in line (a plan for the next few days) or open a real
+meetup. The line asks which city, activity, days, times and areas work for them,
+and the database returns other members whose live line overlaps.
+`/sessions?format=in_person` remains the calendar lens on the same meetup model,
+reached from the hub, the activity screen and the IRL meetup routes. There is no
+second meetup table, route or participation path for scheduled meetups.
 
 | Capability | Criteria |
 | --- | --- |
@@ -156,9 +158,11 @@ participation path for scheduled meetups.
 | Activity category | One of the `SESSION_CATEGORIES` values — coworking, coffee, study, outdoors, games, creative, community, food or wellness. A stable slug in the database, a label and an icon in the interface. Existing rows are `coworking`. |
 | IRL discovery | Category chips, a search across title, description, city and venue, an area select built only from cities that currently have an upcoming meetup, rolling date windows (next 7 or 30 days), a free-seat toggle, topic filters and the Upcoming / Past / Hosting / Joined views. Every control is a real query parameter, so a filtered view is a shareable URL that works without JavaScript. |
 | The line flow | City → activity → days → time of day (optional) → areas. The answers travel in the query string, so every step is a shareable URL and Back works. The final screen draws the city map and real area chips; "Get in line" writes one row per member. |
-| Activity screen | Each activity card opens `/irl/[city]/[activity]`, which shows the activity's own sentence, the real number of other members waiting for it in that city, the viewer's saved line when it matches (with "Open my line", "Change when or where" and "Leave the line"), the real upcoming meetups, the safety card and the game. The card state is one of "You're in line", "Meetup available" (only when a real upcoming meetup exists) or "Join the queue"; when the queue table is missing the card says the line is not available rather than offering a join that would fail. |
+| Activity screen | Each activity card opens `/irl/activities/[activity]?city=<city>`, which shows the activity's own sentence, the real number of other members waiting for it in that city, the viewer's saved line when it matches (with "Open my line", "Change when or where" and "Leave the line"), the real upcoming meetups, the safety card and the game. The card state is one of "You're in line", "Meetup available" (only when a real upcoming meetup exists) or "Join the queue"; when the queue table is missing the card says the line is not available rather than offering a join that would fail. |
 | Meetups on an activity screen | The next upcoming in-person meetups for that activity and area, soonest first, each with its real seat count and a join/leave control. They are the same `cowork_sessions` rows as `/sessions`, read through `v_cowork_session_listing`; joining goes through `join_cowork_session()`. "Host a meetup" opens the existing form with the activity and area prefilled. An empty list says no meetup is scheduled yet and offers hosting the first one. |
-| Connection game | `/irl/game` is an optional conversation starter with two modes — **Together** for the people in the room, **On my own** for the minutes before — and original prompts only. Previous, Next and Shuffle are real controls; nothing is stored, no profile data is read and no permission is requested. Every prompt can be passed on, which the card states. |
+| Connection game | `/irl/connection-game` is an optional conversation starter with two modes — **Together** for the people in the room, **On my own** for the minutes before — and original prompts only. Previous, Next and Shuffle are real controls; nothing is stored, no profile data is read and no permission is requested. Every prompt can be passed on, which the card states. |
+| My IRL | `/irl/my-activity` shows three real lists, scoped to the caller by RLS: the place in line (an **interest**, with "Open my line", "Change" and "Leave the line"), joined upcoming in-person meetups (a **confirmed seat**, with "Leave" to free it) and hosted upcoming meetups (the **organizer**, including a cancelled one, linking to its management controls). An empty list says so and offers the next real action; a failed read is an error, never an empty list. |
+| IRL meetup routes | `/irl/meetups`, `/irl/meetups/[id]` and `/irl/meetups/create` forward to `/sessions?format=in_person`, `/sessions/[id]` and `/sessions/new` with the activity and city preserved. They exist so IRL-shaped links resolve; the events system remains the only directory, detail and creation form. |
 | One live place | A member has at most one live line row. Getting in line again upserts it and moves the place to the new plan; leaving deletes it. A row expires after 12 hours (`IRL_LINE_TTL_HOURS`) and stops counting, so a line is a plan for the next few days, not a permanent status. |
 | Matching | Same city, same activity, at least one shared area, at least one shared day, and overlapping time of day unless either side left time open. Private profiles and blocked pairs are excluded, the caller is never returned, and the list is capped at 24. The database function re-derives the caller from `auth.uid()`; no parameter can ask for somebody else's matches. |
 | Real counts only | The activity cards say how many *other* members are waiting in that city, and the day cards how many chose that day. A failed read says the count is unavailable instead of drawing a zero; a real zero says nobody is waiting yet. |
@@ -305,7 +309,7 @@ then *Your communities* and *Feedback*.
 | Capability | Criteria |
 | --- | --- |
 | Desktop rail | `feed` ("Home") → `/feed`, `discover` ("Discovery") → `/discover`, `friends` ("Connections") → `/friends`, `irl` → `/irl`, `events` → `/sessions`, `messages` → `/messages`, plus the Account row for `/members/<own username>`. A destination is described once and every surface draws from that entry. |
-| IRL and Events | IRL is the line flow (`/irl`): city, activity, days, times and areas, then who is free nearby. Events is the scheduled meetups list (`/sessions`). They share a product question about meeting people, not a route or a table. |
+| IRL and Events | IRL is the in-person hub (`/irl`): city, activity, who is waiting, the line and the real meetups. Events is the scheduled meetups list (`/sessions`). They share a product question about meeting people, not a route or a table, and the IRL meetup routes redirect into `/sessions` rather than duplicating it. |
 | Messages | The viewer's own communities that have a conversation to open, read from `v_tribe_listing` where `message_count > 0` and ordered by the newest message. Each row opens that community's chat. There is no direct-message inbox; the page never pretends there is one. |
 | Your communities | Up to four real active memberships from `v_tribe_listing`, each linking to its community; the section heading itself is a real link to `/tribes`. A member with no active membership gets a link to the directory, never an invented row. |
 | Feedback | A real private form at `/feedback`, backed by `product_feedback` (migration `0019`). The action re-derives the author from the session; the note is readable only by its author and the operator, and is never posted to the feed. The rail carries it on desktop and the top-bar account menu carries it on a phone. |
