@@ -36,6 +36,7 @@ const PRODUCT_PREFIXES = [
   "/friends",
   "/settings",
   "/feedback",
+  "/admin",
   "/onboarding",
 ];
 

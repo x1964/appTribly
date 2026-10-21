@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { requestOriginFromHeaders } from "@/lib/request-origin-rules";
 
 /**
  * Absolute origin of the current request.
@@ -11,12 +12,10 @@ import { headers } from "next/headers";
  */
 export async function getRequestOrigin(): Promise<string> {
   const headerList = await headers();
-  const origin = headerList.get("origin");
-  if (origin) return origin.replace(/\/$/, "");
-
-  const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
-  const protocol = headerList.get("x-forwarded-proto") ?? "http";
-  if (host) return `${protocol}://${host}`;
-
-  return "http://localhost:3000";
+  return requestOriginFromHeaders({
+    origin: headerList.get("origin"),
+    forwardedHost: headerList.get("x-forwarded-host"),
+    host: headerList.get("host"),
+    forwardedProtocol: headerList.get("x-forwarded-proto"),
+  });
 }
