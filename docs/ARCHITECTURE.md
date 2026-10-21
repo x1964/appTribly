@@ -856,6 +856,12 @@ The desktop rail is the design reference's full list, in this order:
 | `tribes` | Communities | `/tribes` | Listed in the rail's *Your communities* section, not as a row |
 | `profile` | Account | `/members/<own username>` | The Account row, drawn by the shared account menu |
 
+The **mobile bottom bar** is five of those destinations, in this order:
+**Home · Connections · IRL · Events · Account**. It is the phone's whole
+destination set, so Discovery, Messages and Communities are the three the bar
+leaves out and the rail keeps. `mobileNavItems()` maps the five onto the viewer's
+real destinations; the fallback case is described above.
+
 *IRL* is its own flow (`/irl`) and *Events* is the real `cowork_sessions` read
 model (`/sessions`): the line answers "who is free near me?" while the calendar
 answers "what is scheduled?". They share members and cities, not a route or a
@@ -880,7 +886,8 @@ different name.
 Only `friends`, `irl`, `events`, `messages` and `profile` need the viewer's own
 profile row; `feed`, `discover` and `tribes` need only a session. A viewer without a
 profile row therefore gets those three rather than a link that could not resolve,
-and the same rule drops the personal entries from the bottom bar.
+and `mobileNavItems()` falls the bottom bar back to the same three instead of
+rendering a one-item strip.
 
 The rail still carries **navigation and the member, and nothing else**. It used to
 open with a *New post* button and a second focus-timer trigger, and both were
@@ -889,10 +896,11 @@ where am I, and where can I go — harder to read. The timer opens from the top 
 at every width (`features/focus/`), and the composer lives at the top of the feed
 (`COMPOSER_HREF` is `/feed#composer`), which the feed's own write links point at.
 Below `md` the bar's control before the account menu is a **Messages** shortcut,
-not a compose button: Messages is the one rail destination the phone's
-five-item bottom bar leaves out, and the composer needs no door of its own because
-the feed — the bottom bar's first destination — opens on it. So writing a post is
-the feed at every width; there is only one posting flow.
+not a compose button: Messages is one of the three rail destinations the phone's
+bottom bar leaves out (with Discovery and Communities), and the shortcut keeps the
+inbox a tap away. The composer needs no door of its own because the feed — the
+bottom bar's first destination — opens on it. So writing a post is the feed at
+every width; there is only one posting flow.
 
 The rail is one continuous list, not a set of headings: the six rows above, then
 the Account row, a hairline, the member's actual communities (up to four, from

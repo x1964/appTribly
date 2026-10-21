@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  MOBILE_NAV_IDS,
   activeNavItemId,
+  mobileNavItems,
   navigationItems,
-  type NavigationItem,
   type ShellUser,
 } from "@/components/layout/navigation";
 import { cn } from "@/lib/utils";
@@ -18,25 +17,22 @@ import { cn } from "@/lib/utils";
  * one tap each, an icon plus a readable label, and a 60px-tall target for every
  * item. It renders from the same navigation configuration and the same
  * active-state rule as the desktop sidebar, so the two can never disagree about
- * where "Communities" goes or which destination is current.
+ * where "IRL" goes or which destination is current.
  *
- * It is only mounted below the `md` breakpoint (the tablet rail takes over from
- * there), sits above page content in the stacking order, and the product layout
- * reserves its height at the bottom of the page so no post or comment form is
- * ever hidden behind it.
+ * The list is Home · Connections · IRL · Events · Account. It is only mounted
+ * below the `md` breakpoint (the tablet rail takes over from there), sits above
+ * page content in the stacking order, and the product layout reserves its height
+ * at the bottom of the page so no post or comment form is ever hidden behind it.
  *
  * The links carry no horizontal padding on purpose. At 320px the five equal
- * columns are 64px wide and the longest label, "Communities", needs 63px; even
- * 2px of padding would truncate it.
+ * columns are 64px wide and the longest label, "Connections", needs about 63px;
+ * even 2px of padding would truncate it.
  */
 export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
   const pathname = usePathname();
   const items = navigationItems(user);
   const activeId = activeNavItemId(pathname, items);
-
-  const destinations = MOBILE_NAV_IDS.map((id) =>
-    items.find((item) => item.id === id),
-  ).filter((item): item is NavigationItem => Boolean(item));
+  const destinations = mobileNavItems(items);
 
   return (
     <nav

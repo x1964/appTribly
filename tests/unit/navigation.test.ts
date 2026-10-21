@@ -4,6 +4,7 @@ import {
   activeNavItemId,
   groupItems,
   isNavItemActive,
+  mobileNavItems,
   navigationItems,
   pageTitleFor,
   profileHref,
@@ -77,18 +78,28 @@ describe("navigationItems", () => {
 
   it("only points the bottom bar at destinations that exist for that viewer", () => {
     // The desktop rail is wider than the phone's five-item bar. The bar keeps
-    // its five, and every one must still be a real destination for a signed-in
-    // member…
+    // its five, in this order, and every one must still be a real destination
+    // for a signed-in member…
     const signedInIds = SIGNED_IN.map((item) => item.id);
+    expect(MOBILE_NAV_IDS).toEqual(["feed", "friends", "irl", "events", "profile"]);
     expect(MOBILE_NAV_IDS).toHaveLength(5);
     expect(MOBILE_NAV_IDS.every((id) => signedInIds.includes(id))).toBe(true);
+    expect(mobileNavItems(SIGNED_IN).map((item) => item.id)).toEqual(MOBILE_NAV_IDS);
 
-    // …and the two that need a username drop out for a viewer without a profile
-    // rather than becoming a dead link.
+    // …and the four that need a username drop out for a viewer without a
+    // profile rather than becoming a dead link, leaving the bar on the three
+    // destinations that need only a session instead of a one-item strip.
     const signedOutIds = SIGNED_OUT.map((item) => item.id);
     expect(MOBILE_NAV_IDS.filter((id) => !signedOutIds.includes(id))).toEqual([
       "friends",
+      "irl",
+      "events",
       "profile",
+    ]);
+    expect(mobileNavItems(SIGNED_OUT).map((item) => item.id)).toEqual([
+      "feed",
+      "discover",
+      "tribes",
     ]);
   });
 });

@@ -311,8 +311,9 @@ then *Your communities* and *Feedback*.
 | Renamed, not duplicated | "Connections" is the existing `/friends` screen and model — the friendship requests and the member's own friends — renamed on the surface only. No second friendship system was created to match the label. |
 | Account is your profile | Discovery is the directory of *other* people, so the Account destination is the member's own profile. A separate public directory would be a second Discovery under a different name. |
 | Secondary stays reachable | Settings, Trust & safety, Edit profile and Your profile live in the account menu, and the notification bell keeps its place in the top navbar. The dashboard remains available at `/dashboard`, while onboarding and authentication now land on the feed. |
-| Mobile | The bottom bar stays at exactly five — Home · Discovery · Connections · Communities · Account — in that order, with an icon and a truncating label per item, a 60px target, an active marker tied to the route, and safe-area padding; the product layout reserves the bar's height at the bottom of every page so no card or form action is covered. IRL, Events and Messages are desktop-rail destinations. |
+| Mobile | The bottom bar stays at exactly five — Home · Connections · IRL · Events · Account — in that order, with an icon and a truncating label per item, a 60px target, an active marker tied to the route, and safe-area padding; the product layout reserves the bar's height at the bottom of every page so no card or form action is covered. Discovery, Messages and Communities remain desktop-rail destinations, with Messages also on the mobile top bar. |
 | Narrow widths | Labels shrink rather than overflow; every one of the five bottom-bar destinations stays present down to the smallest supported width. The rail collapses to icons below `lg`, with tooltips and accessible names. |
+| No profile row | A signed-in account whose profile row does not exist yet cannot open Connections, IRL, Events or Account, so the bottom bar shows the three destinations that need only a session (Home · Discovery · Communities) instead of shrinking to one item. |
 
 ### 4.15 Circles
 

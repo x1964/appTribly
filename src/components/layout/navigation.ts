@@ -27,7 +27,7 @@ export { MESSAGES_HREF };
  *
  * The mobile bottom bar stays at exactly **five destinations**, in this order:
  *
- *   Home · Discovery · Connections · Communities · Account
+ *   Home · Connections · IRL · Events · Account
  *
  * The desktop rail is the full reference: Home, Discovery, Connections, IRL,
  * Events, Messages and Account, followed by the member's own communities and the
@@ -35,7 +35,9 @@ export { MESSAGES_HREF };
  * from the calendar: "who is free near me?" rather than "what is scheduled?".
  * Events remains the real sessions list; Messages is the community-chat inbox.
  * The destination ids stay stable route names; the labels are the surface the
- * design reference draws.
+ * design reference draws. Discovery, Messages and Communities are the three rail
+ * destinations the phone bar leaves out, so `mobileNavItems()` is the seam that
+ * maps the bar's five onto whatever the viewer can actually open.
  *
  * Everything else is secondary and lives in the account menu (Settings, Trust &
  * safety, Edit profile, Your profile) or is reached from a destination itself
@@ -108,17 +110,53 @@ export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
 ];
 
 /**
- * Destinations in the mobile bottom bar, in order. The desktop rail is longer
- * (IRL, Events and Messages are rail-only), but these five are the phone's whole
- * destination set.
+ * Destinations in the mobile bottom bar, in order: the three places a member
+ * goes to *do* something (their feed, their people, meeting up) and the two the
+ * bar exists to keep one tap away (what is scheduled, and their own account).
+ * The desktop rail is longer (Discovery, Messages and Communities), but these
+ * five are the phone's whole destination set.
  */
 export const MOBILE_NAV_IDS: ReadonlyArray<NavItemId> = [
   "feed",
-  "discover",
   "friends",
-  "tribes",
+  "irl",
+  "events",
   "profile",
 ];
+
+/**
+ * What the phone bar shows a signed-in account whose profile row does not exist
+ * yet — during onboarding, for example. Four of the five above need a username
+ * to resolve, so the bar would otherwise be a single Home item; these three need
+ * only a session.
+ */
+const MOBILE_FALLBACK_IDS: ReadonlyArray<NavItemId> = ["feed", "discover", "tribes"];
+
+/** The items for one id list, in that order, skipping ids this viewer lacks. */
+function itemsForIds(
+  items: readonly NavigationItem[],
+  ids: ReadonlyArray<NavItemId>,
+): NavigationItem[] {
+  return ids.flatMap((id) => {
+    const item = items.find((candidate) => candidate.id === id);
+    return item ? [item] : [];
+  });
+}
+
+/**
+ * The phone bar's destinations for this viewer.
+ *
+ * Every one of the five is a real destination for a member with a profile. A
+ * viewer without one cannot open Connections, IRL, Events or Account at all, so
+ * the bar falls back to the three browsable destinations rather than shrinking
+ * to a one-item strip.
+ */
+export function mobileNavItems(items: readonly NavigationItem[]): NavigationItem[] {
+  const preferred = itemsForIds(items, MOBILE_NAV_IDS);
+  if (preferred.length === MOBILE_NAV_IDS.length) return preferred;
+
+  return itemsForIds(items, MOBILE_FALLBACK_IDS);
+}
 
 /**
  * The composer lives at the top of the feed and carries this id, so every
