@@ -1,11 +1,38 @@
 import type { NextConfig } from "next";
 
+/**
+ * Defense in depth for the browser boundary. The application still validates
+ * every write on the server and in RLS, but this prevents a markup injection
+ * from loading arbitrary active content, embedding the product, or submitting
+ * a form off-site.
+ *
+ * Next emits inline bootstrap markup for App Router pages, so a nonce-based
+ * policy would require making the currently static/PPR routes dynamic. Keep
+ * the application's rendering model intact while limiting all other resource
+ * classes to the origins it actually uses.
+ */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "img-src 'self' blob: data: https://*.supabase.co",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com",
+  "font-src 'self'",
+  // Next.js App Router currently needs inline bootstrap scripts and styles.
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 const nextConfig: NextConfig = {
   async headers() {
     return [
       {
         source: "/:path*",
         headers: [
+          { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

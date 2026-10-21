@@ -118,7 +118,7 @@ describe("feed vocabulary", () => {
     expect(feedTabLabel("egypt")).toBe("Egypt");
     expect(feedTabLabel("alexandria")).toBe("Alexandria");
     expect(feedTabLabel("communities")).toBe("Communities");
-    expect(feedTabLabel("friends")).toBe("Friends");
+    expect(feedTabLabel("friends")).toBe("Connections");
     expect(feedTabLabel("just-you")).toBe("Just You");
   });
 

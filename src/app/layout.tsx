@@ -4,6 +4,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
 import "./globals.css";
 
+const PRODUCTION_ORIGIN = "https://triblly.vercel.app";
+
 /*
  * Manrope carries the whole product: it is a variable font, so every weight the
  * design system uses (400/500/600/700) comes from one self-hosted file with no
@@ -35,6 +37,7 @@ export const metadata: Metadata = {
   title: APP_NAME,
   description: APP_DESCRIPTION,
   applicationName: APP_NAME,
+  metadataBase: new URL(PRODUCTION_ORIGIN),
   // English/LTR only in this version; Arabic and RTL are an explicitly deferred
   // feature rather than a half-finished one (see docs/PRODUCT_SPEC.md).
   other: { "content-language": "en" },

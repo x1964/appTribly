@@ -31,10 +31,10 @@ describe("what a notification says", () => {
 
   it("describes the two friendship kinds", () => {
     expect(notificationAction({ kind: "friend_request", subjectTribeName: null })).toBe(
-      "asked to be your friend",
+      "asked to connect",
     );
     expect(notificationAction({ kind: "friend_accepted", subjectTribeName: null })).toBe(
-      "accepted your friend request",
+      "accepted your connection request",
     );
   });
 

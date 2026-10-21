@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   BookOpen,
   CheckCircle2,
@@ -19,6 +20,27 @@ import {
   INTEREST_GROUPS,
   INTEREST_OPTIONS,
 } from "@/lib/constants";
+
+export const metadata: Metadata = {
+  title: "Tribly | Find your people through what you love",
+  description: APP_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: APP_NAME,
+    title: "Tribly | Find your people through what you love",
+    description: APP_DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary",
+    title: "Tribly | Find your people through what you love",
+    description: APP_DESCRIPTION,
+  },
+};
 
 const STEPS = [
   {

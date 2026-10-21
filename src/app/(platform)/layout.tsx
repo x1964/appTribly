@@ -1,4 +1,13 @@
+import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/app-shell";
+
+/** Member and workspace pages must never become public search landing pages. */
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 /**
  * Product shell.

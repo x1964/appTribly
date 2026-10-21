@@ -1,3 +1,13 @@
+import type { Metadata } from "next";
+
+/** Authentication pages are functional entry points, not search results. */
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 /**
  * Focused shell for authentication screens: no product navigation, because the
  * visitor is not signed in yet.
