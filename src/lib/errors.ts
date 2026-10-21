@@ -83,6 +83,9 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   MEETING_LINK_REQUIRES_ONLINE_SESSION: "Meeting links only apply to online sessions.",
   LOCATION_LOOKS_LIKE_PRIVATE_ADDRESS:
     "For safety, in-person sessions must use a public venue or a general area, not a private address.",
+  SESSION_CITY_REQUIRED:
+    "Add the city or area this meetup is in so members nearby can find it.",
+  SESSION_CITY_REQUIRES_IN_PERSON: "Only in-person meetups have a city.",
 };
 
 /** Postgres error codes we can explain better than the raw driver message. */

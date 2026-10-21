@@ -103,10 +103,11 @@ export function AccountMenu({
       }
     }
 
-    // The rail's account row sits inside a scrolling column, so its panel is
-    // portalled and fixed. Scrolling or resizing would leave a fixed panel
-    // pointing at the wrong row, so close it rather than chase the trigger.
-    // Scrolling inside the panel itself is fine.
+    // The rail's account row sits inside the nav, which becomes a scrolling
+    // column on very short viewports, so its panel is portalled and fixed.
+    // Scrolling or resizing would leave a fixed panel pointing at the wrong
+    // row, so close it rather than chase the trigger. Scrolling inside the
+    // panel itself is fine.
     function handleViewportChange(event?: Event) {
       if (
         event &&
@@ -144,10 +145,16 @@ export function AccountMenu({
       const rect = triggerRef.current.getBoundingClientRect();
       const panelWidth = 240;
       const gutter = 8;
+      // Open outside the rail, not outside the row: the row is inset by the
+      // rail's own 12px padding, and anchoring to its right edge would put the
+      // panel on top of the rail's border. The rail's edge is the seam the
+      // member reads as "outside the sidebar".
+      const railRight =
+        triggerRef.current.closest("aside")?.getBoundingClientRect().right ?? rect.right;
       setPortalPosition({
         top: Math.max(gutter, Math.min(rect.top, window.innerHeight - 360)),
         left: Math.min(
-          rect.right + gutter,
+          railRight + gutter,
           Math.max(gutter, window.innerWidth - panelWidth - gutter),
         ),
       });
@@ -235,11 +242,11 @@ export function AccountMenu({
         className={cn(
           "flex items-center gap-2 rounded-xl text-sm font-medium transition-colors",
           TRIGGER_CLASS[variant],
-          variant === "sidebar" && "gap-3 lg:gap-6",
+          variant === "sidebar" && "gap-3 lg:gap-5",
           variant === "sidebar" &&
             (collapsed
               ? "h-14 justify-center px-2"
-              : "h-14 justify-center px-2 text-base lg:justify-start lg:px-3"),
+              : "h-14 justify-center px-2 text-[17px] lg:justify-start lg:px-3"),
           variant === "sidebar" &&
             (active
               ? "bg-slate-100 font-semibold text-brand-700"
@@ -253,9 +260,11 @@ export function AccountMenu({
           // On the bar the tile is 40px, so the picture fills it at 32 + 4 + 4.
           // In the rail the row is 56px, so the picture gets a 40px ring that
           // matches the reference's account row.
+          // The reference puts a brand-500 ring around the picture in every
+          // state, not only while the account is the current page. The tile and
+          // the label carry the active state; the ring is the row's identity.
           className={cn(
-            variant === "sidebar" && "size-10 ring-2",
-            variant === "sidebar" && (active ? "ring-brand-300" : "ring-slate-200"),
+            variant === "sidebar" && "size-10 ring-2 ring-brand-500",
           )}
         />
         {variant === "sidebar" ? (

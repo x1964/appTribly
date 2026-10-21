@@ -9,6 +9,7 @@ import {
   PROFILE_VISIBILITY_OPTIONS,
   PROJECT_STATUSES,
   REPORT_REASONS,
+  SESSION_CATEGORIES,
   SESSION_FORMATS,
   SKILL_CATEGORIES,
   TASK_STATUSES,
@@ -89,6 +90,10 @@ export const tribeVisibilityLabel = (value: string | null | undefined) =>
 
 export const sessionFormatLabel = (value: string | null | undefined) =>
   findLabel(SESSION_FORMATS, value);
+
+/** "Coffee & conversation" — the activity kind shown on a meetup. */
+export const sessionCategoryLabel = (value: string | null | undefined) =>
+  findLabel(SESSION_CATEGORIES, value, "Meetup");
 
 export const visibilityLabel = (value: string | null | undefined) =>
   findLabel(PROFILE_VISIBILITY_OPTIONS, value);

@@ -525,6 +525,168 @@ export const SESSION_FORMATS = [
   { value: "in_person", label: "In person" },
 ] as const;
 
+/**
+ * What kind of meetup a session is.
+ *
+ * This is the IRL discovery axis, so it is deliberately about *doing something
+ * together* rather than about a skill: a study session and a board-game night
+ * are different plans even when both mention the same topic tag. `coworking` is
+ * the default because the feature started as collaborative working sessions and
+ * every row that predates 0023 really is one.
+ *
+ * Mirrors `cowork_sessions_activity_category_valid` in
+ * supabase/migrations/0023_irl_meetup_categories.sql - change one and you must
+ * ship the other, or the database rejects the value.
+ */
+export const SESSION_CATEGORIES = [
+  { value: "coworking", label: "Coworking" },
+  { value: "coffee", label: "Coffee & conversation" },
+  { value: "study", label: "Study session" },
+  { value: "outdoors", label: "Walk or run" },
+  { value: "games", label: "Games night" },
+  { value: "creative", label: "Creative workshop" },
+  { value: "community", label: "Community gathering" },
+  { value: "food", label: "Food & drink" },
+  { value: "wellness", label: "Wellness & movement" },
+] as const;
+
+export type SessionCategory = (typeof SESSION_CATEGORIES)[number]["value"];
+
+export const SESSION_CATEGORY_VALUES = SESSION_CATEGORIES.map(
+  (category) => category.value,
+) as [SessionCategory, ...SessionCategory[]];
+
+/**
+ * How far ahead the IRL list may look.
+ *
+ * Rolling windows rather than calendar days: the browser knows the member's time
+ * zone and the database does not, so "next 7 days" is a fact both agree on while
+ * "today" or "this weekend" would silently change meaning by an hour or two.
+ */
+export const SESSION_DATE_WINDOWS = [
+  { value: "any", label: "Any time", days: null },
+  { value: "week", label: "Next 7 days", days: 7 },
+  { value: "month", label: "Next 30 days", days: 30 },
+] as const;
+
+export type SessionDateWindow = (typeof SESSION_DATE_WINDOWS)[number]["value"];
+
+export const SESSION_DATE_WINDOW_VALUES = SESSION_DATE_WINDOWS.map(
+  (window) => window.value,
+) as [SessionDateWindow, ...SessionDateWindow[]];
+
+/** Mirrors `cowork_sessions_city_length` in 0023. */
+export const SESSION_CITY_LENGTH = { min: 2, max: 80 } as const;
+
+/**
+ * The cities the IRL line is open in, and the areas inside each one.
+ *
+ * This is product configuration, not member data: a city is a place Tribly is
+ * prepared to match people in, and an area is the coarsest place a member is
+ * asked to share. Nothing here is a claim about how many people or meetups
+ * exist — every count drawn beside it comes from the database.
+ *
+ * `value` is stored, `label` is drawn. Adding a city or an area is a change to
+ * this list (the database stores whatever the form validated, so no migration is
+ * needed for a new area); removing one leaves existing queue rows that the
+ * interface simply stops offering.
+ */
+export const IRL_CITIES = [
+  {
+    value: "alexandria",
+    label: "Alexandria",
+    country: "Egypt",
+    areas: [
+      { value: "downtown", label: "Downtown" },
+      { value: "stanley-gleem", label: "Stanley & Gleem" },
+      { value: "roushdy", label: "Roushdy" },
+      { value: "smouha", label: "Smouha" },
+      { value: "montaza", label: "Montaza" },
+    ],
+  },
+  {
+    value: "cairo",
+    label: "Cairo",
+    country: "Egypt",
+    areas: [
+      { value: "downtown-cairo", label: "Downtown Cairo" },
+      { value: "zamalek", label: "Zamalek" },
+      { value: "maadi", label: "Maadi" },
+      { value: "heliopolis", label: "Heliopolis" },
+      { value: "nasr-city", label: "Nasr City" },
+      { value: "new-cairo", label: "New Cairo" },
+    ],
+  },
+] as const;
+
+export type IrlCityValue = (typeof IRL_CITIES)[number]["value"];
+
+export const IRL_CITY_VALUES = IRL_CITIES.map((city) => city.value) as [
+  IrlCityValue,
+  ...IrlCityValue[],
+];
+
+/**
+ * When in the week a member is free.
+ *
+ * Multi-select, at least one. Stored as a text array so "both" is two facts
+ * rather than a third value that every query has to translate.
+ * Mirrors `irl_queue_entries_days_valid` in 0024.
+ */
+export const IRL_DAYS = [
+  { value: "weekday", label: "Weekday", hint: "Monday through Friday", initial: "W" },
+  { value: "weekend", label: "Weekend", hint: "Saturday or Sunday", initial: "S" },
+] as const;
+
+export type IrlDay = (typeof IRL_DAYS)[number]["value"];
+
+export const IRL_DAY_VALUES = IRL_DAYS.map((day) => day.value) as [IrlDay, ...IrlDay[]];
+
+/**
+ * Rough time-of-day preferences. Optional on purpose: a member who does not
+ * mind should not have to invent an answer.
+ *
+ * Mirrors `irl_queue_entries_times_valid` in 0024.
+ */
+export const IRL_TIMES = [
+  { value: "morning", label: "Morning", emoji: "🌅" },
+  { value: "afternoon", label: "Afternoon", emoji: "☀️" },
+  { value: "evening", label: "Evening", emoji: "🌙" },
+] as const;
+
+export type IrlTime = (typeof IRL_TIMES)[number]["value"];
+
+export const IRL_TIME_VALUES = IRL_TIMES.map((time) => time.value) as [
+  IrlTime,
+  ...IrlTime[],
+];
+
+/** How many areas one member may pick. Mirrors the array check in 0024. */
+export const IRL_MAX_AREAS = 8;
+
+/**
+ * How long a place in the line stays live.
+ *
+ * A line is a plan for the next few days, not a permanent status, so an entry
+ * that nobody refreshed stops counting. Opening the line page or changing the
+ * plan refreshes it; leaving deletes it.
+ */
+export const IRL_LINE_TTL_HOURS = 12;
+
+/**
+ * How often the waiting page re-reads the line while it is open.
+ *
+ * A plain interval rather than a Realtime subscription because the queue table
+ * is readable only by its owner; the page asks for the match list, which is a
+ * `security definer` read, on a slow poll. Twenty seconds is quick enough to
+ * feel live and slow enough not to hammer the database for a member who has the
+ * tab open all afternoon.
+ */
+export const IRL_LINE_REFRESH_SECONDS = 20;
+
+/** The most matched people one line screen draws. Mirrors the function's limit. */
+export const IRL_MATCH_LIMIT = 24;
+
 export const SESSION_DURATION_OPTIONS = [
   { value: 30, label: "30 minutes" },
   { value: 45, label: "45 minutes" },

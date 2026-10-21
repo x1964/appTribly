@@ -39,7 +39,7 @@ file itself so nobody "optimizes" an authorization check into it.
 
 ## 3. Row Level Security
 
-RLS is enabled on **all nineteen tables**. There are no permissive "allow
+RLS is enabled on **every product table**. There are no permissive "allow
 everything" policies, and no table is readable by the `anon` role.
 
 ```sql
@@ -67,6 +67,8 @@ alter table public.follows           enable row level security;
 alter table public.notifications     enable row level security;
 -- 0011, friendship
 alter table public.friendships       enable row level security;
+-- 0024, the IRL line
+alter table public.irl_queue_entries enable row level security;
 ```
 
 ### Policy summary
@@ -88,6 +90,7 @@ alter table public.friendships       enable row level security;
 | `follows` | — (no policy) | own edge, and only towards a member whose profile is readable — which already excludes a private profile and either direction of a block | — (no policy) | own edge |
 | `notifications` | your own inbox (`recipient_id = auth.uid()`) | — (no policy: the only writer is the `security definer` helper the 0010 triggers call) | your own rows, and through a **column-level grant `read_at` only**, so the kind, actor, subject and recipient cannot be rewritten | — (no policy) |
 | `friendships` | the rows you are part of (`requester_id = auth.uid() or addressee_id = auth.uid()`) — so "are those two friends?" is not a question anybody can ask about somebody else | — (no policy: the four `security definer` functions in 0011 are the only writers) | — (no policy: `pending` → `accepted` happens inside `respond_friend_request` / `send_friend_request`, so a member cannot write consent for the other one) | — (no policy: deleting a request or a friendship is `respond_friend_request`, `cancel_friend_request` or `remove_friend`) |
+| `irl_queue_entries` | **own row only** (`user_id = auth.uid()`) | own row only | own row only, and the policy re-checks `user_id = auth.uid()`, so a row cannot be reassigned | own row only |
 | `user_blocks` | rows you are part of | `blocker_id = auth.uid()` | — | your own blocks |
 | `user_reports` | your own reports | `reporter_id = auth.uid()` | — (revoked) | — (revoked) |
 | `tribe_messages` | active members of the tribe | own row, and only as an active member | — (revoked; append-only) | own message, or any message if you moderate |
@@ -391,6 +394,45 @@ Two consequences are deliberate and worth stating:
   which is the real answer to a member who keeps asking. This is a recorded gap,
   not an accident: a `declined` status would have to be readable by the person
   who was declined, and that is a worse disclosure than the one it prevents.
+
+### The IRL line (migration 0024)
+
+The line stores the coarsest place a member is asked to share — a city, a list of
+**areas** from the product's fixed list, and the days/times they are free. It never
+stores a street address, an exact location, a phone number or a message.
+
+* **One row per member.** `irl_queue_entries.user_id` is the primary key, and all
+  four policies require `user_id = auth.uid()`. A member cannot list the queue,
+  read somebody else's plan, or move their row onto another member.
+* **A write is a plain RLS write.** `joinIrlLineAction` upserts
+  `{ user_id: caller, ... }` with the cookie-bound client; the insert and update
+  policies check the same identity again. `leaveIrlLineAction` deletes only
+  `user_id = caller`. There is no actor parameter a caller could change.
+* **Counts identify nobody.** `irl_activity_waiting_counts` and
+  `irl_day_waiting_counts` are aggregate, exclude the caller
+  (`user_id is distinct from auth.uid()`), ignore expired rows and return only
+  `(activity|day, count)`.
+* **The one cross-member read is narrow.** `irl_line_matches()` is
+  `security definer` with `search_path = ''` and requires the caller to have a
+  live row. It returns only the fields the waiting screen draws (username,
+  display name, avatar path, the shared areas/days/times and waiting time),
+  excludes `profile_visibility = 'private'`, excludes either direction of a block
+  through `blocks_exist_between()`, excludes the caller, and caps the result at
+  24. It never returns a member's full area, day or time list beyond the overlap
+  the caller already holds.
+* **Privileges.** `anon` has no table privilege and no `execute` on any of the
+  three functions; `execute` is granted to `authenticated` only. The trigger
+  helper is revoked from both.
+* **No history.** Expired rows stop matching and are treated as absent; leaving
+  deletes the row rather than marking it `left`. The `status` column exists for
+  future matching work, not as an archive of where a member was willing to meet.
+
+All of this was reviewed in the SQL and in the hand-written types, but **has not
+been executed against Postgres in this checkout**: 0024 is unapplied and the RLS
+suite is still manual. The Vitest tests cover the pure rules and schemas, not the
+policies.
+
+
 
 ### Profile favourites (migration 0013)
 

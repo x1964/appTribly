@@ -65,10 +65,10 @@ export function AppSidebarFallback() {
   return (
     <div
       aria-hidden="true"
-      className="sticky top-0 hidden h-screen shrink-0 border-r border-slate-200 bg-white md:flex md:w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]"
+      className="sticky top-0 hidden h-dvh shrink-0 border-r border-slate-200 bg-white md:flex md:w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]"
     >
       <div className="flex h-[var(--shell-topbar-height)] w-full shrink-0 items-center px-2.5 lg:px-3">
-        <span className="h-10 w-full animate-pulse rounded-xl bg-slate-200/70" />
+        <span className="h-12 w-full animate-pulse rounded-xl bg-slate-200/70" />
       </div>
     </div>
   );

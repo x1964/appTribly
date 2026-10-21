@@ -1,5 +1,12 @@
 import type { Tables } from "@/types/database.types";
-import type { FriendshipStatus, NotificationKind } from "@/lib/constants";
+import type {
+  FriendshipStatus,
+  IrlDay,
+  IrlTime,
+  NotificationKind,
+  SessionCategory,
+  SessionDateWindow,
+} from "@/lib/constants";
 
 /**
  * Domain view models.
@@ -323,6 +330,10 @@ export type CoworkSessionSummary = {
   startsAt: string;
   durationMinutes: number;
   format: string;
+  /** The activity kind (0023): coworking, coffee, study, outdoors, games... */
+  activityCategory: string;
+  /** General area for an in-person meetup; null for online or pre-0023 rows. */
+  city: string | null;
   locationText: string | null;
   capacity: number;
   topicTags: string[];
@@ -333,6 +344,8 @@ export type CoworkSessionSummary = {
   isJoined: boolean;
   hostUsername: string | null;
   hostDisplayName: string | null;
+  /** Public Storage URL for the host's picture, or null. */
+  hostAvatarUrl: string | null;
   hostId: string;
 };
 
@@ -345,6 +358,43 @@ export type SessionParticipant = {
   primaryRole: string;
   experienceLevel: string | null;
   joinedAt: string;
+};
+
+/**
+ * The viewer's own place in an IRL line.
+ *
+ * One entry per member: joining a second plan replaces the first, which is what
+ * keeps "you're in line" a single, true sentence. Everything in it is chosen by
+ * the member on the flow's screens.
+ */
+export type IrlQueueEntry = {
+  city: string;
+  activityCategory: string;
+  days: IrlDay[];
+  times: IrlTime[];
+  areas: string[];
+  updatedAt: string;
+  expiresAt: string;
+};
+
+/**
+ * One member the database matched to the viewer's line.
+ *
+ * Only members who are themselves waiting in the same city, for the same
+ * activity, in at least one shared area and on a shared day are returned. Shared
+ * values are computed by the database so the interface can say *why* they match
+ * instead of drawing an unexplained score.
+ */
+export type IrlMatch = {
+  memberId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  sharedAreas: string[];
+  sharedDays: string[];
+  /** Empty when either side is open on time (no time preference). */
+  sharedTimes: string[];
+  waitingSince: string;
 };
 
 /**
@@ -530,6 +580,14 @@ export type TribeFilters = {
 export type CoworkSessionFilters = {
   q: string | null;
   format: string | null;
+  /** Activity kind (0023). Null means every kind. */
+  category: SessionCategory | null;
+  /** General area, matched exactly; null means every area. */
+  city: string | null;
+  /** Rolling date window for the upcoming view. */
+  within: SessionDateWindow;
+  /** Only meetups with a free seat. */
+  openOnly: boolean;
   tags: string[];
   when: "upcoming" | "past" | "hosting" | "joined";
   page: number;

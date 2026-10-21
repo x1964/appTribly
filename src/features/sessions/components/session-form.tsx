@@ -4,7 +4,13 @@ import { useActionState, useState } from "react";
 import { Globe, MapPin } from "lucide-react";
 import { createSessionAction, updateSessionAction } from "@/features/sessions/actions";
 import type { SessionFormDefaults } from "@/features/sessions/schemas";
-import { MAX_SESSION_TOPIC_TAGS, SESSION_CAPACITY, SESSION_DURATION_OPTIONS } from "@/lib/constants";
+import {
+  MAX_SESSION_TOPIC_TAGS,
+  SESSION_CAPACITY,
+  SESSION_CATEGORIES,
+  SESSION_CITY_LENGTH,
+  SESSION_DURATION_OPTIONS,
+} from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
@@ -110,6 +116,20 @@ export function SessionForm({
         />
       </div>
 
+      <SelectField
+        id="category"
+        name="category"
+        label="What kind of meetup is it?"
+        options={SESSION_CATEGORIES.map((category) => ({
+          value: category.value,
+          label: category.label,
+        }))}
+        defaultValue={defaults.category}
+        required
+        error={state.fieldErrors?.category}
+        hint="Members filter by this, so pick the plan rather than a topic: a study session is not the same plan as a games night."
+      />
+
       <fieldset className="flex flex-col gap-3">
         <legend className="text-sm font-medium text-slate-800">How will you meet?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -146,15 +166,29 @@ export function SessionForm({
       </fieldset>
 
       {format === "in_person" ? (
-        <TextField
-          id="locationText"
-          name="locationText"
-          label="Where are you meeting?"
-          defaultValue={defaults.locationText}
-          maxLength={240}
-          error={state.fieldErrors?.locationText}
-          hint="A public venue or a general area. Private addresses are rejected for everyone's safety."
-        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <TextField
+            id="city"
+            name="city"
+            label="City or area"
+            defaultValue={defaults.city}
+            required
+            maxLength={SESSION_CITY_LENGTH.max}
+            error={state.fieldErrors?.city}
+            hint="The area members browse by, not your address. For example: Manchester, or Kreuzberg, Berlin."
+          />
+
+          <TextField
+            id="locationText"
+            name="locationText"
+            label="Public place"
+            defaultValue={defaults.locationText}
+            required
+            maxLength={240}
+            error={state.fieldErrors?.locationText}
+            hint="A café, library, park or similar. Private addresses are rejected for everyone's safety."
+          />
+        </div>
       ) : (
         <TextField
           id="meetingUrl"
@@ -199,7 +233,7 @@ export function SessionForm({
         <SubmitButton pendingLabel="Saving…">{submitLabel}</SubmitButton>
         <p className="text-xs text-slate-500">
           {mode === "create"
-            ? "Members can join until the first seat is taken or the session starts."
+            ? "Members can join until every seat is taken or the meetup starts."
             : "Changes are visible to everyone who joined. They are not notified automatically."}
         </p>
       </div>

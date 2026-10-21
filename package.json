@@ -38,6 +38,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
+    "framer-motion": "^11.18.2",
     "libpg-query": "^18.1.5",
     "tailwindcss": "^4",
     "typescript": "^5",

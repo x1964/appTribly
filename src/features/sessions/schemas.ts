@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   MAX_SESSION_TOPIC_TAGS,
   SESSION_CAPACITY,
+  SESSION_CATEGORY_VALUES,
+  SESSION_CITY_LENGTH,
   SESSION_DURATION_VALUES,
   SESSION_FORMAT_VALUES,
 } from "@/lib/constants";
@@ -61,6 +63,15 @@ export const sessionSchema = z
         "Pick one of the offered durations.",
       ),
     format: z.enum(SESSION_FORMAT_VALUES),
+    /**
+     * The activity kind. Missing input falls back to `coworking` so a session
+     * created by an older client (or a test fixture) is still a valid coworking
+     * meetup; an unknown value is rejected rather than guessed.
+     */
+    category: z.enum(SESSION_CATEGORY_VALUES).default("coworking"),
+    city: optionalText(SESSION_CITY_LENGTH.max, "Keep the city or area under 80 characters.").default(
+      null,
+    ),
     locationText: optionalText(240, "Keep the location under 240 characters."),
     capacity: z.coerce
       .number()
@@ -81,6 +92,14 @@ export const sessionSchema = z
           message: "Say where you are meeting — a public venue or a general area.",
         });
       }
+
+      if (!value.city || value.city.length < SESSION_CITY_LENGTH.min) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["city"],
+          message: "Say which city or area this meetup is in, so members nearby can find it.",
+        });
+      }
       return;
     }
 
@@ -89,6 +108,14 @@ export const sessionSchema = z
         code: "custom",
         path: ["locationText"],
         message: "Online sessions have no physical location. Leave this empty.",
+      });
+    }
+
+    if (value.city) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["city"],
+        message: "Online sessions have no city. Leave this empty.",
       });
     }
   });
@@ -101,6 +128,8 @@ export type SessionFormDefaults = {
   startsAt: string | null;
   durationMinutes: number;
   format: string;
+  category: string;
+  city: string;
   locationText: string;
   capacity: number;
   topicTags: string[];
@@ -121,6 +150,8 @@ export function sessionFormValues(formData: FormData) {
     startsAt: formValue(formData, "startsAtUtc"),
     durationMinutes: formValue(formData, "durationMinutes"),
     format: formValue(formData, "format") || "online",
+    category: formValue(formData, "category") || "coworking",
+    city: formValue(formData, "city"),
     locationText: formValue(formData, "locationText"),
     capacity: formValue(formData, "capacity"),
     topicTags: formData.getAll("topicTags").filter((v): v is string => typeof v === "string"),

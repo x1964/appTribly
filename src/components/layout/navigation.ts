@@ -31,8 +31,9 @@ export { MESSAGES_HREF };
  *
  * The desktop rail is the full reference: Home, Discovery, Connections, IRL,
  * Events, Messages and Account, followed by the member's own communities and the
- * Feedback link. IRL opens the real sessions list filtered to in-person
- * meetups and Events opens the same list; Messages is the community-chat inbox.
+ * Feedback link. IRL opens the line flow (`/irl`), which is a different question
+ * from the calendar: "who is free near me?" rather than "what is scheduled?".
+ * Events remains the real sessions list; Messages is the community-chat inbox.
  * The destination ids stay stable route names; the labels are the surface the
  * design reference draws.
  *
@@ -128,8 +129,8 @@ export const COMPOSER_HREF = "/feed#composer";
 
 export const DISCOVER_HREF = "/discover";
 
-/** The real in-person sessions list, which the rail labels IRL. */
-export const IRL_HREF = "/sessions?format=in_person";
+/** The IRL line: city, activity, when and where, then who is free nearby. */
+export const IRL_HREF = "/irl";
 
 /** The real sessions list, which the rail labels Events. */
 export const EVENTS_HREF = "/sessions";
@@ -180,9 +181,9 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       match: "prefix",
     });
 
-    // IRL and Events are the same real sessions read model seen through two
-    // honest lenses: the in-person ones, and every one. Both are queries on
-    // `/sessions`, so neither invents a second events feature.
+    // IRL is its own flow (`/irl`) because its question is "who is free near
+    // me?", while Events is the scheduled meetups list. They share the queue
+    // data, not a route.
     items.push(
       {
         id: "irl",
@@ -292,12 +293,15 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/friends", title: "Connections", exact: true },
   { path: "/friends/circles/join", title: "Join a circle" },
   { path: "/friends/circles", title: "Circle" },
+  { path: "/irl/line", title: "In line", exact: true },
+  { path: "/irl", title: "IRL", exact: true },
+  { path: "/irl", title: "Find your people" },
   { path: "/tribes", title: "Communities", exact: true },
   { path: "/tribes/new", title: "Start a community" },
   { path: "/tribes", title: "Community" },
-  { path: "/sessions", title: "Coworking sessions", exact: true },
-  { path: "/sessions/new", title: "Host a session" },
-  { path: "/sessions", title: "Session" },
+  { path: "/sessions", title: "Events", exact: true },
+  { path: "/sessions/new", title: "Host an event" },
+  { path: "/sessions", title: "Meetup" },
   { path: "/members", title: "Profile" },
   { path: "/account", title: "Edit profile" },
   { path: "/settings", title: "Settings" },

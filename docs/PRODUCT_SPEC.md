@@ -34,9 +34,11 @@ pieces:
 3. **Communities (tribes)** — a community is a room for one interest
    ("Photography", "Rust Cairo"), with real membership, moderation roles and
    an ownership rule. Communities are browsable by interest from the directory.
-4. **Coworking sessions** — time-boxed working sessions with a host, a capacity
-   and a participant list. Optional meeting link, visible only to the host and
-   the members who joined.
+4. **Sessions and IRL meetups** — time-boxed sessions with a host, a capacity and
+   a participant list, either online or in a public place. The in-person lens
+   adds activity categories, a browsable city, date and free-seat filters, and a
+   safety card. Optional meeting link, visible only to the host and the members
+   who joined.
 
 Underlying all four: **trust & safety** — blocking and reporting that are
 actually enforced, not decorative.
@@ -138,18 +140,36 @@ settings tab. Everything is built on the same membership row.
 | Board | Three columns (to do / in progress / done), an optional project, an optional assignee who must be a member, an optional due date, and an honest "Overdue" marker. Any member can move a task; only its creator or a moderator can delete it. |
 | Activity | Shown only from real data: the last message time on the directory card, and the message count on the overview. There is no invented "active" badge. |
 
-### 4.6 Coworking sessions
+### 4.6 Sessions, IRL meetups and the line
+
+There are two ways into real-world meeting. `/sessions` is **Events** (online and
+in person), the scheduled meetups list. `/irl` is the **line**: a member says
+which city, activity, days, times and areas work for them, and the database
+returns other members whose live line overlaps. `/sessions?format=in_person`
+remains the calendar lens on the same meetup model, reached from the line flow
+and from the old IRL hero. There is no second meetup table, route or
+participation path for scheduled meetups.
 
 | Capability | Criteria |
 | --- | --- |
-| Host a session | Title, description, start time, duration (15–480 min, in 15-minute steps), format (online / in person), capacity (2–100), topic tags. |
+| Host a session | Title, description, start time, duration (15–480 min, in 15-minute steps), format (online / in person), activity category, capacity (2–100), topic tags. An in-person meetup also names a **city or area** and a public venue. |
+| Activity category | One of the `SESSION_CATEGORIES` values — coworking, coffee, study, outdoors, games, creative, community, food or wellness. A stable slug in the database, a label and an icon in the interface. Existing rows are `coworking`. |
+| IRL discovery | Category chips, a search across title, description, city and venue, an area select built only from cities that currently have an upcoming meetup, rolling date windows (next 7 or 30 days), a free-seat toggle, topic filters and the Upcoming / Past / Hosting / Joined views. Every control is a real query parameter, so a filtered view is a shareable URL that works without JavaScript. |
+| The line flow | City → activity → days → time of day (optional) → areas. The answers travel in the query string, so every step is a shareable URL and Back works. The final screen draws the city map and real area chips; "Get in line" writes one row per member. |
+| One live place | A member has at most one live line row. Getting in line again upserts it and moves the place to the new plan; leaving deletes it. A row expires after 12 hours (`IRL_LINE_TTL_HOURS`) and stops counting, so a line is a plan for the next few days, not a permanent status. |
+| Matching | Same city, same activity, at least one shared area, at least one shared day, and overlapping time of day unless either side left time open. Private profiles and blocked pairs are excluded, the caller is never returned, and the list is capped at 24. The database function re-derives the caller from `auth.uid()`; no parameter can ask for somebody else's matches. |
+| Real counts only | The activity cards say how many *other* members are waiting in that city, and the day cards how many chose that day. A failed read says the count is unavailable instead of drawing a zero; a real zero says nobody is waiting yet. |
+| Waiting screen | "You're in line" shows the plan, the real matched members (name, avatar, shared area and days), a "Leave the line" action, "Invite friends" (native share or a copied `/irl` link) and a "Check now" refresh. The page re-reads every 20 seconds while visible; it says so rather than implying live presence. |
+| Ordering | Upcoming meetups are soonest first; past and personal views are newest first. Ordering is deterministic by `(starts_at, id)`. |
 | Schedule validity | A session cannot start in the past or more than a year ahead, and cancelling a past session stays legal. |
-| Join / leave | Through `join_cowork_session()` / `leave_cowork_session()`. The session row is locked, so **capacity can never be oversold** even if two members join at once. Joining twice does not consume two seats. |
+| Join / leave | Through `join_cowork_session()` / `leave_cowork_session()`. The session row is locked, so **capacity can never be oversold** even if two members join at once. Joining twice does not consume two seats; the database returns the same membership. |
 | Participation rules | The host cannot join their own session; a cancelled or already-started session cannot be joined; a member cannot join across a block. |
-| Seats | "N of M places taken" is shown honestly, and a full session says so. |
+| Seats | "N of M seats left" is shown honestly, a full meetup says so, a finished one says how many joined, and a cancelled one says it has no seats. |
 | Meeting link | Optional URL, **readable only by the host and members who joined**. Rejected for in-person sessions. |
-| Participant list | Visible to the host and to participants. |
-| In-person safety | An in-person session must name a public venue; a trigger rejects values that look like a private address. |
+| Participant list | Visible to the host and to participants. Everyone else sees the real joined count, not names. |
+| In-person safety | An in-person meetup must name a public venue; a trigger rejects values that look like a private address. The city is a coarser discovery field, never a home address. The detail page carries a short safety card and the existing private report flow. |
+| Empty, error and past states | A skeleton covers the initial read; a failed read says so instead of drawing an empty list; an empty filtered view offers a reset; hosting/joined/past have their own empty copy; cancelled, full, joined, hosting and finished meetups each have a distinct state on the card and detail page. A line with no matches says the member is first rather than looking broken. |
+| Migration state | `0023_irl_meetup_categories.sql` adds `activity_category`, `city`, the area trigger and the extra read-model columns. `0024_irl_line.sql` adds the line table, its own-row policy, the count reads and `irl_line_matches()`. Both are authored and parsed here but **have not been applied to the hosted project**; until 0024 is applied, the where screen disables join and reports that the line is not available, and no count is invented. |
 
 ### 4.7 Trust & safety
 
@@ -281,13 +301,13 @@ then *Your communities* and *Feedback*.
 
 | Capability | Criteria |
 | --- | --- |
-| Desktop rail | `feed` ("Home") → `/feed`, `discover` ("Discovery") → `/discover`, `friends` ("Connections") → `/friends`, `irl` → `/sessions?format=in_person`, `events` → `/sessions`, `messages` → `/messages`, plus the Account row for `/members/<own username>`. A destination is described once and every surface draws from that entry. |
-| IRL and Events | Two honest lenses on the real `cowork_sessions` read model, not two features: IRL opens the list filtered to in-person meetups, Events opens the whole list. The rail resolves which one is current from the `format=in_person` query, because both live at `/sessions`. |
+| Desktop rail | `feed` ("Home") → `/feed`, `discover` ("Discovery") → `/discover`, `friends` ("Connections") → `/friends`, `irl` → `/irl`, `events` → `/sessions`, `messages` → `/messages`, plus the Account row for `/members/<own username>`. A destination is described once and every surface draws from that entry. |
+| IRL and Events | IRL is the line flow (`/irl`): city, activity, days, times and areas, then who is free nearby. Events is the scheduled meetups list (`/sessions`). They share a product question about meeting people, not a route or a table. |
 | Messages | The viewer's own communities that have a conversation to open, read from `v_tribe_listing` where `message_count > 0` and ordered by the newest message. Each row opens that community's chat. There is no direct-message inbox; the page never pretends there is one. |
 | Your communities | Up to four real active memberships from `v_tribe_listing`, each linking to its community; the section heading itself is a real link to `/tribes`. A member with no active membership gets a link to the directory, never an invented row. |
 | Feedback | A real private form at `/feedback`, backed by `product_feedback` (migration `0019`). The action re-derives the author from the session; the note is readable only by its author and the operator, and is never posted to the feed. The rail carries it on desktop and the top-bar account menu carries it on a phone. |
 | Account row | The existing account disclosure, styled as the reference's row: an avatar with a brand ring, the label *Account*, and the same menu (Your profile, Edit profile, Settings, Trust & safety, Sign out). It is active on `/members/<own>`, `/account` and `/settings`. |
-| One active rule | `activeNavItemId()` resolves exactly one destination per pathname (exact match wins; prefix matches resolve longest-first), with the IRL/Events query handled by the rail. A nested route lights one parent, never two. |
+| One active rule | `activeNavItemId()` resolves exactly one destination per pathname (exact match wins; prefix matches resolve longest-first). Every destination owns its own path, so the rail needs no query-string special case. A nested route lights one parent, never two. |
 | Renamed, not duplicated | "Connections" is the existing `/friends` screen and model — the friendship requests and the member's own friends — renamed on the surface only. No second friendship system was created to match the label. |
 | Account is your profile | Discovery is the directory of *other* people, so the Account destination is the member's own profile. A separate public directory would be a second Discovery under a different name. |
 | Secondary stays reachable | Settings, Trust & safety, Edit profile and Your profile live in the account menu, and the notification bell keeps its place in the top navbar. The dashboard remains available at `/dashboard`, while onboarding and authentication now land on the feed. |

@@ -519,6 +519,97 @@ it ignores old filter query keys instead of narrowing the list invisibly.
 Nothing is a hidden score: every ordering can be read off the row that produced
 it.
 
+### IRL meetups on the sessions read model (migration 0023)
+
+IRL is not a second events system. It is the existing `cowork_sessions` model
+seen through `/sessions?format=in_person`, and `0023_irl_meetup_categories.sql`
+adds only the two discovery facts the lens needs:
+
+* `activity_category` — a non-null `text` with a default of `coworking`, mirrored
+  by `SESSION_CATEGORIES` in `src/lib/constants.ts` and the
+  `cowork_sessions_activity_category_valid` check. An unknown value is rejected,
+  never coerced.
+* `city` — a nullable general area, coarser than `location_text`. A trigger
+  requires it for a new in-person meetup and forbids it on an online one. The
+  trigger deliberately only runs on insert or on an update of `format`/`city`,
+  so editing a title does not force a city guess. Nothing is backfilled, and old
+  in-person rows remain visible under "Any area" until their host edits one.
+* `v_cowork_session_listing` appends `activity_category`, `city` and
+  `host_avatar_path` in that order. Appending is the only safe shape for
+  `create or replace view`; the migration restates the authenticated grant and
+  keeps the view `security_invoker`, so the table policies remain the
+  authorization boundary.
+* Every participation rule is untouched. Joining and leaving still go through
+  `join_cowork_session()` / `leave_cowork_session()`; capacity, schedule, block
+  and duplicate-join handling stay in those functions.
+
+The application side follows the established feature split:
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Filter state | `features/sessions/filters.ts` | Parses `category`, `city`, `within`, `open`, `q`, `tags` and `when`; `parseIrlFilters()` fixes the format; `sessionWindowBounds()` turns `week`/`month` into absolute instants. |
+| Read | `features/sessions/queries.ts` | One query against `v_cowork_session_listing`; category/area filters, rolling window, `available_places > 0`, deterministic `(starts_at, id)` order, and `getSessionCities()` for the area select. |
+| Controls | `features/sessions/components/session-filter-bar.tsx` | View tabs and category chips are links; the rest is a plain GET form. On IRL, `irlQueryString()` keeps `format=in_person` in every link. |
+| Cards and detail | `session-card.tsx`, `session-seats.tsx`, `sessions/[id]/page.tsx` | Category, local date block, host avatar, real seat ratio, city + public venue, safety card, join/leave and report. |
+
+The hero's count is the same query's `total`, and only when the view is Upcoming
+with no narrowing filter and the read succeeded. The hero's primary action opens
+the line flow; the scheduled meetups stay below it.
+
+> **Migration state.** `0023_irl_meetup_categories.sql` is authored in this
+> checkout and passes `npm run db:validate`, but it has **not** been applied to
+> the hosted Supabase project (nor has `0022`). Until it is, the sessions list,
+> detail and create screens need the new columns and will report a read failure
+> rather than showing invented categories or cities. Apply migrations in order.
+
+### The IRL line (migration 0024)
+
+The line is a separate capability from scheduled meetups, because its question is
+different: "who else is free near me, at the same kind of time?" It lives in
+`src/features/irl/` and under `app/(platform)/irl/`:
+
+| Route | Screen |
+| --- | --- |
+| `/irl` | Which city? Also surfaces an existing live line. |
+| `/irl/[city]` | The activity grid, each card captioned with the real number of other members waiting in that city. |
+| `/irl/[city]/[activity]/when` | Weekday / weekend, at least one. |
+| `/irl/[city]/[activity]/time` | Morning / afternoon / evening, optional. |
+| `/irl/[city]/[activity]/where` | The city map, area chips and "Get in line". |
+| `/irl/line` | "You're in line": the plan, the real matches, leave and invite. |
+
+The answers travel in the query string (`features/irl/filters.ts`), so every step
+is shareable and Back works without a client store. `features/irl/schemas.ts`
+validates the join, including that every chosen area belongs to the chosen city;
+`0024` enforces the same rules again.
+
+**Data model.** `irl_queue_entries` holds at most one row per member (`user_id`
+primary key): city, activity category, days, times, areas, `updated_at` and
+`expires_at`. A member may read, insert, update and delete only their own row;
+there is no policy that exposes another member's plan. The row is live for
+`IRL_LINE_TTL_HOURS` (12); expired rows stop counting and are treated as absent.
+
+**Reads.** Three `security definer` functions, all with `search_path = ''`:
+
+* `irl_activity_waiting_counts(p_city)` — waiting counts per activity, excluding
+  the caller.
+* `irl_day_waiting_counts(p_city, p_activity)` — the same per day.
+* `irl_line_matches()` — re-derives the caller from `auth.uid()`, requires a live
+  row, and returns members in the same city and activity with at least one shared
+  area and one shared day, and overlapping times unless either side left time
+  open. It excludes private profiles, blocked pairs and the caller, and returns at
+  most `IRL_MATCH_LIMIT` rows with only the display facts the waiting screen draws
+  (username, display name, avatar path, shared areas/days/times, waiting since).
+
+The counts and matches are never inferred in the interface. A failed read is
+reported as unavailable; a real zero says nobody is waiting yet. The waiting page
+refreshes itself every `IRL_LINE_REFRESH_SECONDS` (20) while the tab is visible,
+which is stated on the page; it does not claim live presence.
+
+> **Migration state.** `0024_irl_line.sql` is authored and passes
+> `npm run db:validate`, but has **not** been applied. `getMyLine()` recognises the
+> missing table and the where screen disables joining with a plain explanation. No
+> count or match is drawn before the migration lands.
+
 ### Identity fields and the two editors (migration 0014)
 
 There are two profile editors, and they are two screens because they own two
@@ -759,15 +850,16 @@ The desktop rail is the design reference's full list, in this order:
 | `feed` | Home | `/feed` | The feed, with its six scopes |
 | `discover` | Discovery | `/discover` | The member directory |
 | `friends` | Connections | `/friends` | Friendship requests and the member's friends |
-| `irl` | IRL | `/sessions?format=in_person` | The sessions list filtered to in-person meetups |
-| `events` | Events | `/sessions` | The same sessions list, unfiltered |
+| `irl` | IRL | `/irl` | The line flow: city, activity, days, times, areas, then matches |
+| `events` | Events | `/sessions` | The scheduled meetups and sessions list |
 | `messages` | Messages | `/messages` | The community-chat inbox, ordered by newest message |
 | `tribes` | Communities | `/tribes` | Listed in the rail's *Your communities* section, not as a row |
 | `profile` | Account | `/members/<own username>` | The Account row, drawn by the shared account menu |
 
-*IRL* and *Events* are two honest lenses on the real `cowork_sessions` read model,
-not two features: one carries the in-person filter and the other opens the whole
-list. *Messages* is the viewer's own communities that have a conversation to open
+*IRL* is its own flow (`/irl`) and *Events* is the real `cowork_sessions` read
+model (`/sessions`): the line answers "who is free near me?" while the calendar
+answers "what is scheduled?". They share members and cities, not a route or a
+table. *Messages* is the viewer's own communities that have a conversation to open
 (`v_tribe_listing` rows with `message_count > 0`), not direct messages, which the
 MVP does not have. There is no third inbox and no invented preview.
 
@@ -843,10 +935,9 @@ does not draw a control that would do nothing.
   section than it points at. No item sets it today, because every destination's
   link is also the path it owns, but the seam is kept (and tested) because the two
   can legitimately diverge.
-* IRL and Events share `/sessions`, so the rail resolves those two from the
-  `format=in_person` query and lets the pathname rule resolve the rest. The
-  account row is active on `/members/<own>`, `/account` and `/settings`, because
-  all three are the member's own account surface.
+* IRL owns `/irl`, so the pathname rule resolves it like every other
+  destination. The account row is active on `/members/<own>`, `/account` and
+  `/settings`, because all three are the member's own account surface.
 
 Selection is never colour-only. In the rail the current destination is a tinted
 tile — a change of *surface*, which survives greyscale — with a brand-green icon
@@ -1077,7 +1168,11 @@ placeholder button in the UI.
    database needs the update. `0013_profile_favorites.sql` is authored and
    unapplied as well: a profile says its favourite lists need a database update
    instead of drawing five empty shelves, because the read maps `42P01`/`PGRST205`
-   to that notice. See [SETUP.md](./SETUP.md#4-database).
+   to that notice. `0022_circles_workspace.sql` and
+   `0023_irl_meetup_categories.sql` are authored and unapplied too; the circle
+   workspace needs 0022, and the sessions list, detail and create screens need
+   0023's category/city columns. Neither migration is applied automatically. See
+   [SETUP.md](./SETUP.md#4-database).
 3. No E2E suite (see §9).
 4. No operator interface for reviewing reports; it is SQL-only.
 5. `npm audit` reports 5 high-severity transitive advisories, untriaged.

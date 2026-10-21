@@ -121,6 +121,10 @@ describe("activeNavItemId", () => {
     ["/friends", "friends"],
     ["/sessions", "events"],
     ["/sessions/8b1c", "events"],
+    ["/irl", "irl"],
+    ["/irl/line", "irl"],
+    ["/irl/alexandria", "irl"],
+    ["/irl/alexandria/coffee/when", "irl"],
     ["/messages", "messages"],
     ["/tribes", "tribes"],
     ["/tribes/new", "tribes"],
@@ -155,6 +159,8 @@ describe("activeNavItemId", () => {
       "/friends",
       "/tribes/new",
       "/tribes/rust",
+      "/irl/line",
+      "/irl/alexandria/coffee/when",
       "/members/sara",
     ];
 
@@ -179,8 +185,13 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/tribes")).toBe("Communities");
     expect(pageTitleFor("/tribes/new")).toBe("Start a community");
     expect(pageTitleFor("/tribes/rust-cairo")).toBe("Community");
-    expect(pageTitleFor("/sessions/new")).toBe("Host a session");
-    expect(pageTitleFor("/sessions/42")).toBe("Session");
+    expect(pageTitleFor("/sessions")).toBe("Events");
+    expect(pageTitleFor("/sessions/new")).toBe("Host an event");
+    expect(pageTitleFor("/sessions/42")).toBe("Meetup");
+    expect(pageTitleFor("/irl")).toBe("IRL");
+    expect(pageTitleFor("/irl/line")).toBe("In line");
+    expect(pageTitleFor("/irl/alexandria")).toBe("Find your people");
+    expect(pageTitleFor("/irl/alexandria/coffee/when")).toBe("Find your people");
     expect(pageTitleFor("/members/sara")).toBe("Profile");
     expect(pageTitleFor("/settings/safety")).toBe("Settings");
     expect(pageTitleFor("/onboarding")).toBe("Set up your profile");

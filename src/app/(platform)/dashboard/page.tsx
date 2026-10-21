@@ -10,6 +10,7 @@ import { TribeCard } from "@/features/tribes/components/tribe-card";
 import { TribeInvitationList } from "@/features/tribes/components/tribe-invitation-list";
 import { getMyTribeInvitations, searchTribes } from "@/features/tribes/queries";
 import { SessionCard } from "@/features/sessions/components/session-card";
+import { EMPTY_SESSION_FILTERS } from "@/features/sessions/filters";
 import { searchSessions } from "@/features/sessions/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
@@ -40,8 +41,8 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
   const [own, tribes, joined, hosting, members, invitations] = await Promise.all([
     getOwnProfileDetail(),
     searchTribes({ q: null, category: null, tags: [], membership: "joined", sort: "newest", page: 1 }),
-    searchSessions({ q: null, format: null, tags: [], when: "joined", page: 1 }),
-    searchSessions({ q: null, format: null, tags: [], when: "hosting", page: 1 }),
+    searchSessions({ ...EMPTY_SESSION_FILTERS, when: "joined" }),
+    searchSessions({ ...EMPTY_SESSION_FILTERS, when: "hosting" }),
     searchProfiles({
       q: null,
       interests: [],

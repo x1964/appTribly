@@ -65,6 +65,31 @@ export function seatsLabel(availablePlaces: number, capacity: number): string {
   return `${availablePlaces} of ${capacity} seats left (${taken} joined)`;
 }
 
+/**
+ * The instant a meetup finishes, for the "09:30 - 11:00" line.
+ *
+ * Adding minutes to an instant is time-zone neutral, so the server can compute
+ * the end time and the browser still renders both ends in the reader's zone.
+ * Returns null for an unparseable start rather than inventing a time.
+ */
+export function sessionEndsAt(startsAt: string, durationMinutes: number): string | null {
+  const start = new Date(startsAt);
+  if (Number.isNaN(start.getTime())) return null;
+  return new Date(start.getTime() + durationMinutes * 60_000).toISOString();
+}
+
+/**
+ * How full the meetup is, 0-100, from the real participant count.
+ *
+ * Clamped because a host may lower the capacity below the number of members who
+ * already joined: the database keeps those seats, and the bar should read "full"
+ * rather than overflow.
+ */
+export function seatFillPercent(joinedCount: number, capacity: number): number {
+  if (capacity <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((joinedCount / capacity) * 100)));
+}
+
 /** The meeting link is for the host and the members who joined. */
 export function canSeeMeetingLink(isHost: boolean, isJoined: boolean): boolean {
   return isHost || isJoined;

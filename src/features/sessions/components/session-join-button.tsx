@@ -24,11 +24,14 @@ export function SessionJoinButton({
   sessionId,
   state,
   compact = false,
+  noun = "session",
 }: {
   sessionId: string;
   state: SessionState;
   /** Tighter layout for a card in a horizontal strip. */
   compact?: boolean;
+  /** "meetup" on an in-person page, "session" for an online one. */
+  noun?: "session" | "meetup";
 }) {
   const [joinState, joinAction] = useActionState(joinSessionAction, IDLE_ACTION_STATE);
   const [leaveState, leaveAction] = useActionState(leaveSessionAction, IDLE_ACTION_STATE);
@@ -45,11 +48,11 @@ export function SessionJoinButton({
           <CalendarClock aria-hidden="true" className="size-4" />
         )}
         {state === "hosting"
-          ? "You are hosting this session — your place is already reserved."
+          ? `You are hosting this ${noun} — your place is already reserved.`
           : state === "cancelled"
-            ? "This session was cancelled by the host."
+            ? `This ${noun} was cancelled by the host.`
             : state === "past"
-              ? "This session has already finished."
+              ? `This ${noun} has already finished.`
               : `${SESSION_STATE_LABELS[state]} — no seats left, but you can host your own.`}
       </p>
     );
@@ -101,7 +104,7 @@ export function SessionJoinButton({
           <>
             <SubmitButton variant="outline" pendingLabel="Leaving…">
               <LogOut aria-hidden="true" className="size-4" />
-              Leave session
+              Leave {noun}
             </SubmitButton>
             <span className="text-xs text-slate-500">You free your seat for someone else.</span>
           </>
@@ -109,7 +112,7 @@ export function SessionJoinButton({
           <>
             <SubmitButton pendingLabel="Joining…">
               <LogIn aria-hidden="true" className="size-4" />
-              Join session
+              Join {noun}
             </SubmitButton>
             <span className="text-xs text-slate-500">Seats are first come, first served.</span>
           </>

@@ -4,7 +4,9 @@ import {
   canLeaveSession,
   canSeeMeetingLink,
   isSessionFinished,
+  seatFillPercent,
   seatsLabel,
+  sessionEndsAt,
   sessionState,
   sessionStateLabel,
 } from "@/features/sessions/rules";
@@ -96,5 +98,28 @@ describe("canSeeMeetingLink", () => {
     expect(canSeeMeetingLink(true, false)).toBe(true);
     expect(canSeeMeetingLink(false, true)).toBe(true);
     expect(canSeeMeetingLink(false, false)).toBe(false);
+  });
+});
+
+describe("sessionEndsAt", () => {
+  it("adds the duration to the start instant", () => {
+    expect(sessionEndsAt("2026-04-18T10:00:00.000Z", 90)).toBe("2026-04-18T11:30:00.000Z");
+  });
+
+  it("returns null rather than inventing a time for a bad start", () => {
+    expect(sessionEndsAt("never", 60)).toBeNull();
+  });
+});
+
+describe("seatFillPercent", () => {
+  it("rounds the real participant ratio", () => {
+    expect(seatFillPercent(0, 6)).toBe(0);
+    expect(seatFillPercent(3, 6)).toBe(50);
+    expect(seatFillPercent(6, 6)).toBe(100);
+  });
+
+  it("clamps rather than overflowing when capacity was lowered below the joined count", () => {
+    expect(seatFillPercent(7, 6)).toBe(100);
+    expect(seatFillPercent(1, 0)).toBe(0);
   });
 });

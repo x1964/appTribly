@@ -175,6 +175,8 @@ export type Database = {
           starts_at: string;
           duration_minutes: number;
           format: string;
+          activity_category: string;
+          city: string | null;
           location_text: string | null;
           capacity: number;
           topic_tags: string[];
@@ -190,6 +192,8 @@ export type Database = {
           starts_at: string;
           duration_minutes: number;
           format: string;
+          activity_category?: string;
+          city?: string | null;
           location_text?: string | null;
           capacity: number;
           topic_tags?: string[];
@@ -205,6 +209,8 @@ export type Database = {
           starts_at?: string;
           duration_minutes?: number;
           format?: string;
+          activity_category?: string;
+          city?: string | null;
           location_text?: string | null;
           capacity?: number;
           topic_tags?: string[];
@@ -310,6 +316,45 @@ export type Database = {
           status?: string;
           created_at?: string;
           responded_at?: string | null;
+        };
+        Relationships: [];
+      };
+      irl_queue_entries: {
+        Row: {
+          user_id: string;
+          city: string;
+          activity_category: string;
+          days: string[];
+          times: string[];
+          areas: string[];
+          status: string;
+          created_at: string;
+          updated_at: string;
+          expires_at: string;
+        };
+        Insert: {
+          user_id: string;
+          city: string;
+          activity_category: string;
+          days: string[];
+          times?: string[];
+          areas: string[];
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+          expires_at: string;
+        };
+        Update: {
+          user_id?: string;
+          city?: string;
+          activity_category?: string;
+          days?: string[];
+          times?: string[];
+          areas?: string[];
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+          expires_at?: string;
         };
         Relationships: [];
       };
@@ -960,6 +1005,9 @@ export type Database = {
           is_joined: boolean;
           host_username: string | null;
           host_display_name: string | null;
+          activity_category: string;
+          city: string | null;
+          host_avatar_path: string | null;
         };
         Relationships: [];
       };
@@ -1417,6 +1465,33 @@ export type Database = {
       invite_tribe_member: {
         Args: { p_tribe_id: string; p_username: string };
         Returns: undefined;
+      };
+      irl_activity_waiting_counts: {
+        Args: { p_city: string };
+        Returns: {
+          activity_category: string;
+          waiting_count: number;
+        }[];
+      };
+      irl_day_waiting_counts: {
+        Args: { p_city: string; p_activity: string };
+        Returns: {
+          day: string;
+          waiting_count: number;
+        }[];
+      };
+      irl_line_matches: {
+        Args: Record<string, never>;
+        Returns: {
+          member_id: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          shared_areas: string[];
+          shared_days: string[];
+          shared_times: string[];
+          waiting_since: string;
+        }[];
       };
       is_following: {
         Args: { p_follower: string; p_following: string };

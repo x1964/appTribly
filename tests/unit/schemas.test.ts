@@ -18,6 +18,8 @@ function sessionInput(overrides: Record<string, unknown> = {}) {
     startsAt: "2026-05-01T10:00:00.000Z",
     durationMinutes: 60,
     format: "online",
+    category: "coworking",
+    city: "",
     locationText: "",
     capacity: 6,
     topicTags: [] as string[],
@@ -36,20 +38,63 @@ describe("sessionSchema", () => {
     }
   });
 
-  it("accepts an in-person session with a public location", () => {
+  it("accepts an in-person session with a public location and an area", () => {
     expect(
       sessionSchema.safeParse(
-        sessionInput({ format: "in_person", locationText: "Central library, meeting room 2" }),
+        sessionInput({
+          format: "in_person",
+          city: "Cairo",
+          locationText: "Central library, meeting room 2",
+        }),
       ).success,
     ).toBe(true);
   });
 
   it("rejects an in-person session without a location", () => {
-    const parsed = sessionSchema.safeParse(sessionInput({ format: "in_person", locationText: "" }));
+    const parsed = sessionSchema.safeParse(
+      sessionInput({ format: "in_person", city: "Cairo", locationText: "" }),
+    );
     expect(parsed.success).toBe(false);
     if (!parsed.success) {
       expect(parsed.error.issues.some((issue) => issue.path[0] === "locationText")).toBe(true);
     }
+  });
+
+  it("rejects an in-person session without a city", () => {
+    const parsed = sessionSchema.safeParse(
+      sessionInput({ format: "in_person", city: "", locationText: "Central library" }),
+    );
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues.some((issue) => issue.path[0] === "city")).toBe(true);
+    }
+  });
+
+  it("rejects a city on an online session", () => {
+    const parsed = sessionSchema.safeParse(sessionInput({ city: "Cairo" }));
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues.some((issue) => issue.path[0] === "city")).toBe(true);
+    }
+  });
+
+  it("defaults a missing activity kind to coworking and rejects an unknown one", () => {
+    const parsed = sessionSchema.safeParse(sessionInput({ category: undefined }));
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.category).toBe("coworking");
+    expect(sessionSchema.safeParse(sessionInput({ category: "astrology" })).success).toBe(false);
+  });
+
+  it("keeps a city under the length limit", () => {
+    expect(
+      sessionSchema.safeParse(
+        sessionInput({
+          format: "in_person",
+          city: "c".repeat(81),
+          locationText: "Central library",
+        }),
+      ).success,
+    ).toBe(false);
   });
 
   it("rejects a location on an online session", () => {

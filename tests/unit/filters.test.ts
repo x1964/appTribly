@@ -11,9 +11,15 @@ import {
   tribeQueryString,
 } from "@/features/tribes/filters";
 import {
+  hasActiveIrlFilters,
   hasActiveSessionFilters,
+  hasNarrowingIrlFilters,
+  hasNarrowingSessionFilters,
+  irlQueryString,
+  parseIrlFilters,
   parseSessionFilters,
   sessionQueryString,
+  sessionWindowBounds,
 } from "@/features/sessions/filters";
 
 describe("parseDiscoveryFilters", () => {
@@ -147,6 +153,75 @@ describe("parseSessionFilters", () => {
   it("drops an unknown view back to upcoming", () => {
     expect(parseSessionFilters({ when: "tomorrow" }).when).toBe("upcoming");
   });
+
+  it("treats a view as a destination and only a search as narrowing", () => {
+    const past = parseSessionFilters({ when: "past" });
+    expect(hasActiveSessionFilters(past)).toBe(true);
+    expect(hasNarrowingSessionFilters(past)).toBe(false);
+    expect(hasNarrowingSessionFilters(parseSessionFilters({ when: "past", q: "pair" }))).toBe(true);
+  });
+
+  it("parses the activity kind, area, date window and open-seat checkbox", () => {
+    const filters = parseSessionFilters({
+      category: "coffee",
+      city: "  N'Djamena ",
+      within: "week",
+      open: "1",
+    });
+    expect(filters.category).toBe("coffee");
+    expect(filters.city).toBe("N'Djamena");
+    expect(filters.within).toBe("week");
+    expect(filters.openOnly).toBe(true);
+    expect(hasActiveSessionFilters(filters)).toBe(true);
+  });
+
+  it("rejects an unknown activity and date window instead of guessing", () => {
+    const filters = parseSessionFilters({ category: "astrology", within: "decade" });
+    expect(filters.category).toBeNull();
+    expect(filters.within).toBe("any");
+  });
+
+  it("treats a too-short or empty city as 'any area'", () => {
+    expect(parseSessionFilters({ city: "x" }).city).toBeNull();
+    expect(parseSessionFilters({ city: "   " }).city).toBeNull();
+  });
+
+  it("keeps punctuation that is part of a real place name", () => {
+    expect(parseSessionFilters({ city: "Washington, D.C." }).city).toBe("Washington, D.C.");
+    expect(parseSessionFilters({ city: "N'Djamena" }).city).toBe("N'Djamena");
+  });
+});
+
+describe("parseIrlFilters", () => {
+  it("fixes the format and keeps every discovery filter the IRL controls offer", () => {
+    const filters = parseIrlFilters({ format: "online", tags: "rust", category: "outdoors" });
+    expect(filters.format).toBe("in_person");
+    expect(filters.tags).toEqual(["rust"]);
+    expect(filters.category).toBe("outdoors");
+  });
+
+  it("keeps the past, hosting and joined views available", () => {
+    expect(parseIrlFilters({ when: "past" }).when).toBe("past");
+    expect(parseIrlFilters({ when: "hosting" }).when).toBe("hosting");
+    expect(parseIrlFilters({ when: "joined" }).when).toBe("joined");
+  });
+
+  it("does not call the forced format an active filter", () => {
+    expect(hasActiveIrlFilters(parseIrlFilters({}))).toBe(false);
+    expect(hasActiveIrlFilters(parseIrlFilters({ city: "Cairo" }))).toBe(true);
+    expect(hasActiveIrlFilters(parseIrlFilters({ when: "past" }))).toBe(true);
+    expect(hasNarrowingIrlFilters(parseIrlFilters({ when: "past" }))).toBe(false);
+    expect(hasNarrowingIrlFilters(parseIrlFilters({ when: "past", category: "coffee" }))).toBe(
+      true,
+    );
+  });
+
+  it("keeps format=in_person in IRL links so a chip cannot leave the lens", () => {
+    const filters = parseIrlFilters({ category: "games" });
+    expect(irlQueryString(filters, { page: 2 })).toBe(
+      "?format=in_person&category=games&page=2",
+    );
+  });
 });
 
 describe("sessionQueryString", () => {
@@ -154,5 +229,26 @@ describe("sessionQueryString", () => {
     const filters = parseSessionFilters({ q: "pair", tags: "rust", page: "2" });
     expect(sessionQueryString(filters, { when: "past", page: 1 })).toBe("?q=pair&tags=rust&when=past");
     expect(sessionQueryString(filters)).toBe("?q=pair&tags=rust&page=2");
+  });
+
+  it("keeps the activity, area and date window in a shared link", () => {
+    const filters = parseSessionFilters({ category: "study", city: "Cairo", within: "month" });
+    expect(sessionQueryString(filters)).toBe("?category=study&city=Cairo&within=month");
+  });
+});
+
+describe("sessionWindowBounds", () => {
+  const now = new Date("2026-04-18T09:00:00.000Z");
+
+  it("starts at the instant of the read and has no end for 'any'", () => {
+    expect(sessionWindowBounds("any", now)).toEqual({
+      from: "2026-04-18T09:00:00.000Z",
+      to: null,
+    });
+  });
+
+  it("adds exactly seven or thirty days for the rolling windows", () => {
+    expect(sessionWindowBounds("week", now).to).toBe("2026-04-25T09:00:00.000Z");
+    expect(sessionWindowBounds("month", now).to).toBe("2026-05-18T09:00:00.000Z");
   });
 });

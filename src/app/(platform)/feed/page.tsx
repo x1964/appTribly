@@ -20,6 +20,7 @@ import {
   rankTribeRecommendations,
   recommendationSlots,
 } from "@/features/feed/rules";
+import { EMPTY_SESSION_FILTERS } from "@/features/sessions/filters";
 import { searchSessions } from "@/features/sessions/queries";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
@@ -96,7 +97,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       page: 1,
     }),
     getFeedTopics(12),
-    searchSessions({ q: null, format: null, tags: [], when: "upcoming", page: 1 }),
+    searchSessions(EMPTY_SESSION_FILTERS),
     searchTribes({
       q: null,
       category: null,

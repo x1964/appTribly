@@ -58,11 +58,11 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
     tone: "success",
     message: "Ownership transferred. You are now a moderator of this community.",
   },
-  "session-created": { tone: "success", message: "Session scheduled." },
-  "session-updated": { tone: "success", message: "Session updated." },
-  "session-cancelled": { tone: "info", message: "Session cancelled." },
+  "session-created": { tone: "success", message: "Event scheduled." },
+  "session-updated": { tone: "success", message: "Event updated." },
+  "session-cancelled": { tone: "info", message: "Event cancelled." },
   "session-joined": { tone: "success", message: "You are in. The host can see you joined." },
-  "session-left": { tone: "info", message: "You left the session." },
+  "session-left": { tone: "info", message: "You left the event." },
   "report-submitted": {
     tone: "success",
     message: "Report received. A human reviews every report.",
@@ -94,12 +94,13 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
     message: "A new invite link was created. The previous link no longer works.",
   },
   "circle-album-deleted": { tone: "info", message: "Picture removed from the album." },
+  "irl-left": { tone: "info", message: "You left the line. Your plan was not shared with anyone." },
 };
 
 /** Product-specific error codes (database errors are handled by name). */
 export const PRODUCT_ERRORS: Record<string, Notice> = {
   "tribe-not-found": { tone: "error", message: "That community is no longer available." },
-  "session-not-found": { tone: "error", message: "That session is no longer available." },
+  "session-not-found": { tone: "error", message: "That event is no longer available." },
   "profile-not-found": { tone: "error", message: "That member is no longer available." },
   "post-not-found": {
     tone: "error",

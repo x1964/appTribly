@@ -1,12 +1,25 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarClock, Globe, MapPin, Settings2, Timer, UserX, Video } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  Globe,
+  MapPin,
+  Settings2,
+  ShieldCheck,
+  Timer,
+  UserX,
+  Video,
+  type LucideIcon,
+} from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
 import { SessionForm } from "@/features/sessions/components/session-form";
 import { SessionJoinButton } from "@/features/sessions/components/session-join-button";
 import { SessionMeetingLinkForm } from "@/features/sessions/components/session-meeting-link-form";
 import { SessionParticipantsPanel } from "@/features/sessions/components/session-participants-panel";
+import { SessionSeats } from "@/features/sessions/components/session-seats";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
 import { cancelSessionAction } from "@/features/sessions/actions";
 import {
@@ -14,14 +27,22 @@ import {
   getSessionMeetingUrl,
   getSessionParticipants,
 } from "@/features/sessions/queries";
-import { canSeeMeetingLink, sessionState, sessionStateLabel, seatsLabel } from "@/features/sessions/rules";
+import {
+  canSeeMeetingLink,
+  sessionEndsAt,
+  sessionState,
+  sessionStateLabel,
+  type SessionState,
+} from "@/features/sessions/rules";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
-import { sessionFormatLabel } from "@/lib/labels";
+import { requestTime } from "@/lib/request-time";
+import { sessionCategoryLabel, sessionFormatLabel } from "@/lib/labels";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { formatDuration, pluralize } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/feedback";
@@ -31,6 +52,15 @@ import type { RawSearchParams } from "@/features/discovery/filters";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
+
+const STATE_TONES: Record<SessionState, BadgeTone> = {
+  cancelled: "danger",
+  past: "neutral",
+  hosting: "brand",
+  joined: "info",
+  full: "warning",
+  open: "outline",
+};
 
 export default function SessionPage({
   params,
@@ -57,7 +87,7 @@ async function SessionScreen({
   const query = await searchParams;
 
   const viewer = await requireViewer(`/sessions/${id}`);
-  if (viewer.status === "setup-required") return <SetupNotice area="Session pages" />;
+  if (viewer.status === "setup-required") return <SetupNotice area="Meetup pages" />;
 
   const session = await getSessionById(id);
   if (!session) notFound();
@@ -78,27 +108,46 @@ async function SessionScreen({
   });
 
   const isOnline = session.format === "online";
-  const canEdit = session.isHost && session.status === "scheduled";
+  // A host keeps the hosting identity, but a meetup that has already started is
+  // finished for every visible control, and its details are no longer editable.
+  const hasStarted = new Date(session.startsAt).getTime() <= requestTime();
+  const displayState = hasStarted && state === "hosting" ? "past" : state;
+  const canEdit = session.isHost && session.status === "scheduled" && !hasStarted;
+  const endsAt = sessionEndsAt(session.startsAt, session.durationMinutes);
+  const hostName = session.hostDisplayName ?? session.hostUsername;
+  const noun = isOnline ? "session" : "meetup";
+  const backHref = isOnline ? "/sessions" : "/sessions?format=in_person";
+  const cityHref = session.city
+    ? `/sessions?format=in_person&city=${encodeURIComponent(session.city)}`
+    : null;
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Link
-        href="/sessions"
+        href={backHref}
         className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to sessions
+        {isOnline ? "Back to events" : "Back to meetups"}
       </Link>
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6">
+      <header className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-                {session.title}
-              </h1>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-brand-800">
+              <SessionCategoryIcon category={session.activityCategory} className="size-3.5" />
+              {sessionCategoryLabel(session.activityCategory)}
+            </p>
+            <h1
+              className="mt-1 break-words text-2xl font-semibold tracking-tight text-slate-900"
+              dir="auto"
+            >
+              {session.title}
+            </h1>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge tone="outline">
                 {isOnline ? (
                   <Video aria-hidden="true" className="size-3" />
@@ -109,52 +158,98 @@ async function SessionScreen({
               </Badge>
               {session.isHost ? <Badge tone="brand">You are hosting</Badge> : null}
               {state === "joined" ? <Badge tone="info">You joined</Badge> : null}
-              {state === "cancelled" ? <Badge tone="danger">Cancelled</Badge> : null}
             </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600">
-              <span className="flex items-center gap-1.5">
-                <CalendarClock aria-hidden="true" className="size-4 text-slate-400" />
-                <LocalDateTime value={session.startsAt} />
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Timer aria-hidden="true" className="size-4 text-slate-400" />
-                {formatDuration(session.durationMinutes)}
-              </span>
-              <span className="flex items-center gap-1.5">
-                {isOnline ? (
-                  <Globe aria-hidden="true" className="size-4 text-slate-400" />
-                ) : (
-                  <MapPin aria-hidden="true" className="size-4 text-slate-400" />
-                )}
-                {isOnline ? "Online" : session.locationText}
-              </span>
-            </div>
-
-            {session.hostUsername ? (
-              <p className="mt-2 text-sm text-slate-500">
-                Hosted by{" "}
-                <Link
-                  href={`/members/${session.hostUsername}`}
-                  className="font-medium text-brand-800 underline"
-                >
-                  {session.hostDisplayName ?? session.hostUsername}
-                </Link>
-              </p>
-            ) : null}
           </div>
 
-          <div className="flex flex-col items-start gap-1 text-sm text-slate-600 sm:items-end">
-            <p className="font-medium text-slate-800">{sessionStateLabel(state)}</p>
-            <p className="text-xs text-slate-500">
-              {seatsLabel(session.availablePlaces, session.capacity)}
-            </p>
+          <div className="flex w-full flex-col gap-2 sm:w-56 sm:items-end">
+            <Badge tone={STATE_TONES[displayState]}>{sessionStateLabel(displayState)}</Badge>
+            <SessionSeats
+              joinedCount={session.joinedCount}
+              capacity={session.capacity}
+              availablePlaces={session.availablePlaces}
+              state={displayState}
+              className="w-full"
+            />
           </div>
         </div>
 
-        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+        {session.hostUsername && hostName ? (
+          <div className="flex items-center gap-3 border-t border-slate-100 pt-4">
+            <Avatar name={hostName} src={session.hostAvatarUrl} size="md" />
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">Hosted by</p>
+              <Link
+                href={`/members/${session.hostUsername}`}
+                className="font-medium text-brand-800 underline-offset-2 hover:underline"
+                dir="auto"
+              >
+                {hostName}
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <p className="border-t border-slate-100 pt-4 text-sm text-slate-500">
+            The host&apos;s profile is not available.
+          </p>
+        )}
+
+        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700" dir="auto">
           {session.description}
         </p>
+
+        <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">When</p>
+            <p className="mt-1 flex items-start gap-1.5 text-sm text-slate-700">
+              <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-400" />
+              <span>
+                <LocalDateTime value={session.startsAt} />
+                {endsAt ? (
+                  <>
+                    {" – "}
+                    <LocalDateTime value={endsAt} mode="time" />
+                  </>
+                ) : null}
+              </span>
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+              <Timer aria-hidden="true" className="size-3.5 text-slate-400" />
+              {formatDuration(session.durationMinutes)}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Where</p>
+            {isOnline ? (
+              <p className="mt-1 flex items-start gap-1.5 text-sm text-slate-700">
+                <Globe aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-400" />
+                <span>Online. The meeting link is below.</span>
+              </p>
+            ) : (
+              <>
+                {session.city ? (
+                  <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-slate-800">
+                    <MapPin aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
+                    {cityHref ? (
+                      <Link
+                        href={cityHref}
+                        className="text-brand-800 underline-offset-2 hover:underline"
+                        dir="auto"
+                      >
+                        {session.city}
+                      </Link>
+                    ) : (
+                      session.city
+                    )}
+                  </p>
+                ) : null}
+                <p className="mt-1 text-sm leading-relaxed text-slate-700" dir="auto">
+                  {session.locationText ?? "The host has not named a public place yet."}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
 
         {session.topicTags.length > 0 ? (
           <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-4">
@@ -167,7 +262,7 @@ async function SessionScreen({
         ) : null}
 
         <div className="border-t border-slate-100 pt-4">
-          <SessionJoinButton sessionId={session.id} state={state} />
+          <SessionJoinButton sessionId={session.id} state={displayState} noun={noun} />
         </div>
 
         {!session.isHost ? (
@@ -180,6 +275,33 @@ async function SessionScreen({
           </div>
         ) : null}
       </header>
+
+      {!isOnline ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ShieldCheck aria-hidden="true" className="size-4 text-brand-700" />
+              Before you go
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col gap-2 text-sm leading-relaxed text-slate-700">
+              <SafetyPoint icon={MapPin}>
+                The host names a public place. Tribly does not vet hosts or venues, so check the
+                place before you travel and tell someone where you are going.
+              </SafetyPoint>
+              <SafetyPoint icon={ShieldCheck}>
+                Meet in the public area, not a private address. The host cannot publish one, and a
+                venue written as a home is rejected.
+              </SafetyPoint>
+              <SafetyPoint icon={UserX}>
+                If something feels wrong, leave. Use Report on this page for anything that breaks
+                the community rules; in an emergency, contact local services first.
+              </SafetyPoint>
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {isOnline ? (
         <Card>
@@ -229,7 +351,7 @@ async function SessionScreen({
           </CardHeader>
           <CardContent>
             <p className="text-sm text-slate-600">
-              Join this session to see who else is coming.
+              Join this {noun} to see who else is coming.
               {session.joinedCount > 0
                 ? ` ${session.joinedCount} ${pluralize(session.joinedCount, "member has", "members have")} already joined.`
                 : ""}
@@ -242,7 +364,7 @@ async function SessionScreen({
         <details className="rounded-xl border border-slate-200 bg-white p-5">
           <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-800">
             <Settings2 aria-hidden="true" className="size-4" />
-            Edit session details
+            Edit {noun} details
           </summary>
           <div className="mt-4 flex flex-col gap-4">
             <SessionForm
@@ -256,6 +378,8 @@ async function SessionScreen({
                 startsAt: session.startsAt,
                 durationMinutes: session.durationMinutes,
                 format: session.format,
+                category: session.activityCategory,
+                city: session.city ?? "",
                 locationText: session.locationText ?? "",
                 capacity: session.capacity,
                 topicTags: session.topicTags,
@@ -265,23 +389,33 @@ async function SessionScreen({
 
             <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4">
               <ConfirmDialog
-                trigger="Cancel session"
+                trigger={`Cancel ${noun}`}
                 icon={<UserX aria-hidden="true" className="size-4" />}
-                title="Cancel this session?"
-                description="The session stays visible so everyone who joined can see it was cancelled. This cannot be undone."
-                confirmLabel="Cancel session"
+                title={`Cancel this ${noun}?`}
+                description={`The ${noun} stays visible so everyone who joined can see it was cancelled. This cannot be undone.`}
+                confirmLabel={`Cancel ${noun}`}
                 pendingLabel="Cancelling…"
                 action={cancelSessionAction}
                 hiddenFields={{ sessionId: session.id }}
               />
               <span className="text-xs text-slate-500">
-                Cancelling keeps the session in the list marked as cancelled.
+                Cancelling keeps the {noun} in the list marked as cancelled.
               </span>
             </div>
           </div>
         </details>
       ) : null}
     </div>
+  );
+}
+
+/** One line of the in-person safety card, with the glyph for its point. */
+function SafetyPoint({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2">
+      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />
+      <span>{children}</span>
+    </li>
   );
 }
 

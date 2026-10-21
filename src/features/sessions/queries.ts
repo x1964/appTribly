@@ -5,6 +5,7 @@ import { PAGINATION } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { likePattern, paginationRange, totalPages } from "@/lib/utils";
+import { sessionWindowBounds } from "@/features/sessions/filters";
 import type { Tables } from "@/types/database.types";
 import type {
   CoworkSessionFilters,
@@ -31,6 +32,8 @@ function mapSession(row: Tables<"v_cowork_session_listing">): CoworkSessionSumma
     startsAt: row.starts_at,
     durationMinutes: row.duration_minutes,
     format: row.format,
+    activityCategory: row.activity_category,
+    city: row.city,
     locationText: row.location_text,
     capacity: row.capacity,
     topicTags: row.topic_tags,
@@ -41,6 +44,7 @@ function mapSession(row: Tables<"v_cowork_session_listing">): CoworkSessionSumma
     isJoined: row.is_joined,
     hostUsername: row.host_username,
     hostDisplayName: row.host_display_name,
+    hostAvatarUrl: avatarPublicUrl(row.host_avatar_path),
     hostId: row.host_id,
   };
 }
@@ -57,20 +61,46 @@ export async function searchSessions(
 
   if (filters.q) {
     const pattern = likePattern(filters.q);
-    query = query.or(`title.ilike.${pattern},description.ilike.${pattern}`);
+    query = query.or(
+      `title.ilike.${pattern},description.ilike.${pattern},city.ilike.${pattern},location_text.ilike.${pattern}`,
+    );
   }
 
   if (filters.format) query = query.eq("format", filters.format);
+  if (filters.category) query = query.eq("activity_category", filters.category);
+  if (filters.city) query = query.eq("city", filters.city);
   if (filters.tags.length > 0) query = query.overlaps("topic_tags", filters.tags);
 
   if (filters.when === "upcoming") {
-    query = query.eq("status", "scheduled").gt("starts_at", now).order("starts_at", { ascending: true });
+    const window = sessionWindowBounds(filters.within, new Date());
+    query = query
+      .eq("status", "scheduled")
+      .gt("starts_at", window.from)
+      .order("starts_at", { ascending: true })
+      .order("id", { ascending: true });
+    if (window.to) query = query.lte("starts_at", window.to);
   } else if (filters.when === "past") {
-    query = query.lt("starts_at", now).order("starts_at", { ascending: false });
+    query = query
+      .lt("starts_at", now)
+      .order("starts_at", { ascending: false })
+      .order("id", { ascending: true });
   } else if (filters.when === "hosting") {
-    query = query.eq("is_host", true).order("starts_at", { ascending: false });
+    query = query
+      .eq("is_host", true)
+      .order("starts_at", { ascending: false })
+      .order("id", { ascending: true });
   } else {
-    query = query.eq("is_joined", true).order("starts_at", { ascending: false });
+    query = query
+      .eq("is_joined", true)
+      .order("starts_at", { ascending: false })
+      .order("id", { ascending: true });
+  }
+
+  // Applied after the view's own seat arithmetic, so "open" means a seat is
+  // genuinely free rather than a capacity the host still has to fill. It is an
+  // upcoming-view control; on another view the UI does not offer it.
+  if (filters.when === "upcoming" && filters.openOnly) {
+    query = query.gt("available_places", 0);
   }
 
   const { data, error, count } = await query.range(from, to);
@@ -91,6 +121,39 @@ export async function searchSessions(
     failed: false,
   };
 }
+
+/**
+ * The real areas that currently have an upcoming meetup.
+ *
+ * The filter offers only cities that exist in the data, so choosing one can
+ * never lead to a guaranteed-empty page. Rows created before 0023 have no city
+ * and are simply absent from the list; they remain visible under "Any area".
+ */
+export const getSessionCities = cache(async (): Promise<string[]> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_cowork_session_listing")
+    .select("city")
+    .eq("status", "scheduled")
+    .gt("starts_at", new Date().toISOString())
+    .not("city", "is", null)
+    .order("city", { ascending: true })
+    .limit(200);
+
+  if (error) {
+    console.error("[sessions] failed to load the areas with meetups:", error.message);
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const cities: string[] = [];
+  for (const row of data ?? []) {
+    if (!row.city || seen.has(row.city)) continue;
+    seen.add(row.city);
+    cities.push(row.city);
+  }
+  return cities;
+});
 
 export const getSessionById = cache(
   async (id: string): Promise<CoworkSessionSummary | null> => {

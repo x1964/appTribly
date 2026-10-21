@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, MessageSquarePlus, Users } from "lucide-react";
 import { AccountMenu } from "@/components/layout/account-menu";
 import {
-  EVENTS_HREF,
   FEEDBACK_HREF,
   activeNavItemId,
   navigationItems,
@@ -15,7 +14,7 @@ import { useSidebar } from "@/components/layout/sidebar-provider";
 import { cn } from "@/lib/utils";
 import type { SidebarCommunity } from "@/types/domain";
 
-const ROW = "flex h-14 items-center gap-3 rounded-xl text-base transition-colors";
+const ROW = "flex h-14 items-center gap-3 rounded-xl text-[17px] transition-colors";
 const ROW_IDLE = "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900";
 const ROW_ACTIVE = "bg-slate-100 font-semibold text-brand-700";
 
@@ -25,17 +24,19 @@ const ROW_ACTIVE = "bg-slate-100 font-semibold text-brand-700";
  * It is one continuous rail, not a set of headings: Home, Discovery, Connections,
  * IRL, Events and Messages, then the Account row, a hairline, the member's own
  * communities and the Feedback link. The reference's rows are 56px tall with a
- * 12px inset, an 8px gap and a 24px icon, which is what the classes below encode.
+ * 12px inset, an 8px gap, a 24px icon and 17px labels, which is what the classes
+ * below encode. The destinations and the Account row stay put; only the list
+ * under "Your communities" scrolls, and it does so without a visible scrollbar.
  *
- * Every destination is real. IRL and Events are the two honest lenses on the
- * sessions read model (`/sessions?format=in_person` and `/sessions`), Messages is
- * the community-chat inbox, and Your communities is the member's actual active
- * membership read through `v_tribe_listing`. A viewer with no communities gets a
- * link to the directory, never an invented row.
+ * Every destination is real. IRL is the line flow (`/irl`), Events is the
+ * scheduled meetups list (`/sessions`), Messages is the community-chat inbox,
+ * and Your communities is the member's actual active membership read through
+ * `v_tribe_listing`. A viewer with no communities gets a link to the directory,
+ * never an invented row.
  *
- * Client-side only because it reads the pathname (and the session format, for
- * IRL vs Events) and the shared collapse state. It never fetches: the member and
- * their four community shortcuts arrive as props from the server.
+ * Client-side only because it reads the pathname and the shared collapse state.
+ * It never fetches: the member and their four community shortcuts arrive as
+ * props from the server.
  *
  * Three sizes, all from the same markup:
  *   * >= 1024px, expanded — full labels, collapsible from the band at the top.
@@ -52,20 +53,12 @@ export function AppSidebarView({
   communities: SidebarCommunity[];
 }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const { collapsed, toggle } = useSidebar();
   const items = navigationItems(user);
 
-  // IRL and Events share `/sessions`; only the format query tells them apart.
-  // Resolve those two here and let the shared pathname rule resolve the rest.
-  const onSessions = pathname === EVENTS_HREF || pathname.startsWith(`${EVENTS_HREF}/`);
-  const irlActive = onSessions && searchParams.get("format") === "in_person";
-  const eventsActive = onSessions && !irlActive;
-  const pathnameActiveId = activeNavItemId(
-    pathname,
-    items.filter((item) => item.id !== "irl" && item.id !== "events"),
-  );
-  const activeId = irlActive ? "irl" : eventsActive ? "events" : pathnameActiveId;
+  // Each destination owns its own path now (IRL is `/irl`, Events is
+  // `/sessions`), so the shared longest-prefix rule is the whole answer.
+  const activeId = activeNavItemId(pathname, items);
 
   // The rail's own order, read from the one navigation list. Communities is the
   // section below rather than a row, and Account is the menu row that follows
@@ -85,7 +78,7 @@ export function AppSidebarView({
     <aside
       aria-label="Product"
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-200 md:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-200 md:flex",
         collapsed
           ? "w-[var(--shell-sidebar-collapsed-width)]"
           : "w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]",
@@ -104,7 +97,7 @@ export function AppSidebarView({
           aria-pressed={collapsed}
           aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
           title={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
-          className="hidden h-14 w-full items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-flex"
+          className="hidden h-12 w-full items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-flex"
         >
           {collapsed ? (
             <ChevronRight aria-hidden="true" className="size-5" />
@@ -116,7 +109,7 @@ export function AppSidebarView({
 
       <nav
         aria-label="Primary"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2 pt-4 lg:pt-7"
+        className="flex min-h-0 flex-1 flex-col px-3 pb-2 pt-4 lg:pt-7 [@media(max-height:700px)]:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <ul className="flex flex-col gap-2">
           {mainItems.map((item) => {
@@ -127,12 +120,12 @@ export function AppSidebarView({
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
+                  title={item.label}
                   className={cn(
                     ROW,
                     collapsed
                       ? "justify-center px-2"
-                      : "justify-center px-2 lg:justify-start lg:px-5",
+                      : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-4",
                     active ? ROW_ACTIVE : ROW_IDLE,
                   )}
                 >
@@ -153,8 +146,9 @@ export function AppSidebarView({
               className={cn(
                 ROW,
                 ROW_IDLE,
-                "px-3",
-                collapsed && "justify-center px-2",
+                collapsed
+                  ? "justify-center px-2"
+                  : "justify-center px-2 lg:justify-start lg:px-4",
               )}
             >
               Sign in
@@ -164,11 +158,14 @@ export function AppSidebarView({
 
         <div
           aria-hidden="true"
-          className={cn("mx-3 my-4 h-px bg-slate-200", collapsed && "mx-auto w-6")}
+          className={cn("mb-3 mt-4 h-px bg-slate-200", collapsed && "mx-auto w-6")}
         />
 
-        <section aria-labelledby="sidebar-communities-heading" className="pb-2">
-          <div className="flex justify-center pb-2 lg:justify-start">
+        <section
+          aria-labelledby="sidebar-communities-heading"
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="flex shrink-0 justify-center px-4 pb-2 lg:justify-start">
             <h2 id="sidebar-communities-heading">
               <Link
                 href="/tribes"
@@ -185,7 +182,7 @@ export function AppSidebarView({
                 />
                 <span
                   className={cn(
-                    "text-xs font-semibold uppercase tracking-wide",
+                    "text-sm font-semibold uppercase tracking-wide",
                     textVisibility,
                   )}
                 >
@@ -195,66 +192,84 @@ export function AppSidebarView({
             </h2>
           </div>
 
-          {communities.length > 0 ? (
-            <ul className="flex flex-col gap-2">
-              {communities.map((community) => {
-                const href = `/tribes/${community.slug}`;
-                const active =
-                  pathname === href || pathname.startsWith(`${href}/`);
+          {/*
+            Only this list scrolls. The destinations, the Account row and the
+            section heading stay put, so the rail never slides under the fold
+            control while someone looks for a community. The scrollbar is
+            hidden: at the collapsed width a classic desktop scrollbar takes a
+            fifth of the rail and shifts every icon off centre. The list still
+            scrolls with the wheel, trackpad and keyboard, and the `-mx-1.5
+            px-1.5` bleed gives the 2px focus ring at a 2px offset room inside
+            the clipping edge.
 
-                return (
-                  <li key={community.id}>
-                    <Link
-                      href={href}
-                      aria-current={active ? "page" : undefined}
-                      title={collapsed ? community.name : undefined}
-                      className={cn(
-                        ROW,
-                        collapsed
-                          ? "justify-center px-2"
-                          : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-3",
-                        active ? ROW_ACTIVE : ROW_IDLE,
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="flex size-6 shrink-0 items-center justify-center rounded-md bg-brand-50 text-[11px] font-semibold text-brand-800 ring-1 ring-brand-100"
+            Below 700px of viewport height the fixed destinations alone no longer
+            leave a usable list, so the nav itself becomes the scroller (still
+            without a visible scrollbar) and this list reverts to its natural
+            height. That keeps every destination and community reachable on a
+            short laptop or a phone held sideways.
+          */}
+          <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:700px)]:flex-none [@media(max-height:700px)]:overflow-visible">
+            {communities.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {communities.map((community) => {
+                  const href = `/tribes/${community.slug}`;
+                  const active =
+                    pathname === href || pathname.startsWith(`${href}/`);
+
+                  return (
+                    <li key={community.id}>
+                      <Link
+                        href={href}
+                        aria-current={active ? "page" : undefined}
+                        title={community.name}
+                        className={cn(
+                          ROW,
+                          collapsed
+                            ? "justify-center px-2"
+                            : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-4",
+                          active ? ROW_ACTIVE : ROW_IDLE,
+                        )}
                       >
-                        {community.name.trim().charAt(0).toUpperCase()}
-                      </span>
-                      <span className={cn("truncate", textVisibility)}>{community.name}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className={cn("py-1 text-sm text-slate-500", textVisibility)}>
-              No communities yet.{" "}
-              <Link href="/tribes" className="font-medium text-brand-700 underline">
-                Find one
-              </Link>
-            </p>
-          )}
-        </section>
-
-        <div className="mt-1">
-          <Link
-            href={FEEDBACK_HREF}
-            aria-current={pathname === FEEDBACK_HREF ? "page" : undefined}
-            title={collapsed ? "Feedback" : undefined}
-            className={cn(
-              ROW,
-              collapsed
-                ? "justify-center px-2"
-                : "justify-center px-2 lg:justify-start lg:px-5",
-              pathname === FEEDBACK_HREF ? ROW_ACTIVE : ROW_IDLE,
+                        <span
+                          aria-hidden="true"
+                          className="flex size-6 shrink-0 items-center justify-center rounded-md bg-brand-50 text-[11px] font-semibold text-brand-800 ring-1 ring-brand-100"
+                        >
+                          {community.name.trim().charAt(0).toUpperCase()}
+                        </span>
+                        <span className={cn("truncate", textVisibility)}>{community.name}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className={cn("px-4 py-1 text-sm text-slate-500", textVisibility)}>
+                No communities yet.{" "}
+                <Link href="/tribes" className="font-medium text-brand-700 underline">
+                  Find one
+                </Link>
+              </p>
             )}
-          >
-            <MessageSquarePlus aria-hidden="true" className="size-6 shrink-0" />
-            <span className={cn("truncate", textVisibility)}>Feedback</span>
-          </Link>
-        </div>
+
+            <div className="mt-0.5">
+              <Link
+                href={FEEDBACK_HREF}
+                aria-current={pathname === FEEDBACK_HREF ? "page" : undefined}
+                title="Feedback"
+                className={cn(
+                  ROW,
+                  collapsed
+                    ? "justify-center px-2"
+                    : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-4",
+                  pathname === FEEDBACK_HREF ? ROW_ACTIVE : ROW_IDLE,
+                )}
+              >
+                <MessageSquarePlus aria-hidden="true" className="size-6 shrink-0" />
+                <span className={cn("truncate", textVisibility)}>Feedback</span>
+              </Link>
+            </div>
+          </div>
+        </section>
       </nav>
     </aside>
   );
