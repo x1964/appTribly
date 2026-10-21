@@ -27,7 +27,6 @@ import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { searchTribes } from "@/features/tribes/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
-import { pluralize } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
@@ -113,8 +112,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   const recommendationByPost = recommendationSlots(result.items.length, recommendations.length);
   const feedback = productFeedbackFromSearchParams(params);
   const isFiltered = hasActiveFeedFilters(filters);
-  const firstResult = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
-  const lastResult = Math.min(result.page * result.pageSize, result.total);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
@@ -180,15 +177,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
         />
       ) : (
         <>
-          <div className="flex items-center gap-3">
-            <p className="shrink-0 text-xs font-medium text-slate-500">
-              Showing {firstResult}–{lastResult} of {result.total}{" "}
-              {pluralize(result.total, "post")}
-              {filters.tag ? " with this topic" : ""}.
-            </p>
-            <span aria-hidden="true" className="h-px flex-1 bg-slate-200" />
-          </div>
-
           <ul className="flex flex-col gap-4">
             {result.items.map((post, index) => {
               const recommendation = recommendationByPost.get(index);
