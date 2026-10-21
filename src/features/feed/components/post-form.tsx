@@ -1,7 +1,17 @@
 "use client";
 
 import { useActionState, useId, useRef, useState, type ReactNode } from "react";
-import { Hash, Send, Timer, Trash2, Users, X, type LucideIcon } from "lucide-react";
+import {
+  ChevronDown,
+  Globe2,
+  Hash,
+  Send,
+  Timer,
+  Trash2,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { createPostAction, updatePostAction } from "@/features/feed/actions";
 import { charactersLeft, isOverLimit } from "@/features/feed/rules";
 import type { PostFormDefaults } from "@/features/feed/schemas";
@@ -169,7 +179,7 @@ export function PostForm({
       ) : null}
       {showSuccess && state.message ? <Alert tone="success">{state.message}</Alert> : null}
 
-      {author ? (
+      {author && !compact ? (
         <p className="flex items-center gap-2 text-sm font-medium text-slate-800">
           <Avatar
             name={author.displayName}
@@ -181,34 +191,81 @@ export function PostForm({
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={contentId} className="sr-only">
-          {isEditing ? "Edit your post" : "What are you working on?"}
-        </label>
-        <textarea
-          id={contentId}
-          name="content"
-          defaultValue={defaults.content}
-          placeholder="What's on your mind, builder?"
-          maxLength={POST_CONTENT_LENGTH.max}
-          rows={compact ? 3 : 4}
-          required
-          aria-invalid={state.fieldErrors?.content ? true : undefined}
-          aria-describedby={state.fieldErrors?.content ? contentErrorId : undefined}
-          onChange={(event) => {
-            setContent(event.target.value);
-            onDraftChange?.(event.target.value);
-          }}
-          className={cn(controlClass, "field-sizing-content min-h-24 resize-y leading-relaxed")}
-        />
-        {state.fieldErrors?.content ? (
-          <p id={contentErrorId} className="text-xs font-medium text-red-600">
-            {state.fieldErrors.content}
-          </p>
+      <div className={cn("flex gap-3", compact && "items-start sm:gap-4")}>
+        {author && compact ? (
+          <Avatar
+            name={author.displayName}
+            src={author.avatarUrl}
+            size="md"
+            className="size-12 text-base ring-2 ring-white shadow-sm"
+          />
         ) : null}
+        <div className="min-w-0 flex-1">
+          <label htmlFor={contentId} className="sr-only">
+            {isEditing ? "Edit your post" : "What are you working on?"}
+          </label>
+          <div className={cn(compact && "relative rounded-2xl bg-slate-50 px-4 pb-3 pt-12")}>
+            {compact ? (
+              <PanelToggle
+                controls={communityPanelId}
+                open={openPanel === "community"}
+                onClick={() => setPanel(openPanel === "community" ? null : "community")}
+                icon={Globe2}
+                label={
+                  <span className="max-w-40 truncate" title={selectedTribe?.label}>
+                    {selectedTribe?.label ?? "Everyone"}
+                  </span>
+                }
+                className="absolute left-4 top-3 border-brand-200 bg-emerald-50 text-emerald-700 hover:border-brand-300 hover:bg-emerald-100"
+                trailingIcon={ChevronDown}
+              />
+            ) : null}
+            <textarea
+              id={contentId}
+              name="content"
+              defaultValue={defaults.content}
+              placeholder={compact ? "Tell your people what you're up to" : "What's on your mind, builder?"}
+              maxLength={POST_CONTENT_LENGTH.max}
+              rows={compact ? 4 : 4}
+              required
+              aria-invalid={state.fieldErrors?.content ? true : undefined}
+              aria-describedby={state.fieldErrors?.content ? contentErrorId : undefined}
+              onChange={(event) => {
+                setContent(event.target.value);
+                onDraftChange?.(event.target.value);
+              }}
+              className={cn(
+                controlClass,
+                compact
+                  ? "field-sizing-content min-h-28 resize-y border-0 bg-transparent px-0 py-0 text-[15px] leading-relaxed shadow-none focus:border-0 focus:ring-0"
+                  : "field-sizing-content min-h-24 resize-y leading-relaxed",
+              )}
+            />
+            {compact ? (
+              <p
+                className={cn(
+                  "mt-1 text-right text-xs tabular-nums",
+                  isTooLong ? "font-medium text-red-600" : "text-slate-400",
+                )}
+              >
+                {content.length}/{POST_CONTENT_LENGTH.max}
+              </p>
+            ) : null}
+          </div>
+          {state.fieldErrors?.content ? (
+            <p id={contentErrorId} className="mt-1.5 text-xs font-medium text-red-600">
+              {state.fieldErrors.content}
+            </p>
+          ) : null}
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-100 pt-3">
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-100 pt-3",
+          compact && "mt-1 border-slate-200 pt-3",
+        )}
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           {!isEditing ? (
             <div
@@ -253,7 +310,7 @@ export function PostForm({
             count={topicCount}
           />
 
-          {tribeOptions.length > 0 ? (
+          {tribeOptions.length > 0 && !compact ? (
             <PanelToggle
               controls={communityPanelId}
               open={openPanel === "community"}
@@ -272,7 +329,7 @@ export function PostForm({
         </div>
 
         <div className="flex items-center gap-1">
-          {content.length > 0 ? (
+          {content.length > 0 && !compact ? (
             <p
               className={cn(
                 "px-1 text-xs tabular-nums",
@@ -298,6 +355,7 @@ export function PostForm({
             size="sm"
             disabled={isEmpty || isTooLong}
             pendingLabel={pendingLabel ?? (isEditing ? "Saving…" : "Publishing…")}
+            className={cn(compact && "rounded-full px-5")}
           >
             <Send aria-hidden="true" className="size-4" />
             {submitLabel ?? (isEditing ? "Save changes" : "Publish")}
@@ -359,6 +417,8 @@ function PanelToggle({
   icon: Icon,
   label,
   count,
+  className,
+  trailingIcon: TrailingIcon,
 }: {
   controls: string;
   open: boolean;
@@ -366,6 +426,8 @@ function PanelToggle({
   icon: LucideIcon;
   label: ReactNode;
   count?: number;
+  className?: string;
+  trailingIcon?: LucideIcon;
 }) {
   return (
     <button
@@ -378,6 +440,7 @@ function PanelToggle({
         open
           ? "border-brand-300 bg-brand-50 text-brand-800"
           : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
+        className,
       )}
     >
       <Icon aria-hidden="true" className="size-4" />
@@ -387,6 +450,7 @@ function PanelToggle({
           {count}
         </span>
       ) : null}
+      {TrailingIcon ? <TrailingIcon aria-hidden="true" className="size-3.5" /> : null}
     </button>
   );
 }

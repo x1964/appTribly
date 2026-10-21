@@ -64,7 +64,13 @@ export function PostComposer({
   const draftText = draft.trim();
 
   return (
-    <Card id="composer" className="scroll-mt-24 overflow-hidden">
+    <Card
+      id="composer"
+      className={cn(
+        "scroll-mt-24 overflow-hidden rounded-2xl",
+        expanded && "border-slate-200 shadow-sm",
+      )}
+    >
       {!expanded ? (
         <button
           type="button"
@@ -89,7 +95,7 @@ export function PostComposer({
         </button>
       ) : null}
 
-      <div hidden={!expanded} className={expanded ? "p-3 sm:p-4" : undefined}>
+      <div hidden={!expanded} className={expanded ? "p-4 sm:p-5" : undefined}>
         {mounted ? (
           <PostForm
             key={formKey}
