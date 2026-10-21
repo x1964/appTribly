@@ -4,7 +4,7 @@ import { cache } from "react";
 import { PAGINATION } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
-import { likePattern, paginationRange, totalPages } from "@/lib/utils";
+import { likePattern, paginationRange, sanitizeSearchTerm, totalPages } from "@/lib/utils";
 import { sessionWindowBounds } from "@/features/sessions/filters";
 import type { Tables } from "@/types/database.types";
 import type {
@@ -154,6 +154,103 @@ export const getSessionCities = cache(async (): Promise<string[]> => {
   }
   return cities;
 });
+
+/**
+ * An IRL area is a product label ("Alexandria"), while `cowork_sessions.city` is
+ * whatever the host typed. This is equality without the case trap: the term goes
+ * through `sanitizeSearchTerm` first, so the wildcards an `ilike` pattern would
+ * need are already gone and the value can only match a real area.
+ */
+function areaTerm(city: string): string | null {
+  return sanitizeSearchTerm(city);
+}
+
+export type CityMeetupCounts = {
+  /** activity_category -> real upcoming in-person meetups in that area. */
+  counts: Record<string, number>;
+  failed: boolean;
+};
+
+/**
+ * Real upcoming in-person meetups per activity, for one IRL area.
+ *
+ * The IRL grid uses this to say "a meetup is already scheduled" only when one
+ * really is. It reads the same `v_cowork_session_listing` the list uses and
+ * counts the category column in memory, so no migration and no second read model
+ * is needed; a failed read is reported instead of drawing zeros.
+ */
+export const getCityMeetupCounts = cache(async (city: string): Promise<CityMeetupCounts> => {
+  const term = areaTerm(city);
+  if (!term) return { counts: {}, failed: false };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_cowork_session_listing")
+    .select("activity_category")
+    .eq("format", "in_person")
+    .eq("status", "scheduled")
+    .gt("starts_at", new Date().toISOString())
+    .ilike("city", term)
+    .limit(500);
+
+  if (error) {
+    console.error("[sessions] failed to load the area's meetup counts:", error.message);
+    return { counts: {}, failed: true };
+  }
+
+  const counts: Record<string, number> = {};
+  for (const row of data ?? []) {
+    counts[row.activity_category] = (counts[row.activity_category] ?? 0) + 1;
+  }
+  return { counts, failed: false };
+});
+
+export type CityMeetups = {
+  items: CoworkSessionSummary[];
+  /** Real total in the area, which may exceed `items.length`. */
+  total: number;
+  failed: boolean;
+};
+
+/**
+ * The next upcoming meetups for one activity in one IRL area.
+ *
+ * `searchSessions()` is the general directory and takes a typed city exactly as
+ * it was stored. The IRL screens ask a narrower question with a product label,
+ * so this reads the same view with the same ordering and returns a short, real
+ * list plus the total. It is not a second query language: every row still comes
+ * from `v_cowork_session_listing` under the member's own RLS.
+ */
+export const getCityMeetups = cache(
+  async (city: string, category: string, limit = 6): Promise<CityMeetups> => {
+    const term = areaTerm(city);
+    if (!term) return { items: [], total: 0, failed: false };
+
+    const supabase = await createSupabaseServerClient();
+    const { data, error, count } = await supabase
+      .from("v_cowork_session_listing")
+      .select("*", { count: "exact" })
+      .eq("format", "in_person")
+      .eq("status", "scheduled")
+      .eq("activity_category", category)
+      .gt("starts_at", new Date().toISOString())
+      .ilike("city", term)
+      .order("starts_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(limit);
+
+    if (error) {
+      console.error("[sessions] failed to load an area's meetups:", error.message);
+      return { items: [], total: 0, failed: true };
+    }
+
+    return {
+      items: (data ?? []).map(mapSession),
+      total: count ?? 0,
+      failed: false,
+    };
+  },
+);
 
 export const getSessionById = cache(
   async (id: string): Promise<CoworkSessionSummary | null> => {

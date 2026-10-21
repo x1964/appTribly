@@ -38,16 +38,18 @@ export const IRL_ACTIVITIES: ReadonlyArray<{
   value: SessionCategory;
   label: string;
   emoji: string;
+  /** One sentence for the activity's own screen. Never a claim about people. */
+  blurb: string;
 }> = [
-  { value: "outdoors", label: "Go for a run", emoji: "🏃" },
-  { value: "coffee", label: "Have coffee", emoji: "☕" },
-  { value: "coworking", label: "Cowork", emoji: "💻" },
-  { value: "games", label: "Play board games", emoji: "🎲" },
-  { value: "study", label: "Study together", emoji: "📚" },
-  { value: "creative", label: "Make something", emoji: "🎨" },
-  { value: "food", label: "Eat together", emoji: "🍜" },
-  { value: "wellness", label: "Move & breathe", emoji: "🧘" },
-  { value: "community", label: "Meet the neighbours", emoji: "🤝" },
+  { value: "outdoors", label: "Go for a run", emoji: "🏃", blurb: "A loop, a park, a pace that suits everyone." },
+  { value: "coffee", label: "Have coffee", emoji: "☕", blurb: "One table, no agenda, an hour of real conversation." },
+  { value: "coworking", label: "Cowork", emoji: "💻", blurb: "Bring your laptop and work beside people who get it." },
+  { value: "games", label: "Play board games", emoji: "🎲", blurb: "Boards, cards and a table that has room for you." },
+  { value: "study", label: "Study together", emoji: "📚", blurb: "Quiet company for the reading you keep postponing." },
+  { value: "creative", label: "Make something", emoji: "🎨", blurb: "Make something with your hands, together." },
+  { value: "food", label: "Eat together", emoji: "🍜", blurb: "Find a table worth coming back to." },
+  { value: "wellness", label: "Move & breathe", emoji: "🧘", blurb: "A walk, a stretch, a slower hour outside." },
+  { value: "community", label: "Meet the neighbours", emoji: "🤝", blurb: "Show up for the neighbourhood you live in." },
 ];
 
 export function findIrlCity(value: string): IrlCity | null {
@@ -61,10 +63,49 @@ export function isIrlActivity(value: string): value is SessionCategory {
 export function activityMeta(value: string): {
   label: string;
   emoji: string;
+  blurb: string;
 } {
   const known = IRL_ACTIVITIES.find((activity) => activity.value === value);
-  if (known) return { label: known.label, emoji: known.emoji };
-  return { label: "Something together", emoji: "✨" };
+  if (known) return { label: known.label, emoji: known.emoji, blurb: known.blurb };
+  return {
+    label: "Something together",
+    emoji: "✨",
+    blurb: "Pick a plan and see who else is free for it.",
+  };
+}
+
+/**
+ * Which of the three real states an activity card is in.
+ *
+ * "Meetup available" is only drawn when the database returned at least one
+ * upcoming in-person meetup for that activity in that city; a failed read never
+ * turns into either a meetup claim or a queue claim, so the caller passes null
+ * and the card says the counts are unavailable instead.
+ */
+export type ActivityCardState = "in-line" | "meetup" | "queue" | "unknown";
+
+export function activityCardState(input: {
+  isMine: boolean;
+  meetups: number | null;
+}): ActivityCardState {
+  if (input.isMine) return "in-line";
+  if (input.meetups === null) return "unknown";
+  return input.meetups > 0 ? "meetup" : "queue";
+}
+
+export const ACTIVITY_CARD_STATE_LABELS: Record<ActivityCardState, string> = {
+  "in-line": "You're in line",
+  meetup: "Meetup available",
+  queue: "Join the queue",
+  unknown: "Counts unavailable",
+};
+
+/** The sentence under an activity card's state chip. */
+export function meetupCopy(count: number | null): string {
+  if (count === null) return "Meetup list unavailable right now";
+  if (count === 0) return "No meetup scheduled yet";
+  if (count === 1) return "1 meetup scheduled";
+  return `${count} meetups scheduled`;
 }
 
 export function cityLabel(value: string | null | undefined): string {

@@ -121,6 +121,7 @@ export async function createSessionAction(
 
   revalidatePath("/sessions");
   revalidatePath("/dashboard");
+  revalidatePath("/irl", "layout");
   redirect(`/sessions/${session.id}?notice=session-created`);
 }
 
@@ -191,6 +192,7 @@ export async function updateSessionAction(
 
   revalidatePath("/sessions");
   revalidatePath(`/sessions/${sessionId.data}`);
+  revalidatePath("/irl", "layout");
   redirect(`/sessions/${sessionId.data}?notice=session-updated`);
 }
 
@@ -251,6 +253,7 @@ export async function cancelSessionAction(formData: FormData): Promise<void> {
   revalidatePath("/sessions");
   revalidatePath(`/sessions/${sessionId.data}`);
   revalidatePath("/dashboard");
+  revalidatePath("/irl", "layout");
   redirect(`/sessions/${sessionId.data}?notice=session-cancelled`);
 }
 
@@ -281,6 +284,9 @@ export async function joinSessionAction(
   revalidatePath("/sessions");
   revalidatePath(`/sessions/${sessionId.data}`);
   revalidatePath("/dashboard");
+  // The same meetup is drawn on its IRL activity screen, with the seat count on
+  // the row; a join there must not leave that copy stale.
+  revalidatePath("/irl", "layout");
 
   if (!result) return successState("You are in. The host can see you joined.");
 
@@ -311,6 +317,7 @@ export async function leaveSessionAction(
   revalidatePath("/sessions");
   revalidatePath(`/sessions/${sessionId.data}`);
   revalidatePath("/dashboard");
+  revalidatePath("/irl", "layout");
 
   return successState(
     result ? `You left the session. ${result.available_places} seats are now free.` : "You left the session.",

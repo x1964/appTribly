@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -7,11 +7,9 @@ import {
   Globe,
   MapPin,
   Settings2,
-  ShieldCheck,
   Timer,
   UserX,
   Video,
-  type LucideIcon,
 } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
@@ -19,6 +17,7 @@ import { SessionForm } from "@/features/sessions/components/session-form";
 import { SessionJoinButton } from "@/features/sessions/components/session-join-button";
 import { SessionMeetingLinkForm } from "@/features/sessions/components/session-meeting-link-form";
 import { SessionParticipantsPanel } from "@/features/sessions/components/session-participants-panel";
+import { SessionSafetyCard } from "@/features/sessions/components/session-safety-card";
 import { SessionSeats } from "@/features/sessions/components/session-seats";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
 import { cancelSessionAction } from "@/features/sessions/actions";
@@ -276,32 +275,7 @@ async function SessionScreen({
         ) : null}
       </header>
 
-      {!isOnline ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck aria-hidden="true" className="size-4 text-brand-700" />
-              Before you go
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col gap-2 text-sm leading-relaxed text-slate-700">
-              <SafetyPoint icon={MapPin}>
-                The host names a public place. Tribly does not vet hosts or venues, so check the
-                place before you travel and tell someone where you are going.
-              </SafetyPoint>
-              <SafetyPoint icon={ShieldCheck}>
-                Meet in the public area, not a private address. The host cannot publish one, and a
-                venue written as a home is rejected.
-              </SafetyPoint>
-              <SafetyPoint icon={UserX}>
-                If something feels wrong, leave. Use Report on this page for anything that breaks
-                the community rules; in an emergency, contact local services first.
-              </SafetyPoint>
-            </ul>
-          </CardContent>
-        </Card>
-      ) : null}
+      {!isOnline ? <SessionSafetyCard /> : null}
 
       {isOnline ? (
         <Card>
@@ -406,16 +380,6 @@ async function SessionScreen({
         </details>
       ) : null}
     </div>
-  );
-}
-
-/** One line of the in-person safety card, with the glyph for its point. */
-function SafetyPoint({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
-  return (
-    <li className="flex items-start gap-2">
-      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />
-      <span>{children}</span>
-    </li>
   );
 }
 

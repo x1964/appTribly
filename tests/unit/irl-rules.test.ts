@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACTIVITY_CARD_STATE_LABELS,
   IRL_ACTIVITIES,
+  activityCardState,
   activityMeta,
   areaLabel,
   areaLabels,
@@ -18,11 +20,18 @@ import {
   isIrlTime,
   lineSummary,
   matchReason,
+  meetupCopy,
   timeLabel,
   timesSummary,
   waitingCopy,
 } from "@/features/irl/rules";
-import { irlCityHref, irlLineHref, irlStepHref, parseIrlStep } from "@/features/irl/filters";
+import {
+  irlActivityHref,
+  irlCityHref,
+  irlLineHref,
+  irlStepHref,
+  parseIrlStep,
+} from "@/features/irl/filters";
 import { irlLineSchema } from "@/features/irl/schemas";
 import {
   IRL_CITIES,
@@ -60,14 +69,43 @@ describe("IRL activities", () => {
     }
   });
 
+  it("gives every activity a sentence of its own", () => {
+    const blurbs = new Set<string>();
+    for (const activity of IRL_ACTIVITIES) {
+      expect(activity.blurb.trim().length).toBeGreaterThan(0);
+      expect(activity.blurb.endsWith(".")).toBe(true);
+      blurbs.add(activity.blurb);
+    }
+    expect(blurbs.size).toBe(IRL_ACTIVITIES.length);
+  });
+
+  it("names the card state without guessing when a count failed", () => {
+    expect(activityCardState({ isMine: true, meetups: 3 })).toBe("in-line");
+    expect(activityCardState({ isMine: true, meetups: null })).toBe("in-line");
+    expect(activityCardState({ isMine: false, meetups: 2 })).toBe("meetup");
+    expect(activityCardState({ isMine: false, meetups: 0 })).toBe("queue");
+    expect(activityCardState({ isMine: false, meetups: null })).toBe("unknown");
+    expect(ACTIVITY_CARD_STATE_LABELS["in-line"]).toBe("You're in line");
+    expect(ACTIVITY_CARD_STATE_LABELS.unknown).toBe("Counts unavailable");
+  });
+
+  it("states a meetup count, or its absence, without inventing one", () => {
+    expect(meetupCopy(null)).toBe("Meetup list unavailable right now");
+    expect(meetupCopy(0)).toBe("No meetup scheduled yet");
+    expect(meetupCopy(1)).toBe("1 meetup scheduled");
+    expect(meetupCopy(4)).toBe("4 meetups scheduled");
+  });
+
   it("recognises stored categories and falls back for anything else", () => {
     expect(isIrlActivity("coffee")).toBe(true);
     expect(isIrlActivity("not-a-category")).toBe(false);
-    expect(activityMeta("coffee")).toEqual({ label: "Have coffee", emoji: "☕" });
-    expect(activityMeta("not-a-category")).toEqual({
+    expect(activityMeta("coffee")).toMatchObject({ label: "Have coffee", emoji: "☕" });
+    expect(activityMeta("coffee").blurb.length).toBeGreaterThan(0);
+    expect(activityMeta("not-a-category")).toMatchObject({
       label: "Something together",
       emoji: "✨",
     });
+    expect(activityMeta("not-a-category").blurb.length).toBeGreaterThan(0);
   });
 });
 
@@ -219,6 +257,8 @@ describe("IRL step state", () => {
 
   it("encodes values and exposes the city and line entry points", () => {
     expect(irlCityHref("new york")).toBe("/irl/new%20york");
+    expect(irlActivityHref(ALEXANDRIA, "coffee")).toBe("/irl/alexandria/coffee");
+    expect(irlActivityHref("new york", "games")).toBe("/irl/new%20york/games");
     expect(irlLineHref()).toBe("/irl/line");
   });
 });

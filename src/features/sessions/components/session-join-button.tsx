@@ -10,8 +10,10 @@ import {
   type SessionState,
 } from "@/features/sessions/rules";
 import { Alert } from "@/components/ui/alert";
+import { TOUCH_HEIGHT } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { IDLE_ACTION_STATE } from "@/types/domain";
+import { cn } from "@/lib/utils";
 
 /**
  * Join / leave control for one session.
@@ -70,7 +72,7 @@ export function SessionJoinButton({
             size="sm"
             variant={showLeave ? "outline" : "primary"}
             pendingLabel={showLeave ? "Leaving…" : "Joining…"}
-            className="w-full"
+            className={cn("w-full", TOUCH_HEIGHT)}
           >
             {showLeave ? (
               <LogOut aria-hidden="true" className="size-4" />

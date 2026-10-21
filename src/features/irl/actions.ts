@@ -84,7 +84,7 @@ export async function joinIrlLineAction(
     return errorState(toUserMessage(error, "We could not put you in line. Please try again."));
   }
 
-  revalidatePath("/irl");
+  revalidatePath("/irl", "layout");
   revalidatePath("/irl/line");
   revalidatePath("/sessions");
   redirect("/irl/line");
@@ -112,7 +112,7 @@ export async function leaveIrlLineAction(): Promise<void> {
     redirect("/irl/line?error=unknown");
   }
 
-  revalidatePath("/irl");
+  revalidatePath("/irl", "layout");
   revalidatePath("/irl/line");
   revalidatePath("/sessions");
   redirect("/irl?notice=irl-left");

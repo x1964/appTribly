@@ -560,7 +560,10 @@ the line flow; the scheduled meetups stay below it.
 > checkout and passes `npm run db:validate`, but it has **not** been applied to
 > the hosted Supabase project (nor has `0022`). Until it is, the sessions list,
 > detail and create screens need the new columns and will report a read failure
-> rather than showing invented categories or cities. Apply migrations in order.
+> rather than showing invented categories or cities. The IRL activity screen's
+> meetup reads (`getCityMeetupCounts`, `getCityMeetups`) degrade the same way:
+> the grid says the meetup counts are unavailable and the activity screen shows
+> the read error, never "no meetups". Apply migrations in order.
 
 ### The IRL line (migration 0024)
 
@@ -571,11 +574,13 @@ different: "who else is free near me, at the same kind of time?" It lives in
 | Route | Screen |
 | --- | --- |
 | `/irl` | Which city? Also surfaces an existing live line. |
-| `/irl/[city]` | The activity grid, each card captioned with the real number of other members waiting in that city. |
+| `/irl/[city]` | The activity grid, each card carrying the real number of other members waiting in that city and a state drawn only from real data ("You're in line", "Meetup available", "Join the queue"). |
+| `/irl/[city]/[activity]` | The activity screen: the real waiting count, the viewer's line, the real upcoming meetups for that activity and area with a join control, the safety card and the game. |
 | `/irl/[city]/[activity]/when` | Weekday / weekend, at least one. |
 | `/irl/[city]/[activity]/time` | Morning / afternoon / evening, optional. |
 | `/irl/[city]/[activity]/where` | The city map, area chips and "Get in line". |
 | `/irl/line` | "You're in line": the plan, the real matches, leave and invite. |
+| `/irl/game` | The Connection Game: original prompts, two modes, no storage. |
 
 The answers travel in the query string (`features/irl/filters.ts`), so every step
 is shareable and Back works without a client store. `features/irl/schemas.ts`
@@ -605,10 +610,31 @@ reported as unavailable; a real zero says nobody is waiting yet. The waiting pag
 refreshes itself every `IRL_LINE_REFRESH_SECONDS` (20) while the tab is visible,
 which is stated on the page; it does not claim live presence.
 
+**Meetups on an activity screen.** The activity screen answers the other half of
+the question — "is there already a plan?" — with the existing meetup model. Two
+reads in `features/sessions/queries.ts` do the work: `getCityMeetupCounts(city)`
+asks `v_cowork_session_listing` for the category column of upcoming in-person
+rows in that area and counts them in memory, and `getCityMeetups(city, category)`
+returns the next few rows for one activity plus the real total. Both match the
+area with `ilike` on a sanitised term, because the IRL city is a product label
+("Alexandria") while `cowork_sessions.city` is what the host typed. Joining from
+that list is the same `SessionJoinButton` and the same `join_cowork_session()`
+RPC as `/sessions`; there is no IRL-specific participation path. A failed read is
+drawn as an error, never as "no meetups".
+
+**The Connection Game** (`features/irl/game.ts`) is a pure catalogue of original
+prompts, two modes (`together` and `solo`) and the deck rules — next, previous,
+shuffle, and "do not shuffle onto the card already showing". The client component
+draws one card, announces it through a live region, and stores nothing: there is
+no table, no session and no analytics, so closing the page forgets the game. That
+is deliberate for a conversation starter, and it is why `/irl/game` needs no
+migration.
+
 > **Migration state.** `0024_irl_line.sql` is authored and passes
 > `npm run db:validate`, but has **not** been applied. `getMyLine()` recognises the
-> missing table and the where screen disables joining with a plain explanation. No
-> count or match is drawn before the migration lands.
+> missing table, the where screen disables joining with a plain explanation, and
+> the grid and activity screen say the line is not available instead of promising
+> a queue. No count or match is drawn before the migration lands.
 
 ### Identity fields and the two editors (migration 0014)
 

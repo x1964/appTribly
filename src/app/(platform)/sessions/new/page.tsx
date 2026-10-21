@@ -5,7 +5,7 @@ import { requireViewer } from "@/features/auth/queries";
 import { SessionForm } from "@/features/sessions/components/session-form";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue } from "@/features/skills/queries";
-import { SESSION_CAPACITY, SESSION_CATEGORIES } from "@/lib/constants";
+import { SESSION_CAPACITY, SESSION_CATEGORIES, SESSION_CITY_LENGTH } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
@@ -50,6 +50,13 @@ async function NewSessionScreen({ searchParams }: { searchParams: SearchParams }
   const requestedCategory = first(params.category);
   const category =
     SESSION_CATEGORIES.find((entry) => entry.value === requestedCategory)?.value ?? "coworking";
+
+  // The IRL activity screen also passes the area it was browsed in. It is a
+  // suggestion for the host to check, never a claim about the venue, so it is
+  // bounded to the stored length and falls back to the profile's own city.
+  const requestedCity = first(params.city)?.trim().slice(0, SESSION_CITY_LENGTH.max) ?? "";
+  const suggestedCity =
+    requestedCity.length >= SESSION_CITY_LENGTH.min ? requestedCity : (viewer.profile?.city ?? "");
 
   const backHref = irl ? "/sessions?format=in_person" : "/sessions";
   const backLabel = irl ? "Back to meetups" : "Back to events";
@@ -101,7 +108,7 @@ async function NewSessionScreen({ searchParams }: { searchParams: SearchParams }
               category,
               // The member's own profile area is a suggestion, not a fact about
               // the venue: they can change it before anything is written.
-              city: irl ? (viewer.profile?.city ?? "") : "",
+              city: irl ? suggestedCity : "",
               locationText: "",
               capacity: SESSION_CAPACITY.defaultValue,
               topicTags: [],

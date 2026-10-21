@@ -58,6 +58,15 @@ export function irlCityHref(city: string): string {
   return `/irl/${encodeURIComponent(city)}`;
 }
 
+/**
+ * The activity's own screen: what the activity is, who is waiting, and the real
+ * meetups already scheduled for it. The three preference steps hang off it, so
+ * this is the one link the grid needs.
+ */
+export function irlActivityHref(city: string, activity: string): string {
+  return `${irlCityHref(city)}/${encodeURIComponent(activity)}`;
+}
+
 export function irlLineHref(): string {
   return "/irl/line";
 }
