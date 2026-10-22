@@ -110,7 +110,7 @@ export function ProfileCard({
           </div>
 
           {actions ? (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:w-auto sm:shrink-0">
               {actions}
             </div>
           ) : null}
@@ -118,15 +118,17 @@ export function ProfileCard({
 
         {/* Bio */}
         {profile.bio ? (
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed whitespace-pre-line text-slate-600 sm:text-[15px]">
+          <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed whitespace-pre-line text-slate-600 sm:mx-0 sm:text-left sm:text-[15px]">
             {profile.bio}
           </p>
         ) : profile.isSelf ? null : (
-          <p className="mt-4 text-sm italic text-slate-400">This member hasn&apos;t written a bio yet.</p>
+          <p className="mt-4 text-center text-sm italic text-slate-400 sm:text-left">
+            This member hasn&apos;t written a bio yet.
+          </p>
         )}
 
         {/* Facts: occupation, place, zodiac, joined */}
-        <ul className="mt-3 flex flex-wrap items-center gap-1.5 text-sm text-slate-600">
+        <ul className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-sm text-slate-600 sm:justify-start">
           {profile.occupation ? (
             <li className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200">
               <Briefcase aria-hidden="true" className="size-3.5 shrink-0 text-slate-400" />
@@ -154,9 +156,9 @@ export function ProfileCard({
 
         {/* Real counts only: the page omits a figure it cannot read. */}
         {stats.length > 0 ? (
-          <dl className="mt-5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-8">
+          <dl className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-slate-100 pt-4 sm:justify-start sm:gap-x-8">
             {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col gap-0.5 sm:items-start">
+              <div key={stat.label} className="flex flex-col items-center gap-0.5 sm:items-start">
                 <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                   <span aria-hidden="true" className="text-slate-400">
                     {stat.icon}
@@ -190,10 +192,10 @@ export function ProfileCard({
         {/* What they are open to */}
         {profile.collaborationGoals.length > 0 ? (
           <div className="mt-4 border-t border-slate-100 pt-4">
-            <h2 className="mb-2 text-[11px] font-semibold tracking-[0.09em] text-slate-400 uppercase">
+            <h2 className="mb-2 text-center text-[11px] font-semibold tracking-[0.09em] text-slate-400 uppercase sm:text-left">
               Open to
             </h2>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
               {profile.collaborationGoals.map((goal) => (
                 <Badge key={goal} tone="info">
                   {goalLabel(goal)}
