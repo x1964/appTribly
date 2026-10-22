@@ -339,8 +339,17 @@ export type CoworkSessionSummary = {
   capacity: number;
   topicTags: string[];
   status: string;
+  /** The illustration key chosen by the host (0029), or null for a category fallback. */
+  coverKey: string | null;
   joinedCount: number;
   availablePlaces: number;
+  /**
+   * Real interested members (0029). Null when the deployment has not applied
+   * that migration, so the interface can say "unavailable" rather than draw a
+   * zero it cannot prove.
+   */
+  interestedCount: number | null;
+  isInterested: boolean;
   isHost: boolean;
   isJoined: boolean;
   hostUsername: string | null;

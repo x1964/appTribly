@@ -14,7 +14,8 @@ export function CityPill({ city, label }: { city: string; label: string }) {
   return (
     <Link
       href={irlCityStepHref(city)}
-      className="mx-auto inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-brand-800 transition hover:text-brand-900"
+      aria-label={`Change city. Meetups in ${label}.`}
+      className="mx-auto inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-bold text-brand-800 transition-colors hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
     >
       <MapPin aria-hidden="true" className="size-4" />
       Meetups in {label}

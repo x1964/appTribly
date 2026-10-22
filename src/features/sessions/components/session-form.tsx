@@ -1,11 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Globe, MapPin } from "lucide-react";
+import Image from "next/image";
+import { Globe, MapPin, Sparkles } from "lucide-react";
 import { createSessionAction, updateSessionAction } from "@/features/sessions/actions";
 import type { SessionFormDefaults } from "@/features/sessions/schemas";
 import {
   MAX_SESSION_TOPIC_TAGS,
+  MEETUP_COVERS,
   SESSION_CAPACITY,
   SESSION_CATEGORIES,
   SESSION_CITY_LENGTH,
@@ -59,6 +61,7 @@ export function SessionForm({
   const action = mode === "create" ? createSessionAction : updateSessionAction;
   const [state, formAction] = useActionState(action, IDLE_ACTION_STATE);
   const [format, setFormat] = useState(defaults.format === "in_person" ? "in_person" : "online");
+  const [coverKey, setCoverKey] = useState(defaults.coverKey);
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
@@ -188,6 +191,66 @@ export function SessionForm({
             error={state.fieldErrors?.locationText}
             hint="A café, library, park or similar. Private addresses are rejected for everyone's safety."
           />
+
+          <fieldset className="flex flex-col gap-3 sm:col-span-2">
+            <legend className="text-sm font-medium text-slate-800">Cover picture</legend>
+            <p className="text-xs text-slate-500">
+              Pick one of the illustrations Tribly ships. “Activity illustration” uses the picture that
+              matches the kind of meetup, and a card without one still has a finished fallback.
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <label
+                className={cn(
+                  "flex cursor-pointer flex-col gap-2 rounded-lg border bg-white p-2 text-xs font-medium text-slate-700 hover:border-slate-400 focus-within:ring-2 focus-within:ring-brand-500/40",
+                  coverKey === "" ? "border-brand-500 ring-1 ring-brand-500/30" : "border-slate-300",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="coverKey"
+                  value=""
+                  checked={coverKey === ""}
+                  onChange={() => setCoverKey("")}
+                  className="sr-only"
+                />
+                <span className="flex aspect-[4/3] items-center justify-center rounded-md bg-gradient-to-br from-brand-50 via-white to-slate-100 text-brand-700">
+                  <Sparkles aria-hidden="true" className="size-6" />
+                </span>
+                Activity illustration
+              </label>
+
+              {MEETUP_COVERS.map((cover) => (
+                <label
+                  key={cover.value}
+                  className={cn(
+                    "flex cursor-pointer flex-col gap-2 rounded-lg border bg-white p-2 text-xs font-medium text-slate-700 hover:border-slate-400 focus-within:ring-2 focus-within:ring-brand-500/40",
+                    coverKey === cover.value
+                      ? "border-brand-500 ring-1 ring-brand-500/30"
+                      : "border-slate-300",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="coverKey"
+                    value={cover.value}
+                    checked={coverKey === cover.value}
+                    onChange={() => setCoverKey(cover.value)}
+                    className="sr-only"
+                  />
+                  <span className="flex aspect-[4/3] items-center justify-center rounded-md bg-slate-50">
+                    <Image
+                      src={cover.src}
+                      alt=""
+                      width={96}
+                      height={96}
+                      className="size-12 object-contain"
+                    />
+                  </span>
+                  {cover.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
       ) : (
         <TextField

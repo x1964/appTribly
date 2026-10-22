@@ -6,8 +6,8 @@ import { FeedFilters } from "@/features/feed/components/feed-filters";
 import { FeedLoadMore } from "@/features/feed/components/feed-load-more";
 import { PostCard } from "@/features/feed/components/post-card";
 import { PostComposer } from "@/features/feed/components/post-composer";
-import { SessionStrip } from "@/features/feed/components/session-strip";
 import { TribeRecommendationCard } from "@/features/feed/components/tribe-recommendation-card";
+import { MeetupSection } from "@/features/sessions/components/meetup-section";
 import {
   feedQueryString,
   hasActiveFeedFilters,
@@ -21,8 +21,7 @@ import {
   rankTribeRecommendations,
   recommendationSlots,
 } from "@/features/feed/rules";
-import { EMPTY_SESSION_FILTERS } from "@/features/sessions/filters";
-import { searchSessions } from "@/features/sessions/queries";
+import { getUpcomingMeetups } from "@/features/sessions/queries";
 import { groupSkillsByCategory } from "@/features/skills/catalogue";
 import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { searchTribes } from "@/features/tribes/queries";
@@ -84,7 +83,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="The feed" />;
 
   const filters = parseFeedFilters(params);
-  const [result, catalogue, myTribes, topics, sessions, allTribes] = await Promise.all([
+  const [result, catalogue, myTribes, topics, meetups, allTribes] = await Promise.all([
     searchFeedPosts(filters),
     getSkillCatalogue(),
     searchTribes({
@@ -96,7 +95,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       page: 1,
     }),
     getFeedTopics(12),
-    searchSessions(EMPTY_SESSION_FILTERS),
+    getUpcomingMeetups(6),
     searchTribes({
       q: null,
       category: null,
@@ -148,7 +147,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
         topics={topics}
       />
 
-      {!sessions.failed ? <SessionStrip sessions={sessions.items.slice(0, 6)} /> : null}
+      <MeetupSection result={meetups} />
 
       {result.failed ? (
         result.missingMigration ? (
@@ -326,7 +325,18 @@ function FeedFallback() {
       <Skeleton className="h-20 w-full rounded-2xl" />
       <Skeleton className="h-16 w-full rounded-xl" />
       <Skeleton className="h-11 w-full max-w-72 rounded-xl" />
-      {[0, 1, 2].map((key) => (
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-6 w-40 rounded-lg" />
+        <div className="flex gap-3 overflow-hidden">
+          {[0, 1].map((key) => (
+            <Skeleton
+              key={key}
+              className="h-72 w-[17.5rem] shrink-0 rounded-2xl sm:w-[19rem]"
+            />
+          ))}
+        </div>
+      </div>
+      {[0, 1].map((key) => (
         <Skeleton key={key} className="h-40 w-full rounded-2xl" />
       ))}
     </div>

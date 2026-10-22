@@ -112,6 +112,7 @@ async function NewSessionScreen({ searchParams }: { searchParams: SearchParams }
               locationText: "",
               capacity: SESSION_CAPACITY.defaultValue,
               topicTags: [],
+              coverKey: "",
               meetingUrl: "",
             }}
           />

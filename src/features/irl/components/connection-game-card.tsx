@@ -12,13 +12,13 @@ export function ConnectionGameCard() {
   return (
     <Link
       href="/irl/connection-game"
-      className="flex items-center gap-4 rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_14px_30px_-24px_rgba(15,23,42,0.4)] ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"
+      className="flex items-center gap-4 rounded-[1.5rem] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_14px_30px_-24px_rgba(15,23,42,0.4)] ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-lime-300 text-lime-950">
         <Shuffle aria-hidden="true" className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-slate-900">Play connection game</span>
+        <span className="block text-sm font-black text-slate-900">Play connection game</span>
         <span className="block text-xs text-slate-500">
           Shuffle solo, or take turns with friends
         </span>

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   ACTIVITY_CARD_STATE_LABELS,
@@ -13,17 +15,20 @@ import {
   dayCountCopy,
   dayLabel,
   daysSummary,
+  findIrlActivity,
   findIrlCity,
   isIrlActivity,
   isIrlCityValue,
   isIrlDay,
   isIrlTime,
   lineSummary,
+  matchIrlCity,
   matchReason,
   meetupCopy,
   resolveIrlCity,
   timeLabel,
   timesSummary,
+  waitingCardCopy,
   waitingCopy,
 } from "@/features/irl/rules";
 import {
@@ -56,12 +61,56 @@ function lineInput(overrides: Record<string, unknown> = {}) {
 }
 
 describe("IRL activities", () => {
-  it("draws every stored session category exactly once", () => {
-    const drawn = IRL_ACTIVITIES.map((activity) => activity.value).sort();
-    expect(drawn).toEqual([...SESSION_CATEGORY_VALUES].sort());
-    expect(new Set(IRL_ACTIVITIES.map((activity) => activity.value)).size).toBe(
-      IRL_ACTIVITIES.length,
+  it("draws only stored session categories, exactly once each", () => {
+    const drawn = IRL_ACTIVITIES.map((activity) => activity.value);
+    // The grid is deliberately shorter than the full vocabulary: the remaining
+    // categories still have their own activity screen. What must never happen is
+    // a card for a value the database would reject, or the same plan twice.
+    for (const value of drawn) {
+      expect(SESSION_CATEGORY_VALUES).toContain(value);
+    }
+    expect(new Set(drawn).size).toBe(drawn.length);
+    expect(drawn).toEqual([
+      "outdoors",
+      "padel",
+      "coffee",
+      "games",
+      "coworking",
+      "movie-night",
+      "reading",
+      "dance",
+      "music",
+      "trivia",
+    ]);
+  });
+
+  it("keeps every category — grid or off-grid — in the SQL constraint", () => {
+    const sql = readFileSync(
+      fileURLToPath(
+        new URL("../../supabase/migrations/0030_irl_activity_categories.sql", import.meta.url),
+      ),
+      "utf8",
     );
+
+    for (const category of SESSION_CATEGORY_VALUES) {
+      expect(sql).toContain(`'${category}'`);
+    }
+  });
+
+  it("uses only shipped illustrations and keeps a glyph for every card", () => {
+    const illustrated = IRL_ACTIVITIES.filter((activity) => activity.image);
+    expect(illustrated.map((activity) => activity.value)).toEqual([
+      "outdoors",
+      "padel",
+      "coffee",
+      "games",
+    ]);
+    for (const activity of IRL_ACTIVITIES) {
+      if (activity.image) expect(activity.image.startsWith("/img/")).toBe(true);
+      expect(activity.label.trim().length).toBeGreaterThan(0);
+      expect(activity.emoji.length).toBeGreaterThan(0);
+      expect(findIrlActivity(activity.value)?.label).toBe(activity.label);
+    }
   });
 
   it("keeps every card labelled with an emoji", () => {
@@ -100,9 +149,13 @@ describe("IRL activities", () => {
 
   it("recognises stored categories and falls back for anything else", () => {
     expect(isIrlActivity("coffee")).toBe(true);
+    expect(isIrlActivity("trivia")).toBe(true);
     expect(isIrlActivity("not-a-category")).toBe(false);
     expect(activityMeta("coffee")).toMatchObject({ label: "Have coffee", emoji: "☕" });
     expect(activityMeta("coffee").blurb.length).toBeGreaterThan(0);
+    // A category that is valid but not on the grid still reads as its real plan.
+    expect(activityMeta("study")).toMatchObject({ label: "Study session", emoji: "📖" });
+    expect(activityMeta("study").blurb.length).toBeGreaterThan(0);
     expect(activityMeta("not-a-category")).toMatchObject({
       label: "Something together",
       emoji: "✨",
@@ -132,6 +185,42 @@ describe("IRL cities and areas", () => {
       resolveIrlCity({ requested: null, lineCity: null, profileCity: "Alexandria, Egypt" }).value,
     ).toBe(ALEXANDRIA);
     expect(resolveIrlCity({ profileCity: "cairo" }).value).toBe(CAIRO);
+  });
+
+  it("lets an explicit link beat the remembered city, and the cookie beat the line", () => {
+    expect(
+      resolveIrlCity({
+        requested: ALEXANDRIA,
+        cookieCity: CAIRO,
+        lineCity: CAIRO,
+        profileCity: "Cairo",
+      }).value,
+    ).toBe(ALEXANDRIA);
+
+    expect(
+      resolveIrlCity({
+        requested: null,
+        cookieCity: ALEXANDRIA,
+        lineCity: CAIRO,
+        profileCity: "Cairo",
+      }).value,
+    ).toBe(ALEXANDRIA);
+
+    // A stale or hand-edited cookie is not a city, so it is ignored rather than
+    // opening an empty grid.
+    expect(
+      resolveIrlCity({ cookieCity: "atlantis", lineCity: CAIRO, profileCity: null }).value,
+    ).toBe(CAIRO);
+  });
+
+  it("recognises a profile area under another name, including Giza", () => {
+    expect(matchIrlCity("Giza")?.value).toBe(CAIRO);
+    expect(matchIrlCity("Giza, Egypt")?.value).toBe(CAIRO);
+    expect(matchIrlCity("6th of October City")?.value).toBe(CAIRO);
+    expect(matchIrlCity("Alexandria, Egypt")?.value).toBe(ALEXANDRIA);
+    expect(matchIrlCity("  cairo  ")?.value).toBe(CAIRO);
+    expect(matchIrlCity("Nowhere")).toBeNull();
+    expect(matchIrlCity(null)).toBeNull();
   });
 
   it("never fails to pick a city, so a stale filter opens the hub", () => {
@@ -180,6 +269,13 @@ describe("IRL copy", () => {
     expect(dayCountCopy(0)).toBe("Nobody yet");
     expect(dayCountCopy(1)).toBe("1 person");
     expect(dayCountCopy(4)).toBe("4 people");
+  });
+
+  it("draws no caption under a card nobody is waiting for", () => {
+    expect(waitingCardCopy(null)).toBeNull();
+    expect(waitingCardCopy(0)).toBeNull();
+    expect(waitingCardCopy(1)).toBe("1 person waiting");
+    expect(waitingCardCopy(6)).toBe("6 people waiting");
   });
 
   it("distinguishes a failed match read from no matches", () => {

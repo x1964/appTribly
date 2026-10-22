@@ -6,6 +6,7 @@ import type { ZodError } from "zod";
 import { getViewer } from "@/features/auth/queries";
 import {
   meetingLinkSchema,
+  meetupInterestSchema,
   sessionFormValues,
   sessionIdSchema,
   sessionSchema,
@@ -93,11 +94,22 @@ export async function createSessionAction(
       location_text: input.format === "in_person" ? input.locationText : null,
       capacity: input.capacity,
       topic_tags: topics.slugs,
+      cover_key: input.format === "in_person" ? input.coverKey : null,
     })
     .select("id")
     .maybeSingle();
 
   if (error) {
+    if (error.code === "PGRST204" && /cover_key/i.test(error.message ?? "")) {
+      return errorState(
+        "Meetup pictures need a database update. Apply 0029_meetup_interest.sql to the project first.",
+      );
+    }
+    if (error.code === "23514" && /activity_category/i.test(error.message ?? "")) {
+      return errorState(
+        "That activity needs a database update. Apply 0030_irl_activity_categories.sql to the project first.",
+      );
+    }
     return errorState(toUserMessage(error, "We could not schedule the session. Please try again."));
   }
   if (!session) return errorState("We could not schedule the session. Please try again.");
@@ -121,6 +133,7 @@ export async function createSessionAction(
 
   revalidatePath("/events");
   revalidatePath("/dashboard");
+  revalidatePath("/feed");
   revalidatePath("/irl", "layout");
   redirect(`/events/${session.id}?notice=session-created`);
 }
@@ -163,6 +176,7 @@ export async function updateSessionAction(
       location_text: input.format === "in_person" ? input.locationText : null,
       capacity: input.capacity,
       topic_tags: topics.slugs,
+      cover_key: input.format === "in_person" ? input.coverKey : null,
     })
     .eq("id", sessionId.data)
     .eq("host_id", userId)
@@ -170,6 +184,16 @@ export async function updateSessionAction(
     .maybeSingle();
 
   if (error) {
+    if (error.code === "PGRST204" && /cover_key/i.test(error.message ?? "")) {
+      return errorState(
+        "Meetup pictures need a database update. Apply 0029_meetup_interest.sql to the project first.",
+      );
+    }
+    if (error.code === "23514" && /activity_category/i.test(error.message ?? "")) {
+      return errorState(
+        "That activity needs a database update. Apply 0030_irl_activity_categories.sql to the project first.",
+      );
+    }
     return errorState(toUserMessage(error, "We could not update the session. Please try again."));
   }
   if (!data) return errorState("Only the host can change this session.");
@@ -192,6 +216,7 @@ export async function updateSessionAction(
 
   revalidatePath("/events");
   revalidatePath(`/events/${sessionId.data}`);
+  revalidatePath("/feed");
   revalidatePath("/irl", "layout");
   redirect(`/events/${sessionId.data}?notice=session-updated`);
 }
@@ -253,6 +278,7 @@ export async function cancelSessionAction(formData: FormData): Promise<void> {
   revalidatePath("/events");
   revalidatePath(`/events/${sessionId.data}`);
   revalidatePath("/dashboard");
+  revalidatePath("/feed");
   revalidatePath("/irl", "layout");
   redirect(`/events/${sessionId.data}?notice=session-cancelled`);
 }
@@ -284,6 +310,7 @@ export async function joinSessionAction(
   revalidatePath("/events");
   revalidatePath(`/events/${sessionId.data}`);
   revalidatePath("/dashboard");
+  revalidatePath("/feed");
   // The same meetup is drawn on its IRL activity screen, with the seat count on
   // the row; a join there must not leave that copy stale.
   revalidatePath("/irl", "layout");
@@ -317,9 +344,70 @@ export async function leaveSessionAction(
   revalidatePath("/events");
   revalidatePath(`/events/${sessionId.data}`);
   revalidatePath("/dashboard");
+  revalidatePath("/feed");
   revalidatePath("/irl", "layout");
 
   return successState(
     result ? `You left the session. ${result.available_places} seats are now free.` : "You left the session.",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Interest
+// ---------------------------------------------------------------------------
+
+/**
+ * "Interested" is a lighter signal than a seat: it is one row in
+ * `session_interests`, never a participant, and it can be withdrawn.
+ *
+ * The write goes through `set_session_interest()`, which re-derives the caller,
+ * locks the meetup and enforces schedule, host, block and going/interested rules
+ * in one transaction. The interface never sends its own identity, and the
+ * returned count is the real aggregate the cards then re-read after
+ * revalidation.
+ */
+export async function setMeetupInterestAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await requireViewerId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const parsed = meetupInterestSchema.safeParse({
+    sessionId: formData.get("sessionId"),
+    interested: formData.get("interested"),
+  });
+  if (!parsed.success) return errorState("That meetup reference is not valid.");
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("set_session_interest", {
+    p_session_id: parsed.data.sessionId,
+    p_interested: parsed.data.interested,
+  });
+
+  if (error) {
+    if (error.code === "PGRST202" || /could not find the function/i.test(error.message ?? "")) {
+      return errorState(
+        "Meetup interest needs a database update. Apply 0029_meetup_interest.sql to the project first.",
+      );
+    }
+    return errorState(toUserMessage(error, "We could not save your interest."));
+  }
+
+  revalidatePath("/events");
+  revalidatePath(`/events/${parsed.data.sessionId}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/feed");
+  revalidatePath("/irl", "layout");
+
+  const result = data?.[0];
+  if (!result) return successState("Your interest is saved.");
+
+  return successState(
+    result.is_interested
+      ? "Saved. This meetup is in your interested list."
+      : "Removed. You are no longer marked interested.",
   );
 }

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireViewer } from "@/features/auth/queries";
 import { AreaPicker } from "@/features/irl/components/area-picker";
 import { irlStepHref, parseIrlStep } from "@/features/irl/filters";
+import { readRememberedIrlCity } from "@/features/irl/location-server";
 import { getMyLine } from "@/features/irl/queries";
 import { activityMeta, isIrlActivity, resolveIrlCity } from "@/features/irl/rules";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -39,6 +40,7 @@ async function IrlWhereScreen({ params, searchParams }: PageProps) {
   const line = await getMyLine();
   const city = resolveIrlCity({
     requested: first(query.city),
+    cookieCity: await readRememberedIrlCity(),
     lineCity: line.entry?.city ?? null,
     profileCity: viewer.profile?.city ?? null,
   });

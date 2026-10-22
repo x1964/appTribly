@@ -27,6 +27,7 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   SESSION_CANCELLED: "This session has been cancelled by the host.",
   SESSION_ALREADY_STARTED: "This session has already started.",
   HOST_CANNOT_JOIN_OWN_SESSION: "You are hosting this session.",
+  ALREADY_GOING: "You are already going to this meetup, so interest does not apply.",
   BLOCKED_RELATIONSHIP: "You cannot interact with this member.",
   MEMBER_NOT_FOUND: "That member is no longer part of this community.",
   // Connections (0011)

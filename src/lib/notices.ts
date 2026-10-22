@@ -192,6 +192,33 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
     tone: "error",
     message: "That game room is no longer available. Ask for a fresh link.",
   },
+  "irl-city-invalid": {
+    tone: "error",
+    message: "That city is not one Tribly supports. Pick one from the list.",
+  },
+  // IRL location. These are drawn inline by the location control, not through
+  // `?error=`, because a browser's geolocation answer never reaches the URL.
+  "location-denied": {
+    tone: "warning",
+    message: "Location permission was denied. Choose a city manually instead.",
+  },
+  "location-unavailable": {
+    tone: "error",
+    message: "Your device could not determine a location just now. Choose a city manually instead.",
+  },
+  "location-timeout": {
+    tone: "warning",
+    message: "Finding your location took too long. Try again, or choose a city manually.",
+  },
+  "location-unsupported": {
+    tone: "warning",
+    message: "This browser cannot share a location. Choose a city manually instead.",
+  },
+  "location-outside": {
+    tone: "info",
+    message:
+      "Tribly's IRL line is not open near you yet. Choose one of the supported cities to see what is happening there.",
+  },
 };
 
 export function firstParam(value: string | string[] | undefined): string | null {

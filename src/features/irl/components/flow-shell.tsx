@@ -55,7 +55,7 @@ export function IrlFlowShell({
       <div
         className={cn(
           "relative mx-auto flex w-full flex-col px-4 pb-16 pt-5 sm:px-6 sm:pt-8",
-          narrow ? "max-w-lg" : "max-w-2xl",
+          narrow ? "max-w-sm" : "max-w-2xl",
         )}
       >
         <div className="flex items-center justify-between gap-3">
@@ -66,23 +66,23 @@ export function IrlFlowShell({
         {step ? <StepProgress step={step} total={3} label={progressLabel} /> : null}
 
         {icon ? (
-          <div aria-hidden="true" className="mt-6 text-center text-5xl leading-none drop-shadow-sm">
+          <div aria-hidden="true" className="mt-6 flex justify-center text-5xl leading-none drop-shadow-sm">
             {icon}
           </div>
         ) : null}
 
         <header className={icon ? "mt-4 text-center sm:mt-5" : "mt-8 text-center sm:mt-10"}>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
+          <h1 className="text-[2rem] font-black leading-[1.12] tracking-tight text-slate-950 sm:text-4xl">
             {title}
           </h1>
           {subtitle ? (
-            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-500 sm:text-base">
+            <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-slate-500 sm:text-base">
               {subtitle}
             </p>
           ) : null}
         </header>
 
-        <div className="mt-8 sm:mt-10">{children}</div>
+        <div className="mt-6 sm:mt-7">{children}</div>
 
         {footer ? <div className="mt-auto pt-10">{footer}</div> : null}
       </div>

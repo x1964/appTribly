@@ -582,8 +582,8 @@ different: "who else is free near me, at the same kind of time?" It lives in
 
 | Route | Screen |
 | --- | --- |
-| `/irl/meetups` | "Find your people": the city filter (`?city=`), the activity grid with the real waiting counts, the viewer's live line, the meetup line and the Connection Game card. |
-| `/irl/meetups/city` | "Which city?": the one place a city is chosen. The choice comes back to the grid as `?city=`. |
+| `/irl/meetups` | "Find your people": the city filter (`?city=`), the ten-card activity grid with the real waiting counts, the viewer's live line, the meetup line and the Connection Game card. The first-visit location prompt is mounted only when no city signal exists. |
+| `/irl/meetups/city` | "Which city?": the one place a city is chosen, manually or with a single explicit "Use my current location" request. The choice comes back to the grid as `?city=` and is remembered in a cookie. |
 | `/irl/meetups/[activity]` | The activity screen (`?city=`): the real waiting count, the viewer's line, the real upcoming meetups for that activity and area with a join control, the safety card and the game. |
 | `/irl/meetups/[activity]/when` | Weekday / weekend, at least one. |
 | `/irl/meetups/[activity]/time` | Morning / afternoon / evening, optional. |
@@ -602,9 +602,10 @@ links use, and it forwards to the Meetups area.
 The city is a **filter, not a path segment**: `/irl/meetups?city=alexandria` is
 the grid with another city, so the heading, the cards and the links stay in
 place while the filter changes. `resolveIrlCity()` never fails — requested city,
-then the viewer's live line, then the area on their profile, then the first
-supported city — so a stale bookmark opens the grid instead of a 404. The activity
-id is the only identity in the activity path; an id that is not one of the
+then the saved city cookie, then the viewer's live line, then the area on their
+profile, then the first supported city — so a stale bookmark opens the grid
+instead of a 404. The activity id is the only identity in the activity path; an
+id that is not one of the
 product's activities is treated as an event id and forwarded to `/events/[id]`,
 which is where the meetup detail page has always lived. The meetup creation
 route is an alias rather than a page because `/events` already is the directory,
@@ -615,6 +616,42 @@ The answers travel in the query string (`features/irl/filters.ts`), so every ste
 is shareable and Back works without a client store. `features/irl/schemas.ts`
 validates the join, including that every chosen area belongs to the chosen city;
 `0024` enforces the same rules again.
+
+**Choosing a city.** A city is a preference, not member data, so it is remembered
+in the HTTP-only `tribly_irl_city` cookie for a year and never written to a table.
+`features/irl/location.ts` holds the two supported city centres and an 80 km
+haversine radius; `nearestIrlCity()` turns one position into the closest
+supported city, or reports `outside` when it is not close to either. There is no
+third-party geocoder and no key: the position is used once, in memory, inside
+`rememberIrlCityAction`, and only the city slug reaches the cookie. Nothing logs
+the coordinates.
+
+The first-visit prompt is a native `<dialog>` and is a question, never an
+automatic request: the browser's position is asked for only after a tap on **Use
+my current location**. The dialog also offers **Choose a city manually** and
+**Not now**; dismissing it writes `tribly_irl_location_prompt=dismissed`, so it
+is not asked again. The city screen keeps the location control even after a
+dismissal, with the manual list directly beneath it. Denied permission,
+unavailable position, timeout, a browser without the API and a position outside
+every supported city each map to `PRODUCT_ERRORS` wording shown inside the
+control; none of them disables the manual choice. `next.config.ts` allows
+geolocation for this origin only (`geolocation=(self)`).
+
+**The grid has ten cards, the vocabulary has fifteen.** `IRL_ACTIVITIES` is the
+reference's ten plans in its order: run, padel, coffee, board games, cowork,
+movie night, reading, dance, music and trivia. Their values are real
+`SESSION_CATEGORIES` slugs, so a card and a scheduled meetup share one
+vocabulary. The other five categories (study, creative, community, food,
+wellness) are still valid meetup and line categories and still open on their own
+activity screen with their canonical label; they are simply not cards on this
+screen. A unit test asserts every card value is a stored category and keeps the
+SQL check lists in step.
+
+Four cards use one of the four real illustrations in `public/img/`; the rest draw
+their emoji. Both are decorative, with the card's label as the accessible name.
+A waiting count is drawn under a card only when it is positive; zero is silence,
+and a failed read is handled once above the grid instead of being repeated ten
+times or drawn as a zero.
 
 **Data model.** `irl_queue_entries` holds at most one row per member (`user_id`
 primary key): city, activity category, days, times, areas, `updated_at` and
@@ -651,6 +688,15 @@ that list is the same `SessionJoinButton` and the same `join_cowork_session()`
 RPC as `/events`; there is no IRL-specific participation path. A failed read is
 drawn as an error, never as "no meetups".
 
+**A real zero draws no section.** On the activity screen the "Upcoming meetups"
+heading, count, card list and "See all" are rendered only when at least one
+eligible meetup exists; a confirmed empty read removes the whole section and the
+next block moves up, rather than leaving an empty card or reserved space. Hosting
+stays available as a standalone action, because it is a real next step rather
+than an empty-state placeholder. The hub's "Browse N meetups" line follows the
+same rule: it is drawn only for a positive count, and a failed count read is
+reported in its place. A failed read is never collapsed into a zero.
+
 **The Connection Game** (`features/irl/game.ts`) is a pure catalogue of original
 prompts, two modes (`together` and `solo`) and the deck rules — next, previous,
 shuffle, and "do not shuffle onto the card already showing". The client component
@@ -663,7 +709,88 @@ needs no migration.
 > `npm run db:validate`, but has **not** been applied. `getMyLine()` recognises the
 > missing table, the where screen disables joining with a plain explanation, and
 > the grid and activity screen say the line is not available instead of promising
-> a queue. No count or match is drawn before the migration lands.
+> a queue. No count or match is drawn before the migration lands. `0030` widens
+> the two activity check constraints to the fifteen categories; until it is
+> applied, a line for one of the six new plans (padel, movie night, reading,
+> dance, music, trivia) is rejected by Postgres even though the card is real, so
+> apply 0023, 0024 and 0030 together in order.
+
+### The feed's Meetups section (migrations 0029 and 0030)
+
+The feed's **Meetups** section is a view of the same scheduled meetups, not a
+third model. It reads real `cowork_sessions` rows that are `in_person`,
+`scheduled` and still ahead, through `v_cowork_session_listing`, and shows the
+next six with a real total and a **See all** link to
+`/events?format=in_person`. Nothing is seeded, mocked or hardcoded; a meetup
+created through `/irl/meetups/create` → `/events/new` appears on the next read
+because it is the same row the directory reads.
+
+**Two levels of commitment.** `Going` is the existing seat in
+`session_participants`, written by `join_cowork_session()`. `Interested` is a new,
+lighter row in `session_interests` (0029): it takes no seat, is never exposed to
+the host as a participant, and can be withdrawn. `set_session_interest()` is the
+only writer. It re-derives the caller from `auth.uid()`, locks the meetup, and
+raises the same stable names as joining (`SESSION_CANCELLED`,
+`SESSION_ALREADY_STARTED`, `HOST_CANNOT_JOIN_OWN_SESSION`,
+`BLOCKED_RELATIONSHIP`) plus `ALREADY_GOING`. The two states are mutually
+exclusive in both directions: the function refuses interest for somebody who
+already holds a seat, and `join_cowork_session()` (re-created in 0029) deletes the
+caller's interest in the same transaction that grants the seat. Both writes are
+idempotent (`on conflict do nothing` / a plain delete), and capacity is still
+enforced only inside the locked join function.
+
+`session_interests` has RLS enabled with one policy: a member may select their own
+rows. There is deliberately no insert/update/delete policy, and those table
+privileges are revoked from `authenticated`, so the definer functions are the only
+writers. Other members never see a row. The count is exposed as the aggregate
+`session_interest_count(session)`; the listing view appends
+`s.cover_key`, `interested_count` and `is_interested`, in that order, because
+`create or replace view` may only append. A missing 0029 therefore degrades to
+`interestedCount: null` in `mapSession()`, and the interface hides the interest
+control rather than drawing a zero it cannot prove. Creating or editing a meetup
+does need 0029, because the insert names `cover_key`; the action reports that
+migration by name instead of a generic failure.
+
+**Covers.** The product ships four illustrations under `public/img/`. The host
+picks one stable key in the in-person form (`coffee`, `run`, `padel`,
+`board-games`); `cowork_sessions_cover_key_valid` rejects anything else, and
+`MEETUP_COVERS` in `src/lib/constants.ts` is the mirror. With no choice,
+`resolveMeetupCover()` suggests the closest illustration for the activity
+(coffee/food, run/outdoors/wellness, padel, board games). Activities with no
+honest match draw a branded gradient and the activity glyph, which is a finished
+no-image state rather than a broken asset.
+
+**Time.** `starts_at` remains a UTC instant; the product stores no per-event time
+zone, so the card shows the **reader's** local weekday, date and time plus the
+reader's short zone name, with the exact UTC instant in `title`. The server
+snapshot is UTC and the browser swaps in its zone through `useSyncExternalStore`,
+the same pattern as `LocalDateTime`. `meetupCountdownLabel()` is pure and returns
+`null` once the start has passed or the timestamp is unparseable, so there is
+never a negative countdown; the client component starts from the server's label
+and refreshes it every 30 seconds. `MeetupDateTime` says "Date to be confirmed"
+for an invalid value rather than inventing one.
+
+**Section mechanics.** `getUpcomingMeetups(6)` returns `{items, total, failed}`
+with `count: "exact"`; the header badge is the total, not the number of cards.
+`Hide` is a `localStorage` view preference exposed through
+`useSyncExternalStore` (one key, no request, no data change), with a visible
+**Show meetups** restore control. A failed read is an error with the See all link
+still available; an empty successful read is a distinct empty state that offers
+hosting the first meetup. Cancelled, online and past rows never enter the section;
+sessions have no privacy flag, so there is no private row to leak. The in-person
+directory on `/events` draws the same `MeetupCard` in a responsive grid; online
+rows keep `SessionCard`. Every participation action revalidates `/feed` as well as
+`/events`, the detail page and `/irl`, so a join or an interest cannot leave the
+feed's copy stale.
+
+> **Migration state.** `0029_meetup_interest.sql` and
+> `0030_irl_activity_categories.sql` are authored and pass `npm run db:validate`,
+> but have **not** been applied to the hosted project. Until 0029 is applied,
+> reads omit interest counts and controls; creation/editing reports the missing
+> migration. 0030 widens the `cowork_sessions` and `irl_queue_entries` activity
+> checks to the fifteen `SESSION_CATEGORIES`; until it is applied, the six new
+> categories (padel, movie night, reading, dance, music, trivia) are rejected by
+> Postgres even though the form offers them.
 
 ### Identity fields and the two editors (migration 0014)
 

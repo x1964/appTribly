@@ -1,9 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getViewerUserId } from "@/features/auth/queries";
-import { irlCityHref, irlLineHref } from "@/features/irl/filters";
+import { irlCityHref, irlCityStepHref, irlLineHref } from "@/features/irl/filters";
+import {
+  IRL_CITY_COOKIE,
+  IRL_LOCATION_PROMPT_COOKIE,
+  IRL_LOCATION_PROMPT_DISMISSED,
+  isGeoPoint,
+  irlCookieOptions,
+  nearestIrlCity,
+  type IrlLocateResult,
+} from "@/features/irl/location";
+import { findIrlCity } from "@/features/irl/rules";
 import { irlLineSchema, irlLineFormValues, uniqueValues } from "@/features/irl/schemas";
 import { IRL_LINE_TTL_HOURS } from "@/lib/constants";
 import {
@@ -117,4 +128,88 @@ export async function leaveIrlLineAction(): Promise<void> {
   revalidatePath("/irl/meetups", "layout");
   revalidatePath("/events");
   redirect(`${irlCityHref()}?notice=irl-left`);
+}
+
+/* ---------------------------------------------------------------------------
+ * Choosing a city
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Remember a city the member picked from the list.
+ *
+ * A city is a preference, not member data: it goes in an HTTP-only cookie and is
+ * never written to a table. The action also settles the first-visit prompt, so
+ * choosing manually is an answer to the question rather than something that
+ * leaves the dialog waiting for a second decision.
+ *
+ * Used as a plain `<form action={...}>`, so the city list works without
+ * JavaScript. The destination is the grid with the city in the URL, which keeps
+ * the shareable-link behaviour the rest of the flow already has.
+ */
+export async function selectIrlCityAction(formData: FormData): Promise<void> {
+  const raw = formData.get("city");
+  const city = typeof raw === "string" ? findIrlCity(raw.trim()) : null;
+
+  if (!city) {
+    redirect(`${irlCityStepHref()}?error=irl-city-invalid`);
+  }
+
+  const cookieStore = await cookies();
+  const options = irlCookieOptions(process.env.NODE_ENV === "production");
+  cookieStore.set(IRL_CITY_COOKIE, city.value, options);
+  cookieStore.set(IRL_LOCATION_PROMPT_COOKIE, IRL_LOCATION_PROMPT_DISMISSED, options);
+
+  revalidatePath("/irl/meetups", "layout");
+  redirect(irlCityHref(city.value));
+}
+
+/**
+ * Turn coordinates the browser just read into the nearest supported city.
+ *
+ * The coordinates are used once, in memory, and discarded: only the resulting
+ * city is remembered. Nothing is looked up externally, so the position never
+ * leaves the application, and nothing is logged.
+ *
+ * Returns a result instead of redirecting because "you are outside the supported
+ * area" is an answer the control has to show next to its own button, with the
+ * manual list still visible.
+ */
+export async function rememberIrlCityAction(
+  latitude: number,
+  longitude: number,
+): Promise<IrlLocateResult> {
+  if (!isGeoPoint({ latitude, longitude })) return { status: "invalid" };
+
+  const nearest = nearestIrlCity({ latitude, longitude });
+  if (!nearest) return { status: "outside" };
+
+  const cookieStore = await cookies();
+  const options = irlCookieOptions(process.env.NODE_ENV === "production");
+  cookieStore.set(IRL_CITY_COOKIE, nearest.city.value, options);
+  cookieStore.set(IRL_LOCATION_PROMPT_COOKIE, IRL_LOCATION_PROMPT_DISMISSED, options);
+
+  revalidatePath("/irl/meetups", "layout");
+
+  return {
+    status: "found",
+    city: nearest.city.value,
+    label: nearest.city.label,
+    distanceKm: Math.round(nearest.distanceKm),
+  };
+}
+
+/**
+ * "Not now" on the first-visit prompt.
+ *
+ * Remembered so the question is not asked on every visit. It does not choose a
+ * city: the grid keeps resolving one from the line, the profile or the first
+ * supported city, and the city line above the grid is still there to change it.
+ */
+export async function dismissIrlLocationPromptAction(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(
+    IRL_LOCATION_PROMPT_COOKIE,
+    IRL_LOCATION_PROMPT_DISMISSED,
+    irlCookieOptions(process.env.NODE_ENV === "production"),
+  );
 }

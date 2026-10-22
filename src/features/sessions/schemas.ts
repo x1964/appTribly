@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   MAX_SESSION_TOPIC_TAGS,
+  MEETUP_COVER_VALUES,
   SESSION_CAPACITY,
   SESSION_CATEGORY_VALUES,
   SESSION_CITY_LENGTH,
@@ -81,6 +82,17 @@ export const sessionSchema = z
     topicTags: z
       .array(z.string().regex(SKILL_SLUG_PATTERN, "That topic is not a catalogue slug."))
       .max(MAX_SESSION_TOPIC_TAGS, `Pick at most ${MAX_SESSION_TOPIC_TAGS} topics.`),
+    /**
+     * One of the four shipped illustrations. An empty field means "let the
+     * activity pick the fallback", which is why it normalises to null rather
+     * than being required.
+     */
+    coverKey: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value) => (value && value.length > 0 ? value : null))
+      .pipe(z.enum(MEETUP_COVER_VALUES).nullable()),
     meetingUrl: optionalHttpsUrl,
   })
   .superRefine((value, ctx) => {
@@ -133,6 +145,8 @@ export type SessionFormDefaults = {
   locationText: string;
   capacity: number;
   topicTags: string[];
+  /** Empty string when the host has not picked an illustration. */
+  coverKey: string;
   meetingUrl: string;
 };
 
@@ -155,9 +169,17 @@ export function sessionFormValues(formData: FormData) {
     locationText: formValue(formData, "locationText"),
     capacity: formValue(formData, "capacity"),
     topicTags: formData.getAll("topicTags").filter((v): v is string => typeof v === "string"),
+    coverKey: formValue(formData, "coverKey"),
     meetingUrl: formValue(formData, "meetingUrl"),
   };
 }
+
+export const meetupInterestSchema = z.object({
+  sessionId: sessionIdSchema,
+  interested: z
+    .enum(["0", "1"])
+    .transform((value) => value === "1"),
+});
 
 export const meetingLinkSchema = z.object({
   sessionId: sessionIdSchema,

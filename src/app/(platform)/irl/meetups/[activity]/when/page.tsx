@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/features/auth/queries";
+import { ActivityVisual } from "@/features/irl/components/activity-visual";
 import { IrlFlowShell } from "@/features/irl/components/flow-shell";
 import { DayPicker } from "@/features/irl/components/day-picker";
 import { irlActivityHref, parseIrlStep } from "@/features/irl/filters";
+import { readRememberedIrlCity } from "@/features/irl/location-server";
 import { getDayWaitingCounts, getMyLine } from "@/features/irl/queries";
 import { activityMeta, isIrlActivity, resolveIrlCity } from "@/features/irl/rules";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -42,6 +44,7 @@ async function IrlWhenScreen({ params, searchParams }: PageProps) {
   const line = await getMyLine();
   const city = resolveIrlCity({
     requested: first(query.city),
+    cookieCity: await readRememberedIrlCity(),
     lineCity: line.entry?.city ?? null,
     profileCity: viewer.profile?.city ?? null,
   });
@@ -55,7 +58,7 @@ async function IrlWhenScreen({ params, searchParams }: PageProps) {
       backLabel={`Back to ${meta.label}`}
       step={1}
       progressLabel="Step 1 of 3: when works"
-      icon={meta.emoji}
+      icon={<ActivityVisual value={activity} size="lg" />}
       title="When works?"
       subtitle="Weekdays, weekends, or both."
       narrow

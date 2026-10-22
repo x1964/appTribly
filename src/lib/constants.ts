@@ -556,8 +556,13 @@ export const SESSION_VIEW_VALUES = SESSION_VIEWS.map((view) => view.value) as [
  * every row that predates 0023 really is one.
  *
  * Mirrors `cowork_sessions_activity_category_valid` in
- * supabase/migrations/0023_irl_meetup_categories.sql - change one and you must
- * ship the other, or the database rejects the value.
+ * supabase/migrations/0023_irl_meetup_categories.sql, widened by
+ * 0030_irl_activity_categories.sql - change one and you must ship the other,
+ * or the database rejects the value.
+ *
+ * The six values at the end (padel, movie night, reading, dance, music and
+ * trivia) are the IRL grid's own plans. They are real meetup categories too,
+ * so an activity card and a scheduled event use one vocabulary.
  */
 export const SESSION_CATEGORIES = [
   { value: "coworking", label: "Coworking" },
@@ -569,6 +574,12 @@ export const SESSION_CATEGORIES = [
   { value: "community", label: "Community gathering" },
   { value: "food", label: "Food & drink" },
   { value: "wellness", label: "Wellness & movement" },
+  { value: "padel", label: "Padel" },
+  { value: "movie-night", label: "Movie night" },
+  { value: "reading", label: "Reading" },
+  { value: "dance", label: "Dance" },
+  { value: "music", label: "Music" },
+  { value: "trivia", label: "Trivia" },
 ] as const;
 
 export type SessionCategory = (typeof SESSION_CATEGORIES)[number]["value"];
@@ -576,6 +587,46 @@ export type SessionCategory = (typeof SESSION_CATEGORIES)[number]["value"];
 export const SESSION_CATEGORY_VALUES = SESSION_CATEGORIES.map(
   (category) => category.value,
 ) as [SessionCategory, ...SessionCategory[]];
+
+/**
+ * The illustrations a host may pick for a meetup.
+ *
+ * These are the only four pictures the product ships (public/img/), so the
+ * database stores one of these stable keys rather than an arbitrary URL:
+ * `cowork_sessions_cover_key_valid` in 0029 mirrors this list. `src` is a
+ * public asset path, not a Storage path — nothing is uploaded for a meetup
+ * cover, so there is no bucket to authorize.
+ *
+ * `alt` is written for a decorative image that sits beside the meetup title, so
+ * cards pass an empty alt and rely on the title for the accessible name.
+ */
+export const MEETUP_COVERS = [
+  { value: "coffee", label: "Coffee", src: "/img/coffee.png", alt: "A cup of coffee" },
+  { value: "run", label: "Run", src: "/img/run.png", alt: "A person running" },
+  { value: "padel", label: "Padel", src: "/img/padel.png", alt: "A padel racket and ball" },
+  {
+    value: "board-games",
+    label: "Board games",
+    src: "/img/board-games.png",
+    alt: "A stack of board games and dice",
+  },
+] as const;
+
+export type MeetupCoverKey = (typeof MEETUP_COVERS)[number]["value"];
+
+export const MEETUP_COVER_VALUES = MEETUP_COVERS.map(
+  (cover) => cover.value,
+) as [MeetupCoverKey, ...MeetupCoverKey[]];
+
+/** When a host picks no picture, the activity suggests the closest illustration. */
+export const MEETUP_CATEGORY_COVERS: Partial<Record<SessionCategory, MeetupCoverKey>> = {
+  coffee: "coffee",
+  food: "coffee",
+  outdoors: "run",
+  wellness: "run",
+  padel: "padel",
+  games: "board-games",
+};
 
 /**
  * How far ahead the IRL list may look.

@@ -23,6 +23,7 @@ function sessionInput(overrides: Record<string, unknown> = {}) {
     locationText: "",
     capacity: 6,
     topicTags: [] as string[],
+    coverKey: "",
     meetingUrl: "",
     ...overrides,
   };
@@ -36,6 +37,22 @@ describe("sessionSchema", () => {
       expect(parsed.data.locationText).toBeNull();
       expect(parsed.data.meetingUrl).toBeNull();
     }
+  });
+
+  it("normalises an empty cover to null and accepts a shipped key", () => {
+    const empty = sessionSchema.safeParse(sessionInput());
+    expect(empty.success).toBe(true);
+    if (empty.success) expect(empty.data.coverKey).toBeNull();
+
+    const chosen = sessionSchema.safeParse(sessionInput({ coverKey: "coffee" }));
+    expect(chosen.success).toBe(true);
+    if (chosen.success) expect(chosen.data.coverKey).toBe("coffee");
+  });
+
+  it("rejects a cover that is not one of the shipped illustrations", () => {
+    expect(sessionSchema.safeParse(sessionInput({ coverKey: "private-photo" })).success).toBe(
+      false,
+    );
   });
 
   it("accepts an in-person session with a public location and an area", () => {

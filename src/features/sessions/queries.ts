@@ -39,8 +39,14 @@ function mapSession(row: Tables<"v_cowork_session_listing">): CoworkSessionSumma
     capacity: row.capacity,
     topicTags: row.topic_tags,
     status: row.status,
+    coverKey: row.cover_key ?? null,
     joinedCount: row.joined_count,
     availablePlaces: row.available_places,
+    // A deployment that has not applied 0029 yet returns a view without these
+    // columns. `typeof` catches that at runtime: the interface hides the
+    // interest controls rather than drawing a zero it cannot prove.
+    interestedCount: typeof row.interested_count === "number" ? row.interested_count : null,
+    isInterested: row.is_interested === true,
     isHost: row.is_host,
     isJoined: row.is_joined,
     hostUsername: row.host_username,
@@ -389,6 +395,49 @@ export const getCityMeetups = cache(
     };
   },
 );
+
+export type MeetupRead = {
+  items: CoworkSessionSummary[];
+  /** Real total of eligible meetups, which may exceed `items.length`. */
+  total: number;
+  failed: boolean;
+};
+
+/**
+ * The next real in-person meetups for the feed's Meetups section.
+ *
+ * "Eligible" is decided by the same rules the directory uses: an in-person row
+ * that is still `scheduled` and whose start instant is ahead of now. A
+ * cancelled, hosted-past or online row never appears. The count returned with
+ * `count: "exact"` is the real number of matches, not the number of cards drawn,
+ * so the section header can say "See all (12)" without inventing anything.
+ *
+ * Ordering and the view are identical to the directory, so a card here and the
+ * same row on `/events?format=in_person` cannot disagree.
+ */
+export const getUpcomingMeetups = cache(async (limit = 6): Promise<MeetupRead> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error, count } = await supabase
+    .from("v_cowork_session_listing")
+    .select("*", { count: "exact" })
+    .eq("format", "in_person")
+    .eq("status", "scheduled")
+    .gt("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error("[sessions] failed to load the upcoming meetups:", error.message);
+    return { items: [], total: 0, failed: true };
+  }
+
+  return {
+    items: (data ?? []).map(mapSession),
+    total: count ?? 0,
+    failed: false,
+  };
+});
 
 export type MyIrlMeetups = {
   /** Upcoming in-person meetups the viewer joined, excluding ones they host. */

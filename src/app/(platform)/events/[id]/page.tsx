@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CalendarClock,
   Globe,
+  Heart,
   MapPin,
   Settings2,
   Timer,
@@ -12,6 +13,8 @@ import {
   Video,
 } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import { MeetupCover } from "@/features/sessions/components/meetup-cover";
+import { MeetupParticipation } from "@/features/sessions/components/meetup-participation";
 import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
 import { SessionForm } from "@/features/sessions/components/session-form";
 import { SessionJoinButton } from "@/features/sessions/components/session-join-button";
@@ -27,6 +30,7 @@ import {
   getSessionParticipants,
 } from "@/features/sessions/queries";
 import {
+  canExpressInterest,
   canSeeMeetingLink,
   sessionEndsAt,
   sessionState,
@@ -109,11 +113,22 @@ async function SessionScreen({
   });
 
   const isOnline = session.format === "online";
+  const now = new Date(requestTime());
   // A host keeps the hosting identity, but a meetup that has already started is
   // finished for every visible control, and its details are no longer editable.
-  const hasStarted = new Date(session.startsAt).getTime() <= requestTime();
+  const hasStarted = new Date(session.startsAt).getTime() <= now.getTime();
   const displayState = hasStarted && state === "hosting" ? "past" : state;
   const canEdit = session.isHost && session.status === "scheduled" && !hasStarted;
+  const interestAllowed =
+    !isOnline &&
+    session.interestedCount !== null &&
+    canExpressInterest({
+      status: session.status,
+      startsAt: session.startsAt,
+      isHost: session.isHost,
+      isJoined: session.isJoined,
+      now,
+    });
   const endsAt = sessionEndsAt(session.startsAt, session.durationMinutes);
   const hostName = session.hostDisplayName ?? session.hostUsername;
   const noun = isOnline ? "session" : "meetup";
@@ -133,6 +148,16 @@ async function SessionScreen({
       </Link>
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
+
+      {!isOnline ? (
+        <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 sm:aspect-[16/6]">
+          <MeetupCover
+            coverKey={session.coverKey}
+            category={session.activityCategory}
+            sizes="(max-width: 896px) 100vw, 56rem"
+          />
+        </div>
+      ) : null}
 
       <header className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -171,6 +196,12 @@ async function SessionScreen({
               state={displayState}
               className="w-full"
             />
+            {!isOnline && session.interestedCount !== null ? (
+              <p className="flex items-center gap-1.5 text-xs text-slate-600 sm:justify-end">
+                <Heart aria-hidden="true" className="size-3.5 text-slate-400" />
+                {session.interestedCount} interested
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -263,7 +294,16 @@ async function SessionScreen({
         ) : null}
 
         <div className="border-t border-slate-100 pt-4">
-          <SessionJoinButton sessionId={session.id} state={displayState} noun={noun} />
+          {isOnline ? (
+            <SessionJoinButton sessionId={session.id} state={displayState} noun={noun} />
+          ) : (
+            <MeetupParticipation
+              sessionId={session.id}
+              state={displayState}
+              isInterested={session.isInterested}
+              showInterest={interestAllowed}
+            />
+          )}
         </div>
 
         {!session.isHost ? (
@@ -363,6 +403,7 @@ async function SessionScreen({
                 locationText: session.locationText ?? "",
                 capacity: session.capacity,
                 topicTags: session.topicTags,
+                coverKey: session.coverKey ?? "",
                 meetingUrl: "",
               }}
             />

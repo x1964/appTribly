@@ -94,3 +94,54 @@ export function seatFillPercent(joinedCount: number, capacity: number): number {
 export function canSeeMeetingLink(isHost: boolean, isJoined: boolean): boolean {
   return isHost || isJoined;
 }
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * The card's "time remaining" badge.
+ *
+ * Deliberately never negative: a meetup that has started (or whose timestamp is
+ * unparseable) returns null, and the card simply omits the badge. The coarseness
+ * matches `formatRelativeTime()` — minutes under an hour, hours under a day,
+ * then days — because a countdown that claims seconds is noise on a planning
+ * card. "Tomorrow" is used for the 24–48 hour band, which reads better than
+ * "Starts in 1 days".
+ *
+ * Pure so the server can render the same initial label the browser then keeps
+ * ticking, and so the boundary behaviour is unit-tested.
+ */
+export function meetupCountdownLabel(startsAt: string, now: Date = new Date()): string | null {
+  const start = new Date(startsAt).getTime();
+  if (Number.isNaN(start)) return null;
+
+  const remaining = start - now.getTime();
+  if (remaining <= 0) return null;
+  if (remaining < MINUTE_MS) return "Starts now";
+  if (remaining < HOUR_MS) return `Starts in ${Math.ceil(remaining / MINUTE_MS)} min`;
+  if (remaining < DAY_MS) return `Starts in ${Math.ceil(remaining / HOUR_MS)} h`;
+  if (remaining < 2 * DAY_MS) return "Tomorrow";
+  return `Starts in ${Math.ceil(remaining / DAY_MS)} days`;
+}
+
+/**
+ * Whether the viewer may mark interest at all.
+ *
+ * Hosts already hold a place, joined members already said yes, and a finished or
+ * cancelled meetup has nothing left to be interested in. This mirrors the checks
+ * in `set_session_interest()`; it decides which control to draw, not what the
+ * database will allow.
+ */
+export function canExpressInterest(input: {
+  status: string;
+  startsAt: string;
+  isHost: boolean;
+  isJoined: boolean;
+  now?: Date;
+}): boolean {
+  if (input.status !== "scheduled" || input.isHost || input.isJoined) return false;
+  const start = new Date(input.startsAt).getTime();
+  if (Number.isNaN(start)) return false;
+  return start > (input.now ?? new Date()).getTime();
+}

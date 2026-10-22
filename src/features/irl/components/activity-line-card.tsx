@@ -111,7 +111,7 @@ export function ActivityLineCard({
       {unsupported ? (
         <p className="mt-2 text-sm leading-relaxed text-slate-600">
           This deployment has no IRL queue table yet, so nothing can be written to the line. You
-          can still join a scheduled meetup below, or host the first one.
+          can still host a meetup with a public place, or browse the meetups already scheduled.
         </p>
       ) : (
         <>

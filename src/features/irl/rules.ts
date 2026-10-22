@@ -8,6 +8,7 @@ import {
   type IrlTime,
   type SessionCategory,
 } from "@/lib/constants";
+import { sessionCategoryLabel } from "@/lib/labels";
 
 /**
  * IRL line rules.
@@ -22,7 +23,7 @@ export type IrlCity = (typeof IRL_CITIES)[number];
 export type IrlArea = IrlCity["areas"][number];
 
 /**
- * How each activity is drawn on the IRL screens.
+ * How each activity is drawn on the "Find your people" grid.
  *
  * The stored value is the same `SESSION_CATEGORIES` slug a scheduled meetup
  * uses, so "coffee" in the line and "coffee" in the calendar are one idea. The
@@ -30,62 +31,186 @@ export type IrlArea = IrlCity["areas"][number];
  * ("Have coffee", not "Coffee & conversation"); `sessionCategoryLabel()` remains
  * the canonical label everywhere else.
  *
- * Ordered as the reference orders the grid. A test asserts every stored
- * category has exactly one entry, so a new category cannot arrive without a
- * card.
+ * The grid is the reference's ten plans, in its order. It is deliberately
+ * shorter than `SESSION_CATEGORIES`: the other five values are still real meetup
+ * categories (and still open on their own activity screen), but they are not
+ * cards on this screen. A test asserts every value here is a stored category, so
+ * this list can never invent a value the database rejects.
+ *
+ * `image` is one of the four illustrations in `public/img/`. The rest fall back
+ * to the emoji. Both are decorative: the card's label is its accessible name.
  */
 export const IRL_ACTIVITIES: ReadonlyArray<{
   value: SessionCategory;
   label: string;
   emoji: string;
+  image?: string;
   /** One sentence for the activity's own screen. Never a claim about people. */
   blurb: string;
 }> = [
-  { value: "outdoors", label: "Go for a run", emoji: "🏃", blurb: "A loop, a park, a pace that suits everyone." },
-  { value: "coffee", label: "Have coffee", emoji: "☕", blurb: "One table, no agenda, an hour of real conversation." },
-  { value: "coworking", label: "Cowork", emoji: "💻", blurb: "Bring your laptop and work beside people who get it." },
-  { value: "games", label: "Play board games", emoji: "🎲", blurb: "Boards, cards and a table that has room for you." },
-  { value: "study", label: "Study together", emoji: "📚", blurb: "Quiet company for the reading you keep postponing." },
-  { value: "creative", label: "Make something", emoji: "🎨", blurb: "Make something with your hands, together." },
-  { value: "food", label: "Eat together", emoji: "🍜", blurb: "Find a table worth coming back to." },
-  { value: "wellness", label: "Move & breathe", emoji: "🧘", blurb: "A walk, a stretch, a slower hour outside." },
-  { value: "community", label: "Meet the neighbours", emoji: "🤝", blurb: "Show up for the neighbourhood you live in." },
+  {
+    value: "outdoors",
+    label: "Go for a run",
+    emoji: "🏃",
+    image: "/img/run.png",
+    blurb: "A loop, a park, a pace that suits everyone.",
+  },
+  {
+    value: "padel",
+    label: "Play padel",
+    emoji: "🎾",
+    image: "/img/padel.png",
+    blurb: "Two rackets, a ball and a court you book together.",
+  },
+  {
+    value: "coffee",
+    label: "Have coffee",
+    emoji: "☕",
+    image: "/img/coffee.png",
+    blurb: "One table, no agenda, an hour of real conversation.",
+  },
+  {
+    value: "games",
+    label: "Play board games",
+    emoji: "🎲",
+    image: "/img/board-games.png",
+    blurb: "Boards, cards and a table that has room for you.",
+  },
+  {
+    value: "coworking",
+    label: "Cowork",
+    emoji: "💻",
+    blurb: "Bring your laptop and work beside people who get it.",
+  },
+  {
+    value: "movie-night",
+    label: "Movie night",
+    emoji: "🎬",
+    blurb: "Pick a film, pick a seat, argue about it afterwards.",
+  },
+  {
+    value: "reading",
+    label: "Read together",
+    emoji: "📚",
+    blurb: "Quiet company for the reading you keep postponing.",
+  },
+  {
+    value: "dance",
+    label: "Go dancing",
+    emoji: "💃",
+    blurb: "A class, a floor, a night that starts with two left feet.",
+  },
+  {
+    value: "music",
+    label: "Live music",
+    emoji: "🎵",
+    blurb: "A small gig, a good sound, people who listen the same way.",
+  },
+  {
+    value: "trivia",
+    label: "Play trivia",
+    emoji: "🧠",
+    blurb: "A table, a quizmaster and the joy of a lucky guess.",
+  },
 ];
+
+export type IrlActivity = (typeof IRL_ACTIVITIES)[number];
+
+export function findIrlActivity(value: string): IrlActivity | null {
+  return IRL_ACTIVITIES.find((activity) => activity.value === value) ?? null;
+}
+
+/**
+ * The five stored categories that are not cards on the grid.
+ *
+ * They remain real meetup categories, so `activityMeta()` still has to draw them
+ * on their own screen. Keeping the wording here (rather than falling back to a
+ * generic sentence) means an old link to `/irl/meetups/study` still reads like a
+ * plan rather than like an error.
+ */
+const OFF_GRID_ACTIVITIES: Partial<
+  Record<SessionCategory, { emoji: string; blurb: string }>
+> = {
+  study: { emoji: "📖", blurb: "Quiet company for a revision session or a problem set." },
+  creative: { emoji: "🎨", blurb: "Make something with your hands, together." },
+  community: { emoji: "🤝", blurb: "Show up for the neighbourhood you live in." },
+  food: { emoji: "🍜", blurb: "Find a table worth coming back to." },
+  wellness: { emoji: "🧘", blurb: "A walk, a stretch, a slower hour outside." },
+};
+
+/**
+ * Profile areas that are really a supported city under another name.
+ *
+ * A profile is free text, so somebody who lives in Giza should open on Cairo
+ * rather than on the first city in the list. The map is deliberately small and
+ * explicit: it is product configuration, not a geocoder, and an unlisted place
+ * still falls through to the city label match.
+ */
+const IRL_CITY_ALIASES: Record<string, IrlCityValue> = {
+  giza: "cairo",
+  "giza, egypt": "cairo",
+  "giza governorate": "cairo",
+  "6th of october": "cairo",
+  "6th of october city": "cairo",
+  "sheikh zayed": "cairo",
+  "sheikh zayed city": "cairo",
+  "new giza": "cairo",
+};
 
 export function findIrlCity(value: string): IrlCity | null {
   return IRL_CITIES.find((city) => city.value === value) ?? null;
 }
 
 /**
+ * The city a free-text place names, if Tribly supports it.
+ *
+ * Accepts a stored value, a display label, a known alias such as "Giza", or a
+ * longer profile line that contains a supported city ("Alexandria, Egypt").
+ * Returns `null` rather than guessing, so callers can tell "not recognised"
+ * from "recognised as Alexandria".
+ */
+export function matchIrlCity(value: string | null | undefined): IrlCity | null {
+  const text = value?.trim().toLowerCase();
+  if (!text) return null;
+
+  const direct = IRL_CITIES.find(
+    (city) => city.value === text || city.label.toLowerCase() === text,
+  );
+  if (direct) return direct;
+
+  const alias = IRL_CITY_ALIASES[text];
+  if (alias) return findIrlCity(alias);
+
+  return IRL_CITIES.find((city) => text.includes(city.label.toLowerCase())) ?? null;
+}
+
+/**
  * Which city an IRL screen should open on.
  *
- * The city is a filter, not an identity, so this never fails: a requested value
- * wins when it is a real city; otherwise the viewer's live line, then the area on
- * their profile ("Alexandria, Egypt" matches Alexandria), then the first
+ * The city is a filter, not an identity, so this never fails. The order is
+ * explicit: a requested value (`?city=`) wins, then the city the member chose
+ * last time (the cookie), then their live line, then the area on their profile
+ * ("Alexandria, Egypt" matches Alexandria, "Giza" matches Cairo), then the first
  * supported city. Returning a city rather than `null` means a stale bookmark
  * opens the hub instead of a 404 — the filter is wrong, the page is not.
  */
 export function resolveIrlCity(input: {
   requested?: string | null;
+  cookieCity?: string | null;
   lineCity?: string | null;
   profileCity?: string | null;
 }): IrlCity {
   const requested = input.requested ? findIrlCity(input.requested) : null;
   if (requested) return requested;
 
+  const remembered = input.cookieCity ? findIrlCity(input.cookieCity) : null;
+  if (remembered) return remembered;
+
   const line = input.lineCity ? findIrlCity(input.lineCity) : null;
   if (line) return line;
 
-  const profile = input.profileCity?.trim().toLowerCase();
-  if (profile) {
-    const matched = IRL_CITIES.find(
-      (city) =>
-        city.value === profile ||
-        city.label.toLowerCase() === profile ||
-        profile.includes(city.label.toLowerCase()),
-    );
-    if (matched) return matched;
-  }
+  const profile = matchIrlCity(input.profileCity);
+  if (profile) return profile;
 
   return IRL_CITIES[0];
 }
@@ -99,8 +224,22 @@ export function activityMeta(value: string): {
   emoji: string;
   blurb: string;
 } {
-  const known = IRL_ACTIVITIES.find((activity) => activity.value === value);
-  if (known) return { label: known.label, emoji: known.emoji, blurb: known.blurb };
+  const known = findIrlActivity(value);
+  if (known) {
+    return { label: known.label, emoji: known.emoji, blurb: known.blurb };
+  }
+
+  // A stored category that is not one of the grid's ten still has a real screen:
+  // draw its canonical meetup label rather than the "something together" fallback.
+  if (isIrlActivity(value)) {
+    const offGrid = OFF_GRID_ACTIVITIES[value];
+    return {
+      label: sessionCategoryLabel(value),
+      emoji: offGrid?.emoji ?? "✨",
+      blurb: offGrid?.blurb ?? "Pick a plan and see who else is free for it.",
+    };
+  }
+
   return {
     label: "Something together",
     emoji: "✨",
@@ -191,6 +330,19 @@ export function waitingCopy(count: number | null): string {
   if (count === 0) return "No one waiting yet — be first";
   if (count === 1) return "1 person waiting";
   return `${count} people waiting`;
+}
+
+/**
+ * The caption under a grid card.
+ *
+ * The reference draws nothing under a card nobody is waiting for, so zero is
+ * silence rather than a sentence. A failed read is also silent here (the page
+ * says once, above the grid, that counts are unavailable) and is never drawn as
+ * a zero. Only a real positive count produces wording.
+ */
+export function waitingCardCopy(count: number | null): string | null {
+  if (count === null || count <= 0) return null;
+  return count === 1 ? "1 person waiting" : `${count} people waiting`;
 }
 
 /** The "Weekday / Weekend" badge, same honesty rule as `waitingCopy`. */

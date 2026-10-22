@@ -331,6 +331,7 @@ export type Database = {
           capacity: number;
           topic_tags: string[];
           status: string;
+          cover_key: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -348,6 +349,7 @@ export type Database = {
           capacity: number;
           topic_tags?: string[];
           status?: string;
+          cover_key?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -365,6 +367,7 @@ export type Database = {
           capacity?: number;
           topic_tags?: string[];
           status?: string;
+          cover_key?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -805,6 +808,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      session_interests: {
+        Row: {
+          session_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          session_id: string;
+          user_id: string;
+          created_at?: string;
+        };
+        Update: {
+          session_id?: string;
+          user_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       session_meeting_links: {
         Row: {
           session_id: string;
@@ -1185,6 +1206,9 @@ export type Database = {
           activity_category: string;
           city: string | null;
           host_avatar_path: string | null;
+          cover_key: string | null;
+          interested_count: number;
+          is_interested: boolean;
         };
         Relationships: [];
       };
@@ -1814,6 +1838,21 @@ export type Database = {
           joined_count: number;
           available_places: number;
           is_joined: boolean;
+        }[];
+      };
+      session_interest_count: {
+        Args: { p_session_id: string };
+        Returns: number;
+      };
+      session_participant_count: {
+        Args: { session: string };
+        Returns: number;
+      };
+      set_session_interest: {
+        Args: { p_session_id: string; p_interested: boolean };
+        Returns: {
+          interested_count: number;
+          is_interested: boolean;
         }[];
       };
       post_comment_count: {

@@ -5,6 +5,7 @@ import { requireViewer } from "@/features/auth/queries";
 import { EventsCalendarSection } from "@/features/sessions/components/events-calendar-section";
 import { EventsScheduleSection } from "@/features/sessions/components/events-schedule-section";
 import { IrlHero } from "@/features/sessions/components/irl-hero";
+import { MeetupCard } from "@/features/sessions/components/meetup-card";
 import { SessionCard } from "@/features/sessions/components/session-card";
 import { SessionFilterBar } from "@/features/sessions/components/session-filter-bar";
 import {
@@ -232,10 +233,17 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
               {narrowed ? " matching your filters" : ""}.
             </p>
 
-            <ul className="grid gap-4">
+            <ul className={irl ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-4"}>
               {result.items.map((session) => (
                 <li key={session.id}>
-                  <SessionCard session={session} />
+                  {irl ? (
+                    <MeetupCard
+                      meetup={session}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 30vw"
+                    />
+                  ) : (
+                    <SessionCard session={session} />
+                  )}
                 </li>
               ))}
             </ul>

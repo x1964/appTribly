@@ -1,12 +1,18 @@
 import {
+  BookMarked,
   BookOpen,
   CalendarClock,
+  CircleDot,
+  Clapperboard,
   Coffee,
   Dices,
   Footprints,
   HeartPulse,
   Laptop,
+  Music,
   Palette,
+  PartyPopper,
+  Trophy,
   Users,
   UtensilsCrossed,
   type LucideIcon,
@@ -31,6 +37,12 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   community: Users,
   food: UtensilsCrossed,
   wellness: HeartPulse,
+  padel: CircleDot,
+  "movie-night": Clapperboard,
+  reading: BookMarked,
+  dance: PartyPopper,
+  music: Music,
+  trivia: Trophy,
 };
 
 export function SessionCategoryIcon({
