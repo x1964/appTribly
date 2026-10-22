@@ -4,6 +4,7 @@ import type {
   IrlDay,
   IrlTime,
   NotificationKind,
+  PostAudience,
   SessionCategory,
   SessionDateWindow,
   SessionView,
@@ -428,6 +429,10 @@ export type FeedPost = {
   isLiked: boolean;
   isBookmarked: boolean;
   isAuthor: boolean;
+  /** Who the author shared the post with, as stored on the row. */
+  audience: PostAudience;
+  /** True when the author has turned comments off. */
+  commentsDisabled: boolean;
   /** How many interests the viewer shares with the author (0015). */
   authorSharedInterests?: number;
   inViewerTribe: boolean;

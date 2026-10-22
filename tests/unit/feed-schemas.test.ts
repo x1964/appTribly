@@ -51,6 +51,34 @@ describe("postSchema", () => {
     expect(postSchema.safeParse(postInput({ content: `${max}a` })).success).toBe(false);
   });
 
+  it("defaults the audience to everyone and comments to allowed", () => {
+    const parsed = postSchema.safeParse(postInput());
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.audience).toBe("everyone");
+      expect(parsed.data.commentsDisabled).toBe(false);
+    }
+  });
+
+  it("accepts the stored audiences and rejects anything else", () => {
+    expect(postSchema.safeParse(postInput({ audience: "friends" })).success).toBe(true);
+    expect(postSchema.safeParse(postInput({ audience: "only_me" })).success).toBe(true);
+    expect(postSchema.safeParse(postInput({ audience: "specific_communities" })).success).toBe(
+      false,
+    );
+    expect(postSchema.safeParse(postInput({ audience: "private" })).success).toBe(false);
+  });
+
+  it("reads the comments switch as a boolean", () => {
+    const allowed = postSchema.safeParse(postInput({ commentsDisabled: "false" }));
+    const off = postSchema.safeParse(postInput({ commentsDisabled: "true" }));
+
+    expect(allowed.success).toBe(true);
+    expect(off.success).toBe(true);
+    if (allowed.success) expect(allowed.data.commentsDisabled).toBe(false);
+    if (off.success) expect(off.data.commentsDisabled).toBe(true);
+  });
+
   it("accepts only the published focus lengths", () => {
     expect(postSchema.safeParse(postInput({ focusMinutes: "25" })).success).toBe(true);
     expect(postSchema.safeParse(postInput({ focusMinutes: "30" })).success).toBe(false);
@@ -96,10 +124,14 @@ describe("form values", () => {
     const formData = new FormData();
     formData.set("content", "  Hello  ");
     formData.set("tribeId", UUID);
+    formData.set("audience", "friends");
+    formData.set("commentsDisabled", "true");
 
     expect(postFormValues(formData)).toEqual({
       content: "  Hello  ",
       tribeId: UUID,
+      audience: "friends",
+      commentsDisabled: "true",
     });
   });
 
@@ -107,11 +139,15 @@ describe("form values", () => {
     expect(postFormValues(new FormData())).toEqual({
       content: "",
       tribeId: "",
+      audience: "everyone",
+      commentsDisabled: "false",
     });
     expect(emptyPostForm()).toEqual({
       content: "",
       tribeId: "",
       focusMinutes: null,
+      audience: "everyone",
+      commentsDisabled: false,
       images: [],
     });
   });

@@ -635,6 +635,8 @@ export type Database = {
           tribe_id: string | null;
           content: string;
           focus_duration_minutes: number | null;
+          audience: string;
+          comments_disabled: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -644,6 +646,8 @@ export type Database = {
           tribe_id?: string | null;
           content: string;
           focus_duration_minutes?: number | null;
+          audience?: string;
+          comments_disabled?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -653,6 +657,8 @@ export type Database = {
           tribe_id?: string | null;
           content?: string;
           focus_duration_minutes?: number | null;
+          audience?: string;
+          comments_disabled?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1254,6 +1260,8 @@ export type Database = {
           author_country: string | null;
           image_ids: string[];
           image_paths: string[];
+          audience: string;
+          comments_disabled: boolean;
         };
         Relationships: [];
       };

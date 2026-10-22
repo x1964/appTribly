@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Trash } from "lucide-react";
+import { MessageCircleOff, Trash } from "lucide-react";
 import { deleteCommentAction, loadCommentsAction } from "@/features/feed/actions";
 import { CommentForm } from "@/features/feed/components/comment-form";
 import { PostTimestamp } from "@/features/feed/components/post-timestamp";
@@ -50,6 +50,7 @@ export function PostCommentThread({
   postId,
   initial,
   renderedAt,
+  commentsDisabled = false,
   onTotalChange,
 }: {
   /** Anchor id, so the button that opens the thread can point at it. */
@@ -59,6 +60,8 @@ export function PostCommentThread({
   initial?: PostCommentsResult;
   /** The post card's render time, for the comments drawn with it on the server. */
   renderedAt?: number;
+  /** True when the author turned comments off: existing replies stay readable. */
+  commentsDisabled?: boolean;
   /** Reports the authoritative count back, for the button that opened the thread. */
   onTotalChange?: (total: number) => void;
 }) {
@@ -131,7 +134,14 @@ export function PostCommentThread({
         </Alert>
       ) : null}
 
-      <CommentForm postId={postId} onPosted={reload} />
+      {commentsDisabled ? (
+        <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-500">
+          <MessageCircleOff aria-hidden="true" className="size-4 shrink-0" />
+          Comments are off for this post.
+        </p>
+      ) : (
+        <CommentForm postId={postId} onPosted={reload} />
+      )}
 
       {result === null ? (
         <CommentsPlaceholder />

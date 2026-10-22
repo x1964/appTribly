@@ -80,6 +80,7 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
     "Post pictures need a database update. Apply 0028_post_images.sql to the project first.",
   COMMENT_RATE_LIMITED:
     "You have commented a lot in the last hour. Give it a few minutes, then reply again.",
+  COMMENTS_DISABLED: "Comments are off for this post.",
   COWORK_SESSION_START_IN_PAST: "Pick a start time in the future.",
   COWORK_SESSION_TOO_FAR_AHEAD: "Sessions can be scheduled up to a year ahead.",
   MEETING_LINK_REQUIRES_ONLINE_SESSION: "Meeting links only apply to online sessions.",

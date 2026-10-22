@@ -938,13 +938,54 @@ export const POST_COMMENT_LENGTH = { min: 1, max: 1000 } as const;
 export const FEEDBACK_BODY_LENGTH = { min: 1, max: 2000 } as const;
 
 /**
- * The audience badge on a post.
+ * A post's stored audience.
  *
- * Every post in the feed is visible to signed-in members, so for now this is a
- * constant rather than a stored field. If posts ever gain a real visibility
- * column, this moves to the database (and a matching migration).
+ * Mirrors `posts_audience_valid` in supabase/migrations/0033_post_audience_and_comments.sql.
+ * "Specific Communities" is not a fourth stored value: a post shared with one
+ * community keeps `everyone` and sets `tribe_id`, which the existing tribe
+ * policy already narrows to the community's members. The composer's selector
+ * still shows the four choices the reference product offers.
  */
-export const POST_AUDIENCE_LABEL = "Everyone";
+export const POST_AUDIENCES = ["everyone", "friends", "only_me"] as const;
+
+export type PostAudience = (typeof POST_AUDIENCES)[number];
+
+export const POST_AUDIENCE_LABELS: Record<PostAudience, string> = {
+  everyone: "Everyone",
+  friends: "Friends",
+  only_me: "Only Me",
+};
+
+/**
+ * The four choices the composer's audience popover draws, in reference order.
+ *
+ * `specific_communities` is a UI state derived from `tribe_id`. It never travels
+ * to the database as an audience value.
+ */
+export const POST_VISIBILITY_OPTIONS = [
+  {
+    value: "everyone",
+    label: "Everyone",
+    description: "Anyone can see this post",
+  },
+  {
+    value: "friends",
+    label: "Friends",
+    description: "Only your friends can see this post",
+  },
+  {
+    value: "specific_communities",
+    label: "Specific Communities",
+    description: "Only members of selected communities can see",
+  },
+  {
+    value: "only_me",
+    label: "Only Me",
+    description: "Only you can see this post",
+  },
+] as const;
+
+export type PostVisibility = (typeof POST_VISIBILITY_OPTIONS)[number]["value"];
 
 /** The only focus-session lengths a member may publish into the feed. */
 export const FOCUS_POST_MINUTES = [25, 50, 90] as const;

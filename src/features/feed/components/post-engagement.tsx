@@ -30,6 +30,7 @@ export function PostEngagement({
   isLiked,
   isBookmarked,
   commentCount,
+  commentsDisabled = false,
   initialComments,
   renderedAt,
 }: {
@@ -38,6 +39,8 @@ export function PostEngagement({
   isLiked: boolean;
   isBookmarked: boolean;
   commentCount: number;
+  /** True when the author turned comments off; the thread stays readable. */
+  commentsDisabled?: boolean;
   /**
    * Comments the page already read. Their presence is also the signal that the
    * thread starts open: a page that went to the trouble of loading them is a page
@@ -184,6 +187,7 @@ export function PostEngagement({
           postId={postId}
           initial={initialComments}
           renderedAt={renderedAt}
+          commentsDisabled={commentsDisabled}
           onTotalChange={setCommentTotal}
         />
       ) : null}

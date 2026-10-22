@@ -95,6 +95,8 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
                     content: post.content,
                     tribeId: post.tribeId ?? "",
                     focusMinutes: post.focusDurationMinutes,
+                    audience: post.audience,
+                    commentsDisabled: post.commentsDisabled,
                     images: post.images.map((image) => ({
                       id: image.id,
                       url: image.url,

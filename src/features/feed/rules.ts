@@ -1,9 +1,11 @@
 import {
+  POST_AUDIENCES,
   POST_CONTENT_LENGTH,
   POST_IMAGE_FILE_EXTENSIONS,
   POST_IMAGE_MAX_BYTES,
   POST_IMAGE_MAX_TOTAL_BYTES,
   POST_IMAGE_MIME_TYPES,
+  type PostAudience,
   type PostImageMimeType,
 } from "@/lib/constants";
 import type { FeedTab, TribeSummary } from "@/types/domain";
@@ -103,6 +105,20 @@ export function charactersLeft(value: string, max = POST_CONTENT_LENGTH.max): nu
 /** True when the value is longer than the limit the database enforces. */
 export function isOverLimit(value: string, max: number): boolean {
   return value.length > max;
+}
+
+/**
+ * Narrows a stored `v_post_feed.audience` value.
+ *
+ * `select *` returns whatever the view really holds. A project that has not
+ * applied 0033 has no such column, so the mapper falls back to `everyone`
+ * rather than drawing an audience the database never stored.
+ */
+export function isPostAudience(value: unknown): value is PostAudience {
+  return (
+    typeof value === "string" &&
+    POST_AUDIENCES.some((audience) => audience === value)
+  );
 }
 
 /**

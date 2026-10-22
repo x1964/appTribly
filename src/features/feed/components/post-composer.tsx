@@ -1,34 +1,35 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { PenLine } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { PostAudienceSelector } from "@/features/feed/components/post-audience-selector";
 import { PostForm } from "@/features/feed/components/post-form";
 import { emptyPostForm } from "@/features/feed/schemas";
 import { Avatar } from "@/components/ui/avatar";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import type { PostAudience } from "@/lib/constants";
+
+const PLACEHOLDER = "Share something interesting with the tribe";
 
 /**
  * The composer at the top of the feed.
  *
- * It is **closed by default**: one row with the member's real picture, the
- * prompt and a pen. There is no instruction paragraph — the field carries the
- * prompt, and every other control of the editor is an icon on the editor's own
- * toolbar (`post-form.tsx`), which is also where the wording for those icons
- * lives. The editor is not even mounted until the member opens it.
+ * It follows the reference's collapsed/expanded shape. Collapsed, it is one
+ * short row: the member's real picture, their audience, a quiet pill carrying
+ * the prompt, and a picture button. It expands **inline**, not into a modal, and
+ * the expanded editor is the same `PostForm` the rest of the app uses, in its
+ * `feed` layout.
  *
- * Once opened it stays mounted, even while closed again, which is what keeps an
- * unsaved draft (text and any attached picture) from being thrown away by an
- * accidental click on the prompt. Nothing here is silently discarded: closing
- * preserves, and the only destructive control — *Discard draft* — asks first.
+ * The editor is not mounted until the first open. After that it stays mounted,
+ * even while the row is collapsed again, so text, pictures, the audience and the
+ * comments switch survive an accidental outside click. The reference collapses
+ * an empty composer on an outside click or Escape, but never discards a draft:
+ * the same rule is used here.
  *
- * It shows the signed-in member's real picture and name and nothing else — no
- * placeholder author, no invented reach numbers. Pictures are offered here:
- * they are picked in the editor, downscaled in the browser and stored in the
- * private `post-images` bucket, where the Storage policies ask the same
- * visibility question the post's own policies ask.
+ * The audience and comment states live here rather than inside the form because
+ * the collapsed row shows the audience too. The form receives them as controlled
+ * values and the database re-checks both on every write.
  */
 export function PostComposer({
   viewer,
@@ -37,111 +38,171 @@ export function PostComposer({
   viewer: { displayName: string; username: string; avatarUrl: string | null };
   tribeOptions: Array<{ value: string; label: string }>;
 }) {
+  const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   // Latched on the first open: after that the editor stays mounted so the draft
   // survives a collapse.
   const [mounted, setMounted] = useState(false);
   const [draft, setDraft] = useState("");
-  const [formKey, setFormKey] = useState(0);
-  const discardRef = useRef<HTMLDialogElement>(null);
-  const discardTitleId = useId();
+  const [hasAttachments, setHasAttachments] = useState(false);
+  const [audience, setAudience] = useState<PostAudience>("everyone");
+  const [tribeId, setTribeId] = useState("");
+  const [commentsDisabled, setCommentsDisabled] = useState(false);
+  const [focusSignal, setFocusSignal] = useState(0);
+  const [photoSignal, setPhotoSignal] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  const open = () => {
+  const hasContent = draft.trim().length > 0 || hasAttachments;
+
+  function open(focus = true) {
     setMounted(true);
     setExpanded(true);
-  };
+    if (focus) setFocusSignal((current) => current + 1);
+  }
 
-  const discard = () => {
+  function openPhotos() {
+    setMounted(true);
+    setExpanded(true);
+    setPhotoSignal((current) => current + 1);
+  }
+
+  function afterPost() {
     setDraft("");
-    setFormKey((current) => current + 1);
-    setExpanded(false);
-  };
+    setHasAttachments(false);
+    setAudience("everyone");
+    setTribeId("");
+    setCommentsDisabled(false);
+    // The Server Action already revalidates `/feed`; this also refreshes the
+    // client cache immediately, so the new post is visible without a reload.
+    router.refresh();
+  }
+
+  // The reference's dismissal rules: an empty composer collapses when the
+  // member clicks outside it or presses Escape. A composer with text or pictures
+  // stays open — dropping a draft on an accidental click is never acceptable.
+  useEffect(() => {
+    if (!expanded) return;
+
+    function onPointerDown(event: MouseEvent) {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (rootRef.current?.contains(target)) return;
+      if (target.closest("[data-composer-popover]")) return;
+      if (target.closest("[data-composer-dialog]")) return;
+      if (hasContent) return;
+      setExpanded(false);
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      // The audience popover and the community dialog close first and stop the
+      // event themselves; this guard covers the frame where both are mounted.
+      if (document.querySelector("[data-composer-popover]")) return;
+      if (document.querySelector("[data-composer-dialog]")) return;
+      if (hasContent) return;
+      setExpanded(false);
+    }
+
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [expanded, hasContent]);
 
   const draftText = draft.trim();
 
   return (
-    <Card
+    <div
+      ref={rootRef}
       id="composer"
       className={cn(
-        "scroll-mt-24 overflow-hidden rounded-2xl",
-        expanded && "border-slate-200 shadow-sm",
+        "scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-none transition-[padding] duration-200",
+        expanded ? "p-4" : "p-2.5",
       )}
     >
       {!expanded ? (
-        <button
-          type="button"
-          onClick={open}
-          className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-slate-50 sm:p-4"
-        >
-          <Avatar name={viewer.displayName} src={viewer.avatarUrl} className="ring-1 ring-slate-900/5" />
-          <span className="min-w-0 flex-1 truncate text-sm text-slate-500">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => open()}
+            aria-label="Write a post"
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+          >
+            <Avatar
+              name={viewer.displayName}
+              src={viewer.avatarUrl}
+              size="sm"
+              className="size-9 bg-linear-to-br from-brand-400 to-teal-500 text-sm text-white ring-2 ring-white shadow-xs"
+            />
+          </button>
+
+          <PostAudienceSelector
+            audience={audience}
+            tribeId={tribeId}
+            tribeOptions={tribeOptions}
+            onChange={(next) => {
+              setAudience(next.audience);
+              setTribeId(next.tribeId);
+            }}
+            collapsed
+          />
+
+          <button
+            type="button"
+            onClick={() => open()}
+            className="min-w-0 flex-1 cursor-text truncate rounded-full bg-slate-100 px-4 py-1 text-left text-[15px] text-slate-500 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+          >
             {draftText.length > 0 ? (
               <>
                 <span className="font-medium text-slate-700">Draft · </span>
                 {draftText}
               </>
             ) : (
-              "What's on your mind?"
+              PLACEHOLDER
             )}
-          </span>
-          <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand-500 px-3 text-sm font-medium text-brand-950">
-            <PenLine aria-hidden="true" className="size-4" />
-            <span className="hidden sm:inline">Post</span>
-          </span>
-        </button>
+          </button>
+
+          <button
+            type="button"
+            onClick={openPhotos}
+            aria-label="Add photo"
+            title="Add photo"
+            className="grid size-9 shrink-0 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+          >
+            <ImagePlus aria-hidden="true" className="size-5" />
+          </button>
+        </div>
       ) : null}
 
-      <div hidden={!expanded} className={expanded ? "p-4 sm:p-5" : undefined}>
+      <div hidden={!expanded}>
         {mounted ? (
           <PostForm
-            key={formKey}
             mode="create"
+            variant="feed"
             defaults={{ ...emptyPostForm(), content: draft }}
             tribeOptions={tribeOptions}
             author={viewer}
-            compact
-            onCancel={() => setExpanded(false)}
-            onDiscard={() => discardRef.current?.showModal()}
+            feed={{
+              audience,
+              tribeId,
+              commentsDisabled,
+              onAudienceChange: (next) => {
+                setAudience(next.audience);
+                setTribeId(next.tribeId);
+              },
+              onCommentsDisabledChange: setCommentsDisabled,
+              onAttachmentsChange: setHasAttachments,
+              active: expanded,
+              focusSignal,
+              photoSignal,
+            }}
             onDraftChange={setDraft}
+            onPosted={afterPost}
           />
         ) : null}
       </div>
-
-      <dialog
-        ref={discardRef}
-        aria-labelledby={discardTitleId}
-        className={cn(DIALOG_PANEL, "w-[min(28rem,calc(100vw-2rem))]")}
-      >
-        <div className="flex flex-col gap-3 p-5">
-          <div className="flex items-start justify-between gap-3">
-            <h2 id={discardTitleId} className="text-base font-semibold text-slate-900">
-              Discard this draft?
-            </h2>
-            <DialogCloseButton
-              onClick={() => discardRef.current?.close()}
-              label="Keep writing and close the dialog"
-            />
-          </div>
-          <p className="text-sm leading-relaxed text-slate-600">
-            Your text and the pictures you attached will be gone. Closing
-            the composer keeps the draft instead.
-          </p>
-          <div className="mt-1 flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={() => discardRef.current?.close()}>
-              Keep writing
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                discardRef.current?.close();
-                discard();
-              }}
-            >
-              Discard draft
-            </Button>
-          </div>
-        </div>
-      </dialog>
-    </Card>
+    </div>
   );
 }

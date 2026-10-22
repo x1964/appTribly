@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe } from "lucide-react";
+import { Building2, Globe, Lock, Users } from "lucide-react";
 import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
@@ -10,7 +10,7 @@ import { postPath } from "@/features/feed/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { POST_AUDIENCE_LABEL } from "@/lib/constants";
+import { POST_AUDIENCE_LABELS } from "@/lib/constants";
 import { requestTime } from "@/lib/request-time";
 import type { PostCommentsResult } from "@/features/feed/queries";
 import type { FeedPost } from "@/types/domain";
@@ -28,11 +28,11 @@ import { profileHref } from "@/lib/username";
  * does not restate the author's city on every post — that belongs on the
  * profile — so the feed stays scannable and a post never turns into a résumé.
  *
- * The green "Everyone" badge is the post's audience. Every feed post is visible
- * to signed-in members, so it is a constant (`POST_AUDIENCE_LABEL`) rather than
- * a stored field for now — see the constant for what it would take to make it
- * real. Sharing lives in the actions menu; the footer keeps the like, comment
- * and save controls.
+ * The green audience badge states who the author shared the post with: everyone,
+ * friends, only themselves, or the members of one community. The value comes
+ * from `posts.audience` (0033) and a community is named from the joined tribe
+ * row; nothing here is a constant guess. Sharing lives in the actions menu; the
+ * footer keeps the like, comment and save controls.
  *
  * `detail` renders the post on its own page: the text is not collapsed and the
  * heading level is higher, because there it is the page subject. `comments` does
@@ -52,6 +52,17 @@ export function PostCard({
   const authorName = post.authorDisplayName ?? post.authorUsername ?? "A member";
   const authorHref = post.authorUsername ? profileHref(post.authorUsername) : null;
   const Heading = detail ? "h1" : "h2";
+  const audienceIcon = post.tribeId
+    ? Building2
+    : post.audience === "friends"
+      ? Users
+      : post.audience === "only_me"
+        ? Lock
+        : Globe;
+  const AudienceIcon = audienceIcon;
+  const audienceLabel = post.tribeId
+    ? post.tribeName ?? "Community"
+    : POST_AUDIENCE_LABELS[post.audience];
 
   /**
    * This render's instant, handed to every timestamp in the card.
@@ -136,8 +147,8 @@ export function PostCard({
                 would fail WCAG AA at this size; brand-700 is 5.3:1.
               */}
               <Badge tone="brand" className="ms-1.5 ring-0 text-brand-700">
-                <Globe aria-hidden="true" className="size-3" />
-                {POST_AUDIENCE_LABEL}
+                <AudienceIcon aria-hidden="true" className="size-3" />
+                {audienceLabel}
               </Badge>
             </div>
           </div>
@@ -170,6 +181,7 @@ export function PostCard({
             isLiked={post.isLiked}
             isBookmarked={post.isBookmarked}
             commentCount={post.commentCount}
+            commentsDisabled={post.commentsDisabled}
             initialComments={comments}
             renderedAt={renderedAt}
           />

@@ -7,6 +7,7 @@ import { isFriendshipStatus } from "@/features/friends/rules";
 import {
   FEED_AUTHOR_COUNTRY_MIGRATION,
   isMissingAuthorCountryError,
+  isPostAudience,
 } from "@/features/feed/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
@@ -74,6 +75,10 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     isLiked: row.is_liked,
     isBookmarked: row.is_bookmarked,
     isAuthor: row.is_author,
+    // 0033. Absent on a database without the migration; the card then draws the
+    // old "Everyone" audience instead of inventing a private one.
+    audience: isPostAudience(row.audience) ? row.audience : "everyone",
+    commentsDisabled: row.comments_disabled ?? false,
     // 0015. Absent on a database without the migration, where the feed simply
     // falls back to the columns it did have.
     authorSharedInterests: row.author_shared_interests ?? undefined,

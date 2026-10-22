@@ -1,10 +1,12 @@
 import { z } from "zod";
 import {
   FOCUS_POST_MINUTES,
+  POST_AUDIENCES,
   POST_COMMENT_LENGTH,
   POST_CONTENT_LENGTH,
   POST_IMAGE_MAX_BYTES,
   POST_IMAGE_MIME_TYPES,
+  type PostAudience,
   type PostImageMimeType,
 } from "@/lib/constants";
 import { POST_IMAGE_MAX_LABEL } from "@/features/feed/rules";
@@ -54,6 +56,20 @@ export const postSchema = z.object({
         (Number.isInteger(value) && FOCUS_POST_MINUTES.includes(value as 25 | 50 | 90)),
       { message: "Choose one of the available focus lengths." },
     ),
+  /**
+   * The stored audience. `specific_communities` is represented by a non-empty
+   * `tribeId` with `everyone`; the Server Action normalises that pair so a
+   * crafted form cannot create a friends-only community post, which the
+   * database's `posts_audience_tribe_valid` constraint would refuse anyway.
+   */
+  audience: z.enum(POST_AUDIENCES).optional().default("everyone"),
+  /** The composer's "Comments allowed" switch, submitted as "true"/"false". */
+  commentsDisabled: z
+    .string()
+    .trim()
+    .optional()
+    .default("false")
+    .transform((value) => value === "true" || value === "1" || value === "on"),
 });
 
 export type PostInput = z.infer<typeof postSchema>;
@@ -142,12 +158,21 @@ export type PostFormDefaults = {
   content: string;
   tribeId: string;
   focusMinutes: number | null;
+  audience: PostAudience;
+  commentsDisabled: boolean;
   /** The pictures already on the post. Only the edit form has any. */
   images: PostFormImage[];
 };
 
 export function emptyPostForm(): PostFormDefaults {
-  return { content: "", tribeId: "", focusMinutes: null, images: [] };
+  return {
+    content: "",
+    tribeId: "",
+    focusMinutes: null,
+    audience: "everyone",
+    commentsDisabled: false,
+    images: [],
+  };
 }
 
 function formValue(formData: FormData, key: string): string {
@@ -157,9 +182,12 @@ function formValue(formData: FormData, key: string): string {
 
 export function postFormValues(formData: FormData) {
   const focusMinutes = formValue(formData, "focusMinutes");
+  const audience = formValue(formData, "audience");
   return {
     content: formValue(formData, "content"),
     tribeId: formValue(formData, "tribeId"),
+    audience: audience.length > 0 ? audience : "everyone",
+    commentsDisabled: formValue(formData, "commentsDisabled") || "false",
     ...(focusMinutes ? { focusMinutes } : {}),
   };
 }

@@ -229,6 +229,10 @@ export async function createPostAction(
   if (!parsed.success) return invalid(parsed.error);
 
   const input = parsed.data;
+  // A post shared with a community is visible to that community; the selector's
+  // other audiences are single-purpose and never combined with a tribe. The
+  // database enforces the same pair in `posts_audience_tribe_valid`.
+  const audience = input.tribeId ? "everyone" : input.audience;
 
   const files = postImageFiles(formData);
   const images = validatePostImages(files);
@@ -264,6 +268,8 @@ export async function createPostAction(
       content: input.content,
       tribe_id: input.tribeId,
       focus_duration_minutes: input.focusMinutes,
+      audience,
+      comments_disabled: input.commentsDisabled,
     })
     .select("id")
     .maybeSingle();
@@ -321,6 +327,7 @@ export async function updatePostAction(
   if (!parsed.success) return invalid(parsed.error);
 
   const input = parsed.data;
+  const audience = input.tribeId ? "everyone" : input.audience;
 
   const files = postImageFiles(formData);
   const images = validatePostImages(files);
@@ -385,6 +392,8 @@ export async function updatePostAction(
     .update({
       content: input.content,
       tribe_id: input.tribeId,
+      audience,
+      comments_disabled: input.commentsDisabled,
     })
     .eq("id", postId.data)
     .eq("author_id", userId)
@@ -579,6 +588,20 @@ export async function createCommentAction(
   if (!parsed.success) return invalid(parsed.error);
 
   const supabase = await createSupabaseServerClient();
+
+  // The policy below refuses the row too. This read exists so the member sees a
+  // sentence rather than a generic permission error when the author has turned
+  // comments off; it is not what makes the rule true.
+  const { data: post } = await supabase
+    .from("v_post_feed")
+    .select("comments_disabled")
+    .eq("id", postId.data)
+    .maybeSingle();
+
+  if (post?.comments_disabled) {
+    return errorState(toUserMessage({ message: "COMMENTS_DISABLED" }));
+  }
+
   const { error } = await supabase.from("post_comments").insert({
     post_id: postId.data,
     author_id: userId,
