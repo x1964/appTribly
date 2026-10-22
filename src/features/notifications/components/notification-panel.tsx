@@ -1,11 +1,19 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowRight, BellOff, Sparkles } from "lucide-react";
+import type { MouseEvent as ReactMouseEvent, RefObject } from "react";
+import { ArrowRight, BellOff, RefreshCw, Sparkles, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { PANEL_SCROLL, PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
-import { notificationAction, notificationOverflow, notificationPath } from "@/features/notifications/rules";
+import {
+  notificationAction,
+  notificationOverflow,
+  notificationPath,
+  notificationUnreadLabel,
+} from "@/features/notifications/rules";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
 import { cn } from "@/lib/utils";
 import type { NotificationItem } from "@/types/domain";
@@ -13,40 +21,51 @@ import type { NotificationItem } from "@/types/domain";
 /**
  * The bell's dropdown.
  *
- * A disclosure, like the account menu: a titled list of links plus the two
- * states it can be in before it has anything to show — "not read yet" and "could
- * not be read". It is presentational; the bell owns the state and the fetching.
+ * A disclosure, not a modal: a titled list with one bulk action and the three
+ * states before it has anything to show — loading, empty, and unavailable. It is
+ * presentational; the bell owns the fetching, the optimistic read and the
+ * Realtime subscription.
  *
- * `items === null` means the inbox has not been read yet, which is the only
- * reason a skeleton is drawn: an empty list is a real answer and gets the empty
- * state instead. Nothing here counts, filters or hides anything — the list is
- * what the database returned, and the footer line says so when the panel is
- * showing less than the member has.
- *
- * `setup` is the one thing in the panel that is not from the inbox. It is a
- * standing invitation derived from the member's own profile, drawn above the list
- * and counted by nothing: it has no actor, no timestamp and no unread state, so
- * it cannot be confused with news and cannot move the badge.
+ * `items === null` with no error means the inbox has not been read yet, which is
+ * the only reason a skeleton is drawn. An empty list is a real answer and gets
+ * the caught-up state instead. The panel never marks anything read by opening:
+ * a row is read when it is opened, and "Mark all as read" is the explicit bulk
+ * action for the rest.
  *
  * Placement comes from `@/components/ui/panel`: on a phone the panel spans the
  * viewport's gutters under the top bar instead of hanging off a trigger that has
- * no room for it. The panel is a column — the title and the "showing 20 of N"
- * line stay put, and only the rows scroll, with the scroll contained so reaching
- * the bottom of the list cannot drag the page behind it.
+ * no room for it. The panel is a column — the heading and the overflow line stay
+ * put, and only the rows scroll, with the scroll contained so reaching the
+ * bottom of the list cannot drag the page behind it.
  */
 export function NotificationPanel({
   id,
+  panelRef,
   items,
   total,
+  unread,
+  loading,
+  markingAll,
   error,
+  actionError,
   setup,
-  onSelect,
+  onClose,
+  onRetry,
+  onMarkAll,
+  onActivate,
 }: {
   id: string;
+  panelRef: RefObject<HTMLDivElement | null>;
   /** null until the first read finishes. */
   items: NotificationItem[] | null;
   total: number;
+  /** The stored unread count for the whole inbox, not only the loaded slice. */
+  unread: number | null;
+  loading: boolean;
+  markingAll: boolean;
   error: string | null;
+  /** A failed read action. The list stays visible and can be retried. */
+  actionError: string | null;
   /**
    * The profile-setup nudge, or null when the member has nothing left to set up.
    *
@@ -55,23 +74,88 @@ export function NotificationPanel({
    * above the list without an actor, a timestamp or a read state.
    */
   setup: ProfileSetupNudge | null;
-  onSelect: () => void;
+  onClose: () => void;
+  onRetry: () => void;
+  onMarkAll: () => void;
+  onActivate: (item: NotificationItem, href: string | null) => void;
 }) {
   const overflow = items ? notificationOverflow(total, items.length) : null;
+  const unreadLabel = notificationUnreadLabel(unread);
 
   return (
     <div
       id={id}
-      aria-label="Notifications"
-      className={cn(PANEL_SURFACE, TOPBAR_PANEL, "p-1.5 sm:w-[22rem]")}
+      ref={panelRef}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={`${id}-title`}
+      aria-busy={loading}
+      tabIndex={-1}
+      className={cn(
+        PANEL_SURFACE,
+        TOPBAR_PANEL,
+        "p-1.5 outline-none sm:w-[23rem]",
+      )}
     >
-      <p className="px-2.5 pb-2 pt-1.5 text-sm font-semibold text-slate-900">Notifications</p>
+      <div className="flex items-start justify-between gap-2 px-2.5 pb-2 pt-1.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 id={`${id}-title`} className="text-sm font-semibold text-slate-900">
+              Notifications
+            </h2>
+            {loading && items ? (
+              <RefreshCw
+                aria-hidden="true"
+                className="size-3.5 animate-spin text-slate-400"
+              />
+            ) : null}
+          </div>
+          {unreadLabel ? (
+            <p className="text-xs font-medium text-brand-700">{unreadLabel}</p>
+          ) : null}
+        </div>
 
-      {setup ? <ProfileSetupCard setup={setup} onSelect={onSelect} /> : null}
+        <div className="flex shrink-0 items-center gap-0.5">
+          {unread !== null && unread > 0 ? (
+            <button
+              type="button"
+              onClick={onMarkAll}
+              disabled={markingAll}
+              className="rounded-md px-1.5 py-1 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800 disabled:cursor-wait disabled:opacity-60"
+            >
+              {markingAll ? "Marking…" : "Mark all as read"}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close notifications"
+            className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      </div>
+
+      {setup ? <ProfileSetupCard setup={setup} onSelect={onClose} /> : null}
+
+      {actionError && !error ? (
+        <div className="px-1.5 pb-1.5">
+          <Alert tone="error">{actionError}</Alert>
+        </div>
+      ) : null}
 
       {error ? (
-        <div className="p-1.5">
+        <div className="flex flex-col gap-2 p-1.5">
           <Alert tone="error">{error}</Alert>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+          >
+            <RefreshCw aria-hidden="true" className="size-3.5" />
+            Try again
+          </button>
         </div>
       ) : null}
 
@@ -86,24 +170,26 @@ export function NotificationPanel({
       {!error && items && items.length === 0 ? (
         <EmptyState
           icon={<BellOff className="size-6" />}
-          title="Nothing yet"
-          description="Likes, comments, new followers, connection requests, and community or circle invitations land here."
+          title="You're all caught up!"
+          description="New followers, connection requests, post activity, community or circle invitations, and direct messages land here."
           className={cn("rounded-md border-0 bg-transparent px-4", setup ? "py-5" : "py-8")}
         />
       ) : null}
 
       {!error && items && items.length > 0 ? (
         <>
-          <ul className={PANEL_SCROLL}>
+          <ul className={PANEL_SCROLL} aria-label="Notifications">
             {items.map((item) => (
               <li key={item.id}>
-                <NotificationRow item={item} onSelect={onSelect} />
+                <NotificationRow item={item} onActivate={onActivate} />
               </li>
             ))}
           </ul>
 
           {overflow ? (
-            <p className="border-t border-slate-100 px-2.5 py-2 text-xs text-slate-500">{overflow}</p>
+            <p className="border-t border-slate-100 px-2.5 py-2 text-xs text-slate-500">
+              {overflow}
+            </p>
           ) : null}
         </>
       ) : null}
@@ -116,14 +202,23 @@ export function NotificationPanel({
  *
  * A notification with nowhere to go is drawn as plain text rather than as a link
  * that would lead to the same page the member is already on — the rules decide
- * that, not this component.
+ * that, not this component. Modified clicks (new tab, new window) keep the
+ * browser's normal link behaviour and do not mark the row read, because the
+ * member has not opened it yet.
  */
-function NotificationRow({ item, onSelect }: { item: NotificationItem; onSelect: () => void }) {
+function NotificationRow({
+  item,
+  onActivate,
+}: {
+  item: NotificationItem;
+  onActivate: (item: NotificationItem, href: string | null) => void;
+}) {
   const href = notificationPath(item);
   const unread = item.readAt === null;
 
   const className = cn(
-    "flex items-start gap-3 rounded-md px-2.5 py-2.5",
+    "flex items-start gap-3 rounded-md px-2.5 py-2.5 transition-colors",
+    unread && "bg-brand-50/70",
     href && "hover:bg-slate-100",
   );
 
@@ -150,8 +245,29 @@ function NotificationRow({ item, onSelect }: { item: NotificationItem; onSelect:
     </>
   );
 
+  function handleClick(event: ReactMouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented) return;
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    onActivate(item, href);
+  }
+
   return href ? (
-    <Link href={href} className={className} onClick={onSelect}>
+    <Link
+      href={href}
+      prefetch={false}
+      className={className}
+      onClick={handleClick}
+    >
       {content}
     </Link>
   ) : (

@@ -531,7 +531,7 @@ export type NotificationItem = {
   actorUsername: string;
   actorDisplayName: string;
   actorAvatarUrl: string | null;
-  /** `post`, `tribe` and `circle` name a subject; `null` means the actor is the subject. */
+  /** `post`, `tribe`, `circle` and `conversation` name a subject; `null` means the actor is the subject. */
   subjectType: NotificationSubjectType | null;
   subjectId: string | null;
   subjectTribeSlug: string | null;
@@ -540,8 +540,8 @@ export type NotificationItem = {
   subjectCircleName: string | null;
 };
 
-/** The three things a notification can be about. `null` means the actor is the subject. */
-export type NotificationSubjectType = "post" | "tribe" | "circle";
+/** The four things a notification can be about. `null` means the actor is the subject. */
+export type NotificationSubjectType = "post" | "tribe" | "circle" | "conversation";
 
 /** Shared shape returned by every Server Action (serialisable for useActionState). */
 export type ActionState = {

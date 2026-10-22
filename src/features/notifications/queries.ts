@@ -35,8 +35,14 @@ export function needsNotificationMigration(error: { code?: string } | null | und
   return error?.code === "42P01" || error?.code === "PGRST205";
 }
 
-/** How many notifications are waiting, or null when the inbox could not be read. */
-export const getUnreadNotificationCount = cache(async (): Promise<number | null> => {
+/**
+ * How many notifications are waiting, or null when the inbox could not be read.
+ *
+ * This is the uncached read; `getUnreadNotificationCount` below shares one copy
+ * per request. The actions use this one after a write, when the whole point is
+ * to ask the database again.
+ */
+export async function readUnreadNotificationCount(): Promise<number | null> {
   const supabase = await createSupabaseServerClient();
 
   const { count, error } = await supabase
@@ -46,7 +52,10 @@ export const getUnreadNotificationCount = cache(async (): Promise<number | null>
 
   if (error) return null;
   return count ?? 0;
-});
+}
+
+/** The request-cached unread count used by the shell's server render. */
+export const getUnreadNotificationCount = cache(readUnreadNotificationCount);
 
 /** One notification row, or null for a value this build has no wording for. */
 function toNotificationItem(row: Tables<"v_notification_list">): NotificationItem | null {
@@ -54,7 +63,10 @@ function toNotificationItem(row: Tables<"v_notification_list">): NotificationIte
   // been taught would otherwise be announced with a sentence nobody wrote.
   if (!isNotificationKind(row.kind)) return null;
   const subjectType =
-    row.subject_type === "post" || row.subject_type === "tribe" || row.subject_type === "circle"
+    row.subject_type === "post" ||
+    row.subject_type === "tribe" ||
+    row.subject_type === "circle" ||
+    row.subject_type === "conversation"
       ? row.subject_type
       : null;
 

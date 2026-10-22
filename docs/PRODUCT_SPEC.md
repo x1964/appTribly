@@ -239,14 +239,14 @@ that exists only to justify an icon.
 
 | Capability | Criteria |
 | --- | --- |
-| Where it lives | A bell in the top navbar, next to the focus timer, on every breakpoint. The unread count comes from the server (a count over the notification read model), so the badge is never a number the interface invented; it is refreshed on each navigation (see §7 for the deliberate absence of Realtime). |
+| Where it lives | A bell in the top navbar, next to the focus timer, on every breakpoint. The unread count comes from the server (a count over the notification read model), so the badge is never a number the interface invented. Supabase Realtime keeps it current while the tab is open; a tab becoming visible, a reconnect, and every navigation each ask the server again. The badge caps at **99+**, hides at zero, and updates after a per-row read or **Mark all as read** without a page reload. |
 | A nudge is not a notification | A member who has not finished their profile sees the completeness nudge with a **Continue setup** link at the top of the panel, above the list and above any inbox error. Nothing happened and nobody acted, so no row is written: the card is derived from the member's own profile on every render (the same completeness rule the onboarding checklist draws, and the same threshold that screen uses to call itself finished), which is why it carries no actor, no timestamp and no unread dot, is never part of the badge, and disappears by itself once the essentials are filled in. The bell marks it too, so it is visible before the panel is ever opened: the same badge slot holds either the unread count or a green dot — the dot when, and only when, there is no number to draw, and never added to the number, because the count says what happened while the dot says something is left to do. It replaced the strip that used to sit under the top bar on every screen — one sentence, drawn once, in the place the member looks for what needs them. |
-| What produces one | Seven real events, and only these: somebody **follows** you, **likes** your post, **comments** on your post, a moderator **invites** you to a tribe, a moderator **approves** your request to join one, somebody **asks to be your friend** (`0011`), and somebody **accepts** your friend request (`0011`). Each is written by a database trigger on the row that was really written, never by the interface — so a member cannot forge a notification or write into somebody else's inbox. |
-| Reading it | Opening the bell loads the newest 20 and marks what it showed as read; the badge clears because the database was told so, not because the interface assumed it. Rows that were still unread when the panel opened keep a dot for that opening, so a member can see what was new. |
-| The list | Each row: the actor's picture and name, what they did, and a relative timestamp. A row links to the follower's profile, the post, or the tribe. The panel says "showing the newest 20 of 34" whenever it is showing less than the member has. |
+| What produces one | Nine real events, and only these: somebody **follows** you, **likes** your post, **comments** on your post, a moderator **invites** you to a tribe, a moderator **approves** your request to join one, somebody **asks to be your friend** (`0011`), somebody **accepts** your friend request (`0011`), a circle owner **adds you to a circle** (`0022`), and a friend **sends you a direct message** (`0035`). Each is written by a database trigger on the row that was really written, never by the interface — so a member cannot forge a notification or write into somebody else's inbox. A direct-message row carries the conversation id, never the message text. |
+| Reading it | Opening the bell loads the newest 20 and changes nothing. A row becomes read when the member opens it, and **Mark all as read** is the explicit bulk action; the badge clears because the database was told so, not because the interface assumed it. Opening the panel never silently reads rows beyond the slice it showed. |
+| The list | Each row: the actor's picture and name, what they did, and a relative timestamp. Unread rows carry a green tint and a dot; read rows do not. A row links to the follower's profile, the post, the community, the circle, the conversation, or the connection requests where a friend request is answered. The panel says "showing the newest 20 of 34" whenever it is showing less than the member has. Long names and sentences wrap instead of widening the panel. |
 | Nothing to open, nothing drawn | A notification whose actor the member may no longer read (a block, a private profile) and one whose subject they may no longer open (a deleted post, a withdrawn invitation) are not in the list and not in the count. The badge is counted through the same read model, so the two can never disagree. |
-| Repeats | A like taken back and given again, or a script looping over it, does not stack: while the member has not opened the panel, the same actor repeating the same act on the same subject is one row. After they have read it, the next act is news again. |
-| Empty and error states | An inbox with nothing in it says what will land there. A database that has not had `0010_notifications.sql` applied says the database needs the update when the bell is opened — it does not draw a zero count it cannot back up. |
+| Repeats | A like taken back and given again, or a script looping over it, does not stack: while the member has not read it, the same actor repeating the same act on the same subject is one row. After they have read it, the next act is news again. A conversation gets at most one unread direct-message row per sender, so a burst of messages rings the bell once. |
+| Empty and error states | An inbox with nothing in it says **You're all caught up!** and what will land there. A load failure shows the real message and a **Try again** control instead of an empty list. A database that has not had `0010_notifications.sql` applied says the database needs the update when the bell is opened — it does not draw a zero count it cannot back up. If Realtime is unavailable the bell still loads on open and re-syncs on visibility, reconnect, and navigation. |
 | A request that stops being news | A friend request leaves the bell the moment it is answered or withdrawn, and *accepted your friend request* leaves it if either member later ends the friendship. Both are tested against the relationship as it stands — the same way a tribe invitation is tested against membership — so an item the member can no longer act on is not in the list and not in the count. |
 
 ### 4.11 Friends and friend requests
@@ -462,13 +462,16 @@ discover (or a post) -> open a member -> Follow
 
 ```
 a member acts: likes your post, replies to it, follows you, invites you to a
-   tribe, or approves your request to join one
+   tribe or circle, approves your request to join one, or sends a direct message
    -> the bell in the navbar counts it (the count is a real database count)
+   -> the count updates live while the tab is open
    -> you open the bell -> the newest 20 are listed, each linking to the
-      profile, the post or the tribe
-   -> opening it marks them read, so the badge clears
+      profile, post, community, circle or conversation it is about
+   -> opening a row marks that row read, or "Mark all as read" clears the rest;
+      the badge follows the stored count
    -> anything you can no longer open is not in the list and not in the count:
-      a blocked member's like, a deleted post, a withdrawn invitation
+      a blocked member's like, a deleted post, a withdrawn invitation, a
+      conversation you no longer participate in
 ```
 
 ## 6. Data model (summary)
@@ -530,11 +533,11 @@ auth.users ──1:1── profiles
   Its `select` policy returns only the rows the caller is part of, so "are those
   two friends?" is not a question anybody can ask about two other members.
 * `notifications` records one fact per row: the recipient, the actor, the kind
-  and the subject (a post, a tribe or a circle, or neither when the actor *is* the
-  subject, as in a follow). It has no `insert` policy at all — the only writer is
-  the definer helper the triggers in `0010_notifications.sql` call — and its
-  `update` grant covers `read_at` alone, so marking a notification read is the
-  only thing a member can change about one.
+  and the subject (a post, a tribe, a circle or a direct conversation, or neither
+  when the actor *is* the subject, as in a follow). It has no `insert` policy at
+  all — the only writer is the definer helper the triggers in `0010`, `0011`,
+  `0022` and `0035` call — and its `update` grant covers `read_at` alone, so
+  marking a notification read is the only thing a member can change about one.
 * `profile_favorites` holds all four favourite lists, discriminated by `kind` and
   ordered by `position` (0–9, unique per profile and kind — which is what caps a
   list at ten). It has **no write policy and no write privilege**: the only writer
@@ -588,8 +591,8 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Task dependencies, estimates, sprints | Three statuses and one assignee is what a small tribe keeps up to date. |
 | Payments or subscriptions | |
 | AI member matching | Relevance is transparent: shared interests and shared goals, named on the card. |
-| E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql`: likes, comments, new followers, friend requests and acceptances, and tribe invitations arrive in the bell. Nothing leaves the product — e-mail needs a provider, a per-member preference and an unsubscribe story. |
-| Realtime notification delivery | The badge is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. No subscription to keep alive, and no badge that changes under the pointer. |
+| E-mail and push notifications | In-app notifications shipped in `0010`, `0011`, `0022` and `0035`: likes, comments, new followers, friend requests and acceptances, tribe and circle invitations, membership approvals and direct messages arrive in the bell. Nothing leaves the product — e-mail needs a provider, a per-member preference and an unsubscribe story. |
+| Realtime notification delivery | Shipped in `0036_notifications_realtime.sql`: the bell subscribes to its own `notifications` rows, with RLS as the authorization and a recipient filter as an index hint. A count is re-read on visibility, reconnect and navigation, so a dropped socket degrades rather than silently misses news. |
 | A notifications page | The bell is a disclosure, not a route: it loads the newest 20 and says how many more there are. A full page — filters, paging, an archive — is deferred until an inbox is big enough to need one. |
 | A notification for a join request, a decline or a removal | A request waiting on a moderator is the pending count on the tribe page and in the directory; declining a request deliberately records nothing (see 0001); and a removed member finds out by opening a tribe they can no longer enter. Copying any of those into the inbox would say it twice. |
 | Profile picture moderation | Pictures can be reported like any other profile, but there is no review queue and no content scanning. Size and type are capped by the bucket; a member's picture is as public as the profile it belongs to. |

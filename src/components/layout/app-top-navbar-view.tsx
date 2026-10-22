@@ -59,15 +59,19 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * exists: `unreadCount` is the server's count, and `null` means the inbox could
  * not be read at all (a database without 0010 applied), in which case the bell
  * is still there and says so when opened rather than showing a zero it cannot
- * back up. `setup` is the profile nudge the panel carries above the list; like
- * the count, it is decided on the server.
+ * back up. `userId` is the member's own id, passed only so the browser can
+ * filter its Realtime channel to their rows; it is not an authorization claim.
+ * `setup` is the profile nudge the panel carries above the list; like the count,
+ * it is decided on the server.
  */
 export function AppTopNavbarView({
   user,
+  userId,
   unreadCount,
   setup,
 }: {
   user: ShellUser | null;
+  userId: string | null;
   unreadCount: number | null;
   setup: ProfileSetupNudge | null;
 }) {
@@ -115,7 +119,9 @@ export function AppTopNavbarView({
 
           <FocusTimerControl variant="navbar" />
 
-          {user ? <NotificationBell unreadCount={unreadCount} setup={setup} /> : null}
+          {user ? (
+            <NotificationBell unreadCount={unreadCount} setup={setup} userId={userId} />
+          ) : null}
 
           {/*
             Shown only below `md`, exactly where the compose button used to be:

@@ -88,14 +88,18 @@ their own schemas, rules and mutations, and they read the tribe's membership onl
 through the database (see §5). `follows` owns one relationship between two
 members — a one-way follow — and its Server Action; the counts it renders arrive
 with the profile row, because the profile read model carries them.
-`notifications` owns the bell: its read model is a view, its writer is a database
-trigger, and the only mutation it has is "mark what I was shown as read". The one
-thing it shows that is *not* a notification — the profile-setup nudge — is derived
-from the member's own profile on the server and counted by nothing, which is why
-the bell stays a pure read of that inbox plus one standing invitation
+`notifications` owns the bell: its read model is a view, its writers are database
+triggers, and its only mutations are "mark this one read" and "mark all read".
+Opening the panel is a read and nothing else. The one thing it shows that is
+*not* a notification — the profile-setup nudge — is derived from the member's own
+profile on the server and counted by nothing, which is why the bell stays a pure
+read of that inbox plus one standing invitation
 (`features/profiles/rules.ts` → `profileSetupNudge`). The bell's badge slot is
 shared between the two and never adds them: `notificationIndicator` gives it to
-the unread count when there is one and to a dot for the nudge otherwise.
+the unread count when there is one and to a dot for the nudge otherwise. The bell
+also owns the project's second Realtime subscription: one channel per signed-in
+member, filtered to `recipient_id`, with RLS still the authority and a stored
+count re-read after a reconnect or when the tab becomes visible.
 `favorites` owns the four lists a member writes on their own profile — one table,
 one `security definer` writer, and per-kind vocabulary in `rules.ts` shared by
 the shelf that draws an entry and the editor that produces it. Its `queries.ts`
@@ -284,10 +288,11 @@ It is not a way around the server, and the file says so:
 * it can be absent at any moment (`null` when the project is unconfigured), and
   every caller must keep working without it. See §5 for how the chat degrades.
 
-Everything else — the feed, the tribes, the bell, every profile read — goes
-through one `createSupabaseServerClient()`, with RLS as the authority. The
-notification bell is deliberately on this side of the line: it is served from a
-request-cached count and a Server Action, not a subscription.
+Everything else — the feed, the tribes, the bell's reads and writes, every
+profile read — goes through one `createSupabaseServerClient()`, with RLS as the
+authority. The bell's list and count are served from `v_notification_list` and
+its Server Actions; the browser client is used only to *subscribe* to changes,
+exactly as the chat does.
 
 ### Where authorization actually happens
 
@@ -1369,8 +1374,8 @@ half-implemented:
 | Task dependencies, estimates, sprints | The board is three statuses and one assignee, which is what a small tribe can keep up to date without a project-management ritual. |
 | Payments / subscriptions | No billing model decided. |
 | AI member matching | The MVP ranks by transparent, explainable signals (shared interests, shared goals) instead. |
-| E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql` — the bell, the seven kinds, the unread count. Nothing leaves the product: e-mail needs a provider, a per-member preference model and an unsubscribe story. |
-| Realtime notification delivery | The bell's count is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. The chat is the one place with a Realtime subscription; a second one for the bell would need its own fan-out and its own reconnection behaviour, for a badge. |
+| E-mail and push notifications | In-app notifications shipped in `0010`, `0011`, `0022` and `0035` — the bell, nine kinds, the unread count. Nothing leaves the product: e-mail needs a provider, a per-member preference model and an unsubscribe story. |
+| Realtime notification delivery | Shipped in `0036_notifications_realtime.sql`: `public.notifications` is in the `supabase_realtime` publication with `replica identity full`, and the bell subscribes to `recipient_id = the signed-in member`. RLS is the authorization; the filter is a narrowing hint. A count is re-read on reconnect, on visibility and on navigation, so a dropped socket degrades rather than silently losing news. |
 | A notifications page | The bell is a disclosure in the top bar, not a route: it loads the newest 20 and says how many more there are. Filters, paging and an archive are deferred until an inbox is large enough to need them. |
 | A notification for a join request, a decline or a removal | A request waiting on a moderator is already the pending count on the tribe page and in the directory; declining deliberately records nothing (see `0001_initial_schema.sql`); and a removed member learns by opening a tribe they can no longer enter. Each would be a second copy of something the product already says. (A **friend** request and a friend acceptance do notify — `0011` — because a request addressed to one member is not visible anywhere else, and there is no page that would otherwise show it.) |
 | Post images / media | Shipped in `0028_post_images.sql`: a post may carry up to four pictures, stored in a private `post-images` bucket and read through short-lived signed URLs. A picture is visible exactly when its post is, and the set of pictures on a post is changed by one `security definer` call. **Video, audio and documents are still deferred**: they need a player, a transcoder and a moderation story that a picture does not. |
@@ -1457,7 +1462,10 @@ placeholder button in the UI.
     writes a row, whether the partial unique index deduplicates a repeated like,
     and whether the view hides a blocked actor are unverified. The unit suite
     covers `features/notifications/rules.ts` (the wording, the destinations and
-    the badge), which is all it can cover. The manual checks are
+    the badge), which is all it can cover. `0035` and `0036` are in the same
+    position: the direct-message trigger, its read-state trigger, the Realtime
+    publication and the live subscription have only been parsed and statically
+    checked. The manual checks are
     [SECURITY.md](./SECURITY.md#8-reviewer-checklist) item 10.
 11. `0011_friendship.sql` has been parsed, not executed. Nothing here has ever
     sent, accepted, declined, withdrawn or removed a friendship, and no

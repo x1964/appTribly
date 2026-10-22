@@ -1,5 +1,6 @@
 import { AppTopNavbarView } from "@/components/layout/app-top-navbar-view";
 import { getShellUser } from "@/components/layout/shell-user";
+import { getViewerUserId } from "@/features/auth/queries";
 import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { getProfileSetupNudge } from "@/features/profiles/queries";
 
@@ -13,11 +14,23 @@ import { getProfileSetupNudge } from "@/features/profiles/queries";
  * third, and it is derived from the same cached viewer: a member who has finished
  * onboarding pays nothing for it, and one who has not costs one profile read the
  * shell was not otherwise going to make.
+ *
+ * The viewer's id is also passed across the boundary. It is not sent to grant
+ * anything — every read and write is authorized again by RLS and by the Server
+ * Actions — but Realtime needs a recipient filter, and the browser should not
+ * have to read the session to learn its own id.
  */
 export async function AppTopNavbar() {
-  const user = await getShellUser();
+  const [user, userId] = await Promise.all([getShellUser(), getViewerUserId()]);
   const [unreadCount, setup] = user
     ? await Promise.all([getUnreadNotificationCount(), getProfileSetupNudge()])
     : [null, null];
-  return <AppTopNavbarView user={user} unreadCount={unreadCount} setup={setup} />;
+  return (
+    <AppTopNavbarView
+      user={user}
+      userId={user ? userId : null}
+      unreadCount={unreadCount}
+      setup={setup}
+    />
+  );
 }

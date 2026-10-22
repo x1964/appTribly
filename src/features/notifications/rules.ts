@@ -1,4 +1,5 @@
 import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/constants";
+import { directConversationHref } from "@/features/chat/rules";
 import { circlePath } from "@/features/circles/rules";
 import { FRIEND_REQUESTS_HREF } from "@/features/friends/rules";
 import { profileHref } from "@/lib/username";
@@ -60,6 +61,8 @@ export function notificationAction(item: {
       return `approved your request to join ${item.subjectTribeName ?? "a tribe"}`;
     case "circle_invitation":
       return `invited you to ${item.subjectCircleName ?? "a circle"}`;
+    case "direct_message":
+      return "sent you a message";
   }
 }
 
@@ -94,6 +97,11 @@ export function notificationPath(item: {
       return item.subjectTribeSlug ? `/tribes/${item.subjectTribeSlug}` : null;
     case "circle_invitation":
       return item.subjectCircleId ? circlePath(item.subjectCircleId) : null;
+    case "direct_message":
+      // The conversation is the subject. No message body is stored on the
+      // notification, so the preview cannot leak a private line and the link
+      // opens the real thread where access is checked again.
+      return item.subjectId ? directConversationHref(item.subjectId) : null;
   }
 }
 
@@ -129,14 +137,19 @@ export function notificationIndicator(
   return setupPending ? "setup" : "none";
 }
 
+/** The line beside the panel heading. Null when there is nothing to count. */
+export function notificationUnreadLabel(unreadCount: number | null): string | null {
+  return unreadCount !== null && unreadCount > 0 ? `${unreadCount} unread` : null;
+}
+
 /**
  * The number drawn on the badge.
  *
- * Capped, because the badge is a 16px dot: "9+" is the honest reading of "at
- * least nine", while the exact count is what the button announces.
+ * Capped, because the badge is a small dot: "99+" is the honest reading of "at
+ * least ninety-nine", while the exact count is what the button announces.
  */
 export function notificationBadgeText(unreadCount: number): string {
-  return unreadCount > 9 ? "9+" : String(unreadCount);
+  return unreadCount > 99 ? "99+" : String(unreadCount);
 }
 
 /**
@@ -148,4 +161,35 @@ export function notificationBadgeText(unreadCount: number): string {
 export function notificationOverflow(total: number, shown: number): string | null {
   if (total <= shown) return null;
   return `Showing the newest ${shown} of ${total} notifications.`;
+}
+
+/** How many rows in a loaded slice are still unread. */
+export function countUnreadNotifications(
+  items: ReadonlyArray<{ readAt: string | null }>,
+): number {
+  return items.reduce((count, item) => (item.readAt === null ? count + 1 : count), 0);
+}
+
+/**
+ * The same slice with one row marked read.
+ *
+ * Used for the optimistic half of a read: the server action is still the source
+ * of truth, and the bell replaces this guess with the stored count when it
+ * answers. The helper is pure so the rollback path has something exact to
+ * compare against.
+ */
+export function markNotificationRead<T extends { id: string; readAt: string | null }>(
+  items: ReadonlyArray<T>,
+  id: string,
+  readAt: string,
+): T[] {
+  return items.map((item) => (item.id === id && item.readAt === null ? { ...item, readAt } : item));
+}
+
+/** The same slice with every unread row marked read. */
+export function markAllNotificationsRead<T extends { readAt: string | null }>(
+  items: ReadonlyArray<T>,
+  readAt: string,
+): T[] {
+  return items.map((item) => (item.readAt === null ? { ...item, readAt } : item));
 }

@@ -1121,9 +1121,9 @@ export const TRIBE_TASK_DETAILS_LENGTH = { min: 1, max: 500 } as const;
 /**
  * Notification kinds.
  *
- * Mirrors the `notifications_kind_valid` constraint in
- * supabase/migrations/0010_notifications.sql — change one and you must ship the
- * other. The database writes these rows from triggers, so a kind this list does
+ * Mirrors the `notifications_kind_valid` constraint as extended by
+ * supabase/migrations/0035_direct_message_notifications.sql — change one and you
+ * must ship the other. The database writes these rows from triggers, so a kind this list does
  * not know about is either a migration that has not been applied yet or a
  * constraint that was widened without the interface being taught what to say.
  */
@@ -1136,6 +1136,7 @@ export const NOTIFICATION_KINDS = [
   "friend_request",
   "friend_accepted",
   "circle_invitation",
+  "direct_message",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

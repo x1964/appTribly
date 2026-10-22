@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  countUnreadNotifications,
   isNotificationKind,
+  markAllNotificationsRead,
+  markNotificationRead,
   notificationAction,
   notificationBadgeText,
   notificationBellLabel,
   notificationIndicator,
   notificationOverflow,
   notificationPath,
+  notificationUnreadLabel,
 } from "@/features/notifications/rules";
 
 /**
@@ -63,6 +67,15 @@ describe("what a notification says", () => {
         subjectCircleName: null,
       }),
     ).toBe("invited you to a circle");
+  });
+
+  it("does not put a private message body in a row", () => {
+    expect(
+      notificationAction({
+        kind: "direct_message",
+        subjectTribeName: null,
+      }),
+    ).toBe("sent you a message");
   });
 });
 
@@ -128,6 +141,25 @@ describe("where a notification leads", () => {
     ).toBeNull();
   });
 
+  it("sends a direct message to the real conversation", () => {
+    expect(
+      notificationPath({
+        kind: "direct_message",
+        actorUsername: "lina",
+        subjectId: "conversation-1",
+        subjectTribeSlug: null,
+      }),
+    ).toBe("/messages?dm=conversation-1");
+    expect(
+      notificationPath({
+        kind: "direct_message",
+        actorUsername: "lina",
+        subjectId: null,
+        subjectTribeSlug: null,
+      }),
+    ).toBeNull();
+  });
+
   it("sends a friend request to the screen where it is answered", () => {
     expect(
       notificationPath({
@@ -178,13 +210,14 @@ describe("which stored kinds this build can speak", () => {
       "friend_request",
       "friend_accepted",
       "circle_invitation",
+      "direct_message",
     ]) {
       expect(isNotificationKind(kind)).toBe(true);
     }
   });
 
   it("refuses a kind this build has no sentence for", () => {
-    expect(isNotificationKind("direct_message")).toBe(false);
+    expect(isNotificationKind("mention")).toBe(false);
     expect(isNotificationKind("")).toBe(false);
   });
 });
@@ -200,11 +233,13 @@ describe("the bell's label and badge", () => {
     expect(notificationBellLabel(4)).toBe("Notifications, 4 unread");
   });
 
-  it("caps the drawn badge, which is 16px wide", () => {
+  it("caps only large counts, so ordinary counts stay exact", () => {
     expect(notificationBadgeText(1)).toBe("1");
     expect(notificationBadgeText(9)).toBe("9");
-    expect(notificationBadgeText(10)).toBe("9+");
-    expect(notificationBadgeText(120)).toBe("9+");
+    expect(notificationBadgeText(10)).toBe("10");
+    expect(notificationBadgeText(99)).toBe("99");
+    expect(notificationBadgeText(100)).toBe("99+");
+    expect(notificationBadgeText(120)).toBe("99+");
   });
 
   it("announces an unfinished profile alongside whatever the count says", () => {
@@ -233,6 +268,50 @@ describe("what the bell's badge slot draws", () => {
     expect(notificationIndicator(null, true)).toBe("setup");
     expect(notificationIndicator(null, false)).toBe("none");
     expect(notificationIndicator(0, false)).toBe("none");
+  });
+});
+
+describe("the panel's unread label", () => {
+  it("says nothing when there is no count or nothing is waiting", () => {
+    expect(notificationUnreadLabel(null)).toBeNull();
+    expect(notificationUnreadLabel(0)).toBeNull();
+  });
+
+  it("prints the stored count beside the heading", () => {
+    expect(notificationUnreadLabel(1)).toBe("1 unread");
+    expect(notificationUnreadLabel(12)).toBe("12 unread");
+  });
+});
+
+describe("read-state transitions", () => {
+  const items = [
+    { id: "a", readAt: null },
+    { id: "b", readAt: "2026-10-20T10:00:00.000Z" },
+  ];
+  const readAt = "2026-10-23T09:00:00.000Z";
+
+  it("counts only unread rows in the loaded slice", () => {
+    expect(countUnreadNotifications(items)).toBe(1);
+    expect(countUnreadNotifications([])).toBe(0);
+  });
+
+  it("marks exactly one row read and does not mutate the input", () => {
+    expect(markNotificationRead(items, "a", readAt)).toEqual([
+      { id: "a", readAt },
+      { id: "b", readAt: "2026-10-20T10:00:00.000Z" },
+    ]);
+    expect(items[0]!.readAt).toBeNull();
+  });
+
+  it("leaves a row that is already read alone", () => {
+    expect(markNotificationRead(items, "b", readAt)[1]).toEqual(items[1]);
+  });
+
+  it("marks every unread row read for the bulk action", () => {
+    expect(markAllNotificationsRead(items, readAt)).toEqual([
+      { id: "a", readAt },
+      { id: "b", readAt: "2026-10-20T10:00:00.000Z" },
+    ]);
   });
 });
 
