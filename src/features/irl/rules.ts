@@ -345,6 +345,62 @@ export function waitingCardCopy(count: number | null): string | null {
   return count === 1 ? "1 person waiting" : `${count} people waiting`;
 }
 
+/** One real plan with people in line, as the hub's waiting list draws it. */
+export type WaitingActivity = {
+  value: string;
+  label: string;
+  /** Other members waiting; 0 is allowed only for the viewer's own live plan. */
+  count: number;
+  isMine: boolean;
+};
+
+/**
+ * The activities the waiting list may draw.
+ *
+ * Only real positive counts survive, so an unread or empty city renders no list
+ * at all. The viewer's own live plan is kept even when nobody else is waiting for
+ * it — that is a true statement about the queue, not a count — and it is placed
+ * first. Everything else follows the grid's order, with the categories that are
+ * not cards after it, so the list agrees with the screen above.
+ */
+export function waitingActivities(
+  counts: Readonly<Record<string, number>>,
+  myActivity: string | null = null,
+): WaitingActivity[] {
+  const rows: WaitingActivity[] = Object.entries(counts)
+    .filter(([, count]) => Number.isFinite(count) && count > 0)
+    .map(([value, count]) => ({
+      value,
+      label: activityMeta(value).label,
+      count,
+      isMine: value === myActivity,
+    }));
+
+  if (myActivity && !rows.some((row) => row.value === myActivity)) {
+    rows.push({
+      value: myActivity,
+      label: activityMeta(myActivity).label,
+      count: 0,
+      isMine: true,
+    });
+  }
+
+  const gridOrder = new Map(
+    IRL_ACTIVITIES.map((activity, index) => [activity.value as string, index]),
+  );
+
+  return rows.sort((a, b) => {
+    if (a.isMine !== b.isMine) return a.isMine ? -1 : 1;
+
+    const aIndex = gridOrder.get(a.value);
+    const bIndex = gridOrder.get(b.value);
+    if (aIndex !== undefined && bIndex !== undefined) return aIndex - bIndex;
+    if (aIndex !== undefined) return -1;
+    if (bIndex !== undefined) return 1;
+    return a.label.localeCompare(b.label);
+  });
+}
+
 /** The "Weekday / Weekend" badge, same honesty rule as `waitingCopy`. */
 export function dayCountCopy(count: number | null): string {
   if (count === null) return "—";

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { findIrlActivity } from "@/features/irl/rules";
+import { activityMeta, findIrlActivity } from "@/features/irl/rules";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,6 +21,7 @@ export function ActivityVisual({
   className?: string;
 }) {
   const activity = findIrlActivity(value);
+  const meta = activityMeta(value);
   const box =
     size === "lg"
       ? "size-20"
@@ -50,7 +51,7 @@ export function ActivityVisual({
       aria-hidden="true"
       className={cn("shrink-0 leading-none", box, emoji, className)}
     >
-      {activity?.emoji ?? "✨"}
+      {meta.emoji}
     </span>
   );
 }

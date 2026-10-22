@@ -28,6 +28,7 @@ import {
   resolveIrlCity,
   timeLabel,
   timesSummary,
+  waitingActivities,
   waitingCardCopy,
   waitingCopy,
 } from "@/features/irl/rules";
@@ -276,6 +277,34 @@ describe("IRL copy", () => {
     expect(waitingCardCopy(0)).toBeNull();
     expect(waitingCardCopy(1)).toBe("1 person waiting");
     expect(waitingCardCopy(6)).toBe("6 people waiting");
+  });
+
+  it("draws only the plans with real people waiting, in grid order", () => {
+    expect(
+      waitingActivities({ coworking: 1, coffee: 3, games: 0, dance: -2 }).map((row) => [
+        row.value,
+        row.count,
+      ]),
+    ).toEqual([
+      ["coffee", 3],
+      ["coworking", 1],
+    ]);
+  });
+
+  it("keeps the viewer's own plan first, even when nobody else is waiting", () => {
+    const rows = waitingActivities({ coffee: 2, coworking: 1 }, "coworking");
+    expect(rows[0]).toMatchObject({ value: "coworking", count: 1, isMine: true });
+
+    const alone = waitingActivities({}, "study");
+    expect(alone).toEqual([
+      { value: "study", label: "Study session", count: 0, isMine: true },
+    ]);
+  });
+
+  it("keeps categories that are not on the grid after it, by label", () => {
+    expect(
+      waitingActivities({ wellness: 2, coffee: 1, study: 1 }).map((row) => row.value),
+    ).toEqual(["coffee", "study", "wellness"]);
   });
 
   it("distinguishes a failed match read from no matches", () => {
