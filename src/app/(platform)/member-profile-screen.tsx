@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import {
   Ban,
   Building2,
+  Handshake,
   MessageCircle,
   Pencil,
   Search,
@@ -116,9 +117,9 @@ export async function MemberProfileScreen({
     },
   ];
 
-  // Only counts the database answered are shown. Followers and following come
-  // from the follow read, which is absent on a database without 0009 — and a
-  // missing read must not become a zero on screen.
+  // Only counts the database answered are shown. Connections, followers and
+  // following come from their own reads, and a read that is absent on this
+  // database — a missing 0009, 0011 — must not become a zero on screen.
   const stats: ProfileStat[] = [];
 
   if (postCount !== null) {
@@ -127,6 +128,14 @@ export async function MemberProfileScreen({
       value: postCount,
       icon: <MessageCircle className="size-4" />,
       href: tabHref("posts"),
+    });
+  }
+
+  if (result.friendshipState) {
+    stats.push({
+      label: "Connections",
+      value: result.friendshipState.friendCount,
+      icon: <Handshake className="size-4" />,
     });
   }
 
@@ -152,6 +161,12 @@ export async function MemberProfileScreen({
     });
   }
 
+  // The action row only exists when there is an action. A member viewing their
+  // own profile has nobody to connect to or follow, and their counts are already
+  // in the header above; drawing an empty row would only add a divider.
+  const showRelationship =
+    !profile.isSelf && (result.friendshipState !== null || result.followState !== null);
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <ProfileCard
@@ -160,7 +175,7 @@ export async function MemberProfileScreen({
         tabs={tabs}
         activeTab={activeTab}
         relationship={
-          result.friendshipState || result.followState ? (
+          showRelationship ? (
             <>
               {result.friendshipState ? (
                 <FriendControl
@@ -168,7 +183,7 @@ export async function MemberProfileScreen({
                   displayName={profile.displayName}
                   isSelf={profile.isSelf}
                   status={result.friendshipState.status}
-                  friendCount={result.friendshipState.friendCount}
+                  refreshAfterChange
                 />
               ) : null}
               {result.followState ? (
@@ -179,6 +194,11 @@ export async function MemberProfileScreen({
                   isFollowing={result.followState.isFollowedByViewer}
                   followerCount={result.followState.followerCount}
                   followingCount={result.followState.followingCount}
+                  // The header already prints both counts, so the control is just
+                  // the button and the route refreshes to move the numbers up there.
+                  showCounts={false}
+                  variant={result.friendshipState ? "outline" : "primary"}
+                  refreshAfterChange
                 />
               ) : null}
             </>

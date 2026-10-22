@@ -180,9 +180,9 @@ export function ProfileCard({
           </dl>
         ) : null}
 
-        {/* Relationship controls (follow / connect) */}
+        {/* Relationship controls (connect / follow) */}
         {relationship ? (
-          <div className="mt-4 flex w-full flex-col items-stretch gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center">
+          <div className="mt-4 flex w-full flex-col items-stretch gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-4">
             {relationship}
           </div>
         ) : null}

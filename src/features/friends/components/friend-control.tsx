@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Hourglass, Undo2, UserMinus, UserRoundPlus, X } from "lucide-react";
 import { setFriendshipAction } from "@/features/friends/actions";
@@ -59,6 +59,7 @@ export function FriendControl({
   refreshAfterChange?: boolean;
 }) {
   const router = useRouter();
+  const hintId = useId();
   const [current, setCurrent] = useState(status);
   const [count, setCount] = useState<number | null>(friendCount ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -123,26 +124,35 @@ export function FriendControl({
         ) : null}
 
         {actions.map((action) => (
-          <button
-            key={action.intent}
-            type="button"
-            onClick={() => run(action.intent)}
-            disabled={pending}
-            className={cn(
-              buttonClasses(action.tone, "sm", TOUCH_HEIGHT),
-              variant === "full" && "w-full sm:w-auto",
-            )}
-          >
-            {action.intent === "request" ? (
-              <UserRoundPlus aria-hidden="true" className="size-4" />
-            ) : null}
-            {action.intent === "accept" ? <Check aria-hidden="true" className="size-4" /> : null}
-            {action.intent === "decline" ? <X aria-hidden="true" className="size-4" /> : null}
-            {action.intent === "cancel" ? <Undo2 aria-hidden="true" className="size-4" /> : null}
-            {action.intent === "remove" ? <UserMinus aria-hidden="true" className="size-4" /> : null}
-            {action.label}
-            <span className="sr-only"> — {action.accessibleLabel}</span>
-          </button>
+          <Fragment key={action.intent}>
+            <button
+              type="button"
+              onClick={() => run(action.intent)}
+              disabled={pending}
+              aria-describedby={`${hintId}-${action.intent}`}
+              className={cn(
+                buttonClasses(action.tone, "sm", TOUCH_HEIGHT),
+                variant === "full" && "w-full sm:w-auto",
+              )}
+            >
+              {action.intent === "request" ? (
+                <UserRoundPlus aria-hidden="true" className="size-4" />
+              ) : null}
+              {action.intent === "accept" ? <Check aria-hidden="true" className="size-4" /> : null}
+              {action.intent === "decline" ? <X aria-hidden="true" className="size-4" /> : null}
+              {action.intent === "cancel" ? <Undo2 aria-hidden="true" className="size-4" /> : null}
+              {action.intent === "remove" ? <UserMinus aria-hidden="true" className="size-4" /> : null}
+              {action.label}
+            </button>
+            {/*
+              The visible word stays the button's name, which is what voice
+              control repeats back; who the action applies to is a description,
+              so a screen reader hears it without the label becoming a sentence.
+            */}
+            <span id={`${hintId}-${action.intent}`} className="sr-only">
+              {action.accessibleLabel}
+            </span>
+          </Fragment>
         ))}
 
         {variant === "full" && count !== null ? (
