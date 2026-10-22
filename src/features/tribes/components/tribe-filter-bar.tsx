@@ -73,6 +73,7 @@ export function TribeFilterBar({ filters }: { filters: TribeFilters }) {
           name="sort"
           label="Sort by"
           options={[
+            { value: "recommended", label: "Recommended for you" },
             { value: "newest", label: "Newest first" },
             { value: "members", label: "Most members" },
             { value: "name", label: "Name (A–Z)" },

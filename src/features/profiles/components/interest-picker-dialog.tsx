@@ -4,7 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import { saveInterestsAction } from "@/features/profiles/actions";
 import { ACCOUNT_INTERESTS_MAX, ACCOUNT_INTERESTS_MIN } from "@/features/profiles/rules";
-import { InterestCatalog } from "@/features/profiles/components/interest-catalog";
+import { InterestCatalog } from "@/components/shared/interest-catalog";
 import { interestEmoji, interestLabel } from "@/lib/labels";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -153,6 +153,8 @@ export function InterestPickerDialog({
               selected={draft}
               onToggle={toggle}
               onRemove={remove}
+              min={ACCOUNT_INTERESTS_MIN}
+              max={ACCOUNT_INTERESTS_MAX}
             />
           </div>
 

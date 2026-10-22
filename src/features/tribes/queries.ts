@@ -5,6 +5,11 @@ import { PAGINATION } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { likePattern, paginationRange, totalPages } from "@/lib/utils";
+import {
+  canRecommendCommunities,
+  rankCommunityCandidates,
+  type CommunityMatchProfile,
+} from "@/lib/community-match";
 import { memberSortWeight } from "@/features/tribes/rules";
 import type { Tables } from "@/types/database.types";
 import type {
@@ -24,7 +29,20 @@ import type {
  * the private ones they belong to).
  */
 
-export type TribeSearchResult = Paginated<TribeSummary> & { failed: boolean };
+export type TribeSearchResult = Paginated<TribeSummary> & {
+  failed: boolean;
+  /**
+   * Whether the requested `recommended` order was actually applied. False means
+   * the directory fell back to its normal order because there was no completed
+   * assessment (or no usable signal in it); the page then says so honestly.
+   */
+  recommended: boolean;
+};
+
+export type TribeSearchOptions = {
+  /** The current assessment's matcher input, or null when there is none. */
+  matchProfile?: CommunityMatchProfile | null;
+};
 
 function mapTribe(row: Tables<"v_tribe_listing">): TribeSummary {
   return {
@@ -47,10 +65,14 @@ function mapTribe(row: Tables<"v_tribe_listing">): TribeSummary {
   };
 }
 
-export async function searchTribes(filters: TribeFilters): Promise<TribeSearchResult> {
+export async function searchTribes(
+  filters: TribeFilters,
+  options: TribeSearchOptions = {},
+): Promise<TribeSearchResult> {
   const pageSize = PAGINATION.defaultPageSize;
   const { from, to } = paginationRange(filters.page, pageSize);
   const supabase = await createSupabaseServerClient();
+  const matchProfile = options.matchProfile ?? null;
 
   let query = supabase.from("v_tribe_listing").select("*", { count: "exact" });
 
@@ -70,6 +92,49 @@ export async function searchTribes(filters: TribeFilters): Promise<TribeSearchRe
   // resolves the viewer's own status, so this is a filter, not a join.
   if (filters.membership === "invited") query = query.eq("viewer_status", "invited");
 
+  /*
+   * Recommended ordering happens in application code, not in SQL.
+   *
+   * The score is a weighted combination of the member's answers and the real
+   * `category` / `member_count` columns, and it must be explainable reason by
+   * reason. Fetching the visible set (already narrowed by RLS and the filters)
+   * and ranking it with one pure function keeps the /tribes directory and the
+   * assessment results using exactly the same definition. The fallback below
+   * preserves the normal paged query when there is nothing to rank with.
+   */
+  const recommended = filters.sort === "recommended" && canRecommendCommunities(matchProfile);
+
+  if (recommended && matchProfile) {
+    const { data, error } = await query.order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("[tribes] recommended search failed:", error.message);
+      return {
+        items: [],
+        total: 0,
+        page: filters.page,
+        pageSize,
+        totalPages: 0,
+        failed: true,
+        recommended: false,
+      };
+    }
+
+    const ranked = rankCommunityCandidates(matchProfile, (data ?? []).map(mapTribe));
+    const total = ranked.length;
+    const pageItems = ranked.slice(from, from + pageSize);
+
+    return {
+      items: pageItems,
+      total,
+      page: filters.page,
+      pageSize,
+      totalPages: totalPages(total, pageSize),
+      failed: false,
+      recommended: true,
+    };
+  }
+
   if (filters.sort === "members") {
     query = query.order("member_count", { ascending: false }).order("created_at", { ascending: false });
   } else if (filters.sort === "name") {
@@ -82,7 +147,15 @@ export async function searchTribes(filters: TribeFilters): Promise<TribeSearchRe
 
   if (error) {
     console.error("[tribes] tribe search failed:", error.message);
-    return { items: [], total: 0, page: filters.page, pageSize, totalPages: 0, failed: true };
+    return {
+      items: [],
+      total: 0,
+      page: filters.page,
+      pageSize,
+      totalPages: 0,
+      failed: true,
+      recommended: false,
+    };
   }
 
   const total = count ?? 0;
@@ -94,6 +167,7 @@ export async function searchTribes(filters: TribeFilters): Promise<TribeSearchRe
     pageSize,
     totalPages: totalPages(total, pageSize),
     failed: false,
+    recommended: false,
   };
 }
 

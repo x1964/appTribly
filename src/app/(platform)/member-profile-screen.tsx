@@ -7,10 +7,13 @@ import {
   MessageCircle,
   Pencil,
   Search,
+  Sparkles,
   User,
   Users,
 } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import { AssessmentProfileSection } from "@/features/assessment/components/assessment-profile-section";
+import { getAssessmentOverview } from "@/features/assessment/queries";
 import { AuthorPosts } from "@/features/feed/components/author-posts";
 import { countAuthorPosts } from "@/features/feed/queries";
 import { FollowControl } from "@/features/follows/components/follow-control";
@@ -43,7 +46,7 @@ type SearchParams = Promise<RawSearchParams>;
  * Server Component and lets a member share or reload the section they were
  * reading.
  */
-const PROFILE_TABS = ["posts", "about", "communities"] as const;
+const PROFILE_TABS = ["posts", "about", "personality", "communities"] as const;
 
 type ProfileTab = (typeof PROFILE_TABS)[number];
 
@@ -89,13 +92,21 @@ export async function MemberProfileScreen({
 
   const profile = result.profile;
   const page = parsePage(query.page);
-  const activeTab: ProfileTab = isProfileTab(query.tab) ? query.tab : "posts";
+  const requestedTab: ProfileTab = isProfileTab(query.tab) ? query.tab : "posts";
+  // The personality section is private to the member, so the tab does not exist
+  // on anybody else's profile even if the URL asks for it.
+  const activeTab: ProfileTab =
+    requestedTab === "personality" && !profile.isSelf ? "posts" : requestedTab;
 
   // Both figures are the viewer's own view of this member, read after the profile
-  // is known. A read that fails returns null rather than a zero.
-  const [postCount, communities] = await Promise.all([
+  // is known. A read that fails returns null rather than a zero. The assessment
+  // is read only for the member's own profile and only while that tab is open.
+  const [postCount, communities, assessment] = await Promise.all([
     countAuthorPosts(profile.id),
     getCommunitiesForMember(profile.id),
+    profile.isSelf && activeTab === "personality"
+      ? getAssessmentOverview()
+      : Promise.resolve(null),
   ]);
 
   const base = profileHref(profile.username);
@@ -109,13 +120,23 @@ export async function MemberProfileScreen({
       icon: <MessageCircle className="size-4" />,
     },
     { id: "about", label: "About", href: tabHref("about"), icon: <User className="size-4" /> },
-    {
-      id: "communities",
-      label: "Communities",
-      href: tabHref("communities"),
-      icon: <Building2 className="size-4" />,
-    },
   ];
+
+  if (profile.isSelf) {
+    tabs.push({
+      id: "personality",
+      label: "Personality",
+      href: tabHref("personality"),
+      icon: <Sparkles className="size-4" />,
+    });
+  }
+
+  tabs.push({
+    id: "communities",
+    label: "Communities",
+    href: tabHref("communities"),
+    icon: <Building2 className="size-4" />,
+  });
 
   // Only counts the database answered are shown. Connections, followers and
   // following come from their own reads, and a read that is absent on this
@@ -268,6 +289,10 @@ export async function MemberProfileScreen({
               interests: profile.interests,
             }}
           />
+        ) : null}
+
+        {activeTab === "personality" && assessment ? (
+          <AssessmentProfileSection overview={assessment} />
         ) : null}
 
         {activeTab === "communities" ? (

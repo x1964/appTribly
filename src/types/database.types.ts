@@ -25,6 +25,57 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      assessment_attempts: {
+        Row: {
+          id: string;
+          user_id: string;
+          version: number;
+          status: string;
+          started_at: string;
+          updated_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          version?: number;
+          status?: string;
+          started_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          version?: number;
+          status?: string;
+          started_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      assessment_responses: {
+        Row: {
+          attempt_id: string;
+          question_id: string;
+          option_values: string[];
+          text_value: string | null;
+        };
+        Insert: {
+          attempt_id: string;
+          question_id: string;
+          option_values?: string[];
+          text_value?: string | null;
+        };
+        Update: {
+          attempt_id?: string;
+          question_id?: string;
+          option_values?: string[];
+          text_value?: string | null;
+        };
+        Relationships: [];
+      };
       member_warnings: {
         Row: { id: string; recipient_id: string; issued_by: string; message: string; created_at: string; acknowledged_at: string | null };
         Insert: { id?: string; recipient_id: string; issued_by: string; message: string; created_at?: string; acknowledged_at?: string | null };
@@ -1428,6 +1479,26 @@ export type Database = {
       };
     };
     Functions: {
+      complete_assessment_attempt: {
+        Args: { p_attempt_id: string; p_responses: Json };
+        Returns: undefined;
+      };
+      edit_assessment_answers: {
+        Args: Record<string, never>;
+        Returns: string;
+      };
+      retake_assessment: {
+        Args: Record<string, never>;
+        Returns: string;
+      };
+      save_assessment_progress: {
+        Args: { p_attempt_id: string; p_responses: Json };
+        Returns: undefined;
+      };
+      start_assessment_attempt: {
+        Args: Record<string, never>;
+        Returns: string;
+      };
       admin_issue_member_warning: { Args: { p_username: string; p_message: string }; Returns: undefined; };
       admin_member_warnings: { Args: Record<string, never>; Returns: { id: string; recipient_username: string; recipient_display_name: string; message: string; created_at: string; acknowledged_at: string | null }[]; };
       admin_dashboard_metrics: {

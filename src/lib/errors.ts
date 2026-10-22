@@ -112,6 +112,14 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   GAME_ALREADY_MEMBER: "They are already in this room.",
   GAME_ALREADY_INVITED: "They already have an invitation to this room.",
   GAME_CANDIDATES_UNAVAILABLE: "We could not search members just now. Try again in a moment.",
+  // Personality & interests assessment (0034)
+  ASSESSMENT_NOT_FOUND: "That assessment is no longer available. Start a new one.",
+  ASSESSMENT_START_FAILED: "We could not start the assessment. Refresh and try again.",
+  ASSESSMENT_ALREADY_COMPLETED:
+    "That assessment is already complete. Open your results, or start a new one.",
+  ASSESSMENT_INCOMPLETE: "Answer the required questions before finishing.",
+  ASSESSMENT_ANSWERS_INVALID: "Some of those answers are not valid. Refresh and try again.",
+  ASSESSMENT_NOT_COMPLETED: "Complete the assessment first, then you can edit your answers.",
 };
 
 /** Postgres error codes we can explain better than the raw driver message. */

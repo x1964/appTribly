@@ -111,6 +111,10 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
     tone: "success",
     message: "A fresh deck is ready. Invite the room and start again.",
   },
+  "assessment-progress-saved": {
+    tone: "success",
+    message: "Progress saved. You can pick this up again whenever you like.",
+  },
 };
 
 /** Product-specific error codes (database errors are handled by name). */
@@ -118,6 +122,14 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
   "tribe-not-found": { tone: "error", message: "That community is no longer available." },
   "session-not-found": { tone: "error", message: "That event is no longer available." },
   "profile-not-found": { tone: "error", message: "That member is no longer available." },
+  "assessment-profile-required": {
+    tone: "error",
+    message: "Finish setting up your profile before starting the assessment.",
+  },
+  "assessment-action-failed": {
+    tone: "error",
+    message: "We could not open the assessment just now. Refresh and try again.",
+  },
   "post-not-found": {
     tone: "error",
     message: "That post is no longer available. It may have been deleted.",

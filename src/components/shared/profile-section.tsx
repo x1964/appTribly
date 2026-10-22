@@ -28,8 +28,8 @@ export function ProfileSection({
   children,
 }: {
   title: string;
-  /** Entries in the whole section, folded or not. */
-  count: number;
+  /** Entries in the whole section, folded or not. Omitted when a section is not a list. */
+  count?: number;
   /** The section's mark, drawn before the label. Decorative: the label says it. */
   icon?: ReactNode;
   /** The Edit control. Supplied by the feature, so the section owns no permissions. */
@@ -51,7 +51,9 @@ export function ProfileSection({
           {title}
         </h2>
 
-        <span className="text-[11px] font-medium text-slate-400 tabular-nums">{count}</span>
+        {typeof count === "number" ? (
+          <span className="text-[11px] font-medium text-slate-400 tabular-nums">{count}</span>
+        ) : null}
 
         {action ? <div className="ms-auto flex items-center gap-1">{action}</div> : null}
       </div>

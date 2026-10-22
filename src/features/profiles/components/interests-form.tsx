@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { saveInterestsAction } from "@/features/profiles/actions";
-import { InterestCatalog } from "@/features/profiles/components/interest-catalog";
+import { InterestCatalog } from "@/components/shared/interest-catalog";
 import { ACCOUNT_INTERESTS_MAX, ACCOUNT_INTERESTS_MIN } from "@/features/profiles/rules";
 import { Alert } from "@/components/ui/alert";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -54,7 +54,13 @@ export function InterestsForm({ defaultSelected }: { defaultSelected: string[] }
         <Alert tone="success">{state.message}</Alert>
       ) : null}
 
-      <InterestCatalog selected={selected} onToggle={toggle} onRemove={remove} />
+      <InterestCatalog
+        selected={selected}
+        onToggle={toggle}
+        onRemove={remove}
+        min={ACCOUNT_INTERESTS_MIN}
+        max={ACCOUNT_INTERESTS_MAX}
+      />
 
       {state.fieldErrors?.interests ? (
         <p className="text-xs font-medium text-red-600">{state.fieldErrors.interests}</p>

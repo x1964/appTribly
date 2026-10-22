@@ -798,6 +798,7 @@ export const RESERVED_USERNAMES = new Set([
   "account",
   "admin",
   "api",
+  "assessment",
   "auth",
   "connections",
   "dashboard",

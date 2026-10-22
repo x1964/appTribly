@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Lock, MessageSquare, UserPlus, Users } from "lucide-react";
+import { Lock, MessageSquare, Sparkles, UserPlus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { formatRelativeTime } from "@/lib/datetime";
@@ -53,6 +53,25 @@ export function TribeCard({ tribe }: { tribe: TribeSummary }) {
       </div>
 
       <p className="text-sm leading-relaxed text-slate-600">{excerpt(tribe.description, 180)}</p>
+
+      {/*
+        Only a recommended ordering produces `match`. The reasons are the real
+        category / activity / member-count facts the matcher used, so the card
+        never just asserts "recommended" without saying why.
+      */}
+      {tribe.match ? (
+        <div className="rounded-lg bg-brand-50 p-3 ring-1 ring-brand-100">
+          <p className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-brand-800 uppercase">
+            <Sparkles aria-hidden="true" className="size-3.5" />
+            Why this community
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 ps-4 text-xs leading-relaxed text-brand-900">
+            {tribe.match.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
         <span className="flex items-center gap-1">

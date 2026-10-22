@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
-import { ACCOUNT_INTERESTS_MAX, ACCOUNT_INTERESTS_MIN } from "@/features/profiles/rules";
 import { INTEREST_GROUPS, INTEREST_OPTIONS, interestOptionsByGroup } from "@/lib/constants";
 import { interestEmoji, interestLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -16,10 +15,12 @@ const SELECTABLE: ReadonlySet<string> = new Set(
  * The one browsable interest catalogue.
  *
  * Every surface that lets a member choose interests renders this: the compact
- * editor's dialog on /settings/profile and /account/edit, and the interest step of
- * onboarding. The catalogue itself is `INTEREST_OPTIONS` — the same shared
- * constant discovery filters by and the database constraint mirrors — so this
- * component never introduces a second idea of what an interest is.
+ * editor's dialog on /settings/profile and /account/edit, the interest step of
+ * onboarding, and the interests step of the assessment. It lives in
+ * `components/shared/` because those are separate features; the catalogue itself
+ * is `INTEREST_OPTIONS` — the same shared constant discovery filters by and the
+ * database constraint mirrors — so this component never introduces a second idea
+ * of what an interest is.
  *
  * It is *controlled*: the parent owns the selection (`selected`, `onToggle`,
  * `onRemove`) and this only draws it. That is what lets the surrounding form
@@ -35,15 +36,16 @@ export function InterestCatalog({
   selected,
   onToggle,
   onRemove,
-  max = ACCOUNT_INTERESTS_MAX,
-  min = ACCOUNT_INTERESTS_MIN,
+  max,
+  min,
 }: {
   selected: string[];
   onToggle: (value: string) => void;
   /** Removes a value outright, used by the selected row. */
   onRemove: (value: string) => void;
-  max?: number;
-  min?: number;
+  /** The caller owns the rule: onboarding, the profile editor and the assessment differ. */
+  max: number;
+  min: number;
 }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<string>("all");

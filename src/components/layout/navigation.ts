@@ -32,8 +32,9 @@ export { MESSAGES_HREF, profileHref };
  *   Home · Connections · IRL · Events · Account
  *
  * The desktop rail is the full reference: Home, Discovery, Connections, IRL,
- * Events, Messages and Account, followed by the member's own communities and the
- * Feedback link. IRL opens the line flow (`/irl`), which is a different question
+ * Events, Messages and Account, followed by the member's own
+ * communities and the Feedback link. IRL opens the line flow
+ * (`/irl`), which is a different question
  * from the calendar: "who is free near me?" rather than "what is scheduled?".
  * Events remains the real sessions list; Messages is the community-chat inbox.
  * The destination ids stay stable route names; the labels are the surface the
@@ -323,6 +324,10 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/dashboard", title: "Dashboard" },
   { path: "/discover", title: "Discovery" },
   { path: "/messages", title: "Messages", exact: true },
+  { path: "/assessment", title: "Personality & interests", exact: true },
+  { path: "/assessment/questions", title: "Assessment", exact: true },
+  { path: "/assessment/complete", title: "Assessment complete", exact: true },
+  { path: "/assessment/results", title: "Your results", exact: true },
   { path: "/feedback", title: "Feedback", exact: true },
   { path: "/connections", title: "Connections", exact: true },
   { path: "/connections/circles/join", title: "Join a circle" },

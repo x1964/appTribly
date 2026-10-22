@@ -116,6 +116,17 @@ export type TribeSummary = {
   messageCount: number;
   /** Timestamp of the newest message, or null when nobody has written yet. */
   lastMessageAt: string | null;
+  /**
+   * Why a community was recommended, when the directory was ordered by the
+   * member's assessment. Absent for every other ordering: a card only draws a
+   * reason the matcher actually produced from real category and member-count
+   * facts, never a generic "recommended" badge.
+   */
+  match?: {
+    /** 0–1 weighted fit over the signals the member answered. */
+    score: number;
+    reasons: string[];
+  };
 };
 
 /**
@@ -568,7 +579,12 @@ export type TribeFilters = {
   category: string | null;
   /** `invited` finds the tribes waiting for this member's answer. */
   membership: "all" | "joined" | "invited" | "owned";
-  sort: "newest" | "members" | "name";
+  /**
+   * `recommended` ranks the visible communities by the member's latest
+   * completed assessment. It falls back to `newest` (and the page says so) when
+   * there is no completed assessment to rank with.
+   */
+  sort: "newest" | "members" | "name" | "recommended";
   page: number;
 };
 

@@ -136,6 +136,13 @@ describe("parseTribeFilters", () => {
   it("rejects a category the product no longer offers", () => {
     expect(parseTribeFilters({ category: "devops" }).category).toBeNull();
   });
+
+  it("keeps the recommended order as a real URL state", () => {
+    const filters = parseTribeFilters({ sort: "recommended" });
+    expect(filters.sort).toBe("recommended");
+    expect(hasActiveTribeFilters(filters)).toBe(true);
+    expect(tribeQueryString(filters)).toBe("?sort=recommended");
+  });
 });
 
 describe("parseSessionFilters", () => {

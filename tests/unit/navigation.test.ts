@@ -22,7 +22,7 @@ const SIGNED_IN = navigationItems(VIEWER);
 
 describe("navigationItems", () => {
   it("is the full destination set, in order", () => {
-    // The rail is the design reference: the six row destinations plus the
+    // The rail is the design reference: the row destinations plus the
     // communities section and the account row. `tribes` and `profile` are in the
     // list because they are still real destinations, even though the rail draws
     // them as the communities section and the account menu rather than two more
@@ -54,6 +54,13 @@ describe("navigationItems", () => {
   it("lists only destinations that exist for a visitor without a profile", () => {
     expect(SIGNED_OUT.map((item) => item.id)).toEqual(["feed", "discover", "tribes"]);
     expect(SIGNED_OUT.every((item) => item.href.startsWith("/"))).toBe(true);
+  });
+
+  it("does not expose the private assessment as a destination", () => {
+    // The personality assessment belongs to the member's own profile; it is not
+    // a primary rail or phone-bar destination.
+    expect(SIGNED_IN.some((item) => item.href.startsWith("/assessment"))).toBe(false);
+    expect(SIGNED_OUT.some((item) => item.href.startsWith("/assessment"))).toBe(false);
   });
 
   it("keeps the personal destinations behind a profile row", () => {
@@ -159,6 +166,10 @@ describe("activeNavItemId", () => {
     expect(activeNavItemId("/settings/safety", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/dashboard", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/feedback", SIGNED_IN)).toBeNull();
+    expect(activeNavItemId("/assessment", SIGNED_IN)).toBeNull();
+    expect(activeNavItemId("/assessment/questions", SIGNED_IN)).toBeNull();
+    expect(activeNavItemId("/assessment/complete", SIGNED_IN)).toBeNull();
+    expect(activeNavItemId("/assessment/results", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/onboarding", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/login", SIGNED_IN)).toBeNull();
     expect(activeNavItemId("/", SIGNED_IN)).toBeNull();
@@ -170,6 +181,10 @@ describe("activeNavItemId", () => {
       "/feed/1",
       "/discover",
       "/connections",
+      "/messages",
+      "/assessment",
+      "/assessment/questions",
+      "/assessment/complete",
       "/tribes/new",
       "/tribes/rust",
       "/irl/line",
@@ -194,6 +209,10 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/discover")).toBe("Discovery");
     expect(pageTitleFor("/connections")).toBe("Connections");
     expect(pageTitleFor("/messages")).toBe("Messages");
+    expect(pageTitleFor("/assessment")).toBe("Personality & interests");
+    expect(pageTitleFor("/assessment/questions")).toBe("Assessment");
+    expect(pageTitleFor("/assessment/complete")).toBe("Assessment complete");
+    expect(pageTitleFor("/assessment/results")).toBe("Your results");
     expect(pageTitleFor("/feedback")).toBe("Feedback");
     expect(pageTitleFor("/tribes")).toBe("Communities");
     expect(pageTitleFor("/tribes/new")).toBe("Start a community");

@@ -9,7 +9,7 @@ import type { TribeFilters } from "@/types/domain";
  */
 
 const MEMBERSHIP_VALUES = ["all", "joined", "invited", "owned"] as const;
-const SORT_VALUES = ["newest", "members", "name"] as const;
+const SORT_VALUES = ["newest", "members", "name", "recommended"] as const;
 
 function first(value: string | string[] | undefined): string | null {
   const raw = Array.isArray(value) ? value[0] : value;

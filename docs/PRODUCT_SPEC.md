@@ -363,6 +363,30 @@ is `docs/design-references/Circles chat.png`.
 > the edited screens cannot read their new columns and the Connections page shows
 > the migration notice.
 
+### 4.16 Personality & interests assessment
+
+A private, resumable questionnaire. It is deliberately ordinary: it asks what a
+member enjoys and how they like to take part, and it never claims to diagnose,
+type or scientifically measure anybody. The introduction says so before the first
+question.
+
+| Capability | Criteria |
+| --- | --- |
+| Profile entry point | The assessment has no primary-navigation item. The member's own profile carries a **Personality** tab with a private "Personality & Interests" section: an unstarted member sees **Take assessment**, a draft shows its real progress and **Continue assessment**, and a completed member sees a summary of the saved result with **View analysis**, Edit answers and a confirmed Retake. The tab is absent on another member's profile and no assessment query runs for them. |
+| Introduction (`/assessment`) | Real counts (`12 questions across 9 short steps`), an approximate time, what is stored, who can read it, Start, and a plain "not now" way out. A member with a draft sees their real percentage and resumes it; a completed member sees their result and the Edit/Retake controls. |
+| Questionnaire (`/assessment/questions`) | Seven required questions (interests with a minimum of three, goals, preferred activities, learning, participation, communication, atmosphere) and five optional ones (format, availability, group size, comfort as a newcomer, a 280-character note). Interest chips, single-choice, multi-choice and one optional text field. Progress, counter, Back, Continue and a final Review. Every Back/Continue saves; "Save and leave" keeps the draft. |
+| Review and completion | The final step lists every answer with an Edit link back to its step. Completion is refused until the seven required answers exist. A second submission is refused by the database rather than creating a duplicate result. |
+| Completion state (`/assessment/complete`) | The review screen hands off to its own confirmation route: the stored completion percentage, the interests recorded in the result, the way to the private result and a reminder that nothing was published. The route reads the database, so a refresh or a direct visit cannot show a completion that does not exist. Starting over keeps the previous result visible until the new attempt is completed. |
+| Results (`/assessment/results`) | Completion status and percentage; interest summary with real labels; goals and activities; learning, participation, communication and atmosphere; optional format, availability, group size, newcomer comfort and note; an explicitly informal community-style reflection with the answers behind each sentence; three next actions; real community suggestions; Edit answers; Retake with confirmation; and the privacy statement. |
+| Privacy | Answers are readable only by their owner. They are not copied to the profile and no public summary exists in v1. The assessment is a separate capability from profile interests. |
+| Recommendations | Deterministic and explained: interest category weight 0.55, activity category 0.25, group-size fit 0.20, with skipped signals excluded and remaining weights renormalised. No category signal means no recommendation. Ties break by score, real member count, name and id. The same matcher drives `/tribes?sort=recommended`; without a completed result the directory keeps its normal order and says why. |
+| Not included | Attachment styles, mental-health labels, clinical claims, invented personality scores and any "scientifically validated" wording. |
+
+> The assessment depends on `0034_personality_assessment.sql`, which is authored
+> in this checkout but **not applied to the hosted project**. Until it is applied,
+> the three routes show a migration notice instead of an empty or believable
+> result.
+
 ## 5. Core user flows
 
 **Find a collaborator**

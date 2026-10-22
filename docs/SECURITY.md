@@ -67,6 +67,9 @@ alter table public.notifications     enable row level security;
 alter table public.friendships       enable row level security;
 -- 0024, the IRL line
 alter table public.irl_queue_entries enable row level security;
+-- 0034, the personality & interests assessment
+alter table public.assessment_attempts enable row level security;
+alter table public.assessment_responses enable row level security;
 ```
 
 ### Policy summary
@@ -92,6 +95,8 @@ alter table public.irl_queue_entries enable row level security;
 | `tribe_messages` | active members of the tribe | own row, and only as an active member | — (revoked; append-only) | own message, or any message if you moderate |
 | `tribe_projects` | active members of the tribe | own row (`created_by = auth.uid()`), only as an active member, and only with an owner who is one | the project's owner, the member who added it, or a moderator — through **column-level grants**, so `tribe_id`/`created_by` cannot be rewritten | the same three |
 | `tribe_tasks` | active members of the tribe | own row (`created_by = auth.uid()`), only as an active member | any active member (a shared board, so moving somebody's task is the point) — `tribe_id`/`created_by` are not writable | the member who added it, or a moderator |
+| `assessment_attempts` | **own rows only** (`user_id = auth.uid()`) | — (no policy, no grant: the five definer functions are the write path) | — (no policy, no grant) | — (no policy, no grant) |
+| `assessment_responses` | only rows belonging to one of the caller's own attempts | — (no policy, no grant) | — (no policy, no grant) | — (no policy, no grant) |
 
 Four deliberate omissions are worth calling out:
 
@@ -116,6 +121,38 @@ Four deliberate omissions are worth calling out:
 * **No UPDATE privilege on `tribe_messages`.** The chat is append-only, so there is
   no way to rewrite what somebody said — not by the author and not by a moderator.
   Deleting is allowed instead, and a deleted message is gone rather than edited.
+
+### Personality & interests assessment (migration 0034)
+
+The assessment is private by construction. Both tables are readable only by the
+member they belong to, and there is no public summary or profile field to publish.
+`assessment_attempts.user_id` is never accepted from a request: the five
+`security definer` functions take an attempt id and the answer payload, call
+`auth.uid()`, and refuse an attempt owned by somebody else (`ASSESSMENT_NOT_FOUND`).
+
+* **No direct write path.** The tables have no INSERT/UPDATE/DELETE policy and
+  `authenticated` has no write grant; only `SELECT` is granted. The internal
+  replace helper is revoked from `public`, `anon` and `authenticated`.
+* **Completion is transactional and idempotent.** `complete_assessment_attempt`
+  locks the attempt, stores the submitted payload, checks the seven required
+  answers, then supersedes the previous completed attempt and marks this one
+  complete. A repeated call raises `ASSESSMENT_ALREADY_COMPLETED`, and the partial
+  unique indexes make a second open or second current result impossible.
+* **Answers never become profile data.** `profiles.interests` is still written
+  only by `saveInterestsAction`; the assessment reads those interests as a
+  convenience prefill, and nothing from the assessment is copied back.
+* **Server-side validation.** The Zod schema rejects unknown question ids,
+  unknown or over-limit options, duplicate answers, free text outside the note
+  and an incomplete final payload. The migration repeats the security-relevant
+  minima for a direct RPC call.
+* **Recommendations are not an authorization boundary.** Community suggestions
+  rank only rows the viewer can already read through `v_tribe_listing`; the
+  matcher cannot reveal a private community.
+
+RLS has no automated regression test. The static test in
+`tests/unit/assessment-db.test.ts` reads the migration to prove the policies,
+grants and required ids have not drifted, but only a real Postgres instance can
+prove the policies behave as written.
 
 ### The tribe workspace (migration 0007)
 

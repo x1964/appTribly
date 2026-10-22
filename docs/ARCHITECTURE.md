@@ -530,6 +530,57 @@ exposes a single free-text search; it does not draw a filter panel, and it
 ignores old filter query keys instead of narrowing the list invisibly. Nothing
 is a hidden score: every ordering can be read off the row that produced it.
 
+### The personality & interests assessment (migration 0034)
+
+The assessment is a private, resumable questionnaire that produces a readable
+summary and a transparent ordering of communities. It is deliberately **not** a
+psychometric instrument: there is no validated scale, no diagnosis, no assigned
+type and no public personality badge.
+
+* `assessment_attempts` stores one run of the questionnaire (`in_progress`,
+  `completed`, `superseded`) with the question-set `version`. Partial unique
+  indexes allow exactly one open attempt and one current completed attempt per
+  member; older completed results are kept as superseded history.
+* `assessment_responses` stores one row per answered question: the selected
+  option slugs and, for the optional note only, up to 280 characters of text.
+* Members may only `SELECT` their own attempts and the responses belonging to
+  them. There are no write policies and no write grants: the five
+  `security definer` functions (`start_assessment_attempt`,
+  `retake_assessment`, `edit_assessment_answers`, `save_assessment_progress`,
+  `complete_assessment_attempt`) are the only write path and re-derive the
+  caller from `auth.uid()`.
+* Completion stores the submitted payload, checks the seven required answers in
+  the same transaction, supersedes the previous result and marks the attempt
+  complete. A second completion raises `ASSESSMENT_ALREADY_COMPLETED`.
+
+The application split follows the normal feature shape:
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Question set | `features/assessment/questions.ts` | 12 original questions across 9 steps; 7 required, 5 optional. The seven required ids are mirrored by the migration and checked by a test. |
+| Pure rules | `features/assessment/rules.ts` | Completion, stored-row normalisation, display summary, the informal community-style reflection, the matcher profile and the recommended next actions. |
+| Validation | `features/assessment/schemas.ts` | Zod input validation; option values are checked against the catalogue and completion re-checks the seven minimums. |
+| Reads | `features/assessment/queries.ts` | RLS-scoped attempt/response reads. No user id parameter exists. |
+| Mutations | `features/assessment/actions.ts` | Server Actions; the browser sends an attempt id and answers, never an identity. |
+| UI | `features/assessment/components/` + `app/(platform)/assessment/` | Own-profile **Personality** tab and its "Personality & Interests" section (the only entry point), introduction/status (`/assessment`), respondent wizard (`/assessment/questions`), post-review confirmation (`/assessment/complete`), private result (`/assessment/results`). |
+
+`src/lib/community-match.ts` owns the recommendation. Interest category is
+weighted 0.55, activity category 0.25 and group-size fit 0.20. A signal the
+member skipped is excluded and the remaining weights are renormalised, so
+skipping an optional question never lowers a score. A community needs at least
+one category signal to be recommended at all; matching only on group size would
+be a coincidence. Ties break deterministically by score, real member count, name
+and id, and every card shows the real category/member-count facts behind its
+position. `/tribes?sort=recommended` ranks the same visible rows with the same
+function; without a completed assessment it falls back to normal order and says
+so.
+
+The assessment does not write `profiles.interests` and nothing from it is
+published. `saveInterestsAction` remains the only writer of profile interests.
+`assessment` is a reserved username in both `src/lib/constants.ts` and the SQL
+helper. The integration tests exercise the pure application contract; they do
+not prove Postgres or RLS behaviour.
+
 ### IRL meetups on the sessions read model (migration 0023)
 
 IRL is not a second events system. It is the existing `cowork_sessions` model
@@ -1050,9 +1101,9 @@ The desktop rail is the design reference's full list, in this order:
 
 The **mobile bottom bar** is five of those destinations, in this order:
 **Home · Connections · IRL · Events · Account**. It is the phone's whole
-destination set, so Discovery, Messages and Communities are the three the bar
-leaves out and the rail keeps. `mobileNavItems()` maps the five onto the viewer's
-real destinations; the fallback case is described above.
+destination set, so Discovery, Messages and Communities are the three
+the bar leaves out and the rail keeps. `mobileNavItems()` maps the five onto the
+viewer's real destinations; the fallback case is described above.
 
 *IRL* is its own flow (`/irl`) and *Events* is the real `cowork_sessions`
 read model (`/events`): the grid and the line answer "who is free near me?"

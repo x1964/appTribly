@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Plus, Users } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import { getAssessmentMatchProfile } from "@/features/assessment/queries";
+import { ASSESSMENT_RECOMMENDATION_PROMPT } from "@/features/assessment/rules";
 import { TribeCard } from "@/features/tribes/components/tribe-card";
 import { TribeFilterBar } from "@/features/tribes/components/tribe-filter-bar";
 import { TribeInvitationList } from "@/features/tribes/components/tribe-invitation-list";
@@ -31,8 +33,13 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="Communities" />;
 
   const filters = parseTribeFilters(params);
+  const wantsRecommended = filters.sort === "recommended";
+  // Only read the assessment when it is actually needed, and only through the
+  // member's own RLS-scoped query. No assessment means no matcher input — the
+  // directory falls back to its normal order and says why.
+  const matchProfile = wantsRecommended ? await getAssessmentMatchProfile() : null;
   const [result, invitations] = await Promise.all([
-    searchTribes(filters),
+    searchTribes(filters, { matchProfile }),
     getMyTribeInvitations(),
   ]);
   const feedback = productFeedbackFromSearchParams(params);
@@ -63,6 +70,18 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
+      {wantsRecommended && !result.recommended && !result.failed ? (
+        <Alert tone="info" title="Recommended order needs your assessment">
+          <p>
+            {ASSESSMENT_RECOMMENDATION_PROMPT}{" "}
+            <Link href="/assessment" className="font-medium underline">
+              Take the personality &amp; interests assessment
+            </Link>
+            . For now, the directory is showing its normal order.
+          </p>
+        </Alert>
+      ) : null}
+
       <TribeInvitationList invitations={invitations} />
 
       <TribeFilterBar filters={filters} />
@@ -76,7 +95,16 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
           icon={<Users aria-hidden="true" className="size-6" />}
           title={isFiltered ? "No communities match these filters" : "No communities yet"}
           description={
-            isFiltered ? (
+            result.recommended ? (
+              <>
+                No visible communities match the interests and activities in your assessment yet. Try
+                a broader search,{" "}
+                <Link href="/tribes" className="font-medium text-brand-800 underline">
+                  clear the recommended order
+                </Link>
+                , or start the community you are missing.
+              </>
+            ) : isFiltered ? (
               <>
                 Try a broader search, or{" "}
                 <Link href="/tribes" className="font-medium text-brand-800 underline">
@@ -95,7 +123,8 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
           <p className="text-sm text-slate-500">
             Showing {firstResult}–{lastResult} of {result.total}{" "}
             {result.total === 1 ? "tribe" : "tribes"}
-            {isFiltered ? " matching your filters" : ""}.
+            {isFiltered ? " matching your filters" : ""}
+            {result.recommended ? ", ranked by your assessment" : ""}.
           </p>
 
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
