@@ -115,6 +115,8 @@ describe("accountProfileDefaults", () => {
         country: "EG",
         city: "Alexandria",
         interests: ["photography", "reading", "hiking"],
+        collaboration_goals: ["learn_together", "exchange_recommendations"],
+        profile_visibility: "unlisted",
       }),
     );
 
@@ -127,6 +129,8 @@ describe("accountProfileDefaults", () => {
       country: "EG",
       city: "Alexandria",
       interests: ["photography", "reading", "hiking"],
+      collaborationGoals: ["learn_together", "exchange_recommendations"],
+      profileVisibility: "unlisted",
     });
   });
 
@@ -138,6 +142,8 @@ describe("accountProfileDefaults", () => {
       gender: "",
       country: "",
       city: "",
+      collaborationGoals: [],
+      profileVisibility: "public",
     });
   });
 
@@ -159,6 +165,8 @@ describe("accountProfileSchema", () => {
       gender: "male",
       country: "EG",
       city: "Alexandria",
+      collaborationGoals: ["learn_together"],
+      profileVisibility: "public",
       ...overrides,
     };
   }
@@ -282,6 +290,28 @@ describe("accountProfileSchema", () => {
     expect(parse({ bio: "x".repeat(ACCOUNT_BIO_MAX) }).success).toBe(true);
     expect(parse({ bio: "x".repeat(ACCOUNT_BIO_MAX + 1) }).success).toBe(false);
   });
+
+  it("accepts the collaboration goals it offers and caps the list at six", () => {
+    expect(parse({ collaborationGoals: [] }).success).toBe(true);
+
+    const six = [
+      "learn_together",
+      "explore_hobby",
+      "book_club",
+      "play_games",
+      "practice_sport",
+      "exchange_recommendations",
+    ];
+    expect(parse({ collaborationGoals: six }).success).toBe(true);
+    expect(parse({ collaborationGoals: [...six, "networking"] }).success).toBe(false);
+    expect(parse({ collaborationGoals: ["not_a_real_goal"] }).success).toBe(false);
+  });
+
+  it("requires a visibility the interface actually offers", () => {
+    expect(parse({ profileVisibility: "private" }).success).toBe(true);
+    expect(parse({ profileVisibility: "" }).success).toBe(false);
+    expect(parse({ profileVisibility: "secret" }).success).toBe(false);
+  });
 });
 
 describe("accountProfileFormValues", () => {
@@ -295,6 +325,9 @@ describe("accountProfileFormValues", () => {
     form.set("gender", "male");
     form.set("country", "EG");
     form.set("city", "Alexandria");
+    form.set("profileVisibility", "unlisted");
+    form.append("collaborationGoals", "learn_together");
+    form.append("collaborationGoals", "book_club");
     // The interests picker submits through its own action, so anything named
     // `interests` posted to this form must not be picked up here.
     form.append("interests", "web_development");
@@ -308,6 +341,8 @@ describe("accountProfileFormValues", () => {
       gender: "male",
       country: "EG",
       city: "Alexandria",
+      collaborationGoals: ["learn_together", "book_club"],
+      profileVisibility: "unlisted",
     });
   });
 });

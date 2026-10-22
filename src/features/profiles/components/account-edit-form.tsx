@@ -12,12 +12,23 @@ import {
 } from "@/features/profiles/rules";
 import { AccountAvatarCard } from "@/features/profiles/components/account-avatar-card";
 import { InterestPickerDialog } from "@/features/profiles/components/interest-picker-dialog";
-import { ACCOUNT_GENDERS } from "@/lib/constants";
+import {
+  ACCOUNT_GENDERS,
+  COLLABORATION_GOALS,
+  PROFILE_VISIBILITY_OPTIONS,
+} from "@/lib/constants";
 import { COUNTRIES } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 import { USERNAME_MAX_LENGTH, USERNAME_MESSAGES } from "@/lib/username";
 import { Alert } from "@/components/ui/alert";
-import { Field, SelectField, TextField, controlClass, fieldAria } from "@/components/ui/form";
+import {
+  CheckboxGroup,
+  Field,
+  SelectField,
+  TextField,
+  controlClass,
+  fieldAria,
+} from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE } from "@/types/domain";
@@ -44,9 +55,9 @@ const CITY_HINT = "A city or general area only — never a full private address.
  * photo saves on its own while the rest of the page waits for Save.
  *
  * The fields here are the ones this screen shows and no others. Save goes through
- * `saveAccountProfileAction`, which writes exactly these columns, so this page can
- * never blank the collaboration goals, location or visibility that
- * /settings/profile owns.
+ * `saveAccountProfileAction`, which writes exactly these columns — the editor is
+ * the product's one profile screen, so nothing about the profile is edited in a
+ * second place that could disagree with this one.
  */
 export function AccountEditForm({
   defaults,
@@ -274,6 +285,60 @@ export function AccountEditForm({
               error={state.fieldErrors?.city}
               hint={CITY_HINT}
             />
+          </Card>
+
+          <Card title="On your profile">
+            <CheckboxGroup
+              name="collaborationGoals"
+              legend="Open to"
+              hint="Optional. Shown beside your name so members know what to reach out about."
+              options={COLLABORATION_GOALS}
+              selected={defaults.collaborationGoals}
+              columns={2}
+            />
+            {state.fieldErrors?.collaborationGoals ? (
+              <p className="text-xs font-medium text-red-600">
+                {state.fieldErrors.collaborationGoals}
+              </p>
+            ) : null}
+
+            <fieldset className="flex flex-col gap-2 border-t border-slate-100 pt-4">
+              <legend className="text-sm font-medium text-slate-800">Visibility</legend>
+              <p className="text-xs leading-relaxed text-slate-500">
+                Who can open this profile, and whether it appears in discovery.
+              </p>
+              <div className="mt-1 grid gap-2">
+                {PROFILE_VISIBILITY_OPTIONS.map((option) => (
+                  <label
+                    key={option.value}
+                    className={cn(
+                      "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                      "border-slate-300 bg-white hover:border-slate-400",
+                      "has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50/70",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="profileVisibility"
+                      value={option.value}
+                      defaultChecked={defaults.profileVisibility === option.value}
+                      className="mt-0.5 size-5 shrink-0 border-slate-300 text-brand-600 focus:ring-brand-500/40"
+                    />
+                    <span className="leading-snug">
+                      <span className="block text-sm font-medium text-slate-800">
+                        {option.label}
+                      </span>
+                      <span className="block text-xs text-slate-500">{option.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {state.fieldErrors?.profileVisibility ? (
+                <p className="text-xs font-medium text-red-600">
+                  {state.fieldErrors.profileVisibility}
+                </p>
+              ) : null}
+            </fieldset>
           </Card>
 
           <SubmitButton pendingLabel="Saving…" size="lg" className="w-full">

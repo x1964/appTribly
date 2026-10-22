@@ -927,27 +927,6 @@ export const AVATAR_ACCEPT = AVATAR_MIME_TYPES.join(",");
 export const AVATAR_MAX_EDGE = 512;
 
 /**
- * Profile cover image bucket. Created in 0005, column added in 0034.
- * Public read, authenticated upload (own profile).
- */
-export const PROFILE_COVER_BUCKET = "profile-covers";
-export const PROFILE_COVER_MAX_BYTES = 5 * 1024 * 1024;
-export const PROFILE_COVER_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
-export type ProfileCoverMimeType = (typeof PROFILE_COVER_MIME_TYPES)[number];
-
-export const PROFILE_COVER_FILE_EXTENSIONS: Record<ProfileCoverMimeType, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-export const PROFILE_COVER_ACCEPT = PROFILE_COVER_MIME_TYPES.join(",");
-
-/** Longest edge the browser downscales to before uploading. A cover is rendered
- *  at most ~1200px wide on desktop, so 1920 is generous while keeping uploads small. */
-export const PROFILE_COVER_MAX_EDGE = 1920;
-
-/**
  * Community feed limits. Mirrors the CHECK constraints and the rate-limit
  * triggers in supabase/migrations/0004_post_feed.sql — change one and you must
  * change the other.

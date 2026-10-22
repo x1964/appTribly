@@ -153,10 +153,10 @@ export async function saveProfileAction(
 /**
  * Save the account editor (/account/edit).
  *
- * A separate action from {@link saveProfileAction} because the two screens own
- * different columns. This one writes the identity fields, personal details and
- * location, and deliberately says nothing about the member's interests — so
- * saving here can never blank an interest pick that is edited elsewhere.
+ * This is the product's one profile editor, so it writes the identity fields,
+ * the personal details, the location, the collaboration goals and the
+ * visibility. It deliberately says nothing about the member's interests — those
+ * have their own action, so saving a name can never blank a pick.
  *
  * The picture is not part of this submission: it has its own form and its own
  * action (`saveAvatarAction`), so a failed profile save cannot leave an uploaded
@@ -197,6 +197,8 @@ export async function saveAccountProfileAction(
     gender: input.gender,
     country: input.country,
     city: input.city,
+    collaboration_goals: input.collaborationGoals,
+    profile_visibility: input.profileVisibility,
   };
 
   const { data: updated, error: updateError } = await supabase

@@ -284,6 +284,31 @@ export async function searchAuthorPosts(
   };
 }
 
+/**
+ * How many posts by one member this viewer may read.
+ *
+ * It counts the same `v_post_feed` view the list reads, so the figure in a
+ * profile header can never be larger than the list it describes. `head: true`
+ * asks PostgREST for the count without transferring a single row.
+ *
+ * Returns null when the read fails, which lets the page omit the figure rather
+ * than print a zero the database never said.
+ */
+export const countAuthorPosts = cache(async (authorId: string): Promise<number | null> => {
+  const supabase = await createSupabaseServerClient();
+  const { count, error } = await supabase
+    .from("v_post_feed")
+    .select("id", { count: "exact", head: true })
+    .eq("author_id", authorId);
+
+  if (error) {
+    console.error("[feed] author post count failed:", error.message);
+    return null;
+  }
+
+  return count ?? 0;
+});
+
 /** One post, or null when it does not exist or the viewer may not see it. */
 export const getPostById = cache(async (id: string): Promise<FeedPost | null> => {
   const supabase = await createSupabaseServerClient();

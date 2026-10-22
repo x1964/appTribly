@@ -737,7 +737,6 @@ export type Database = {
           birth_date: string | null;
           gender: string | null;
           country: string | null;
-          cover_path: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -756,7 +755,6 @@ export type Database = {
           birth_date?: string | null;
           gender?: string | null;
           country?: string | null;
-          cover_path?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -775,7 +773,6 @@ export type Database = {
           birth_date?: string | null;
           gender?: string | null;
           country?: string | null;
-          cover_path?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1290,7 +1287,6 @@ export type Database = {
           occupation: string | null;
           country: string | null;
           birth_date: string | null;
-          cover_path: string | null;
         };
         Relationships: [];
       };

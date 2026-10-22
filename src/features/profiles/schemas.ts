@@ -134,15 +134,17 @@ function isCalendarDate(value: string): boolean {
 /**
  * The fields the account editor owns.
  *
- * Separate from {@link profileSchema} on purpose: the editor does not show
- * collaboration goals, location or visibility, so it must not submit them — an
- * update that omitted them would otherwise write nulls over a member's saved
- * choices. `today` is passed in rather than read here so the rule stays pure and
- * testable.
+ * This is the product's one profile editor: identity, personal details,
+ * location, collaboration goals and visibility. Onboarding has its own smaller
+ * schema ({@link profileSchema}) because it asks a different, narrower set of
+ * questions. `today` is passed in rather than read here so the rule stays pure
+ * and testable.
  *
  * The minimum of three interests is this screen's rule; the database caps the
  * list at twelve but has no minimum, so reading a profile that has fewer still
- * works and the editor simply asks for three before it can save.
+ * works and the editor simply asks for three before it can save. Interests are
+ * not part of this schema: they save through their own action, so a name change
+ * can never blank them.
  */
 export function accountProfileSchema({
   currentUsername,
@@ -179,6 +181,10 @@ export function accountProfileSchema({
       .trim()
       .min(2, "Enter a city or general area.")
       .max(80, "Keep the city or area under 80 characters."),
+    collaborationGoals: z
+      .array(z.enum(GOAL_VALUES as [string, ...string[]]))
+      .max(6, "Pick at most 6 collaboration goals."),
+    profileVisibility: z.enum(PROFILE_VISIBILITY_VALUES),
   });
 }
 
@@ -225,6 +231,10 @@ export function accountProfileFormValues(formData: FormData) {
     gender: text("gender"),
     country: text("country"),
     city: text("city"),
+    collaborationGoals: formData
+      .getAll("collaborationGoals")
+      .filter((value): value is string => typeof value === "string"),
+    profileVisibility: text("profileVisibility"),
   };
 }
 

@@ -210,6 +210,8 @@ export type AccountProfileDefaults = {
   country: string;
   city: string;
   interests: string[];
+  collaborationGoals: string[];
+  profileVisibility: string;
 };
 
 export function isAccountGender(value: string | null | undefined): value is AccountGender {
@@ -221,10 +223,9 @@ export function isAccountGender(value: string | null | undefined): value is Acco
 /**
  * The raw `profiles` row in the account editor's shape.
  *
- * Deliberately not `profileFormDefaults`: that one feeds the profile editor,
- * which owns collaboration goals, location and visibility. The account editor
- * writes only the fields it shows, so the two forms cannot overwrite each
- * other's columns.
+ * The editor is the one place a member edits their profile, so this carries
+ * every column that editor shows. Interests are read here only to pre-select the
+ * picker — they save through their own action rather than this form.
  */
 export function accountProfileDefaults(profile: ProfileRow): AccountProfileDefaults {
   return {
@@ -237,6 +238,8 @@ export function accountProfileDefaults(profile: ProfileRow): AccountProfileDefau
     country: profile.country ?? "",
     city: profile.city ?? "",
     interests: profile.interests ?? [],
+    collaborationGoals: profile.collaboration_goals ?? [],
+    profileVisibility: profile.profile_visibility,
   };
 }
 
@@ -257,6 +260,8 @@ export const EMPTY_ACCOUNT_PROFILE: AccountProfileDefaults = {
   country: "",
   city: "",
   interests: [],
+  collaborationGoals: [],
+  profileVisibility: "public",
 };
 
 export type ZodiacSign = {

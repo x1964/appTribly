@@ -1,39 +1,61 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { Ban, Building2, MessageCircle, Pencil, Search, Users } from "lucide-react";
+import {
+  Ban,
+  Building2,
+  MessageCircle,
+  Pencil,
+  Search,
+  User,
+  Users,
+} from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { AuthorPosts } from "@/features/feed/components/author-posts";
+import { countAuthorPosts } from "@/features/feed/queries";
 import { FollowControl } from "@/features/follows/components/follow-control";
 import { FriendControl } from "@/features/friends/components/friend-control";
-
-import { ProfileCard, type ProfileStat } from "@/features/profiles/components/profile-card";
-import { ProfileTabs } from "@/features/profiles/components/profile-tabs";
+import { AboutTab } from "@/features/profiles/components/about-tab";
+import { CommunitiesTab } from "@/features/profiles/components/communities-tab";
+import {
+  ProfileCard,
+  type ProfileCardTab,
+  type ProfileStat,
+} from "@/features/profiles/components/profile-card";
 import { getProfileByUsername } from "@/features/profiles/queries";
 import { blockMemberAction } from "@/features/safety/actions";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
+import { getCommunitiesForMember } from "@/features/tribes/queries";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/feedback";
+import { profileHref } from "@/lib/username";
 import { parsePage } from "@/lib/utils";
 import type { RawSearchParams } from "@/features/discovery/filters";
-import { getMemberCommunities } from "@/features/tribes/queries";
-import { AboutTab } from "@/features/profiles/components/about-tab";
-import { TribesTab } from "@/features/profiles/components/tribes-tab";
-import { ActivityTab } from "@/features/profiles/components/activity-tab";
-import type { TribeSummary } from "@/types/domain";
 
 type SearchParams = Promise<RawSearchParams>;
 
-type ProfileTab = "posts" | "about" | "tribes" | "activity";
+/**
+ * The sections of a profile. Posts is the default, so its address carries no
+ * parameter; every other section is a link, which is what lets the page stay a
+ * Server Component and lets a member share or reload the section they were
+ * reading.
+ */
+const PROFILE_TABS = ["posts", "about", "communities"] as const;
+
+type ProfileTab = (typeof PROFILE_TABS)[number];
+
+function isProfileTab(value: unknown): value is ProfileTab {
+  return typeof value === "string" && (PROFILE_TABS as readonly string[]).includes(value);
+}
 
 /**
  * A member's public profile.
  *
- * Professional layout: cover banner → avatar/name/bio → stats → tabs → tab panels.
- * Tabs: Posts (author's feed), About (interests + favorites), Tribes (member's tribes), Activity (placeholder).
- * Tab navigation is client-side; tab panels are Server Components loaded via Suspense.
+ * Identity first, then the numbers the database can actually answer, then one
+ * section at a time. Everything below is read through the RLS-scoped client, so
+ * what is drawn is exactly what the viewer may see — including the counts.
  */
 export async function MemberProfileScreen({
   username,
@@ -48,12 +70,7 @@ export async function MemberProfileScreen({
   const viewer = await requireViewer(nextPath);
   if (viewer.status === "setup-required") return <SetupNotice area="Member profiles" />;
 
-  const [query, result, ownTribes] = await Promise.all([
-    searchParams,
-    getProfileByUsername(username),
-    getMemberCommunities(),
-  ]);
-  const tribesData: { items: TribeSummary[]; total: number; failed: boolean } = ownTribes;
+  const [query, result] = await Promise.all([searchParams, getProfileByUsername(username)]);
 
   // A private profile, a blocked member and a username that never existed are
   // indistinguishable here by design, and all resolve to the 404 page.
@@ -71,54 +88,77 @@ export async function MemberProfileScreen({
 
   const profile = result.profile;
   const page = parsePage(query.page);
+  const activeTab: ProfileTab = isProfileTab(query.tab) ? query.tab : "posts";
 
-  // Stats for the profile header
-  const stats: ProfileStat[] = [
+  // Both figures are the viewer's own view of this member, read after the profile
+  // is known. A read that fails returns null rather than a zero.
+  const [postCount, communities] = await Promise.all([
+    countAuthorPosts(profile.id),
+    getCommunitiesForMember(profile.id),
+  ]);
+
+  const base = profileHref(profile.username);
+  const tabHref = (tab: ProfileTab) => (tab === "posts" ? base : `${base}?tab=${tab}`);
+
+  const tabs: ProfileCardTab[] = [
     {
+      id: "posts",
       label: "Posts",
-      value: 0, // TODO: hook up real count from query
-      icon: <MessageCircle aria-hidden="true" className="size-4" />,
-      href: `/${profile.username}?tab=posts`,
+      href: tabHref("posts"),
+      icon: <MessageCircle className="size-4" />,
     },
+    { id: "about", label: "About", href: tabHref("about"), icon: <User className="size-4" /> },
     {
+      id: "communities",
+      label: "Communities",
+      href: tabHref("communities"),
+      icon: <Building2 className="size-4" />,
+    },
+  ];
+
+  // Only counts the database answered are shown. Followers and following come
+  // from the follow read, which is absent on a database without 0009 — and a
+  // missing read must not become a zero on screen.
+  const stats: ProfileStat[] = [];
+
+  if (postCount !== null) {
+    stats.push({
+      label: "Posts",
+      value: postCount,
+      icon: <MessageCircle className="size-4" />,
+      href: tabHref("posts"),
+    });
+  }
+
+  if (result.followState) {
+    stats.push({
       label: "Followers",
-      value: result.followState?.followerCount ?? 0,
-      icon: <Users aria-hidden="true" className="size-4" />,
-      href: `/${profile.username}?tab=followers`,
-    },
-    {
+      value: result.followState.followerCount,
+      icon: <Users className="size-4" />,
+    });
+    stats.push({
       label: "Following",
-      value: result.followState?.followingCount ?? 0,
-      icon: <Users aria-hidden="true" className="size-4" />,
-      href: `/${profile.username}?tab=following`,
-    },
-    {
-      label: "Tribes",
-      value: tribesData.total ?? 0,
-      icon: <Building2 aria-hidden="true" className="size-4" />,
-      href: `/${profile.username}?tab=tribes`,
-    },
-  ];
+      value: result.followState.followingCount,
+      icon: <Users className="size-4" />,
+    });
+  }
 
-  const tabs = [
-    { id: "posts" as ProfileTab, label: "Posts", icon: <MessageCircle aria-hidden="true" className="size-4" /> },
-    { id: "about" as ProfileTab, label: "About", icon: <Users aria-hidden="true" className="size-4" /> },
-    { id: "tribes" as ProfileTab, label: "Tribes", icon: <Building2 aria-hidden="true" className="size-4" /> },
-    { id: "activity" as ProfileTab, label: "Activity", icon: <Search aria-hidden="true" className="size-4" /> },
-  ];
-
-  const activeTab = (query.tab as ProfileTab) ?? "posts";
+  if (!communities.failed) {
+    stats.push({
+      label: "Communities",
+      value: communities.items.length,
+      icon: <Building2 className="size-4" />,
+      href: tabHref("communities"),
+    });
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <ProfileCard
         profile={profile}
         stats={stats}
-        tabs={{
-          tabs,
-          activeTab,
-          onTabChange: () => {}, // Client-side handler in ProfileTabs
-        }}
+        tabs={tabs}
+        activeTab={activeTab}
         relationship={
           result.friendshipState || result.followState ? (
             <>
@@ -186,12 +226,38 @@ export async function MemberProfileScreen({
           )
         }
       >
-        <ProfileTabsWrapper
-          activeTab={activeTab}
-          profile={profile}
-          page={page}
-          ownTribes={tribesData}
-        />
+        {activeTab === "posts" ? (
+          <div className="p-4 sm:p-5">
+            <Suspense fallback={<PostsFallback />}>
+              <AuthorPosts
+                authorId={profile.id}
+                username={profile.username}
+                displayName={profile.displayName}
+                isSelf={profile.isSelf}
+                page={page}
+              />
+            </Suspense>
+          </div>
+        ) : null}
+
+        {activeTab === "about" ? (
+          <AboutTab
+            profile={{
+              id: profile.id,
+              isSelf: profile.isSelf,
+              interests: profile.interests,
+            }}
+          />
+        ) : null}
+
+        {activeTab === "communities" ? (
+          <CommunitiesTab
+            items={communities.items}
+            failed={communities.failed}
+            isSelf={profile.isSelf}
+            truncated={communities.truncated}
+          />
+        ) : null}
       </ProfileCard>
 
       {result.followState ? null : (
@@ -253,65 +319,6 @@ export async function MemberProfileScreen({
   );
 }
 
-/**
- * Server-side wrapper that renders the active tab panel with Suspense.
- * The tab navigation (ProfileTabs) is a client component for interactivity.
- */
-function ProfileTabsWrapper({
-  activeTab,
-  profile,
-  page,
-  ownTribes,
-}: {
-  activeTab: ProfileTab;
-  profile: {
-    id: string;
-    username: string;
-    displayName: string;
-    isSelf: boolean;
-    interests: string[];
-  };
-  page: number;
-  ownTribes: { items: TribeSummary[]; total: number; failed: boolean };
-}) {
-  return (
-    <>
-      <ProfileTabs activeTab={activeTab} onTabChange={() => {}} />
-      <div className="border-t border-slate-100">
-        {activeTab === "posts" && (
-          <Suspense fallback={<PostsFallback />}>
-            <AuthorPosts
-              authorId={profile.id}
-              username={profile.username}
-              displayName={profile.displayName}
-              isSelf={profile.isSelf}
-              page={page}
-            />
-          </Suspense>
-        )}
-
-        {activeTab === "about" && (
-          <Suspense fallback={<AboutFallback />}>
-            <AboutTab profile={{ id: profile.id, isSelf: profile.isSelf, interests: profile.interests }} />
-          </Suspense>
-        )}
-
-        {activeTab === "tribes" && (
-          <Suspense fallback={<TribesFallback />}>
-            <TribesTab ownTribes={ownTribes} />
-          </Suspense>
-        )}
-
-        {activeTab === "activity" && (
-          <Suspense fallback={<ActivityFallback />}>
-            <ActivityTab />
-          </Suspense>
-        )}
-      </div>
-    </>
-  );
-}
-
 function PostsFallback() {
   return (
     <div className="flex flex-col gap-4">
@@ -323,61 +330,36 @@ function PostsFallback() {
   );
 }
 
-function AboutFallback() {
-  return (
-    <div className="px-4 py-4 sm:px-6 sm:py-5">
-      <Skeleton className="h-3 w-32" />
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {[0, 1, 2, 3, 4].map((key) => (
-          <Skeleton key={key} className="h-6 w-20 rounded-full" />
-        ))}
-      </div>
-      <Skeleton className="mt-6 h-4 w-full max-w-72" />
-      <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3">
-        {[0, 1, 2, 3, 4].map((key) => (
-          <Skeleton key={key} className="aspect-[2/3] w-full rounded-lg" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function TribesFallback() {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {[0, 1].map((key) => (
-        <Skeleton key={key} className="h-32 w-full rounded-xl border" />
-      ))}
-    </div>
-  );
-}
-
-function ActivityFallback() {
-  return <Skeleton className="h-32 w-full rounded-xl border" />;
-}
-
 export function ProfileFallback() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        {/* Cover skeleton */}
-        <Skeleton className="h-48 w-full sm:h-56" />
-        <div className="flex flex-col items-center gap-3 -mt-12 px-4 pb-6 sm:px-6">
-          <Skeleton className="size-24 rounded-full" />
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-4 w-40" />
-          <div className="flex flex-wrap justify-center gap-1.5">
-            {[0, 1, 2].map((key) => <Skeleton key={key} className="h-6 w-24 rounded-full" />)}
+        <Skeleton className="h-16 w-full sm:h-20" />
+        <div className="px-4 pb-5 sm:px-7">
+          <div className="-mt-10 flex flex-col items-center gap-4 sm:-mt-12 sm:flex-row sm:items-end sm:gap-5">
+            <Skeleton className="size-20 rounded-full ring-4 ring-white sm:size-24" />
+            <div className="flex flex-1 flex-col items-center gap-2 sm:items-start">
+              <Skeleton className="h-7 w-48" />
+              <Skeleton className="h-4 w-24" />
+            </div>
           </div>
-          <div className="flex justify-center gap-4 w-full max-w-3xl mt-2 pt-2 border-t border-slate-100">
-            {[0, 1, 2, 3].map((key) => (
-              <Skeleton key={key} className="flex flex-col items-center gap-0.5 w-20" />
+          <Skeleton className="mt-4 h-4 w-full max-w-md" />
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {[0, 1, 2].map((key) => (
+              <Skeleton key={key} className="h-6 w-24 rounded-full" />
+            ))}
+          </div>
+          <div className="mt-5 flex gap-8 border-t border-slate-100 pt-4">
+            {[0, 1, 2].map((key) => (
+              <Skeleton key={key} className="h-10 w-20" />
             ))}
           </div>
         </div>
+        <Skeleton className="h-11 w-full rounded-none border-t" />
+        <div className="p-4 sm:p-5">
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        </div>
       </div>
-      <Skeleton className="h-4 w-full max-w-72" />
     </div>
   );
 }

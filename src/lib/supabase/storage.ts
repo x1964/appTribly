@@ -1,7 +1,4 @@
-import {
-  AVATAR_BUCKET,
-  PROFILE_COVER_BUCKET,
-} from "@/lib/constants";
+import { AVATAR_BUCKET } from "@/lib/constants";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 
 /**
@@ -22,16 +19,4 @@ export function avatarPublicUrl(path: string | null | undefined): string | null 
 
   const { url } = getSupabaseEnv();
   return `${url}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`;
-}
-
-/**
- * Public URL for a profile cover image. Same pattern as avatarPublicUrl:
- * served straight from Storage, no optimizer, returns null when absent.
- */
-export function coverPublicUrl(path: string | null | undefined): string | null {
-  if (!path) return null;
-  if (!isSupabaseConfigured()) return null;
-
-  const { url } = getSupabaseEnv();
-  return `${url}/storage/v1/object/public/${PROFILE_COVER_BUCKET}/${path}`;
 }

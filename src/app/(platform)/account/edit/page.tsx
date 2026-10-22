@@ -19,10 +19,9 @@ import { profileHref } from "@/lib/username";
  * profile row into the editor's own default values, and hands everything to
  * `AccountEditForm`. No query, no validation and no business rule lives here.
  *
- * It is separate from `/settings/profile` on purpose. That screen owns the
- * collaboration goals, location and visibility, and this one is identity: name,
- * picture, bio, occupation, birthday, gender, country and interests. The two
- * write disjoint sets of columns, so neither can blank what the other owns.
+ * This is the product's one profile editor: identity, personal details, location,
+ * collaboration goals, visibility and interests. `/settings/profile` redirects
+ * here rather than drawing a second form over the same columns.
  */
 export default function AccountEditPage() {
   return (

@@ -192,6 +192,57 @@ export async function getMemberCommunities(limit = 12): Promise<{
 }
 
 /**
+ * The communities one member has joined, for their profile.
+ *
+ * Read from `tribe_memberships` rather than the listing view, because the view
+ * only describes the *viewer's* membership. RLS decides what is actually
+ * returned: another member may see the active memberships of public tribes, and
+ * their own rows for private ones — so this is the member's visible set, never
+ * an inferred one. A community the viewer is not allowed to see is simply not
+ * listed.
+ */
+export const getCommunitiesForMember = cache(
+  async (
+    userId: string,
+    limit = 24,
+  ): Promise<{ items: TribeSummary[]; failed: boolean; truncated: boolean }> => {
+    const supabase = await createSupabaseServerClient();
+
+    const { data: memberships, error: membershipError } = await supabase
+      .from("tribe_memberships")
+      .select("tribe_id")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      // Bounds the id list below, and makes the cut deterministic: the most
+      // recently joined communities are the ones shown first.
+      .order("joined_at", { ascending: false })
+      .limit(limit);
+
+    if (membershipError) {
+      console.error("[tribes] member communities failed:", membershipError.message);
+      return { items: [], failed: true, truncated: false };
+    }
+
+    const ids = (memberships ?? []).map((row) => row.tribe_id);
+    if (ids.length === 0) return { items: [], failed: false, truncated: false };
+
+    const { data, error } = await supabase
+      .from("v_tribe_listing")
+      .select("*")
+      .in("id", ids)
+      .order("name", { ascending: true });
+
+    if (error) {
+      console.error("[tribes] member community names failed:", error.message);
+      return { items: [], failed: true, truncated: false };
+    }
+
+    const items: TribeSummary[] = (data ?? []).map(mapTribe);
+    return { items, failed: false, truncated: ids.length === limit };
+  },
+);
+
+/**
  * Public communities the viewer has not joined, for the Discover shelf.
  *
  * The ordering is real member count, then newest, and the page re-ranks a small

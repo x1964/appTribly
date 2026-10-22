@@ -8,7 +8,6 @@ import {
   LogOut,
   MessageCircle,
   MessageSquarePlus,
-  Settings,
   ShieldCheck,
   UserCog,
   UserRound,
@@ -188,7 +187,6 @@ export function AccountMenu({
         label="Trust & safety"
         onSelect={close}
       />
-      <MenuLink href="/settings/profile" icon={Settings} label="Settings" onSelect={close} />
 
       {/*
         The rail carries Messages and Feedback on desktop; the top-bar menu
