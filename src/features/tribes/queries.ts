@@ -187,7 +187,8 @@ export async function getMemberCommunities(limit = 12): Promise<{
     return { items: [], total: 0, failed: true };
   }
 
-  return { items: (data ?? []).map(mapTribe), total: count ?? 0, failed: false };
+  const items: TribeSummary[] = (data ?? []).map(mapTribe);
+  return { items, total: count ?? 0, failed: false };
 }
 
 /**

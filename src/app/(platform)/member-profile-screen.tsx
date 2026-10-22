@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { Ban, Pencil, Search } from "lucide-react";
+import { Ban, Building2, MessageCircle, Pencil, Search, Users } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { AuthorPosts } from "@/features/feed/components/author-posts";
 import { FollowControl } from "@/features/follows/components/follow-control";
 import { FriendControl } from "@/features/friends/components/friend-control";
-import { ProfileFavorites } from "@/features/favorites/components/profile-favorites";
-import { InterestsCard } from "@/features/profiles/components/interests-card";
-import { ProfileCard } from "@/features/profiles/components/profile-card";
+
+import { ProfileCard, type ProfileStat } from "@/features/profiles/components/profile-card";
+import { ProfileTabs } from "@/features/profiles/components/profile-tabs";
 import { getProfileByUsername } from "@/features/profiles/queries";
 import { blockMemberAction } from "@/features/safety/actions";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
@@ -18,23 +18,22 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/feedback";
 import { parsePage } from "@/lib/utils";
 import type { RawSearchParams } from "@/features/discovery/filters";
+import { getMemberCommunities } from "@/features/tribes/queries";
+import { AboutTab } from "@/features/profiles/components/about-tab";
+import { TribesTab } from "@/features/profiles/components/tribes-tab";
+import { ActivityTab } from "@/features/profiles/components/activity-tab";
+import type { TribeSummary } from "@/types/domain";
 
 type SearchParams = Promise<RawSearchParams>;
+
+type ProfileTab = "posts" | "about" | "tribes" | "activity";
 
 /**
  * A member's public profile.
  *
- * Both the canonical `/<username>` route and the legacy `/members/<username>`
- * alias render this, so the two can never drift apart. The screen reads the
- * username, guards the viewer with the address they actually asked for, and hands
- * the result to the profile card along with whatever controls this viewer is
- * allowed and the shelves the card holds. `ProfileCard` decides how all of that
- * is laid out at every width.
- *
- * The posts live in their own boundary underneath. They come from a different
- * read model, take longer to arrive than the profile row, and nothing above them
- * depends on them — so a member sees who somebody is immediately and their
- * writing when it has loaded, rather than waiting on both.
+ * Professional layout: cover banner → avatar/name/bio → stats → tabs → tab panels.
+ * Tabs: Posts (author's feed), About (interests + favorites), Tribes (member's tribes), Activity (placeholder).
+ * Tab navigation is client-side; tab panels are Server Components loaded via Suspense.
  */
 export async function MemberProfileScreen({
   username,
@@ -49,7 +48,12 @@ export async function MemberProfileScreen({
   const viewer = await requireViewer(nextPath);
   if (viewer.status === "setup-required") return <SetupNotice area="Member profiles" />;
 
-  const [query, result] = await Promise.all([searchParams, getProfileByUsername(username)]);
+  const [query, result, ownTribes] = await Promise.all([
+    searchParams,
+    getProfileByUsername(username),
+    getMemberCommunities(),
+  ]);
+  const tribesData: { items: TribeSummary[]; total: number; failed: boolean } = ownTribes;
 
   // A private profile, a blocked member and a username that never existed are
   // indistinguishable here by design, and all resolve to the 404 page.
@@ -68,10 +72,53 @@ export async function MemberProfileScreen({
   const profile = result.profile;
   const page = parsePage(query.page);
 
+  // Stats for the profile header
+  const stats: ProfileStat[] = [
+    {
+      label: "Posts",
+      value: 0, // TODO: hook up real count from query
+      icon: <MessageCircle aria-hidden="true" className="size-4" />,
+      href: `/${profile.username}?tab=posts`,
+    },
+    {
+      label: "Followers",
+      value: result.followState?.followerCount ?? 0,
+      icon: <Users aria-hidden="true" className="size-4" />,
+      href: `/${profile.username}?tab=followers`,
+    },
+    {
+      label: "Following",
+      value: result.followState?.followingCount ?? 0,
+      icon: <Users aria-hidden="true" className="size-4" />,
+      href: `/${profile.username}?tab=following`,
+    },
+    {
+      label: "Tribes",
+      value: tribesData.total ?? 0,
+      icon: <Building2 aria-hidden="true" className="size-4" />,
+      href: `/${profile.username}?tab=tribes`,
+    },
+  ];
+
+  const tabs = [
+    { id: "posts" as ProfileTab, label: "Posts", icon: <MessageCircle aria-hidden="true" className="size-4" /> },
+    { id: "about" as ProfileTab, label: "About", icon: <Users aria-hidden="true" className="size-4" /> },
+    { id: "tribes" as ProfileTab, label: "Tribes", icon: <Building2 aria-hidden="true" className="size-4" /> },
+    { id: "activity" as ProfileTab, label: "Activity", icon: <Search aria-hidden="true" className="size-4" /> },
+  ];
+
+  const activeTab = (query.tab as ProfileTab) ?? "posts";
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <ProfileCard
         profile={profile}
+        stats={stats}
+        tabs={{
+          tabs,
+          activeTab,
+          onTabChange: () => {}, // Client-side handler in ProfileTabs
+        }}
         relationship={
           result.friendshipState || result.followState ? (
             <>
@@ -139,18 +186,12 @@ export async function MemberProfileScreen({
           )
         }
       >
-        {/*
-          The member's own shelves: the interests they picked, then the four they
-          wrote. Inside the profile card, because the design is one card about one
-          person — and one Suspense boundary, because the interests come from the
-          profile row the page already has while the rest is their own read.
-        */}
-        <div className="divide-y divide-slate-100">
-          <InterestsCard interests={profile.interests} isSelf={profile.isSelf} />
-          <Suspense fallback={<FavoritesFallback />}>
-            <ProfileFavorites profileId={profile.id} isSelf={profile.isSelf} />
-          </Suspense>
-        </div>
+        <ProfileTabsWrapper
+          activeTab={activeTab}
+          profile={profile}
+          page={page}
+          ownTribes={tribesData}
+        />
       </ProfileCard>
 
       {result.followState ? null : (
@@ -208,54 +249,66 @@ export async function MemberProfileScreen({
           </ButtonLink>
         </aside>
       )}
-
-      <Suspense fallback={<PostsFallback />}>
-        <AuthorPosts
-          authorId={profile.id}
-          username={profile.username}
-          displayName={profile.displayName}
-          isSelf={profile.isSelf}
-          page={page}
-        />
-      </Suspense>
     </div>
   );
 }
 
-export function ProfileFallback() {
+/**
+ * Server-side wrapper that renders the active tab panel with Suspense.
+ * The tab navigation (ProfileTabs) is a client component for interactivity.
+ */
+function ProfileTabsWrapper({
+  activeTab,
+  profile,
+  page,
+  ownTribes,
+}: {
+  activeTab: ProfileTab;
+  profile: {
+    id: string;
+    username: string;
+    displayName: string;
+    isSelf: boolean;
+    interests: string[];
+  };
+  page: number;
+  ownTribes: { items: TribeSummary[]; total: number; failed: boolean };
+}) {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col items-center gap-3 px-4 pt-6 pb-5 sm:px-6">
-          <Skeleton className="size-20 rounded-full sm:size-24" />
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-4 w-full max-w-sm" />
-        </div>
-        <div className="border-t border-slate-100 px-4 py-4 sm:px-6 sm:py-5">
-          <Skeleton className="h-3 w-32" />
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {[0, 1, 2, 3, 4].map((key) => (
-              <Skeleton key={key} className="h-6 w-20 rounded-full" />
-            ))}
-          </div>
-        </div>
-      </div>
-      <Skeleton className="h-4 w-full max-w-72" />
-    </div>
-  );
-}
+    <>
+      <ProfileTabs activeTab={activeTab} onTabChange={() => {}} />
+      <div className="border-t border-slate-100">
+        {activeTab === "posts" && (
+          <Suspense fallback={<PostsFallback />}>
+            <AuthorPosts
+              authorId={profile.id}
+              username={profile.username}
+              displayName={profile.displayName}
+              isSelf={profile.isSelf}
+              page={page}
+            />
+          </Suspense>
+        )}
 
-function FavoritesFallback() {
-  return (
-    <div className="px-4 py-4 sm:px-6 sm:py-5">
-      <Skeleton className="h-3 w-32" />
-      <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3">
-        {[0, 1, 2, 3, 4].map((key) => (
-          <Skeleton key={key} className="aspect-[2/3] w-full rounded-lg" />
-        ))}
+        {activeTab === "about" && (
+          <Suspense fallback={<AboutFallback />}>
+            <AboutTab profile={{ id: profile.id, isSelf: profile.isSelf, interests: profile.interests }} />
+          </Suspense>
+        )}
+
+        {activeTab === "tribes" && (
+          <Suspense fallback={<TribesFallback />}>
+            <TribesTab ownTribes={ownTribes} />
+          </Suspense>
+        )}
+
+        {activeTab === "activity" && (
+          <Suspense fallback={<ActivityFallback />}>
+            <ActivityTab />
+          </Suspense>
+        )}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -266,6 +319,65 @@ function PostsFallback() {
       {[0, 1].map((key) => (
         <Skeleton key={key} className="h-40 w-full rounded-2xl" />
       ))}
+    </div>
+  );
+}
+
+function AboutFallback() {
+  return (
+    <div className="px-4 py-4 sm:px-6 sm:py-5">
+      <Skeleton className="h-3 w-32" />
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {[0, 1, 2, 3, 4].map((key) => (
+          <Skeleton key={key} className="h-6 w-20 rounded-full" />
+        ))}
+      </div>
+      <Skeleton className="mt-6 h-4 w-full max-w-72" />
+      <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3">
+        {[0, 1, 2, 3, 4].map((key) => (
+          <Skeleton key={key} className="aspect-[2/3] w-full rounded-lg" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TribesFallback() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {[0, 1].map((key) => (
+        <Skeleton key={key} className="h-32 w-full rounded-xl border" />
+      ))}
+    </div>
+  );
+}
+
+function ActivityFallback() {
+  return <Skeleton className="h-32 w-full rounded-xl border" />;
+}
+
+export function ProfileFallback() {
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {/* Cover skeleton */}
+        <Skeleton className="h-48 w-full sm:h-56" />
+        <div className="flex flex-col items-center gap-3 -mt-12 px-4 pb-6 sm:px-6">
+          <Skeleton className="size-24 rounded-full" />
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-4 w-40" />
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {[0, 1, 2].map((key) => <Skeleton key={key} className="h-6 w-24 rounded-full" />)}
+          </div>
+          <div className="flex justify-center gap-4 w-full max-w-3xl mt-2 pt-2 border-t border-slate-100">
+            {[0, 1, 2, 3].map((key) => (
+              <Skeleton key={key} className="flex flex-col items-center gap-0.5 w-20" />
+            ))}
+          </div>
+        </div>
+      </div>
+      <Skeleton className="h-4 w-full max-w-72" />
     </div>
   );
 }

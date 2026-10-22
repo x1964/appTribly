@@ -65,6 +65,8 @@ export type ProfileDetail = ProfileSummary & {
    * rendered on a profile.
    */
   birthDate: string | null;
+  /** Public cover image URL (0034), or null when no cover is set. */
+  coverUrl: string | null;
 };
 
 /**

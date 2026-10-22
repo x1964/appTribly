@@ -9,7 +9,7 @@ import {
 } from "@/features/profiles/rules";
 import { isFriendshipStatus } from "@/features/friends/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { avatarPublicUrl } from "@/lib/supabase/storage";
+import { avatarPublicUrl, coverPublicUrl } from "@/lib/supabase/storage";
 import type { ProfileDetailResult } from "@/features/profiles/types";
 import type { FollowState, FriendshipState, ProfileDetail } from "@/types/domain";
 import type { Tables } from "@/types/database.types";
@@ -31,6 +31,7 @@ function mapProfileDetail(row: Tables<"v_profile_detail">, viewerId: string | nu
     username: row.username,
     displayName: row.display_name,
     avatarUrl: avatarPublicUrl(row.avatar_path),
+    coverUrl: coverPublicUrl(row.cover_path),
     bio: row.bio,
     interests: row.interests,
     collaborationGoals: row.collaboration_goals,
