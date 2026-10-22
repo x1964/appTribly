@@ -134,6 +134,9 @@ describe("activeNavItemId", () => {
     ["/events/8b1c", "events"],
     ["/irl", "irl"],
     ["/irl/line", "irl"],
+    ["/irl/meetups", "irl"],
+    ["/irl/meetups/line", "irl"],
+    ["/irl/meetups/coffee/when", "irl"],
     ["/irl/alexandria", "irl"],
     ["/irl/alexandria/coffee/when", "irl"],
     ["/messages", "messages"],
@@ -203,6 +206,10 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/irl/line")).toBe("In line");
     expect(pageTitleFor("/irl/activities/coffee")).toBe("Activity");
     expect(pageTitleFor("/irl/meetups")).toBe("Meetups");
+    expect(pageTitleFor("/irl/meetups/line")).toBe("In line");
+    expect(pageTitleFor("/irl/meetups/city")).toBe("Choose a city");
+    expect(pageTitleFor("/irl/meetups/coffee")).toBe("Activity");
+    expect(pageTitleFor("/irl/meetups/coffee/when")).toBe("Activity");
     expect(pageTitleFor("/irl/my-activity")).toBe("My IRL");
     expect(pageTitleFor("/irl/connection-game")).toBe("Connection game");
     expect(pageTitleFor("/irl/alexandria")).toBe("Find your people");

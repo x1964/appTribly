@@ -10,9 +10,9 @@ type PageProps = {
 /**
  * The old city address, kept as a redirect.
  *
- * `/irl` is the hub and the city is a filter on it (`/irl?city=alexandria`), so
- * there is one screen rather than one screen per city. Links written before that
- * shape - bookmarks, shared URLs, the previous navigation - still resolve.
+ * The Meetups area is one screen per question, not one screen per city: the
+ * city is a filter on it (`/irl/meetups?city=alexandria`). Links written before
+ * that shape - bookmarks, shared URLs, the previous navigation - still resolve.
  */
 export default function IrlCityAliasPage(props: PageProps) {
   return (
@@ -35,5 +35,5 @@ async function IrlCityAlias({ params, searchParams }: PageProps): Promise<never>
   }
   query.set("city", city);
 
-  return redirect(`/irl?${query.toString()}`);
+  return redirect(`/irl/meetups?${query.toString()}`);
 }

@@ -23,6 +23,10 @@ import { IDLE_ACTION_STATE } from "@/types/domain";
  * `IRL_CITIES`; at least one is required, by the button and again by the Server
  * Action and the database. The chosen days, times and activity arrive in the
  * URL, and are re-validated on submit.
+ *
+ * The reference draws the map, a sheet of regions under it and one action bar
+ * that stays with the member while they scroll, so the decision - join or not -
+ * is never more than a glance away.
  */
 export function AreaPicker({
   city,
@@ -59,15 +63,18 @@ export function AreaPicker({
   }
 
   return (
-    <div className="relative isolate min-h-[calc(100dvh-var(--shell-topbar-height)-var(--shell-bottom-nav-height))] overflow-hidden bg-brand-50">
+    <div className="relative isolate min-h-[calc(100dvh-var(--shell-topbar-height)-var(--shell-bottom-nav-height))] bg-brand-50">
       <div className="relative h-[42vh] min-h-72 max-h-[26rem] w-full">
         <CityMap city={city} selected={areas} onToggle={toggle} />
 
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/85 via-white/40 to-transparent" />
         <div className="absolute left-4 top-4 sm:left-6">
-          <BackControl href={irlStepHref(city.value, activity, "time", { days, times })} label="Back to time of day" />
+          <BackControl
+            href={irlStepHref(city.value, activity, "time", { days, times })}
+            label="Back to time of day"
+          />
         </div>
-        <div className="absolute left-20 right-4 top-5 sm:left-24 sm:right-6">
+        <div className="absolute left-20 right-16 top-5 sm:left-24 sm:right-20">
           <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
             Where in {city.label}?
           </h1>
@@ -75,29 +82,29 @@ export function AreaPicker({
         </div>
       </div>
 
-      <div className="relative -mt-6 rounded-t-[2rem] bg-white px-4 pb-10 pt-4 shadow-[0_-12px_40px_-30px_rgba(15,23,42,0.4)] sm:px-6">
-        <div className="mx-auto mb-5 h-1 w-14 rounded-full bg-brand-100" />
+      <form action={formAction} className="relative">
+        <div className="relative -mt-6 rounded-t-[2rem] bg-white px-4 pb-6 pt-4 shadow-[0_-12px_40px_-30px_rgba(15,23,42,0.4)] sm:px-6">
+          <div className="mx-auto mb-5 h-1 w-14 rounded-full bg-brand-100" />
 
-        <div className="mx-auto w-full max-w-2xl">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight text-slate-950">Pick your areas</h2>
-              <p className="mt-1 text-sm text-slate-500">Select at least one region to join</p>
+          <div className="mx-auto w-full max-w-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight text-slate-950">Pick your areas</h2>
+                <p className="mt-1 text-sm text-slate-500">Select at least one region to join</p>
+              </div>
+              <span className="mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <MapPin aria-hidden="true" className="size-4" />
+              </span>
             </div>
-            <span className="mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-              <MapPin aria-hidden="true" className="size-4" />
-            </span>
-          </div>
 
-          <form action={formAction} className="mt-5">
             {unavailable ? (
-              <Alert tone="warning" className="mb-4">
+              <Alert tone="warning" className="mt-5">
                 The line is not available on this deployment yet. The database still needs
                 migration 0024_irl_line.sql.
               </Alert>
             ) : null}
             {state.status === "error" && state.message ? (
-              <Alert tone="error" className="mb-4">
+              <Alert tone="error" className="mt-5">
                 {state.message}
               </Alert>
             ) : null}
@@ -114,7 +121,7 @@ export function AreaPicker({
               <input key={area} type="hidden" name="areas" value={area} />
             ))}
 
-            <fieldset>
+            <fieldset className="mt-5">
               <legend className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <span aria-hidden="true" className="h-4 w-1 rounded-full bg-brand-500" />
                 Regions in {city.label}
@@ -199,11 +206,15 @@ export function AreaPicker({
                 You already have a place in line. Getting in line here moves it to this plan.
               </p>
             ) : null}
+          </div>
+        </div>
 
+        <div className="sticky bottom-[calc(var(--shell-bottom-nav-height)+var(--shell-safe-bottom))] z-20 border-t border-slate-100 bg-white/95 px-4 pb-4 pt-3 backdrop-blur sm:px-6 md:bottom-0">
+          <div className="mx-auto w-full max-w-2xl">
             <SubmitButton
               pendingLabel="Getting in line…"
               disabled={areas.length === 0 || unavailable}
-              className="mt-6 h-14 w-full rounded-full bg-brand-500 text-base font-semibold text-brand-950 hover:bg-brand-600"
+              className="h-14 w-full rounded-full bg-brand-500 text-base font-semibold text-brand-950 hover:bg-brand-600"
             >
               {updatesSameLine ? "Update your line" : "Get in line"}
             </SubmitButton>
@@ -212,9 +223,9 @@ export function AreaPicker({
                 ? "Select at least one region"
                 : `You are open to meeting in ${areaLabels(city.value, areas).join(", ")}.`}
             </p>
-          </form>
+          </div>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

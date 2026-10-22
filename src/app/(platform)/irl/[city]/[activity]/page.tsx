@@ -8,11 +8,10 @@ type PageProps = {
 };
 
 /**
- * The old activity address, kept as a redirect.
+ * The old activity-and-city address, kept as a redirect.
  *
- * The activity screen now lives at `/irl/activities/<activity>` and takes the
- * city from `?city=`, so the activity id is the only identity in the path. This
- * alias keeps every previously shared activity link working.
+ * The activity screen now lives at `/irl/meetups/<activity>` and takes the
+ * city from `?city=`, so the activity id is the only identity in the path.
  */
 export default function IrlActivityAliasPage(props: PageProps) {
   return (
@@ -35,5 +34,5 @@ async function IrlActivityAlias({ params, searchParams }: PageProps): Promise<ne
   }
   query.set("city", city);
 
-  return redirect(`/irl/activities/${encodeURIComponent(activity)}?${query.toString()}`);
+  return redirect(`/irl/meetups/${encodeURIComponent(activity)}?${query.toString()}`);
 }

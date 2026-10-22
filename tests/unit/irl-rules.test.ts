@@ -29,6 +29,7 @@ import {
 import {
   irlActivityHref,
   irlCityHref,
+  irlCityStepHref,
   irlLineHref,
   irlStepHref,
   parseIrlStep,
@@ -265,7 +266,9 @@ describe("IRL step state", () => {
   });
 
   it("builds shareable step links and omits empty preferences", () => {
-    expect(irlStepHref(ALEXANDRIA, "coffee", "when")).toBe("/irl/alexandria/coffee/when");
+    expect(irlStepHref(ALEXANDRIA, "coffee", "when")).toBe(
+      "/irl/meetups/coffee/when?city=alexandria",
+    );
     const href = irlStepHref(
       ALEXANDRIA,
       "coffee",
@@ -273,20 +276,42 @@ describe("IRL step state", () => {
       { days: ["weekday", "weekend"], times: ["evening"] },
     );
     const url = new URL(href, "https://tribly.test");
-    expect(url.pathname).toBe("/irl/alexandria/coffee/where");
+    expect(url.pathname).toBe("/irl/meetups/coffee/where");
+    expect(url.searchParams.get("city")).toBe("alexandria");
     expect(url.searchParams.get("days")).toBe("weekday,weekend");
     expect(url.searchParams.get("times")).toBe("evening");
   });
 
   it("encodes values and exposes the city, activity and line entry points", () => {
-    expect(irlCityHref("new york")).toBe("/irl?city=new%20york");
+    expect(irlCityHref("new york")).toBe("/irl/meetups?city=new%20york");
+    expect(irlCityHref()).toBe("/irl/meetups");
+    expect(irlCityStepHref("cairo")).toBe("/irl/meetups/city?city=cairo");
+    expect(irlCityStepHref()).toBe("/irl/meetups/city");
     expect(irlActivityHref(ALEXANDRIA, "coffee")).toBe(
-      "/irl/activities/coffee?city=alexandria",
+      "/irl/meetups/coffee?city=alexandria",
     );
     expect(irlActivityHref("new york", "games")).toBe(
-      "/irl/activities/games?city=new%20york",
+      "/irl/meetups/games?city=new%20york",
     );
-    expect(irlLineHref()).toBe("/irl/line");
+    expect(irlLineHref()).toBe("/irl/meetups/line");
+  });
+
+  it("keeps the whole line flow inside the Meetups area", () => {
+    // One folder holds the journey, so a shared link can only ever point at a
+    // screen that exists.
+    for (const href of [
+      irlCityHref(ALEXANDRIA),
+      irlCityStepHref(ALEXANDRIA),
+      irlActivityHref(ALEXANDRIA, "coffee"),
+      irlStepHref(ALEXANDRIA, "coffee", "when"),
+      irlStepHref(ALEXANDRIA, "coffee", "time"),
+      irlStepHref(ALEXANDRIA, "coffee", "where"),
+      irlLineHref(),
+    ]) {
+      expect(new URL(href, "https://tribly.test").pathname.startsWith("/irl/meetups")).toBe(
+        true,
+      );
+    }
   });
 });
 

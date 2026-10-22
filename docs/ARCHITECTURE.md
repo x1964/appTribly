@@ -582,26 +582,34 @@ different: "who else is free near me, at the same kind of time?" It lives in
 
 | Route | Screen |
 | --- | --- |
-| `/irl` | The hub. The heading and product sentence, the city filter (`?city=`), the activity grid with the real waiting and meetup counts, the viewer's live line, and the entries to meetups, My IRL and the Connection Game. |
-| `/irl/activities/[activity]` | The activity screen (`?city=`): the real waiting count, the viewer's line, the real upcoming meetups for that activity and area with a join control, the safety card and the game. |
-| `/irl/[city]/[activity]/when` | Weekday / weekend, at least one. |
-| `/irl/[city]/[activity]/time` | Morning / afternoon / evening, optional. |
-| `/irl/[city]/[activity]/where` | The city map, area chips and "Get in line". |
-| `/irl/line` | "You're in line": the plan, the real matches, leave and invite. |
+| `/irl/meetups` | "Find your people": the city filter (`?city=`), the activity grid with the real waiting counts, the viewer's live line, the meetup line and the Connection Game card. |
+| `/irl/meetups/city` | "Which city?": the one place a city is chosen. The choice comes back to the grid as `?city=`. |
+| `/irl/meetups/[activity]` | The activity screen (`?city=`): the real waiting count, the viewer's line, the real upcoming meetups for that activity and area with a join control, the safety card and the game. |
+| `/irl/meetups/[activity]/when` | Weekday / weekend, at least one. |
+| `/irl/meetups/[activity]/time` | Morning / afternoon / evening, optional. |
+| `/irl/meetups/[activity]/where` | The city map, area chips and "Get in line". |
+| `/irl/meetups/line` | "You're in line": the plan, the real matches, leave and invite. |
 | `/irl/my-activity` | The viewer's own IRL: the place in line (an interest), joined upcoming meetups (a confirmed seat) and hosted meetups (organizer). Reads only the caller's rows. |
 | `/irl/connection-game` | The Connection Game: original prompts, two modes, no storage. |
-| `/irl/meetups`, `/irl/meetups/[id]`, `/irl/meetups/create` | Redirects into the one events system (`/events?format=in_person`, `/events/[id]`, `/events/new`). They preserve the filters (`activity` is accepted as an alias for `category`). No second meetup directory. |
-| `/irl/[city]`, `/irl/[city]/[activity]`, `/irl/game` | Redirect aliases for links written before the hub and activity routes took their current shape. |
+| `/irl/meetups/create` | Redirects into the one events system (`/events/new`). No second meetup directory. |
+| `/irl`, `/irl/line`, `/irl/activities/[activity]`, `/irl/[city]`, `/irl/[city]/[activity]`, `/irl/[city]/[activity]/when`, `/irl/[city]/[activity]/time`, `/irl/[city]/[activity]/where`, `/irl/game` | Redirect aliases for links written before the Meetups area took its current shape. Each one carries the query string it was given. |
 
-The city is a **filter, not a path segment**: `/irl?city=alexandria` is the hub
-with another city, so the heading, the grid and the destination cards stay in
+The whole line flow lives under **`/irl/meetups`**, so one folder holds one
+journey: the grid, the city step, the activity, the three preference steps and
+the waiting screen. `/irl` stays as the short address the navigation and older
+links use, and it forwards to the Meetups area.
+
+The city is a **filter, not a path segment**: `/irl/meetups?city=alexandria` is
+the grid with another city, so the heading, the cards and the links stay in
 place while the filter changes. `resolveIrlCity()` never fails — requested city,
 then the viewer's live line, then the area on their profile, then the first
-supported city — so a stale bookmark opens the hub instead of a 404. The activity
-id is the only identity in the activity path; an unknown one is a real not-found.
-The meetup routes are aliases rather than pages because `/events` already is
-the directory, the detail and the creation form; duplicating them under `/irl`
-would mean two answers to "what is scheduled?".
+supported city — so a stale bookmark opens the grid instead of a 404. The activity
+id is the only identity in the activity path; an id that is not one of the
+product's activities is treated as an event id and forwarded to `/events/[id]`,
+which is where the meetup detail page has always lived. The meetup creation
+route is an alias rather than a page because `/events` already is the directory,
+the detail and the creation form; duplicating them under `/irl` would mean two
+answers to "what is scheduled?".
 
 The answers travel in the query string (`features/irl/filters.ts`), so every step
 is shareable and Back works without a client store. `features/irl/schemas.ts`
@@ -897,7 +905,7 @@ The desktop rail is the design reference's full list, in this order:
 | `feed` | Home | `/feed` | The feed, with its six scopes |
 | `discover` | Discovery | `/discover` | The member directory |
 | `friends` | Connections | `/friends` | Friendship requests and the member's friends |
-| `irl` | IRL | `/irl` | The IRL hub: city filter, activity grid, the viewer's line, meetups, My IRL and the game |
+| `irl` | IRL | `/irl/meetups` | The Meetups area: the activity grid, the city step, the line flow, My IRL and the game |
 | `events` | Events | `/events` | The scheduled meetups and sessions list |
 | `messages` | Messages | `/messages` | The community-chat inbox, ordered by newest message |
 | `tribes` | Communities | `/tribes` | Listed in the rail's *Your communities* section, not as a row |
@@ -909,14 +917,14 @@ destination set, so Discovery, Messages and Communities are the three the bar
 leaves out and the rail keeps. `mobileNavItems()` maps the five onto the viewer's
 real destinations; the fallback case is described above.
 
-*IRL* is its own flow (`/irl`) and *Events* is the real `cowork_sessions` read
-model (`/events`): the hub and the line answer "who is free near me?" while the
-calendar answers "what is scheduled?". They share members and cities, not a route
-or a table, and the IRL meetup routes are redirects into `/events` rather than a
-second directory. *Messages* is the viewer's own communities that have a
-conversation to open (`v_tribe_listing` rows with `message_count > 0`), not direct
-messages, which the MVP does not have. There is no third inbox and no invented
-preview.
+*IRL* is its own flow (`/irl/meetups`) and *Events* is the real `cowork_sessions`
+read model (`/events`): the grid and the line answer "who is free near me?"
+while the calendar answers "what is scheduled?". They share members and cities,
+not a route or a table, and the IRL meetup creation route is a redirect into
+`/events` rather than a second directory. *Messages* is the viewer's own
+communities that have a conversation to open (`v_tribe_listing` rows with
+`message_count > 0`), not direct messages, which the MVP does not have. There
+is no third inbox and no invented preview.
 
 Everything else is secondary and does not get a slot: Settings, Trust & safety,
 Edit profile and Your profile are in the account menu; the notification bell is a
@@ -989,9 +997,9 @@ does not draw a control that would do nothing.
 * `match: "exact"` owns one page. That is what keeps someone else's profile at
   `/members/<their-username>` from lighting up *your* Account item.
 * `owns` separates the two when they differ — a link that should light up a wider
-  section than it points at. No item sets it today, because every destination's
-  link is also the path it owns, but the seam is kept (and tested) because the two
-  can legitimately diverge.
+  section than it points at. IRL is the one item that uses it: it links to
+  `/irl/meetups` and owns `/irl`, so My IRL and the Connection Game light it up
+  too. The seam is tested because the two can legitimately diverge.
 * IRL owns `/irl`, so the pathname rule resolves it like every other
   destination. The account row is active on `/members/<own>`, `/account` and
   `/settings`, because all three are the member's own account surface.

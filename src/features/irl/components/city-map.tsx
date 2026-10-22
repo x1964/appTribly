@@ -1,4 +1,7 @@
-import { MapPin } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { MapPin, Minus, Plus } from "lucide-react";
 import type { IrlCity } from "@/features/irl/rules";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +15,8 @@ import { cn } from "@/lib/utils";
  *
  * The pins are real buttons and the SVG is decorative, so the same choice is
  * available with a keyboard and a screen reader from the chips below the map.
+ * The zoom control is real too: it scales the drawing and its pins together, so
+ * a crowded area can be read without leaving the screen.
  */
 
 const AREA_POINTS: Record<string, Record<string, { x: number; y: number }>> = {
@@ -32,6 +37,9 @@ const AREA_POINTS: Record<string, Record<string, { x: number; y: number }>> = {
   },
 };
 
+const ZOOM_STEP = 0.25;
+const MAX_ZOOM = 1.5;
+
 export function CityMap({
   city,
   selected,
@@ -42,74 +50,102 @@ export function CityMap({
   onToggle: (area: string) => void;
 }) {
   const points = AREA_POINTS[city.value] ?? {};
+  const [zoom, setZoom] = useState(1);
 
   return (
     <div className="relative size-full overflow-hidden bg-[#eef2e4]">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 800 420"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 size-full"
+      <div
+        className="absolute inset-0 transition-transform duration-200 ease-out"
+        style={{ transform: `scale(${zoom})`, transformOrigin: "50% 50%" }}
       >
-        <defs>
-          <linearGradient id={`irl-sea-${city.value}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#a9d9eb" />
-            <stop offset="100%" stopColor="#c9e8f2" />
-          </linearGradient>
-          <linearGradient id={`irl-nile-${city.value}`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#9fd3e8" />
-            <stop offset="100%" stopColor="#bfe4f1" />
-          </linearGradient>
-        </defs>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 800 420"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 size-full"
+        >
+          <defs>
+            <linearGradient id={`irl-sea-${city.value}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#a9d9eb" />
+              <stop offset="100%" stopColor="#c9e8f2" />
+            </linearGradient>
+            <linearGradient id={`irl-nile-${city.value}`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#9fd3e8" />
+              <stop offset="100%" stopColor="#bfe4f1" />
+            </linearGradient>
+          </defs>
 
-        {city.value === "alexandria" ? <AlexandriaArt /> : <CairoArt />}
+          {city.value === "alexandria" ? <AlexandriaArt /> : <CairoArt />}
 
-        <g opacity="0.85">
+          <g opacity="0.85">
+            {city.areas.map((area) => {
+              const point = points[area.value];
+              if (!point) return null;
+              return (
+                <circle
+                  key={area.value}
+                  cx={(point.x / 100) * 800}
+                  cy={(point.y / 100) * 420}
+                  r="3.5"
+                  fill="#0f172a"
+                  opacity="0.35"
+                />
+              );
+            })}
+          </g>
+        </svg>
+
+        <div className="absolute inset-0">
           {city.areas.map((area) => {
             const point = points[area.value];
             if (!point) return null;
+            const active = selected.includes(area.value);
             return (
-              <circle
+              <button
                 key={area.value}
-                cx={(point.x / 100) * 800}
-                cy={(point.y / 100) * 420}
-                r="3.5"
-                fill="#0f172a"
-                opacity="0.35"
-              />
+                type="button"
+                aria-pressed={active}
+                onClick={() => onToggle(area.value)}
+                style={{ left: `${point.x}%`, top: `${point.y}%` }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 focus-visible:outline-offset-4"
+              >
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm transition sm:text-xs",
+                    active
+                      ? "border-brand-700 bg-brand-600 text-white shadow-brand-900/20"
+                      : "border-white/70 bg-white/95 text-slate-700 hover:border-brand-300 hover:text-brand-900",
+                  )}
+                >
+                  <MapPin aria-hidden="true" className="size-3" />
+                  {area.label}
+                </span>
+              </button>
             );
           })}
-        </g>
-      </svg>
+        </div>
+      </div>
 
-      <div className="absolute inset-0">
-        {city.areas.map((area) => {
-          const point = points[area.value];
-          if (!point) return null;
-          const active = selected.includes(area.value);
-          return (
-            <button
-              key={area.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onToggle(area.value)}
-              style={{ left: `${point.x}%`, top: `${point.y}%` }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 focus-visible:outline-offset-4"
-            >
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm transition sm:text-xs",
-                  active
-                    ? "border-brand-700 bg-brand-600 text-white shadow-brand-900/20"
-                    : "border-white/70 bg-white/95 text-slate-700 hover:border-brand-300 hover:text-brand-900",
-                )}
-              >
-                <MapPin aria-hidden="true" className="size-3" />
-                {area.label}
-              </span>
-            </button>
-          );
-        })}
+      <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-slate-900/10">
+        <button
+          type="button"
+          aria-label="Zoom in"
+          onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))}
+          disabled={zoom >= MAX_ZOOM}
+          className="inline-flex size-9 items-center justify-center text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+        >
+          <Plus aria-hidden="true" className="size-4" />
+        </button>
+        <span aria-hidden="true" className="h-px bg-slate-200" />
+        <button
+          type="button"
+          aria-label="Zoom out"
+          onClick={() => setZoom((value) => Math.max(1, value - ZOOM_STEP))}
+          disabled={zoom <= 1}
+          className="inline-flex size-9 items-center justify-center text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+        >
+          <Minus aria-hidden="true" className="size-4" />
+        </button>
       </div>
 
       <p className="pointer-events-none absolute bottom-2 right-3 rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-medium text-slate-600">

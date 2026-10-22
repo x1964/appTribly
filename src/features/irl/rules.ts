@@ -146,6 +146,17 @@ export function cityLabel(value: string | null | undefined): string {
   return findIrlCity(value ?? "")?.label ?? "your city";
 }
 
+/**
+ * The country a city belongs to, for the second line of a city card.
+ *
+ * Configuration, not member data: `IRL_CITIES` is the list of places the line
+ * is open in. An unknown city has no country to claim, so the caller is told
+ * there is nothing to draw rather than given a guess.
+ */
+export function cityCountry(value: string | null | undefined): string | null {
+  return findIrlCity(value ?? "")?.country ?? null;
+}
+
 export function areaLabel(cityValue: string, areaValue: string): string {
   const city = findIrlCity(cityValue);
   const area = city?.areas.find((entry) => entry.value === areaValue);

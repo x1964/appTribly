@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getViewerUserId } from "@/features/auth/queries";
+import { irlCityHref, irlLineHref } from "@/features/irl/filters";
 import { irlLineSchema, irlLineFormValues, uniqueValues } from "@/features/irl/schemas";
 import { IRL_LINE_TTL_HOURS } from "@/lib/constants";
 import {
@@ -85,9 +86,9 @@ export async function joinIrlLineAction(
   }
 
   revalidatePath("/irl", "layout");
-  revalidatePath("/irl/line");
+  revalidatePath("/irl/meetups", "layout");
   revalidatePath("/events");
-  redirect("/irl/line");
+  redirect(irlLineHref());
 }
 
 /**
@@ -99,7 +100,7 @@ export async function joinIrlLineAction(
  * archive.
  */
 export async function leaveIrlLineAction(): Promise<void> {
-  if (!isSupabaseConfigured()) redirect("/irl?error=NOT_AUTHORIZED");
+  if (!isSupabaseConfigured()) redirect(`${irlCityHref()}?error=NOT_AUTHORIZED`);
 
   const userId = await getViewerUserId();
   if (!userId) redirect("/login");
@@ -109,11 +110,11 @@ export async function leaveIrlLineAction(): Promise<void> {
 
   if (error) {
     console.error("[irl] failed to leave the line:", error.message);
-    redirect("/irl/line?error=unknown");
+    redirect(`${irlLineHref()}?error=unknown`);
   }
 
   revalidatePath("/irl", "layout");
-  revalidatePath("/irl/line");
+  revalidatePath("/irl/meetups", "layout");
   revalidatePath("/events");
-  redirect("/irl?notice=irl-left");
+  redirect(`${irlCityHref()}?notice=irl-left`);
 }

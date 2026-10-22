@@ -7,12 +7,25 @@ import { cn } from "@/lib/utils";
  * green bars, and steps still ahead are pale dots. It is decoration plus a
  * position, so the numeric "Step 1 of 3" is announced to assistive tech while
  * the bars are hidden from it.
+ *
+ * `label` lets a screen say what the three marks mean, because two journeys
+ * can share the same three marks: the city step belongs to the journey that
+ * finds a plan, and the day, time and area steps belong to the journey that
+ * builds one.
  */
-export function StepProgress({ step, total }: { step: number; total: number }) {
+export function StepProgress({
+  step,
+  total,
+  label,
+}: {
+  step: number;
+  total: number;
+  label?: string;
+}) {
   return (
     <div
       role="progressbar"
-      aria-label={`Step ${step} of ${total}`}
+      aria-label={label ?? `Step ${step} of ${total}`}
       aria-valuemin={1}
       aria-valuemax={total}
       aria-valuenow={step}

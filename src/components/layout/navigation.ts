@@ -167,8 +167,8 @@ export const COMPOSER_HREF = "/feed#composer";
 
 export const DISCOVER_HREF = "/discover";
 
-/** The IRL line: city, activity, when and where, then who is free nearby. */
-export const IRL_HREF = "/irl";
+/** The Meetups area, where the line flow starts and ends. */
+export const IRL_HREF = "/irl/meetups";
 
 /** The real sessions list, which the rail labels Events. */
 export const EVENTS_HREF = "/events";
@@ -219,14 +219,16 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       match: "prefix",
     });
 
-    // IRL is its own flow (`/irl`) because its question is "who is free near
-    // me?", while Events is the scheduled meetups list. They share the queue
-    // data, not a route.
+    // IRL is its own flow because its question is "who is free near me?", while
+    // Events is the scheduled meetups list. They share the queue data, not a
+    // route. The link opens the Meetups area, and the item owns the whole
+    // `/irl` prefix, so My IRL and the Connection Game light it up too.
     items.push(
       {
         id: "irl",
         label: "IRL",
         href: IRL_HREF,
+        owns: "/irl",
         icon: MapPin,
         group: "personal",
         match: "prefix",
@@ -331,9 +333,11 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/connections", title: "Connections", exact: true },
   { path: "/connections/circles/join", title: "Join a circle" },
   { path: "/connections/circles", title: "Circle" },
+  { path: "/irl/meetups/line", title: "In line", exact: true },
+  { path: "/irl/meetups/city", title: "Choose a city", exact: true },
+  { path: "/irl/meetups", title: "Meetups" },
   { path: "/irl/line", title: "In line", exact: true },
   { path: "/irl/activities", title: "Activity" },
-  { path: "/irl/meetups", title: "Meetups" },
   { path: "/irl/my-activity", title: "My IRL", exact: true },
   { path: "/irl/connection-game", title: "Connection game", exact: true },
   { path: "/irl", title: "IRL", exact: true },
@@ -352,7 +356,23 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/onboarding", title: "Set up your profile" },
 ];
 
+/**
+ * The Meetups area has four screens with four names, and a prefix list cannot
+ * tell them apart: the grid, the city step, the activity and its three steps
+ * all live under one folder. This names them before the prefix list runs.
+ */
+function meetupsPageTitle(pathname: string): string | null {
+  if (pathname === "/irl/meetups") return "Meetups";
+  if (pathname === "/irl/meetups/line") return "In line";
+  if (pathname === "/irl/meetups/city") return "Choose a city";
+  if (pathname.startsWith("/irl/meetups/")) return "Activity";
+  return null;
+}
+
 export function pageTitleFor(pathname: string): string | null {
+  const meetups = meetupsPageTitle(pathname);
+  if (meetups) return meetups;
+
   const match = PAGE_TITLES.find((entry) =>
     entry.exact
       ? pathname === entry.path

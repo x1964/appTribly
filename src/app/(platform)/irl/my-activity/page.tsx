@@ -44,7 +44,7 @@ async function IrlMyActivityScreen() {
 
   return (
     <IrlFlowShell
-      backHref="/irl"
+      backHref="/irl/meetups"
       backLabel="Back to IRL"
       title="My IRL"
       subtitle="Your place in line and the meetups you are part of. An interest is not a booking."
@@ -60,7 +60,7 @@ async function IrlMyActivityScreen() {
             </p>
           </div>
           <Link
-            href="/irl"
+            href="/irl/meetups"
             className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
           >
             Change city
@@ -101,7 +101,7 @@ async function IrlMyActivityScreen() {
                 Say what you would like to do and when you are free. Tribly shows who else is
                 waiting for the same thing in your city.
               </p>
-              <ButtonLink href="/irl" size="sm" className={`${TOUCH_HEIGHT} mt-4`}>
+              <ButtonLink href="/irl/meetups" size="sm" className={`${TOUCH_HEIGHT} mt-4`}>
                 Find something to do
               </ButtonLink>
             </div>

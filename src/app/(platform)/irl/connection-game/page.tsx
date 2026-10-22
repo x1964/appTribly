@@ -46,7 +46,7 @@ async function IrlGameScreen({ searchParams }: PageProps) {
 
   return (
     <IrlFlowShell
-      backHref="/irl"
+      backHref="/irl/meetups"
       backLabel="Back to IRL"
       title="Connection game"
       subtitle="A room for people who are apart, and a card for people at the same table. The questions are the same; the answers stay in the room."

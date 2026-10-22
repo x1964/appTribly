@@ -143,14 +143,15 @@ settings tab. Everything is built on the same membership row.
 ### 4.6 Sessions, IRL meetups and the line
 
 There are two ways into real-world meeting. `/events` is **Events** (online and
-in person), the scheduled meetups list. `/irl` is the **hub** for in-person
-meeting: a member picks a city, sees the activity grid with the real number of
-people waiting, and can get in line (a plan for the next few days) or open a real
-meetup. The line asks which city, activity, days, times and areas work for them,
-and the database returns other members whose live line overlaps.
-`/events?format=in_person` remains the calendar lens on the same meetup model,
-reached from the hub, the activity screen and the IRL meetup routes. There is no
-second meetup table, route or participation path for scheduled meetups.
+in person), the scheduled meetups list. `/irl/meetups` is the **Meetups area**
+for in-person meeting: a member picks a city, sees the activity grid with the
+real number of people waiting, and can get in line (a plan for the next few
+days) or open a real meetup. The line asks which city, activity, days, times
+and areas work for them, and the database returns other members whose live line
+overlaps. `/events?format=in_person` remains the calendar lens on the same
+meetup model, reached from the grid, the activity screen and the meetup
+creation route. There is no second meetup table, route or participation path
+for scheduled meetups.
 
 | Capability | Criteria |
 | --- | --- |
@@ -163,16 +164,16 @@ second meetup table, route or participation path for scheduled meetups.
 | Search | A separate GET search form covers title, description, city, venue and host name, and keeps the active filters, view and month when it submits. |
 | Calendar export | `/events/calendar.ics?month=YYYY-MM` returns a valid RFC 5545 `.ics` for the exact UTC month and the same filters, built only from rows the caller may read. A month with no events disables the download instead of presenting an empty file as a success. |
 | Route names | `/events` owns the directory, `/events/[id]` the detail page and `/events/new` the form. `/events/create`, `/events/[id]/edit` and `/events/my-events` forward to them, and `/sessions` (with every path under it) forwards to `/events` with the filters, view and month preserved. `/events/[id]/edit` lands on the host-only inline edit panel and My Events on the existing Joined lens; there is no second directory, detail page or form. |
-| The line flow | City → activity → days → time of day (optional) → areas. The answers travel in the query string, so every step is a shareable URL and Back works. The final screen draws the city map and real area chips; "Get in line" writes one row per member. |
-| Activity screen | Each activity card opens `/irl/activities/[activity]?city=<city>`, which shows the activity's own sentence, the real number of other members waiting for it in that city, the viewer's saved line when it matches (with "Open my line", "Change when or where" and "Leave the line"), the real upcoming meetups, the safety card and the game. The card state is one of "You're in line", "Meetup available" (only when a real upcoming meetup exists) or "Join the queue"; when the queue table is missing the card says the line is not available rather than offering a join that would fail. |
+| The line flow | City → activity → days → time of day (optional) → areas. Every screen lives under `/irl/meetups`, and the answers travel in the query string, so every step is a shareable URL and Back works. The final screen draws the city map and real area chips; "Get in line" writes one row per member. |
+| Activity screen | Each activity card opens `/irl/meetups/[activity]?city=<city>`, which shows the activity's own sentence, the real number of other members waiting for it in that city, the viewer's saved line when it matches (with "Open my line", "Change when or where" and "Leave the line"), the real upcoming meetups, the safety card and the game. The card state is one of "You're in line", "Meetup available" (only when a real upcoming meetup exists) or "Join the queue"; when the queue table is missing the card says the line is not available rather than offering a join that would fail. |
 | Meetups on an activity screen | The next upcoming in-person meetups for that activity and area, soonest first, each with its real seat count and a join/leave control. They are the same `cowork_sessions` rows as `/events`, read through `v_cowork_session_listing`; joining goes through `join_cowork_session()`. "Host a meetup" opens the existing form with the activity and area prefilled. An empty list says no meetup is scheduled yet and offers hosting the first one. |
 | Connection game | `/irl/connection-game` is an optional conversation starter with two modes — **Together** for the people in the room, **On my own** for the minutes before — and original prompts only. Previous, Next and Shuffle are real controls; nothing is stored, no profile data is read and no permission is requested. Every prompt can be passed on, which the card states. |
 | My IRL | `/irl/my-activity` shows three real lists, scoped to the caller by RLS: the place in line (an **interest**, with "Open my line", "Change" and "Leave the line"), joined upcoming in-person meetups (a **confirmed seat**, with "Leave" to free it) and hosted upcoming meetups (the **organizer**, including a cancelled one, linking to its management controls). An empty list says so and offers the next real action; a failed read is an error, never an empty list. |
-| IRL meetup routes | `/irl/meetups`, `/irl/meetups/[id]` and `/irl/meetups/create` forward to `/events?format=in_person`, `/events/[id]` and `/events/new` with the activity and city preserved. They exist so IRL-shaped links resolve; the events system remains the only directory, detail and creation form. |
+| IRL meetup routes | `/irl/meetups/create` forwards to `/events/new`; an id under `/irl/meetups` that is not an activity forwards to `/events/[id]`. They exist so IRL-shaped links resolve; the events system remains the only directory, detail and creation form. |
 | One live place | A member has at most one live line row. Getting in line again upserts it and moves the place to the new plan; leaving deletes it. A row expires after 12 hours (`IRL_LINE_TTL_HOURS`) and stops counting, so a line is a plan for the next few days, not a permanent status. |
 | Matching | Same city, same activity, at least one shared area, at least one shared day, and overlapping time of day unless either side left time open. Private profiles and blocked pairs are excluded, the caller is never returned, and the list is capped at 24. The database function re-derives the caller from `auth.uid()`; no parameter can ask for somebody else's matches. |
 | Real counts only | The activity cards say how many *other* members are waiting in that city, and the day cards how many chose that day. A failed read says the count is unavailable instead of drawing a zero; a real zero says nobody is waiting yet. |
-| Waiting screen | "You're in line" shows the plan, the real matched members (name, avatar, shared area and days), a "Leave the line" action, "Invite friends" (native share or a copied `/irl` link) and a "Check now" refresh. The page re-reads every 20 seconds while visible; it says so rather than implying live presence. |
+| Waiting screen | "You're in line" shows the plan, the real matched members (name, avatar, shared area and days), a "Leave the line" action, "invite friends" (native share or a copied `/irl/meetups` link) and a "Check now" refresh. The page re-reads every 20 seconds while visible; it says so rather than implying live presence. |
 | Ordering | Upcoming meetups are soonest first; past and personal views are newest first. Ordering is deterministic by `(starts_at, id)`. |
 | Schedule validity | A session cannot start in the past or more than a year ahead, and cancelling a past session stays legal. |
 | Join / leave | Through `join_cowork_session()` / `leave_cowork_session()`. The session row is locked, so **capacity can never be oversold** even if two members join at once. Joining twice does not consume two seats; the database returns the same membership. |
@@ -315,8 +316,8 @@ then *Your communities* and *Feedback*.
 
 | Capability | Criteria |
 | --- | --- |
-| Desktop rail | `feed` ("Home") → `/feed`, `discover` ("Discovery") → `/discover`, `friends` ("Connections") → `/friends`, `irl` → `/irl`, `events` → `/events`, `messages` → `/messages`, plus the Account row for `/members/<own username>`. A destination is described once and every surface draws from that entry. |
-| IRL and Events | IRL is the in-person hub (`/irl`): city, activity, who is waiting, the line and the real meetups. Events is the scheduled meetups list (`/events`). They share a product question about meeting people, not a route or a table, and the IRL meetup routes redirect into `/events` rather than duplicating it. |
+| Desktop rail | `feed` ("Home") → `/feed`, `discover` ("Discovery") → `/discover`, `friends` ("Connections") → `/friends`, `irl` → `/irl/meetups`, `events` → `/events`, `messages` → `/messages`, plus the Account row for `/members/<own username>`. A destination is described once and every surface draws from that entry. |
+| IRL and Events | IRL is the in-person Meetups area (`/irl/meetups`): city, activity, who is waiting, the line and the real meetups. Events is the scheduled meetups list (`/events`). They share a product question about meeting people, not a route or a table, and the IRL meetup routes redirect into `/events` rather than duplicating it. |
 | Messages | The viewer's own communities that have a conversation to open, read from `v_tribe_listing` where `message_count > 0` and ordered by the newest message. Each row opens that community's chat. There is no direct-message inbox; the page never pretends there is one. |
 | Your communities | Up to four real active memberships from `v_tribe_listing`, each linking to its community; the section heading itself is a real link to `/tribes`. A member with no active membership gets a link to the directory, never an invented row. |
 | Feedback | A real private form at `/feedback`, backed by `product_feedback` (migration `0019`). The action re-derives the author from the session; the note is readable only by its author and the operator, and is never posted to the feed. The rail carries it on desktop and the top-bar account menu carries it on a phone. |

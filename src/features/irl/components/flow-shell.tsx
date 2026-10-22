@@ -1,30 +1,39 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { StepProgress } from "@/features/irl/components/step-progress";
+import { cn } from "@/lib/utils";
 
 /**
  * The shared frame of the IRL flow.
  *
  * The reference draws one calm, mint surface with a floating back control and a
- * centred question. Every step uses this frame, so the six screens read as one
- * journey instead of six unrelated pages. The frame is intentionally narrower
- * than the application shell: a decision screen should not compete with a feed.
+ * centred question. Every step uses this frame, so the screens read as one
+ * journey instead of a set of unrelated pages. The frame is intentionally
+ * narrower than the application shell: a decision screen should not compete
+ * with a feed.
+ *
+ * `narrow` tightens the column further for the screens that are one question
+ * and a list of cards, which is how the reference draws them.
  */
 export function IrlFlowShell({
   backHref,
   backLabel,
   step,
+  progressLabel,
   action,
   icon,
   title,
   subtitle,
   children,
   footer,
+  narrow,
 }: {
   backHref: string;
   backLabel: string;
   /** 1-3 on the three preference steps; omitted on the city/activity pickers. */
   step?: 1 | 2 | 3;
+  /** What the three progress marks mean on this screen. */
+  progressLabel?: string;
   /** A control that belongs in the top-right (for example "Leave the line"). */
   action?: ReactNode;
   /** The activity's glyph, when the step is about one activity. */
@@ -33,6 +42,8 @@ export function IrlFlowShell({
   subtitle?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** A tighter column, for the screens that are one question and a list. */
+  narrow?: boolean;
 }) {
   return (
     <div className="relative isolate min-h-[calc(100dvh-var(--shell-topbar-height)-var(--shell-bottom-nav-height))] overflow-hidden bg-brand-50">
@@ -41,13 +52,18 @@ export function IrlFlowShell({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_-8%,#b7f2d3_0%,rgba(183,242,211,0.45)_38%,transparent_72%)]"
       />
 
-      <div className="relative mx-auto flex w-full max-w-2xl flex-col px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
+      <div
+        className={cn(
+          "relative mx-auto flex w-full flex-col px-4 pb-16 pt-5 sm:px-6 sm:pt-8",
+          narrow ? "max-w-lg" : "max-w-2xl",
+        )}
+      >
         <div className="flex items-center justify-between gap-3">
           <BackControl href={backHref} label={backLabel} />
           {action}
         </div>
 
-        {step ? <StepProgress step={step} total={3} /> : null}
+        {step ? <StepProgress step={step} total={3} label={progressLabel} /> : null}
 
         {icon ? (
           <div aria-hidden="true" className="mt-6 text-center text-5xl leading-none drop-shadow-sm">

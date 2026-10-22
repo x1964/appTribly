@@ -5,11 +5,15 @@ import { isIrlDay, isIrlTime } from "@/features/irl/rules";
 /**
  * The IRL flow's URL state.
  *
- * The three questions after the activity - when, what time and where - are
- * separate screens because each is a different kind of decision, but they are
- * one plan. The answers travel in the query string until the member gets in
- * line, so every step is a shareable, refreshable URL and the browser's back
- * button works without any client-side store.
+ * The whole line flow lives under `/irl/meetups`: the activity grid, the city
+ * step, the activity screen, the three preference steps and the waiting screen.
+ * The answers travel in the query string until the member gets in line, so every
+ * step is a shareable, refreshable URL and the browser's back button works
+ * without any client-side store.
+ *
+ * The city is a query parameter everywhere, not a path segment: it is a filter
+ * on one journey, and a journey with the city in the path would need a second
+ * copy of every step for every city.
  */
 
 export type IrlStep = "when" | "time" | "where";
@@ -18,6 +22,9 @@ export type IrlStepState = {
   days: IrlDay[];
   times: IrlTime[];
 };
+
+/** The Meetups area: where the line flow starts and ends. */
+export const IRL_MEETUPS_HREF = "/irl/meetups";
 
 function list(value: string | string[] | undefined): string[] {
   const values = Array.isArray(value) ? value : value ? [value] : [];
@@ -37,7 +44,8 @@ export function parseIrlStep(params: RawSearchParams): IrlStepState {
  * A link to one step, carrying the answers already given.
  *
  * `days` and `times` are omitted from the URL when empty, so "any time" is the
- * absence of a preference rather than a magic value.
+ * absence of a preference rather than a magic value. The city is always
+ * present: every screen of the flow draws a city.
  */
 export function irlStepHref(
   city: string,
@@ -46,24 +54,33 @@ export function irlStepHref(
   state: IrlStepState = { days: [], times: [] },
 ): string {
   const params = new URLSearchParams();
+  params.set("city", city);
   if (state.days.length > 0) params.set("days", state.days.join(","));
   if (state.times.length > 0) params.set("times", state.times.join(","));
-  const query = params.toString();
-  return `/irl/${encodeURIComponent(city)}/${encodeURIComponent(activity)}/${step}${
-    query ? `?${query}` : ""
-  }`;
+  return `${IRL_MEETUPS_HREF}/${encodeURIComponent(activity)}/${step}?${params.toString()}`;
 }
 
 /**
- * The IRL hub, filtered to one city.
+ * The Meetups area for one city: the activity grid.
  *
  * The city is a query parameter rather than a path segment because it is a
- * filter on one screen, not a different screen: the hub keeps its heading, its
- * activity grid and its links while the city changes. `/irl/<city>` still exists
- * as a redirect for links written before this shape, so no bookmark breaks.
+ * filter on one screen, not a different screen: the grid keeps its heading,
+ * its cards and its links while the city changes.
  */
-export function irlCityHref(city: string): string {
-  return `/irl?city=${encodeURIComponent(city)}`;
+export function irlCityHref(city?: string | null): string {
+  if (!city) return IRL_MEETUPS_HREF;
+  return `${IRL_MEETUPS_HREF}?city=${encodeURIComponent(city)}`;
+}
+
+/**
+ * The city step: "Which city?"
+ *
+ * The current city travels with it so the screen can mark the one that is
+ * selected today, and so Back returns to the grid it came from.
+ */
+export function irlCityStepHref(city?: string | null): string {
+  if (!city) return `${IRL_MEETUPS_HREF}/city`;
+  return `${IRL_MEETUPS_HREF}/city?city=${encodeURIComponent(city)}`;
 }
 
 /**
@@ -72,9 +89,10 @@ export function irlCityHref(city: string): string {
  * this is the one link the grid needs.
  */
 export function irlActivityHref(city: string, activity: string): string {
-  return `/irl/activities/${encodeURIComponent(activity)}?city=${encodeURIComponent(city)}`;
+  return `${IRL_MEETUPS_HREF}/${encodeURIComponent(activity)}?city=${encodeURIComponent(city)}`;
 }
 
+/** The waiting screen: the member's place in line and the people in it. */
 export function irlLineHref(): string {
-  return "/irl/line";
+  return `${IRL_MEETUPS_HREF}/line`;
 }

@@ -102,7 +102,7 @@ export function PostCard({
             */}
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
               {post.authorUsername ? (
-                <span className="text-slate-400">@{post.authorUsername}</span>
+                <span className="text-slate-500">@{post.authorUsername}</span>
               ) : null}
 
               {/*

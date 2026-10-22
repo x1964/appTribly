@@ -64,7 +64,7 @@ export function DayPicker({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "inline-flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold",
+                  "inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg font-semibold",
                   selected ? "bg-brand-100 text-brand-900" : "bg-brand-50 text-brand-700",
                 )}
               >

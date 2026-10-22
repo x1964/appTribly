@@ -276,7 +276,7 @@ export default function LandingPage() {
               host, a public place and a time.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <ButtonLink href="/irl">Open IRL</ButtonLink>
+              <ButtonLink href="/irl/meetups">Open IRL</ButtonLink>
               <ButtonLink href="/events?format=in_person" variant="outline">
                 Browse meetups
               </ButtonLink>
