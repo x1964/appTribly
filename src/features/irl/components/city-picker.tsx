@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * grid with the city in the URL. That keeps the choice across visits and still
  * makes it a shareable link, and it works without client-side JavaScript.
  */
-export function CityPicker({ active }: { active: string }) {
+export function CityPicker({ active }: { active: string | null }) {
   return (
     <ul className="space-y-3">
       {IRL_CITIES.map((city) => {

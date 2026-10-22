@@ -32,18 +32,11 @@ function mapProfileDetail(row: Tables<"v_profile_detail">, viewerId: string | nu
     displayName: row.display_name,
     avatarUrl: avatarPublicUrl(row.avatar_path),
     bio: row.bio,
-    primaryRole: row.primary_role,
-    experienceLevel: row.experience_level,
     interests: row.interests,
     collaborationGoals: row.collaboration_goals,
     city: row.city,
-    portfolioUrl: row.portfolio_url,
-    githubUrl: row.github_url,
     visibility: row.profile_visibility,
     createdAt: row.created_at,
-    skillIds: row.skill_ids,
-    skillSlugs: row.skill_slugs,
-    skillNames: row.skill_names,
     isSelf: viewerId !== null && viewerId === row.id,
     // 0014. Absent on a database without the identity columns, where the view has
     // no such field at all: `select *` simply does not return it, so these are
@@ -140,7 +133,7 @@ export const getProfileByUsername = cache(
   },
 );
 
-/** The signed-in member's own profile, including the skill ids the picker needs. */
+/** The signed-in member's own profile detail. */
 export const getOwnProfileDetail = cache(async (): Promise<ProfileDetailResult> => {
   const viewerId = await getViewerUserId();
   if (!viewerId) return { status: "missing" };
@@ -171,20 +164,15 @@ export const getProfileSetupNudge = cache(async (): Promise<ProfileSetupNudge | 
   // query at all.
   if (onboardingCompleted) return null;
 
-  // One read, and only for a member who has not finished: the skill count is the
-  // one essential the `profiles` row cannot answer. A read that fails is not
+  // One read, and only for a member who has not finished. A read that fails is not
   // evidence that nothing has been filled in, so the card then states no number
-  // rather than an invented "0 of 6" (`profileSetupNudge` takes null for that).
+  // rather than an invented "0 of 2" (`profileSetupNudge` takes null for that).
   const own = await getOwnProfileDetail();
   const completeness =
     own.status === "found"
       ? profileCompleteness({
-          primaryRole: own.profile.primaryRole,
-          experienceLevel: own.profile.experienceLevel,
           bio: own.profile.bio,
           interests: own.profile.interests,
-          collaborationGoals: own.profile.collaborationGoals,
-          skillCount: own.profile.skillIds.length,
         })
       : null;
 

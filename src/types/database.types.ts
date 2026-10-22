@@ -329,7 +329,6 @@ export type Database = {
           city: string | null;
           location_text: string | null;
           capacity: number;
-          topic_tags: string[];
           status: string;
           cover_key: string | null;
           created_at: string;
@@ -347,7 +346,6 @@ export type Database = {
           city?: string | null;
           location_text?: string | null;
           capacity: number;
-          topic_tags?: string[];
           status?: string;
           cover_key?: string | null;
           created_at?: string;
@@ -365,7 +363,6 @@ export type Database = {
           city?: string | null;
           location_text?: string | null;
           capacity?: number;
-          topic_tags?: string[];
           status?: string;
           cover_key?: string | null;
           created_at?: string;
@@ -637,7 +634,6 @@ export type Database = {
           author_id: string;
           tribe_id: string | null;
           content: string;
-          topic_tags: string[];
           focus_duration_minutes: number | null;
           created_at: string;
           updated_at: string;
@@ -647,7 +643,6 @@ export type Database = {
           author_id: string;
           tribe_id?: string | null;
           content: string;
-          topic_tags?: string[];
           focus_duration_minutes?: number | null;
           created_at?: string;
           updated_at?: string;
@@ -657,7 +652,6 @@ export type Database = {
           author_id?: string;
           tribe_id?: string | null;
           content?: string;
-          topic_tags?: string[];
           focus_duration_minutes?: number | null;
           created_at?: string;
           updated_at?: string;
@@ -721,24 +715,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      profile_skills: {
-        Row: {
-          profile_id: string;
-          skill_id: string;
-          created_at: string;
-        };
-        Insert: {
-          profile_id: string;
-          skill_id: string;
-          created_at?: string;
-        };
-        Update: {
-          profile_id?: string;
-          skill_id?: string;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
       profiles: {
         Row: {
           id: string;
@@ -746,13 +722,9 @@ export type Database = {
           display_name: string;
           avatar_path: string | null;
           bio: string | null;
-          primary_role: string;
-          experience_level: string | null;
           interests: string[];
           collaboration_goals: string[];
           city: string | null;
-          portfolio_url: string | null;
-          github_url: string | null;
           profile_visibility: string;
           onboarding_completed_at: string | null;
           occupation: string | null;
@@ -768,13 +740,9 @@ export type Database = {
           display_name: string;
           avatar_path?: string | null;
           bio?: string | null;
-          primary_role?: string;
-          experience_level?: string | null;
           interests?: string[];
           collaboration_goals?: string[];
           city?: string | null;
-          portfolio_url?: string | null;
-          github_url?: string | null;
           profile_visibility?: string;
           onboarding_completed_at?: string | null;
           occupation?: string | null;
@@ -790,13 +758,9 @@ export type Database = {
           display_name?: string;
           avatar_path?: string | null;
           bio?: string | null;
-          primary_role?: string;
-          experience_level?: string | null;
           interests?: string[];
           collaboration_goals?: string[];
           city?: string | null;
-          portfolio_url?: string | null;
-          github_url?: string | null;
           profile_visibility?: string;
           onboarding_completed_at?: string | null;
           occupation?: string | null;
@@ -865,30 +829,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      skills: {
-        Row: {
-          id: string;
-          slug: string;
-          name: string;
-          category: string;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          slug: string;
-          name: string;
-          category: string;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          slug?: string;
-          name?: string;
-          category?: string;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
       tribe_memberships: {
         Row: {
           tribe_id: string;
@@ -953,8 +893,6 @@ export type Database = {
           title: string;
           summary: string;
           status: string;
-          repo_url: string | null;
-          tech_tags: string[];
           owner_id: string;
           created_by: string;
           created_at: string;
@@ -966,8 +904,6 @@ export type Database = {
           title: string;
           summary: string;
           status?: string;
-          repo_url?: string | null;
-          tech_tags?: string[];
           owner_id: string;
           created_by: string;
           created_at?: string;
@@ -979,8 +915,6 @@ export type Database = {
           title?: string;
           summary?: string;
           status?: string;
-          repo_url?: string | null;
-          tech_tags?: string[];
           owner_id?: string;
           created_by?: string;
           created_at?: string;
@@ -1037,7 +971,6 @@ export type Database = {
           name: string;
           description: string;
           category: string;
-          tags: string[];
           visibility: string;
           owner_id: string;
           created_at: string;
@@ -1049,7 +982,6 @@ export type Database = {
           name: string;
           description: string;
           category: string;
-          tags?: string[];
           visibility?: string;
           owner_id: string;
           created_at?: string;
@@ -1061,7 +993,6 @@ export type Database = {
           name?: string;
           description?: string;
           category?: string;
-          tags?: string[];
           visibility?: string;
           owner_id?: string;
           created_at?: string;
@@ -1193,7 +1124,6 @@ export type Database = {
           format: string;
           location_text: string | null;
           capacity: number;
-          topic_tags: string[];
           status: string;
           created_at: string;
           updated_at: string;
@@ -1220,7 +1150,6 @@ export type Database = {
           other_username: string | null;
           other_display_name: string | null;
           other_avatar_path: string | null;
-          other_primary_role: string | null;
           last_message_id: string | null;
           last_message_body: string | null;
           last_message_sender_id: string | null;
@@ -1256,8 +1185,6 @@ export type Database = {
           member_id: string;
           username: string;
           display_name: string;
-          primary_role: string;
-          experience_level: string | null;
           city: string | null;
           bio: string | null;
           avatar_path: string | null;
@@ -1295,7 +1222,6 @@ export type Database = {
           author_username: string;
           author_display_name: string;
           author_avatar_path: string | null;
-          author_primary_role: string;
           is_author: boolean;
         };
         Relationships: [];
@@ -1306,15 +1232,12 @@ export type Database = {
           author_id: string;
           tribe_id: string | null;
           content: string;
-          topic_tags: string[];
           created_at: string;
           updated_at: string;
           is_edited: boolean;
           author_username: string | null;
           author_display_name: string | null;
           author_avatar_path: string | null;
-          author_primary_role: string | null;
-          author_experience_level: string | null;
           author_city: string | null;
           tribe_slug: string | null;
           tribe_name: string | null;
@@ -1323,7 +1246,6 @@ export type Database = {
           is_liked: boolean;
           is_bookmarked: boolean;
           is_author: boolean;
-          tag_matches: number;
           in_viewer_tribe: boolean;
           focus_duration_minutes: number | null;
           is_followed_author: boolean;
@@ -1335,13 +1257,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      v_post_topic_counts: {
-        Row: {
-          slug: string;
-          post_count: number;
-        };
-        Relationships: [];
-      };
       v_profile_detail: {
         Row: {
           id: string;
@@ -1349,20 +1264,13 @@ export type Database = {
           display_name: string;
           avatar_path: string | null;
           bio: string | null;
-          primary_role: string;
-          experience_level: string | null;
           interests: string[];
           collaboration_goals: string[];
           city: string | null;
-          portfolio_url: string | null;
-          github_url: string | null;
           profile_visibility: string;
           onboarding_completed_at: string | null;
           created_at: string;
           updated_at: string;
-          skill_ids: string[];
-          skill_slugs: string[];
-          skill_names: string[];
           is_followed_by_viewer: boolean;
           follower_count: number;
           following_count: number;
@@ -1381,18 +1289,11 @@ export type Database = {
           display_name: string;
           avatar_path: string | null;
           bio: string | null;
-          primary_role: string;
-          experience_level: string | null;
           interests: string[];
           collaboration_goals: string[];
           city: string | null;
-          portfolio_url: string | null;
-          github_url: string | null;
           created_at: string;
           updated_at: string;
-          skill_slugs: string[];
-          skill_names: string[];
-          shared_skills: number;
           shared_goals: number;
           friendship_status: string;
           shared_interests: number;
@@ -1408,8 +1309,6 @@ export type Database = {
           username: string;
           display_name: string;
           avatar_path: string | null;
-          primary_role: string;
-          experience_level: string | null;
         };
         Relationships: [];
       };
@@ -1434,7 +1333,6 @@ export type Database = {
           name: string;
           description: string;
           category: string;
-          tags: string[];
           visibility: string;
           owner_id: string;
           created_at: string;
@@ -1461,8 +1359,6 @@ export type Database = {
           username: string;
           display_name: string;
           avatar_path: string | null;
-          primary_role: string;
-          experience_level: string | null;
           city: string | null;
         };
         Relationships: [];
@@ -1489,8 +1385,6 @@ export type Database = {
           title: string;
           summary: string;
           status: string;
-          repo_url: string | null;
-          tech_tags: string[];
           owner_id: string;
           created_by: string;
           created_at: string;
@@ -1907,10 +1801,6 @@ export type Database = {
         Args: { p_kind: string; p_items: Json };
         Returns: number;
       };
-      set_profile_skills: {
-        Args: { p_skill_ids: string[] };
-        Returns: number;
-      };
       set_tribe_member_role: {
         Args: { p_tribe_id: string; p_user_id: string; p_role: string };
         Returns: undefined;
@@ -1938,10 +1828,6 @@ export type Database = {
       username_available: {
         Args: { candidate: string };
         Returns: boolean;
-      };
-      viewer_skill_tag_matches: {
-        Args: { p_tags: string[] };
-        Returns: number;
       };
       withdraw_tribe_invitation: {
         Args: { p_tribe_id: string; p_user_id: string };

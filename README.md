@@ -1,11 +1,11 @@
 # Tribly
 
-**Find your people. Build your skills. Grow together.**
+**Find your people. Share what you love. Grow together.**
 
-Tribly is a platform for professional technology communities and peer
-collaboration. Members discover each other by the skills and goals they share,
-join small focused **tech tribes**, run time-boxed **coworking sessions**, and
-share what they are building in the **community feed**.
+Tribly is a platform for interest-based communities and real-world
+connection. Members discover each other by the interests and goals they share,
+join small focused **communities**, show up to **meetups**, and share what they
+are into in the **community feed**.
 
 Built with Next.js (App Router), React, strict TypeScript, Tailwind CSS and
 Supabase (PostgreSQL + Auth + Row Level Security).
@@ -37,15 +37,15 @@ Set up the database (migrations, seed data, local stack) in
 | Marketing landing page | ✅ |
 | Auth: sign up, sign in, sign out, password recovery, protected routes | ✅ |
 | Google sign-up and sign-in, next to the email and password form | ⚠️ Needs the Google provider switched on in the Supabase project (see [`docs/SETUP.md`](./docs/SETUP.md), section 5) |
-| Onboarding and editable profiles (skills from a curated catalogue, visibility) | ✅ |
+| Onboarding and editable profiles (interests from a curated catalogue, visibility) | ✅ |
 | Member profile pictures: upload, replace, remove, and shown wherever the member appears | ⚠️ Needs migration `0005` applied to the database (see below) |
-| Discovery: filters, pagination, transparent shared-skill / shared-goal ranking | ✅ |
-| Tech tribes: create, join, private-tribe requests, moderation, ownership transfer | ✅ |
+| Discovery: filters, pagination, transparent shared-interest / shared-goal ranking | ✅ |
+| Communities: create, join, private-community requests, moderation, ownership transfer | ✅ |
 | Tribe workspace: invitation-only tribes and invitations, tribe chat with live updates, projects, a task board | ⚠️ Needs migration `0007` applied to the database (see below) |
 | Coworking sessions: host, capacity-safe join/leave, participant list, restricted meeting link | ✅ |
 | Trust & safety: blocking (mutually enforced) and private reporting | ✅ |
 | Dashboard aggregating your tribes, sessions and members to meet | ✅ |
-| Community feed: Global / Egypt / Alexandria / Communities / Friends / Just You views, composer, topics, likes, private bookmarks, comments, edit/delete, reporting | ⚠️ Needs migrations `0004` and `0018` applied to the database (see below) |
+| Community feed: Global / Egypt / Alexandria / Communities / Friends / Just You views, composer, likes, private bookmarks, comments, edit/delete, reporting | ⚠️ Needs migrations `0004` and `0018` applied to the database (see below) |
 | Following a member (one-way; it no longer scopes the feed) | ⚠️ Needs migration `0009` applied to the database (see below) |
 | Notifications: a bell in the top navbar, an unread count, and one row per follow, like, comment, friend request, friend acceptance and tribe invitation | ⚠️ Needs migration `0010` applied to the database (see below) |
 | Friends: ask, accept, decline, withdraw, remove, and a `/friends` screen for your own friends and requests | ⚠️ Needs migration `0011` applied to the database (see below) |
@@ -103,7 +103,7 @@ npx supabase db push
    interface reads it through, and it appends a follow column to
    `v_profile_detail` and `v_post_feed`. It is additive and safe on a live project
    — `create or replace view` keeps the granted privileges. Until it is applied,
-   `/members/<username>` says the database needs the update instead of drawing a
+   `/<username>` says the database needs the update instead of drawing a
    follow control (the profile read reports no follow columns at all, so nothing
    renders a zeroed count), while the feed no longer reads a follow column and
    keeps loading.
@@ -182,8 +182,12 @@ supabase/
                 # 0011 friendship, 0012 Google profile names,
                 # 0013 favourites, 0014 profile identity,
                 # 0015 interest communities, 0016 interest catalogue,
-                # 0017 collaboration goals, 0018 feed author country
-  seed.sql      # curated skill catalogue
+                # 0017 collaboration goals, 0018 feed author country,
+                # 0019 feedback, 0020 circles, 0021 direct messages,
+                # 0022 circles workspace, 0023-0030 IRL and meetups,
+                # 0031 removal of the technology catalogue,
+                # 0032 the short profile address and its reserved names
+  seed.sql      # empty; the technology catalogue retired in 0031 was its only content
   seed.demo.sql # optional local-only demo content
 tests/          # unit + integration
 ```

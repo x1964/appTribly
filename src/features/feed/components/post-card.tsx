@@ -14,17 +14,18 @@ import { POST_AUDIENCE_LABEL } from "@/lib/constants";
 import { requestTime } from "@/lib/request-time";
 import type { PostCommentsResult } from "@/features/feed/queries";
 import type { FeedPost } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * One post in the feed.
  *
- * Everything it shows comes from the row: the author, the real like and comment
- * counts, the real topic tags. There is no engagement placeholder and no
- * "sponsored" slot. A missing author (a profile the viewer may not read) is shown
- * as such instead of being silently dropped.
+ * Everything it shows comes from the row: the author and the real like and
+ * comment counts. There is no engagement placeholder and no "sponsored" slot. A
+ * missing author (a profile the viewer may not read) is shown as such instead of
+ * being silently dropped.
  *
  * The byline is the name plus the handle, time and audience pill. It deliberately
- * does not restate the author's role or city on every post — those belong on the
+ * does not restate the author's city on every post — that belongs on the
  * profile — so the feed stays scannable and a post never turns into a résumé.
  *
  * The green "Everyone" badge is the post's audience. Every feed post is visible
@@ -40,19 +41,16 @@ import type { FeedPost } from "@/types/domain";
  */
 export function PostCard({
   post,
-  tagLabels,
   detail = false,
   comments,
 }: {
   post: FeedPost;
-  /** Catalogue slug → human name, so a tag reads "Next.js" rather than "nextjs". */
-  tagLabels?: Map<string, string>;
   detail?: boolean;
   /** Comments already read by the page. Omit on a feed, where they are not. */
   comments?: PostCommentsResult;
 }) {
   const authorName = post.authorDisplayName ?? post.authorUsername ?? "A member";
-  const authorHref = post.authorUsername ? `/members/${post.authorUsername}` : null;
+  const authorHref = post.authorUsername ? profileHref(post.authorUsername) : null;
   const Heading = detail ? "h1" : "h2";
 
   /**
@@ -158,23 +156,6 @@ export function PostCard({
             createdAt={post.createdAt}
             durationMinutes={post.focusDurationMinutes}
           />
-        ) : null}
-
-        {post.topicTags.length > 0 ? (
-          <ul className="mt-3 flex flex-wrap gap-1.5">
-            {post.topicTags.map((tag) => (
-              <li key={tag}>
-                <Link
-                  href={`/feed?tag=${encodeURIComponent(tag)}`}
-                  className="inline-flex rounded-full transition-colors hover:bg-brand-100"
-                >
-                  <Badge tone="brand" className="transition-colors">
-                    {tagLabels?.get(tag) ?? tag}
-                  </Badge>
-                </Link>
-              </li>
-            ))}
-          </ul>
         ) : null}
 
         {/*

@@ -37,8 +37,6 @@ import {
   sessionStateLabel,
   type SessionState,
 } from "@/features/sessions/rules";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import { requestTime } from "@/lib/request-time";
 import { sessionCategoryLabel, sessionFormatLabel } from "@/lib/labels";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
@@ -52,6 +50,7 @@ import { Skeleton } from "@/components/ui/feedback";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import type { RawSearchParams } from "@/features/discovery/filters";
+import { profileHref } from "@/lib/username";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
@@ -95,10 +94,9 @@ async function SessionScreen({
   const session = await getSessionById(id);
   if (!session) notFound();
 
-  const [participants, meetingUrl, catalogue] = await Promise.all([
+  const [participants, meetingUrl] = await Promise.all([
     getSessionParticipants(session.id),
     getSessionMeetingUrl(session.id),
-    getSkillCatalogue(),
   ]);
 
   const feedback = productFeedbackFromSearchParams(query);
@@ -211,7 +209,7 @@ async function SessionScreen({
             <div className="min-w-0">
               <p className="text-xs text-slate-500">Hosted by</p>
               <Link
-                href={`/members/${session.hostUsername}`}
+                href={profileHref(session.hostUsername)}
                 className="font-medium text-brand-800 underline-offset-2 hover:underline"
                 dir="auto"
               >
@@ -282,16 +280,6 @@ async function SessionScreen({
             )}
           </div>
         </div>
-
-        {session.topicTags.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-4">
-            {session.topicTags.map((tag) => (
-              <Badge key={tag} tone="brand">
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
 
         <div className="border-t border-slate-100 pt-4">
           {isOnline ? (
@@ -390,7 +378,6 @@ async function SessionScreen({
             <SessionForm
               mode="edit"
               sessionId={session.id}
-              topicGroups={groupSkillsByCategory(catalogue)}
               submitLabel="Save changes"
               defaults={{
                 title: session.title,
@@ -402,7 +389,6 @@ async function SessionScreen({
                 city: session.city ?? "",
                 locationText: session.locationText ?? "",
                 capacity: session.capacity,
-                topicTags: session.topicTags,
                 coverKey: session.coverKey ?? "",
                 meetingUrl: "",
               }}

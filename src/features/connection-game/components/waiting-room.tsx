@@ -17,6 +17,7 @@ import type { ConnectionGameRoom } from "@/features/connection-game/types";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { profileHref } from "@/lib/username";
 
 /**
  * The waiting room.
@@ -74,7 +75,7 @@ export function ConnectionGameWaitingRoom({
             </p>
             {room.host.username ? (
               <Link
-                href={`/members/${room.host.username}`}
+                href={profileHref(room.host.username)}
                 className="font-medium text-slate-900 underline-offset-2 hover:underline"
                 dir="auto"
               >

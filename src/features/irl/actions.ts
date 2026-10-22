@@ -159,6 +159,7 @@ export async function selectIrlCityAction(formData: FormData): Promise<void> {
   cookieStore.set(IRL_CITY_COOKIE, city.value, options);
   cookieStore.set(IRL_LOCATION_PROMPT_COOKIE, IRL_LOCATION_PROMPT_DISMISSED, options);
 
+  revalidatePath("/irl", "layout");
   revalidatePath("/irl/meetups", "layout");
   redirect(irlCityHref(city.value));
 }
@@ -188,6 +189,7 @@ export async function rememberIrlCityAction(
   cookieStore.set(IRL_CITY_COOKIE, nearest.city.value, options);
   cookieStore.set(IRL_LOCATION_PROMPT_COOKIE, IRL_LOCATION_PROMPT_DISMISSED, options);
 
+  revalidatePath("/irl", "layout");
   revalidatePath("/irl/meetups", "layout");
 
   return {
@@ -202,8 +204,9 @@ export async function rememberIrlCityAction(
  * "Not now" on the first-visit prompt.
  *
  * Remembered so the question is not asked on every visit. It does not choose a
- * city: the grid keeps resolving one from the line, the profile or the first
- * supported city, and the city line above the grid is still there to change it.
+ * city: the hub keeps resolving one from the URL, the cookie, the line or the
+ * profile, and when none of those names a city it shows the inline chooser
+ * instead of assuming one.
  */
 export async function dismissIrlLocationPromptAction(): Promise<void> {
   const cookieStore = await cookies();

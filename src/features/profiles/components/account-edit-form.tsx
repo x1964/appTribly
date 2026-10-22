@@ -29,7 +29,7 @@ const COUNTRY_OPTIONS = COUNTRIES.map((country) => ({
   label: country.name,
 }));
 
-const BIO_HINT = "A line or two about what you build and what you are looking for.";
+const BIO_HINT = "A line or two about yourself and what you would love to find here.";
 const BIRTH_DATE_HINT = "Used to show your zodiac sign. Your date of birth is never shown.";
 const OCCUPATION_HINT = "What you do, shown beside your name on your profile.";
 const CITY_HINT = "A city or general area only — never a full private address.";
@@ -45,7 +45,7 @@ const CITY_HINT = "A city or general area only — never a full private address.
  *
  * The fields here are the ones this screen shows and no others. Save goes through
  * `saveAccountProfileAction`, which writes exactly these columns, so this page can
- * never blank the professional profile (role, skills, links, visibility) that
+ * never blank the collaboration goals, location or visibility that
  * /settings/profile owns.
  */
 export function AccountEditForm({

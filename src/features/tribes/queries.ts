@@ -33,7 +33,6 @@ function mapTribe(row: Tables<"v_tribe_listing">): TribeSummary {
     name: row.name,
     description: row.description,
     category: row.category,
-    tags: row.tags,
     visibility: row.visibility,
     memberCount: row.member_count,
     pendingRequestCount: row.pending_request_count,
@@ -61,7 +60,6 @@ export async function searchTribes(filters: TribeFilters): Promise<TribeSearchRe
   }
 
   if (filters.category) query = query.eq("category", filters.category);
-  if (filters.tags.length > 0) query = query.overlaps("tags", filters.tags);
 
   // The viewer's own membership is already resolved on the view.
   if (filters.membership === "joined") {
@@ -292,8 +290,6 @@ export const getTribeMembers = cache(async (tribeId: string): Promise<TribeMembe
       avatarUrl: avatarPublicUrl(row.avatar_path),
       role: row.role,
       status: row.status,
-      primaryRole: row.primary_role,
-      experienceLevel: row.experience_level,
       city: row.city,
       joinedAt: row.joined_at,
     }),

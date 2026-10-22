@@ -11,7 +11,7 @@ import type { RawSearchParams } from "@/features/discovery/filters";
  * The download is a server read through the same RLS client as the page, so it
  * can only contain rows the signed-in member may already see. The scope is the
  * exact UTC month (a file has no reader to ask about a time zone) and the same
- * search/format/activity/area/topics/relationship filters the page was using.
+ * search/format/activity/area/relationship filters the page was using.
  *
  * An empty result is a valid VCALENDAR with no VEVENTs, not an invented event;
  * the page disables the control when the displayed month has no events.

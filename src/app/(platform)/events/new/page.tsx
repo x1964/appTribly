@@ -3,8 +3,6 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { SessionForm } from "@/features/sessions/components/session-form";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import { SESSION_CAPACITY, SESSION_CATEGORIES, SESSION_CITY_LENGTH } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
@@ -41,8 +39,6 @@ async function NewSessionScreen({ searchParams }: { searchParams: SearchParams }
   const viewer = await requireViewer("/events/new");
   if (viewer.status === "setup-required") return <SetupNotice area="Hosting a meetup" />;
 
-  const catalogue = await getSkillCatalogue();
-
   // `IRL → Host a meetup` links here with `format=in_person`; the general
   // "Host an event" link opens the online default. A category in the URL is
   // honoured so a chip can preselect it, but only a real catalogue value.
@@ -77,7 +73,7 @@ async function NewSessionScreen({ searchParams }: { searchParams: SearchParams }
         <p className="mt-1 text-slate-600">
           {irl
             ? "Pick a public place, say what you will do, and open a few seats. Members join until the seats run out or the meetup starts."
-            : "Pick a time, say what you will work on, and open a few seats. Members join until the seats run out or the session starts."}
+            : "Pick a time, say what you will do, and open a few seats. Members join until the seats run out or the session starts."}
         </p>
       </div>
 
@@ -97,7 +93,6 @@ async function NewSessionScreen({ searchParams }: { searchParams: SearchParams }
         <CardContent className="pt-5">
           <SessionForm
             mode="create"
-            topicGroups={groupSkillsByCategory(catalogue)}
             submitLabel={irl ? "Schedule meetup" : "Schedule event"}
             defaults={{
               title: "",
@@ -111,7 +106,6 @@ async function NewSessionScreen({ searchParams }: { searchParams: SearchParams }
               city: irl ? suggestedCity : "",
               locationText: "",
               capacity: SESSION_CAPACITY.defaultValue,
-              topicTags: [],
               coverKey: "",
               meetingUrl: "",
             }}

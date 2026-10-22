@@ -31,7 +31,7 @@ import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { cn } from "@/lib/utils";
 
 /**
- * The developer focus timer.
+ * The focus timer.
  *
  * A disclosure, not an ARIA menu: a trigger plus a small panel. The *state*
  * lives in `@/features/focus/store`, so this component can be mounted twice —

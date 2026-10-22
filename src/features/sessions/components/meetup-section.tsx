@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { CalendarPlus, Sparkles } from "lucide-react";
 import { MeetupCard } from "@/features/sessions/components/meetup-card";
 import { MeetupSectionShell } from "@/features/sessions/components/meetup-section-shell";
 import type { MeetupRead } from "@/features/sessions/queries";
 import { Alert } from "@/components/ui/alert";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback";
 
 /**
  * The feed's Meetups section.
@@ -18,8 +15,9 @@ import { EmptyState } from "@/components/ui/feedback";
  *
  * A failed read is reported as a failure, not as an empty section: "no meetups"
  * is a real product statement and must not be the silent outcome of an error.
- * An empty but successful read gets an honest empty state with the one action
- * that changes it.
+ * A successful read with no eligible meetups renders **nothing at all** — no
+ * heading, no count, no "See all"/"Hide" and no empty state. The feed has other
+ * sections to show; an empty Meetups block would only take their space.
  */
 export function MeetupSection({ result }: { result: MeetupRead }) {
   if (result.failed) {
@@ -32,45 +30,28 @@ export function MeetupSection({ result }: { result: MeetupRead }) {
     );
   }
 
+  if (result.total === 0 || result.items.length === 0) return null;
+
   return (
     <MeetupSectionShell count={result.total}>
-      {result.items.length === 0 ? (
-        <EmptyState
-          className="rounded-2xl border-solid border-slate-200 bg-white py-10"
-          icon={
-            <span className="flex size-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-200">
-              <CalendarPlus aria-hidden="true" className="size-5" />
-            </span>
-          }
-          title="No meetups scheduled yet"
-          description="Put a plan on the calendar and it will appear here for everyone nearby. Only scheduled, upcoming in-person meetups are listed."
-          action={
-            <ButtonLink href="/irl/meetups/create">
-              <Sparkles aria-hidden="true" className="size-4" />
-              Host a meetup
-            </ButtonLink>
-          }
-        />
-      ) : (
-        <ul
-          role="list"
-          className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
-        >
-          {result.items.map((meetup) => (
-            <li
-              key={meetup.id}
-              className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]"
-            >
-              <MeetupCard
-                meetup={meetup}
-                sizes="(max-width: 640px) 78vw, 19rem"
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul
+        role="list"
+        className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
+      >
+        {result.items.map((meetup) => (
+          <li
+            key={meetup.id}
+            className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]"
+          >
+            <MeetupCard
+              meetup={meetup}
+              sizes="(max-width: 640px) 78vw, 19rem"
+            />
+          </li>
+        ))}
+      </ul>
 
-      {result.items.length > 0 && result.total > result.items.length ? (
+      {result.total > result.items.length ? (
         <p className="text-xs text-slate-500">
           Showing the next {result.items.length} of {result.total} upcoming meetups.{" "}
           <Link

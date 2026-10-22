@@ -18,8 +18,6 @@ import {
 } from "@/features/feed/schemas";
 import { getPostComments } from "@/features/feed/queries";
 import { postImageObjectPath, isMissingPostImagesError } from "@/features/feed/rules";
-import { resolveSkillSlugs } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import {
   collectFieldErrors,
   errorState,
@@ -231,13 +229,6 @@ export async function createPostAction(
   if (!parsed.success) return invalid(parsed.error);
 
   const input = parsed.data;
-  const catalogue = await getSkillCatalogue();
-  const topics = resolveSkillSlugs(catalogue, input.topicTags);
-  if (!topics) {
-    return fieldErrorState({
-      topicTags: "One of the selected topics is not in the skill catalogue. Pick them again.",
-    });
-  }
 
   const files = postImageFiles(formData);
   const images = validatePostImages(files);
@@ -271,7 +262,6 @@ export async function createPostAction(
     .insert({
       author_id: userId,
       content: input.content,
-      topic_tags: topics.slugs,
       tribe_id: input.tribeId,
       focus_duration_minutes: input.focusMinutes,
     })
@@ -331,13 +321,6 @@ export async function updatePostAction(
   if (!parsed.success) return invalid(parsed.error);
 
   const input = parsed.data;
-  const catalogue = await getSkillCatalogue();
-  const topics = resolveSkillSlugs(catalogue, input.topicTags);
-  if (!topics) {
-    return fieldErrorState({
-      topicTags: "One of the selected topics is not in the skill catalogue. Pick them again.",
-    });
-  }
 
   const files = postImageFiles(formData);
   const images = validatePostImages(files);
@@ -401,7 +384,6 @@ export async function updatePostAction(
     .from("posts")
     .update({
       content: input.content,
-      topic_tags: topics.slugs,
       tribe_id: input.tribeId,
     })
     .eq("id", postId.data)

@@ -1,6 +1,7 @@
 import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/constants";
 import { circlePath } from "@/features/circles/rules";
 import { FRIEND_REQUESTS_HREF } from "@/features/friends/rules";
+import { profileHref } from "@/lib/username";
 
 /**
  * Notification rules.
@@ -82,7 +83,7 @@ export function notificationPath(item: {
   switch (item.kind) {
     case "follow":
     case "friend_accepted":
-      return `/members/${item.actorUsername}`;
+      return profileHref(item.actorUsername);
     case "friend_request":
       return FRIEND_REQUESTS_HREF;
     case "post_like":

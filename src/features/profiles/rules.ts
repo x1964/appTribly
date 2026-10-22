@@ -14,12 +14,8 @@ import type { ProfileDetail, ProfileRow } from "@/types/domain";
  * loaded profile to the editor's default values.
  */
 export type CompletenessInput = {
-  primaryRole: string;
-  experienceLevel: string | null;
   bio: string | null;
   interests: string[];
-  collaborationGoals: string[];
-  skillCount: number;
 };
 
 export type Completeness = {
@@ -35,12 +31,8 @@ export type Completeness = {
  *
  * Tribly is interest-first, so the completeness rule is too: what makes a profile
  * useful to other members is what this person loves and a sentence about them.
- * A role, an experience level, skills and collaboration goals are welcome extras
- * — they stay on the professional editor — but none of them is required to finish
- * onboarding or to be discovered, because nobody should have to claim a job title
- * to belong here. `primaryRole`, `experienceLevel`, `collaborationGoals` and
- * `skillCount` are still passed in by the callers (they draw the profile banner
- * and the nudge), and are deliberately not counted.
+ * Nothing else is required to finish onboarding or to be discovered, because
+ * nobody should have to claim a job title to belong here.
  */
 export function profileCompleteness(input: CompletenessInput): Completeness {
   const checks: Array<{ label: string; done: boolean }> = [
@@ -64,19 +56,11 @@ export function profileCompleteness(input: CompletenessInput): Completeness {
 }
 
 export function completenessFromProfile(
-  profile: Pick<
-    ProfileRow,
-    "primary_role" | "experience_level" | "bio" | "interests" | "collaboration_goals"
-  >,
-  skillCount: number,
+  profile: Pick<ProfileRow, "bio" | "interests">,
 ): Completeness {
   return profileCompleteness({
-    primaryRole: profile.primary_role,
-    experienceLevel: profile.experience_level,
     bio: profile.bio,
     interests: profile.interests,
-    collaborationGoals: profile.collaboration_goals,
-    skillCount,
   });
 }
 
@@ -114,7 +98,7 @@ export type ProfileSetupNudge = {
   href: string;
   /**
    * The same progress the onboarding checklist draws, or null when the profile
-   * could not be read. Null rather than zeroed: "0 of 6" is a claim about the
+   * could not be read. Null rather than zeroed: "0 of 2" is a claim about the
    * member, and a failed read is not evidence for it.
    */
   progress: { completed: number; total: number; percent: number } | null;
@@ -133,7 +117,7 @@ export type ProfileSetupNudge = {
  * A `null` completeness means the profile detail could not be read — which is not
  * the same as an empty profile. The card is still shown (the caller only asks
  * with a real reason to nudge) and simply makes no numeric claim, rather than
- * drawing an invented "0 of 6".
+ * drawing an invented "0 of 2".
  */
 export function profileSetupNudge({
   onboardingCompleted,
@@ -166,15 +150,9 @@ export type ProfileFormDefaults = {
   displayName: string;
   username: string;
   bio: string;
-  primaryRole: string;
-  experienceLevel: string;
   interests: string[];
   collaborationGoals: string[];
-  /** Catalogue slugs, which is what the picker submits. */
-  skills: string[];
   city: string;
-  portfolioUrl: string;
-  githubUrl: string;
   profileVisibility: string;
 };
 
@@ -183,14 +161,9 @@ export function profileFormDefaults(profile: ProfileDetail): ProfileFormDefaults
     displayName: profile.displayName,
     username: profile.username,
     bio: profile.bio ?? "",
-    primaryRole: profile.primaryRole,
-    experienceLevel: profile.experienceLevel ?? "",
     interests: profile.interests,
     collaborationGoals: profile.collaborationGoals,
-    skills: profile.skillSlugs,
     city: profile.city ?? "",
-    portfolioUrl: profile.portfolioUrl ?? "",
-    githubUrl: profile.githubUrl ?? "",
     profileVisibility: profile.visibility,
   };
 }
@@ -200,14 +173,9 @@ export const EMPTY_PROFILE_FORM: ProfileFormDefaults = {
   displayName: "",
   username: "",
   bio: "",
-  primaryRole: "other",
-  experienceLevel: "",
   interests: [],
   collaborationGoals: [],
-  skills: [],
   city: "",
-  portfolioUrl: "",
-  githubUrl: "",
   profileVisibility: "public",
 };
 
@@ -253,8 +221,8 @@ export function isAccountGender(value: string | null | undefined): value is Acco
 /**
  * The raw `profiles` row in the account editor's shape.
  *
- * Deliberately not `profileFormDefaults`: that one feeds the full professional
- * editor, which owns role, skills, links and visibility. The account editor
+ * Deliberately not `profileFormDefaults`: that one feeds the profile editor,
+ * which owns collaboration goals, location and visibility. The account editor
  * writes only the fields it shows, so the two forms cannot overwrite each
  * other's columns.
  */

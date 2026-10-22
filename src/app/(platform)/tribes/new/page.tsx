@@ -3,9 +3,6 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { TribeForm } from "@/features/tribes/components/tribe-form";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
-import { MAX_TRIBE_TAGS } from "@/lib/constants";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,9 +19,6 @@ export default function NewTribePage() {
 async function NewTribeScreen() {
   const viewer = await requireViewer("/tribes/new");
   if (viewer.status === "setup-required") return <SetupNotice area="Starting a community" />;
-
-  const catalogue = await getSkillCatalogue();
-  const groups = groupSkillsByCategory(catalogue);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
@@ -59,15 +53,12 @@ async function NewTribeScreen() {
         <CardContent className="pt-5">
           <TribeForm
             mode="create"
-            maxTags={MAX_TRIBE_TAGS}
-            tagGroups={groups}
             submitLabel="Create community"
             defaults={{
               name: "",
               slug: "",
               description: "",
-              category: "frontend",
-              tags: [],
+              category: "lifestyle",
               visibility: "public",
             }}
           />

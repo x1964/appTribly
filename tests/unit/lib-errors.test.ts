@@ -78,12 +78,12 @@ describe("collectFieldErrors", () => {
       collectFieldErrors([
         { path: ["title"], message: "first" },
         { path: ["title"], message: "second" },
-        { path: ["topicTags", 0], message: "not a slug" },
+        { path: ["interests", 0], message: "unknown interest" },
         { path: [], message: "whole form" },
       ]),
     ).toEqual({
       title: "first",
-      "topicTags.0": "not a slug",
+      "interests.0": "unknown interest",
       form: "whole form",
     });
   });

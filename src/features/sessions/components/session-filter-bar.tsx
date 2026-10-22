@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ChevronDown, MapPin, SlidersHorizontal } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/form";
-import { TagPicker } from "@/components/shared/tag-picker";
 import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
 import {
   EMPTY_SESSION_FILTERS,
@@ -10,14 +9,12 @@ import {
   sessionQueryString,
 } from "@/features/sessions/filters";
 import {
-  MAX_SESSION_TOPIC_TAGS,
   SESSION_CATEGORIES,
   SESSION_DATE_WINDOWS,
   SESSION_FORMATS,
 } from "@/lib/constants";
 import { sessionCategoryLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import type { SkillCategoryGroup } from "@/features/skills/types";
 import type { CoworkSessionFilters } from "@/types/domain";
 
 const WHEN_TABS = [
@@ -39,12 +36,10 @@ const WHEN_TABS = [
  */
 export function SessionFilterBar({
   filters,
-  tagGroups,
   cities,
   irl,
 }: {
   filters: CoworkSessionFilters;
-  tagGroups: SkillCategoryGroup[];
   cities: string[];
   irl: boolean;
 }) {
@@ -73,8 +68,7 @@ export function SessionFilterBar({
     (filters.category ? 1 : 0) +
     (filters.city ? 1 : 0) +
     (showUpcomingControls && filters.within !== "any" ? 1 : 0) +
-    (showUpcomingControls && filters.openOnly ? 1 : 0) +
-    (filters.tags.length > 0 ? 1 : 0);
+    (showUpcomingControls && filters.openOnly ? 1 : 0);
 
   return (
     <div id="meetups" className="flex scroll-mt-24 flex-col gap-3">
@@ -273,27 +267,6 @@ export function SessionFilterBar({
               {irl ? "Only meetups with a free seat" : "Only sessions with a free seat"}
             </label>
           ) : null}
-
-          <details
-            className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"
-            open={filters.tags.length > 0}
-          >
-            <summary className="cursor-pointer text-sm font-medium text-slate-800">
-              Narrow by topic
-              {filters.tags.length > 0 ? ` (${filters.tags.length} selected)` : ""}
-            </summary>
-            <div className="mt-3">
-              <TagPicker
-                name="tags"
-                legend="Topics"
-                groups={tagGroups}
-                defaultSelectedSlugs={filters.tags}
-                max={MAX_SESSION_TOPIC_TAGS}
-                hint="A meetup matches when it carries any of the topics you pick."
-                placeholder="Filter topics, for example Rust or Docker"
-              />
-            </div>
-          </details>
 
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" variant="secondary" size="sm">

@@ -11,10 +11,12 @@ import {
 } from "lucide-react";
 import { MESSAGES_HREF } from "@/features/chat/rules";
 import { CONNECTIONS_HREF } from "@/features/friends/rules";
+import { RESERVED_USERNAMES } from "@/lib/constants";
+import { profileHref } from "@/lib/username";
 
 // One route constant, owned by the feature that acts on it and re-exported here
 // for the shell components that need the same destination.
-export { MESSAGES_HREF };
+export { MESSAGES_HREF, profileHref };
 
 /**
  * The single source of truth for Tribly's product navigation.
@@ -70,7 +72,7 @@ export type NavGroupId = "core" | "personal";
  *
  * `prefix` suits a section with children (`/tribes` also owns `/tribes/new` and
  * `/tribes/<slug>`). `exact` suits a single page, which is what stops someone
- * else's profile at `/members/<their-username>` from lighting up *your*
+ * else's profile at `/<their-username>` from lighting up *your*
  * "Profile" item.
  */
 export type NavMatch = "prefix" | "exact";
@@ -99,8 +101,6 @@ export type ShellUser = {
   /** Public URL of the member's picture, or null when they have none. */
   avatarUrl: string | null;
   username: string;
-  /** Human label for their primary role, when they have set one. */
-  role: string | null;
 };
 
 /** Ordered visual groups. A group with no items is not rendered. */
@@ -167,19 +167,14 @@ export const COMPOSER_HREF = "/feed#composer";
 
 export const DISCOVER_HREF = "/discover";
 
-/** The Meetups area, where the line flow starts and ends. */
-export const IRL_HREF = "/irl/meetups";
+/** The IRL hub: the activity grid and the way into the line. */
+export const IRL_HREF = "/irl";
 
 /** The real sessions list, which the rail labels Events. */
 export const EVENTS_HREF = "/events";
 
 /** The private product-feedback form. */
 export const FEEDBACK_HREF = "/feedback";
-
-/** Public profile path for a username. */
-export function profileHref(username: string): string {
-  return `/members/${username}`;
-}
 
 /**
  * Builds the navigation for a viewer.
@@ -221,14 +216,13 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
 
     // IRL is its own flow because its question is "who is free near me?", while
     // Events is the scheduled meetups list. They share the queue data, not a
-    // route. The link opens the Meetups area, and the item owns the whole
-    // `/irl` prefix, so My IRL and the Connection Game light it up too.
+    // route. The link opens the hub, and the item owns the whole `/irl` prefix,
+    // so the line flow, My IRL and the Connection Game light it up too.
     items.push(
       {
         id: "irl",
         label: "IRL",
         href: IRL_HREF,
-        owns: "/irl",
         icon: MapPin,
         group: "personal",
         match: "prefix",
@@ -340,7 +334,6 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/irl/activities", title: "Activity" },
   { path: "/irl/my-activity", title: "My IRL", exact: true },
   { path: "/irl/connection-game", title: "Connection game", exact: true },
-  { path: "/irl", title: "IRL", exact: true },
   { path: "/irl", title: "Find your people" },
   { path: "/tribes", title: "Communities", exact: true },
   { path: "/tribes/new", title: "Start a community" },
@@ -362,7 +355,7 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
  * all live under one folder. This names them before the prefix list runs.
  */
 function meetupsPageTitle(pathname: string): string | null {
-  if (pathname === "/irl/meetups") return "Meetups";
+  if (pathname === "/irl/meetups") return "Find your people";
   if (pathname === "/irl/meetups/line") return "In line";
   if (pathname === "/irl/meetups/city") return "Choose a city";
   if (pathname.startsWith("/irl/meetups/")) return "Activity";
@@ -378,6 +371,14 @@ export function pageTitleFor(pathname: string): string | null {
       ? pathname === entry.path
       : pathname === entry.path || pathname.startsWith(`${entry.path}/`),
   );
+  if (match) return match.title;
 
-  return match?.title ?? null;
+  // A single segment that is not one of the app's own routes is a member's own
+  // profile address (`/<username>`), so the navbar names it instead of staying
+  // blank. Reserved segments are the product's routes and already have a title
+  // (or deliberately none).
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length === 1 && !RESERVED_USERNAMES.has(segments[0])) return "Profile";
+
+  return null;
 }

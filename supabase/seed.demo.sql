@@ -1,7 +1,8 @@
 -- ===========================================================================
--- OPTIONAL — local development demo content. NOT run automatically.
+-- OPTIONAL -- local development demo content. NOT run automatically.
 -- ===========================================================================
--- `supabase db reset` seeds supabase/seed.sql (the skill catalogue) only.
+-- `supabase db reset` seeds supabase/seed.sql (nothing, since 0031 retired the
+-- tag catalogue it used to hold) only.
 --
 -- Run this file manually against your *local* database when you want something
 -- to click through:
@@ -26,7 +27,7 @@ declare
   v_member uuid;
   v_second uuid;
   v_tribe uuid;
-  v_tribe_frontend uuid;
+  v_tribe_photo uuid;
 begin
   select id into v_owner from public.profiles order by created_at limit 1;
   select id into v_second from public.profiles order by created_at offset 1 limit 1;
@@ -39,72 +40,50 @@ begin
 
   -- Profiles: fill in the onboarding fields so discovery has something to show.
   update public.profiles
-  set display_name = 'Demo Frontend Dev',
-      bio = 'Frontend developer focused on design systems and accessibility. Demo record for local development.',
-      primary_role = 'frontend_developer',
-      experience_level = 'senior',
-      interests = array['web_development', 'software_engineering', 'ui_ux_design'],
-      collaboration_goals = array['pair_programming', 'code_review'],
+  set display_name = 'Demo Photographer',
+      bio = 'Shoots film on weekends and develops at home. Demo record for local development.',
+      interests = array['photography', 'film_photography', 'hiking'],
+      collaboration_goals = array['attend_activities', 'share_experiences'],
       city = 'Cairo',
       country = 'EG',
-      github_url = 'https://github.com/example',
+      occupation = 'Photographer',
       onboarding_completed_at = now(),
       updated_at = now()
   where id = v_owner;
 
   update public.profiles
-  set display_name = 'Demo Backend Dev',
-      bio = 'Backend engineer working on APIs, queues and Postgres. Demo record for local development.',
-      primary_role = 'backend_developer',
-      experience_level = 'mid',
-      interests = array['software_engineering', 'cloud_computing', 'data_science'],
-      collaboration_goals = array['study_group', 'build_together'],
+  set display_name = 'Demo Reader',
+      bio = 'Reads two books a month and would happily argue about both. Demo record for local development.',
+      interests = array['reading', 'book_clubs', 'coffee'],
+      collaboration_goals = array['book_club', 'meet_people'],
       city = 'Alexandria',
       country = 'EG',
+      occupation = 'Librarian',
       onboarding_completed_at = now(),
       updated_at = now()
   where id = v_second;
 
   if v_member is not null then
     update public.profiles
-    set display_name = 'Demo Product Designer',
-        bio = 'Product designer interested in UX research and early-stage products. Demo record for local development.',
-        primary_role = 'ui_ux_designer',
-        experience_level = 'mid',
-        interests = array['ui_ux_design', 'graphic_design', 'startups'],
-        collaboration_goals = array['portfolio_feedback', 'networking'],
+    set display_name = 'Demo Cook',
+        bio = 'Bakes bread badly and cooks everything else well. Demo record for local development.',
+        interests = array['cooking', 'baking', 'restaurants_food'],
+        collaboration_goals = array['learn_together', 'explore_hobby'],
         city = 'Cairo',
         country = 'EG',
+        occupation = 'Chef',
         onboarding_completed_at = now(),
         updated_at = now()
     where id = v_member;
   end if;
 
-  insert into public.profile_skills (profile_id, skill_id)
-  select v_owner, s.id from public.skills s
-  where s.slug in ('react', 'next.js', 'typescript', 'accessibility', 'design-systems')
-  on conflict do nothing;
-
-  insert into public.profile_skills (profile_id, skill_id)
-  select v_second, s.id from public.skills s
-  where s.slug in ('node.js', 'postgresql', 'typescript', 'docker', 'rest-apis')
-  on conflict do nothing;
-
-  if v_member is not null then
-    insert into public.profile_skills (profile_id, skill_id)
-    select v_member, s.id from public.skills s
-    where s.slug in ('figma', 'ux-research', 'prototyping', 'design-systems')
-    on conflict do nothing;
-  end if;
-
-  -- Demo tribes -----------------------------------------------------------
-  insert into public.tribes (slug, name, description, category, tags, visibility, owner_id)
+  -- Demo communities -------------------------------------------------------
+  insert into public.tribes (slug, name, description, category, visibility, owner_id)
   values (
-    'demo-nextjs-builders',
-    'Demo — Next.js Builders',
-    'Local demo tribe: App Router patterns, server components, caching and deployment discussions. Created by seed.demo.sql for local development only.',
-    'frontend',
-    array['next.js', 'react', 'typescript'],
+    'demo-film-photography',
+    'Demo -- Film Photography Walks',
+    'Local demo community: monthly walks with a roll of film each, then a shared contact sheet. Created by seed.demo.sql for local development only.',
+    'photography',
     'public',
     v_owner
   )
@@ -112,10 +91,10 @@ begin
   returning id into v_tribe;
 
   -- Remembered for the demo posts further down: a post can be attributed to a
-  -- tribe its author belongs to.
-  v_tribe_frontend := v_tribe;
-  if v_tribe_frontend is null then
-    select id into v_tribe_frontend from public.tribes where slug = 'demo-nextjs-builders';
+  -- community its author belongs to.
+  v_tribe_photo := v_tribe;
+  if v_tribe_photo is null then
+    select id into v_tribe_photo from public.tribes where slug = 'demo-film-photography';
   end if;
 
   if v_tribe is not null then
@@ -124,13 +103,12 @@ begin
     on conflict do nothing;
   end if;
 
-  insert into public.tribes (slug, name, description, category, tags, visibility, owner_id)
+  insert into public.tribes (slug, name, description, category, visibility, owner_id)
   values (
-    'demo-backend-builders',
-    'Demo — Backend & Data',
-    'Local demo tribe: API design, Postgres, queues and observability. Created by seed.demo.sql for local development only.',
-    'backend',
-    array['node.js', 'postgresql', 'docker'],
+    'demo-sunday-readers',
+    'Demo -- Sunday Readers',
+    'Local demo community: one book a month, one long table, no assigned roles. Created by seed.demo.sql for local development only.',
+    'books',
     'public',
     v_second
   )
@@ -143,88 +121,89 @@ begin
     on conflict do nothing;
   end if;
 
-  -- Demo cowork sessions ---------------------------------------------------
+  -- Demo meetups -----------------------------------------------------------
   insert into public.cowork_sessions
-    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, topic_tags)
+    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city)
   values (
     v_owner,
-    'Demo — Frontend coworking session',
-    'Local demo session: pair on components, review pull requests and share what you are building this week.',
+    'Demo -- Golden hour photo walk',
+    'Local demo meetup: meet by the water, shoot until the light goes, then compare contact sheets over coffee.',
     now() + interval '2 days',
     90,
-    'online',
-    null,
+    'in_person',
+    'Alexandria -- Stanley bridge, public entrance',
     6,
-    array['react', 'tailwind-css']
+    'creative',
+    'Alexandria'
   );
 
   insert into public.cowork_sessions
-    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, topic_tags)
+    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city)
   values (
     v_second,
-    'Demo — Postgres study group',
-    'Local demo session: read query plans together and discuss indexing strategies for real workloads.',
+    'Demo -- Sunday reading table',
+    'Local demo meetup: bring whatever you are reading, read for an hour in company, then talk about it.',
     now() + interval '3 days',
     60,
-    'online',
-    null,
+    'in_person',
+    'Cairo -- a public cafe in Zamalek (exact table shared with participants)',
     8,
-    array['postgresql', 'data-modelling']
+    'reading',
+    'Cairo'
   );
 
   insert into public.cowork_sessions
-    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, topic_tags)
+    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city)
   values (
     v_owner,
-    'Demo — Coworking afternoon (public venue)',
-    'Local demo session: bring your own project and work alongside other builders. Meet at a public venue, not a private address.',
+    'Demo -- Board games night',
+    'Local demo meetup: light games, shared table, beginners welcome. Bring a game if you have one.',
     now() + interval '5 days',
     180,
     'in_person',
-    'Cairo — a public co-working space in the city centre (exact venue shared with participants)',
+    'Alexandria -- a public community space in Smouha',
     10,
-    array['developer-experience', 'community-building']
+    'games',
+    'Alexandria'
   );
 
   -- Demo feed posts --------------------------------------------------------
   -- Guarded so re-running this file does not pile up duplicate posts. The
   -- variety is deliberate: the feed has to prove it behaves with a short post,
-  -- a collapsed long one, a clickable link, topics, and a tribe attribution.
+  -- a collapsed long one, a clickable link and a community attribution.
   if not exists (select 1 from public.posts where author_id = v_owner) then
-    insert into public.posts (author_id, content, topic_tags, tribe_id)
+    insert into public.posts (author_id, content, tribe_id)
     values (
       v_owner,
-      E'Rewriting our design-system tokens this week. The interesting part is not the colours — it is that a token rename is a migration for every screen in the product.\n\nWhat is your rule for when a component earns its own token?',
-      array['next.js', 'typescript', 'accessibility'],
-      v_tribe_frontend
+      E'Shot a whole roll at 400 ISO by mistake and the grain turned out to be the best thing about it.\n\nAnyone else develop their own black and white? Looking for a starting point that is not a shopping list.',
+      v_tribe_photo
     );
 
-    insert into public.posts (author_id, content, topic_tags)
+    insert into public.posts (author_id, content)
     values (
       v_second,
-      E'Spent the morning on a query that looked innocent and was doing a sequential scan over 4 million rows. EXPLAIN first, index later — every single time.\n\nWrote the plan up here for anyone who wants to compare notes: https://www.postgresql.org/docs/current/using-explain.html',
-      array['postgresql', 'data-modelling']
+      E'Finished a novel last night that I had been avoiding for years because everyone told me it was important. It was not important. It was just very good, which is a different thing and a better one.\n\nWhat is a book you put off for no good reason?'
     );
 
-    insert into public.posts (author_id, content, topic_tags)
+    insert into public.posts (author_id, content)
     values (
       v_second,
-      E'Stuck on something that should be simple: a background job that talks to a third-party API intermittently returns 429, and our current retry logic makes the problem worse instead of better. We retry immediately, three times, and then fail loudly into an alert nobody reads before 10am.
+      E'A reading habit that finally worked for me: I stopped reading in the living room. Same book, same chair, different room, and the phone stays in the other one.
 
-What we tried so far: exponential backoff with jitter (better, but not fixed), a queue so a single busy tenant cannot starve the others, and a circuit breaker that trips after twenty consecutive failures. The circuit breaker helps the API but hurts that tenant, and the alert fires for them either way.
+It sounds too small to matter and it took me two years to try it, so here it is in case it saves somebody those two years: the room is doing more work than the willpower. When I read where the television lives, I read four pages and check the time. When I read in a room with nothing in it but a chair and a lamp, an hour disappears without me noticing.
 
-What I actually want is advice from somebody who has run this at a scale where the API is not your own: do you retry at the job level or at the request level? Do you cap the retry budget across the whole tenant instead of per job? And how do you make the alert say something a human can act on at 9am rather than paging somebody at 3am for a tenant that is already being rate-limited anyway?
+The other half of it was giving myself permission to abandon a book at page fifty. I used to finish everything out of some vague sense of obligation to a stranger who will never know. Now the fifty pages are a test, not a promise, and the pile of books I actually finish is shorter but the reading is better.
 
-Context in case it changes the answer: Node.js, Postgres, one worker pool per region, and the third party publishes a per-minute quota rather than a per-day one.',
-      array['node.js', 'rest-apis', 'background-jobs']
+Context in case it changes the answer: small flat, no spare room, the chair is next to a window and the lamp is the only light after dark. If you have made a habit stick in a space that was not designed for it, I would like to hear how.',
+      null
     );
 
     if v_member is not null then
-      insert into public.posts (author_id, content, topic_tags)
+      insert into public.posts (author_id, content)
       values (
         v_member,
-        E'Ran five user interviews this week for an onboarding flow we all agreed was "obviously fine". Four of the five could not tell me what the product was for after the first screen.\n\nCheapest research I have ever paid for.',
-        array['ux-research', 'product-discovery']
+        E'Baked the same loaf six times this month and only now realised the variable I was not controlling was the weather.\n\nCheapest hobby I have ever had, and the only one I can eat.',
+        null
       );
     end if;
   end if;

@@ -8,14 +8,13 @@ import {
   postIdSchema,
   postSchema,
 } from "@/features/feed/schemas";
-import { MAX_POST_TOPIC_TAGS, POST_COMMENT_LENGTH, POST_CONTENT_LENGTH } from "@/lib/constants";
+import { POST_COMMENT_LENGTH, POST_CONTENT_LENGTH } from "@/lib/constants";
 
 const UUID = "11111111-2222-4333-8444-555555555555";
 
 function postInput(overrides: Record<string, unknown> = {}) {
   return {
-    content: "Pairing on the onboarding checklist this afternoon.",
-    topicTags: [] as string[],
+    content: "A walk along the corniche this afternoon.",
     tribeId: "",
     ...overrides,
   };
@@ -52,36 +51,17 @@ describe("postSchema", () => {
     expect(postSchema.safeParse(postInput({ content: `${max}a` })).success).toBe(false);
   });
 
-  it("de-duplicates topics and caps the count", () => {
-    const parsed = postSchema.safeParse(
-      postInput({ topicTags: ["rust", "rust", "go"] }),
-    );
-    expect(parsed.success).toBe(true);
-    if (parsed.success) expect(parsed.data.topicTags).toEqual(["rust", "go"]);
-
-    const tooMany = Array.from({ length: MAX_POST_TOPIC_TAGS + 1 }, (_, index) => `tag${index}`);
-    expect(postSchema.safeParse(postInput({ topicTags: tooMany })).success).toBe(false);
-  });
-
   it("accepts only the published focus lengths", () => {
     expect(postSchema.safeParse(postInput({ focusMinutes: "25" })).success).toBe(true);
     expect(postSchema.safeParse(postInput({ focusMinutes: "30" })).success).toBe(false);
-  });
-
-  it("rejects a topic that is not a catalogue-shaped slug", () => {
-    const parsed = postSchema.safeParse(postInput({ topicTags: ["Rust"] }));
-    expect(parsed.success).toBe(false);
-    if (!parsed.success) {
-      expect(parsed.error.issues.some((issue) => issue.path[0] === "topicTags")).toBe(true);
-    }
   });
 });
 
 describe("commentSchema", () => {
   it("trims a usable comment", () => {
-    const parsed = commentSchema.safeParse({ content: "  Same problem here.  " });
+    const parsed = commentSchema.safeParse({ content: "  Same here.  " });
     expect(parsed.success).toBe(true);
-    if (parsed.success) expect(parsed.data.content).toBe("Same problem here.");
+    if (parsed.success) expect(parsed.data.content).toBe("Same here.");
   });
 
   it("rejects empty comments", () => {
@@ -112,16 +92,13 @@ describe("id schemas", () => {
 });
 
 describe("form values", () => {
-  it("reads the composer fields, including repeated topic inputs", () => {
+  it("reads the composer fields", () => {
     const formData = new FormData();
     formData.set("content", "  Hello  ");
-    formData.append("topicTags", "rust");
-    formData.append("topicTags", "go");
     formData.set("tribeId", UUID);
 
     expect(postFormValues(formData)).toEqual({
       content: "  Hello  ",
-      topicTags: ["rust", "go"],
       tribeId: UUID,
     });
   });
@@ -129,12 +106,10 @@ describe("form values", () => {
   it("returns empty strings for fields that were not submitted", () => {
     expect(postFormValues(new FormData())).toEqual({
       content: "",
-      topicTags: [],
       tribeId: "",
     });
     expect(emptyPostForm()).toEqual({
       content: "",
-      topicTags: [],
       tribeId: "",
       focusMinutes: null,
       images: [],

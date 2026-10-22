@@ -15,7 +15,6 @@ const VIEWER: ShellUser = {
   displayName: "Sara Ahmed",
   avatarUrl: null,
   username: "sara",
-  role: "Frontend Developer",
 };
 
 const SIGNED_OUT = navigationItems(null);
@@ -118,9 +117,9 @@ describe("isNavItemActive", () => {
   });
 
   it("matches an exact destination only when it is the whole pathname", () => {
-    const profile = { href: "/members/sara", match: "exact" } as const;
-    expect(isNavItemActive("/members/sara", profile)).toBe(true);
-    expect(isNavItemActive("/members/sara/photos", profile)).toBe(false);
+    const profile = { href: "/sara", match: "exact" } as const;
+    expect(isNavItemActive("/sara", profile)).toBe(true);
+    expect(isNavItemActive("/sara/photos", profile)).toBe(false);
   });
 });
 
@@ -148,9 +147,9 @@ describe("activeNavItemId", () => {
   });
 
   it("highlights Profiles only on the viewer's own profile", () => {
-    expect(activeNavItemId("/members/sara", SIGNED_IN)).toBe("profile");
-    expect(activeNavItemId("/members/someone-else", SIGNED_IN)).toBeNull();
-    expect(activeNavItemId("/members/someone-else", SIGNED_OUT)).toBeNull();
+    expect(activeNavItemId("/sara", SIGNED_IN)).toBe("profile");
+    expect(activeNavItemId("/someone-else", SIGNED_IN)).toBeNull();
+    expect(activeNavItemId("/someone-else", SIGNED_OUT)).toBeNull();
   });
 
   it("returns null for routes that are not primary destinations", () => {
@@ -175,7 +174,7 @@ describe("activeNavItemId", () => {
       "/tribes/rust",
       "/irl/line",
       "/irl/alexandria/coffee/when",
-      "/members/sara",
+      "/sara",
     ];
 
     for (const pathname of pathnames) {
@@ -202,10 +201,10 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/events")).toBe("Events");
     expect(pageTitleFor("/events/new")).toBe("Host an event");
     expect(pageTitleFor("/events/42")).toBe("Event");
-    expect(pageTitleFor("/irl")).toBe("IRL");
+    expect(pageTitleFor("/irl")).toBe("Find your people");
     expect(pageTitleFor("/irl/line")).toBe("In line");
     expect(pageTitleFor("/irl/activities/coffee")).toBe("Activity");
-    expect(pageTitleFor("/irl/meetups")).toBe("Meetups");
+    expect(pageTitleFor("/irl/meetups")).toBe("Find your people");
     expect(pageTitleFor("/irl/meetups/line")).toBe("In line");
     expect(pageTitleFor("/irl/meetups/city")).toBe("Choose a city");
     expect(pageTitleFor("/irl/meetups/coffee")).toBe("Activity");
@@ -214,6 +213,7 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("/irl/connection-game")).toBe("Connection game");
     expect(pageTitleFor("/irl/alexandria")).toBe("Find your people");
     expect(pageTitleFor("/irl/alexandria/coffee/when")).toBe("Find your people");
+    expect(pageTitleFor("/sara")).toBe("Profile");
     expect(pageTitleFor("/members/sara")).toBe("Profile");
     expect(pageTitleFor("/settings/safety")).toBe("Settings");
     expect(pageTitleFor("/onboarding")).toBe("Set up your profile");
@@ -222,5 +222,19 @@ describe("pageTitleFor", () => {
   it("returns nothing for a pathname it does not know", () => {
     expect(pageTitleFor("/")).toBeNull();
     expect(pageTitleFor("/login")).toBeNull();
+  });
+});
+
+describe("profileHref", () => {
+  it("uses the username as the address", () => {
+    expect(profileHref("sara")).toBe("/sara");
+    expect(profileHref("kareem_dev")).toBe("/kareem_dev");
+  });
+
+  it("falls back to /members/ only for a name one of the app's routes owns", () => {
+    // A stored name from before the reserved list widened cannot be renamed, so
+    // it keeps a reachable address instead of pointing at the route's page.
+    expect(profileHref("friends")).toBe("/members/friends");
+    expect(profileHref("events")).toBe("/members/events");
   });
 });

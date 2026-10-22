@@ -16,7 +16,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
-import { experienceLabel, membershipRoleLabel, roleLabel } from "@/lib/labels";
+import { membershipRoleLabel } from "@/lib/labels";
+import { profileHref } from "@/lib/username";
 
 /**
  * Member list with the moderation controls the viewer is allowed to use.
@@ -57,13 +58,12 @@ export function TribeMembersPanel({
                 <Avatar name={member.displayName} src={member.avatarUrl} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-slate-900">
-                    <Link href={`/members/${member.username}`} className="hover:text-brand-800">
+                    <Link href={profileHref(member.username)} className="hover:text-brand-800">
                       {member.displayName}
                     </Link>
                   </p>
                   <p className="text-xs text-slate-500">
-                    {roleLabel(member.primaryRole)} · requested{" "}
-                    <LocalDateTime value={member.joinedAt} mode="date" />
+                    requested <LocalDateTime value={member.joinedAt} mode="date" />
                   </p>
                 </div>
 
@@ -111,7 +111,7 @@ export function TribeMembersPanel({
                 <Avatar name={member.displayName} src={member.avatarUrl} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-slate-900">
-                    <Link href={`/members/${member.username}`} className="hover:text-brand-800">
+                    <Link href={profileHref(member.username)} className="hover:text-brand-800">
                       {member.displayName}
                     </Link>
                   </p>
@@ -152,7 +152,7 @@ export function TribeMembersPanel({
 
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
-                  <Link href={`/members/${member.username}`} className="hover:text-brand-800">
+                  <Link href={profileHref(member.username)} className="hover:text-brand-800">
                     {member.displayName}
                   </Link>
                   <Badge tone={member.role === "owner" ? "brand" : "neutral"}>
@@ -164,8 +164,7 @@ export function TribeMembersPanel({
                   {member.userId === viewerId ? <span className="text-xs text-slate-400">you</span> : null}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {roleLabel(member.primaryRole)} · {experienceLabel(member.experienceLevel)}
-                  {member.city ? ` · ${member.city}` : ""}
+                  {member.city ? `From ${member.city}` : ""}
                 </p>
               </div>
 

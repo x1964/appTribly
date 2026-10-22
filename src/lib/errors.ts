@@ -16,8 +16,6 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   WARNING_MESSAGE_INVALID: "The warning must be between 10 and 500 characters.",
   CANNOT_WARN_SELF: "You cannot send a warning to yourself.",
   PROFILE_NOT_FOUND: "We could not find your profile. Try signing in again.",
-  TOO_MANY_SKILLS: "That is more skills than a profile can hold.",
-  SKILL_NOT_FOUND: "One of the selected skills is not in the catalogue.",
   // Profile favourites (0013)
   FAVORITE_KIND_UNKNOWN: "That is not one of the lists Tribly has. Refresh and try again.",
   FAVORITES_INVALID: "One of those entries is empty. Give every one a title.",
@@ -65,7 +63,6 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   MESSAGE_NOT_FOUND: "That message is already gone.",
   // Tribe workspace: projects
   PROJECT_NOT_FOUND: "That project no longer exists.",
-  PROJECT_TAG_UNKNOWN: "One of the selected technologies is not in the skill catalogue.",
   PROJECT_OWNER_NOT_MEMBER: "A project owner must be an active member of the community.",
   // Tribe workspace: tasks
   TASK_NOT_FOUND: "That task no longer exists.",
@@ -76,9 +73,6 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   ALREADY_OWNER: "You already own this community.",
   NEW_OWNER_MUST_BE_ACTIVE_MEMBER: "Choose an active member of this community.",
   INVALID_ROLE: "That role is not valid.",
-  TRIBE_TAG_UNKNOWN: "One of the selected tags is not in the skill catalogue.",
-  SESSION_TAG_UNKNOWN: "One of the selected topics is not in the skill catalogue.",
-  POST_TAG_UNKNOWN: "One of the selected topics is not in the skill catalogue.",
   POST_RATE_LIMITED:
     "You have posted a lot in the last hour. Give it a few minutes, then post again.",
   POST_IMAGE_LIMIT: "A post can carry up to four pictures.",

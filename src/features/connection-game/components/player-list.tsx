@@ -11,6 +11,7 @@ import type { ConnectionGamePlayer, ConnectionGameRoom } from "@/features/connec
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { profileHref } from "@/lib/username";
 
 /**
  * The guest list.
@@ -121,7 +122,7 @@ function PlayerRow({
         <span className="flex min-w-0 items-center gap-1.5">
           {player.username ? (
             <Link
-              href={`/members/${player.username}`}
+              href={profileHref(player.username)}
               className="truncate text-sm font-medium text-slate-900 underline-offset-2 hover:underline"
               dir="auto"
             >

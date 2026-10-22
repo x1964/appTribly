@@ -23,19 +23,6 @@ export function canManageProject(input: {
   return input.viewerId === input.ownerId || input.viewerId === input.createdBy;
 }
 
-/**
- * The host of a repository link, for a readable chip. Returns null for a link
- * that does not parse rather than printing a broken value.
- */
-export function repoHost(url: string | null | undefined): string | null {
-  if (!url) return null;
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
-}
-
 /** How many projects sit in each status, for the board's summary line. */
 export function countProjectsByStatus(projects: readonly TribeProject[]): Record<string, number> {
   const counts: Record<string, number> = {};

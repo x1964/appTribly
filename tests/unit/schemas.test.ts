@@ -13,8 +13,8 @@ const UUID = "11111111-2222-4333-8444-555555555555";
 
 function sessionInput(overrides: Record<string, unknown> = {}) {
   return {
-    title: "Pair on the onboarding checklist",
-    description: "Bring your laptop and we will fix the onboarding checklist together.",
+    title: "Coffee and a walk by the river",
+    description: "Bring a warm drink and join a slow walk through the city with other members.",
     startsAt: "2026-05-01T10:00:00.000Z",
     durationMinutes: 60,
     format: "online",
@@ -22,7 +22,6 @@ function sessionInput(overrides: Record<string, unknown> = {}) {
     city: "",
     locationText: "",
     capacity: 6,
-    topicTags: [] as string[],
     coverKey: "",
     meetingUrl: "",
     ...overrides,
@@ -143,14 +142,6 @@ describe("sessionSchema", () => {
     );
   });
 
-  it("caps topics and rejects non-slug topics", () => {
-    expect(sessionSchema.safeParse(sessionInput({ topicTags: ["rust", "react"] })).success).toBe(true);
-    expect(
-      sessionSchema.safeParse(sessionInput({ topicTags: ["a", "b", "c", "d", "e", "f", "g"] })).success,
-    ).toBe(false);
-    expect(sessionSchema.safeParse(sessionInput({ topicTags: ["Not A Slug"] })).success).toBe(false);
-  });
-
   it("rejects an unparseable start time", () => {
     expect(sessionSchema.safeParse(sessionInput({ startsAt: "never" })).success).toBe(false);
   });
@@ -170,11 +161,10 @@ describe("meetingLinkSchema", () => {
 
 describe("tribeSchema", () => {
   const valid = {
-    name: "Cairo TypeScript",
-    slug: "cairo-typescript",
-    description: "A focused tribe for people writing TypeScript in and around Cairo.",
-    category: "frontend",
-    tags: ["typescript"],
+    name: "Cairo Coffee Club",
+    slug: "cairo-coffee-club",
+    description: "A relaxed community for people who want to try the city's coffee together.",
+    category: "food",
     visibility: "public",
   };
 
@@ -189,11 +179,6 @@ describe("tribeSchema", () => {
   it("rejects a short description and an unknown category", () => {
     expect(tribeSchema.safeParse({ ...valid, description: "too short" }).success).toBe(false);
     expect(tribeSchema.safeParse({ ...valid, category: "astrology" }).success).toBe(false);
-  });
-
-  it("rejects too many tags", () => {
-    const tags = Array.from({ length: 9 }, (_, index) => `tag-${index}`);
-    expect(tribeSchema.safeParse({ ...valid, tags }).success).toBe(false);
   });
 });
 
@@ -241,12 +226,8 @@ describe("profileSchema", () => {
     displayName: "Ada Lovelace",
     username: "ada",
     bio: "",
-    primaryRole: "full_stack_developer",
-    experienceLevel: "",
     collaborationGoals: [] as string[],
     city: "",
-    portfolioUrl: "",
-    githubUrl: "",
     profileVisibility: "public",
   };
 
@@ -254,7 +235,6 @@ describe("profileSchema", () => {
     const parsed = profileSchema(null).safeParse(valid);
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.experienceLevel).toBeNull();
       expect(parsed.data.bio).toBeNull();
     }
   });
@@ -284,15 +264,6 @@ describe("profileSchema", () => {
     // No stored username (an account with no profile row) means no exception.
     expect(usernameSchema(null).safeParse("ada-lovelace").success).toBe(false);
     expect(usernameSchema(undefined).safeParse("ada_lovelace").success).toBe(true);
-  });
-
-  it("rejects a non-github githubUrl", () => {
-    expect(profileSchema(null).safeParse({ ...valid, githubUrl: "https://gitlab.com/ada" }).success).toBe(
-      false,
-    );
-    expect(profileSchema(null).safeParse({ ...valid, githubUrl: "https://github.com/ada" }).success).toBe(
-      true,
-    );
   });
 });
 

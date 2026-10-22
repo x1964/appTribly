@@ -145,8 +145,8 @@ export function IrlLocationPrompt({
   cityLabel,
 }: {
   openOnMount: boolean;
-  /** The city the grid is showing while no choice has been made. */
-  cityLabel: string;
+  /** The city the hub is showing while no choice has been made, or null. */
+  cityLabel: string | null;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
@@ -208,7 +208,13 @@ export function IrlLocationPrompt({
       </p>
 
       <p className="mt-3 text-xs text-slate-500">
-        Showing <span className="font-semibold text-slate-700">{cityLabel}</span> for now.
+        {cityLabel ? (
+          <>
+            Showing <span className="font-semibold text-slate-700">{cityLabel}</span> for now.
+          </>
+        ) : (
+          "No city chosen yet."
+        )}
       </p>
 
       <div className="mt-5 flex flex-col gap-2">
@@ -278,6 +284,62 @@ export function UseMyLocationButton() {
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The inline chooser the hub keeps on the page while no city is known.
+ *
+ * It is the same explicit request as the dialog and the city screen — the
+ * browser is asked only after the button is pressed — but it lives in the flow
+ * of the page so a member who dismissed the first-visit prompt still has a way
+ * to answer. The manual list is directly below it, and neither path records a
+ * precise position: only the resolved city is remembered.
+ */
+export function IrlLocationChooser() {
+  const { locate, pending, errorCode } = useIrlLocation();
+
+  return (
+    <div className="rounded-[1.5rem] border border-brand-500/15 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_14px_30px_-24px_rgba(15,23,42,0.4)]">
+      <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-slate-900">
+        <MapPin aria-hidden="true" className="size-4 text-brand-800" />
+        Where are you meeting?
+      </p>
+      <p className="mt-1 text-center text-xs leading-relaxed text-slate-500">
+        Choose a city to see who is waiting and what is already planned.
+      </p>
+
+      <div className="mt-3 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={locate}
+          disabled={pending}
+          className={buttonClasses("primary", "md", "h-11 w-full rounded-full")}
+        >
+          <LocateFixed aria-hidden="true" className="size-4" />
+          {pending ? "Finding your location…" : "Use my current location"}
+        </button>
+
+        <Link
+          href={irlCityStepHref()}
+          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-white px-4 text-sm font-semibold text-slate-800 ring-1 ring-slate-300 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        >
+          Choose a city manually
+        </Link>
+      </div>
+
+      <div aria-live="polite">
+        {errorCode ? (
+          <div className="mt-2">
+            <LocationError code={errorCode} />
+          </div>
+        ) : null}
+      </div>
+
+      <p className="mt-2 text-center text-[11px] leading-relaxed text-slate-400">
+        You can keep browsing without a city. Coordinates are not stored.
+      </p>
     </div>
   );
 }

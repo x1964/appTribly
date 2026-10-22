@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import type { TribeTask } from "@/types/domain";
 import type { TaskFormDefaults } from "@/features/tasks/schemas";
+import { profileHref } from "@/lib/username";
 
 /**
  * One task on the board.
@@ -63,7 +64,7 @@ export function TaskCard({
           <span className="flex items-center gap-1.5">
             <Avatar name={task.assigneeDisplayName ?? "Member"} src={task.assigneeAvatarUrl} size="sm" />
             {task.assigneeUsername ? (
-              <Link href={`/members/${task.assigneeUsername}`} className="hover:text-brand-800">
+              <Link href={profileHref(task.assigneeUsername)} className="hover:text-brand-800">
                 {task.assigneeDisplayName ?? task.assigneeUsername}
               </Link>
             ) : (

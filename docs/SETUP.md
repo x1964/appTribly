@@ -67,9 +67,10 @@ npm run db:start           # boots the local Postgres/Auth/Studio stack in Docke
 npm run db:reset           # applies migrations/*.sql in order, then seed.sql
 ```
 
-`npm run db:reset` loads `supabase/seed.sql`, which seeds the **curated skill
-catalogue** — real reference data the product depends on. It seeds no users, no
-metrics and no testimonials.
+`npm run db:reset` loads `supabase/seed.sql`, which is intentionally **empty**:
+the curated skill catalogue it used to seed was removed with the technology
+surface in `0031_remove_tech_catalogue.sql`. It seeds no users, no metrics and no
+testimonials.
 
 Optional demo content (a few tribes and sessions to click through) lives in
 `supabase/seed.demo.sql`. It is never run automatically, it refuses to run
@@ -116,9 +117,10 @@ again. See "When `db push` says a table already exists" below.
 >
 > `0004_post_feed.sql` adds the community feed: the `posts`, `post_likes`,
 > `post_comments` and `post_bookmarks` tables with their policies, privileges,
-> indexes and rate-limit triggers, the `v_post_feed`, `v_post_comments` and
-> `v_post_topic_counts` read models, and the `'post'` value for
-> `user_reports.subject_type`. It is **additive** — nothing in 0001–0003 is
+> indexes and rate-limit triggers, the `v_post_feed` and `v_post_comments` read
+> models, and the `'post'` value for
+> `user_reports.subject_type`. (`v_post_topic_counts` was added here too and was
+> dropped again by 0031.) It is **additive** — nothing in 0001–0003 is
 > changed or dropped — so it can be applied to a live project without downtime.
 > Until it is applied, `/feed` still renders as a page (the composer, the views,
 > the filter row and the meetup strip) but reports that it could not load the
@@ -184,7 +186,7 @@ again. See "When `db push` says a table already exists" below.
 > `public.following_count()`, so there is no "who follows whom" list to leak. It
 > appends a follow column to `v_profile_detail` and `v_post_feed` and adds nothing
 > else, so it is **additive** and safe on a live project — `create or replace view`
-> keeps each view's grants. Until it is applied, `/members/<username>` says the
+> keeps each view's grants. Until it is applied, `/<username>` says the
 > database needs the update instead of drawing a follow control (the profile read
 > reports no follow columns, so nothing renders a zeroed count), and the feed no
 > longer reads a follow column, so it keeps loading.
@@ -220,7 +222,7 @@ again. See "When `db push` says a table already exists" below.
 > and it *replaces* `v_notification_list` (adding a staleness test for the two
 > friendship kinds). It also widens `notifications_kind_valid` to two more kinds.
 > A block still wins over all of it. Until it is applied, `/friends` says the
-> database needs the update, and `/members/<username>` draws the follow control
+> database needs the update, and `/<username>` draws the follow control
 > but no friend control and no friend count — the profile read reports `null`
 > rather than `none`, so nothing claims "not friends" on an absent migration.
 >
@@ -285,13 +287,14 @@ again. See "When `db push` says a table already exists" below.
 > `v_post_feed` (`author_shared_interests`). Appending is required — a view may
 > not reorder its columns (42P16) — and it preserves the grants from 0001/0003.
 > There is no new table, no new policy and no privilege change. Until it is
-> applied, the app still runs: discovery falls back to the skill/goal signals it
+> applied, the app still runs: discovery falls back to the shared-goal signal it
 > had, and the shared-interest line is simply absent, but **any write of a new
 > interest value or a new community category is rejected by the database**, so
 > apply 0015 before the new catalogue is used in production.
 >
 > `0016_interest_catalog.sql` makes the final general catalogue authoritative: 125
-> interests across 17 groups, with technology as one group among many. It again
+> interests across 17 groups, with technology as one group among many. (`0031`
+> later removed that group, leaving 107 interests across 16.) It again
 > **widens** the same two `check` constraints to the new values **plus every value
 > they already accepted**, so no row is invalidated and nothing is deleted: a
 > member who picked a value from an earlier catalogue keeps it, and the UI renders
@@ -304,7 +307,8 @@ again. See "When `db push` says a table already exists" below.
 > `0017_general_collaboration_goals.sql` **widens** `profiles_goals_valid` so the
 > "what you would like to do with others" list is no longer programming-only: the
 > eight original technical goals stay valid and twelve general ones are added
-> (networking, swap recommendations, study together, and so on). It is
+> (networking, swap recommendations, study together, and so on). (The four
+> developer-only goals were removed again by 0031.) It is
 > widen-only — it never removes a value — and re-runnable. Until it is applied,
 > the new goals are rejected by the database and the profile editor shows the
 > existing ones.
@@ -335,6 +339,33 @@ again. See "When `db push` says a table already exists" below.
 > live project without downtime. Until it is applied, the feed draws no pictures,
 > and a publish that carries a picture is refused with a message naming the
 > migration — the composer never pretends a picture can be uploaded.
+>
+> `0031_remove_tech_catalogue.sql` removes the technology-only surface the
+> product started with. It drops the tag columns (`tribes.tags`,
+> `cowork_sessions.topic_tags`, `posts.topic_tags`, `tribe_projects.tech_tags`
+> and `repo_url`), the professional profile columns (`primary_role`,
+> `experience_level`, `github_url`, `portfolio_url`), the `skills` and
+> `profile_skills` tables with the functions and triggers that served them, and
+> the `v_post_topic_counts` view. It strips the retired interest and
+> collaboration-goal values from stored rows before narrowing the two
+> constraints, and re-declares `tribes_category_valid` unchanged so an older
+> community keeps its stored category. Every read model that named a removed
+> column is rebuilt `security_invoker` and re-granted to `authenticated` only —
+> **no policy, privilege or grant is loosened**. Community categories are not
+> rewritten. Apply it after `0030`; it drops before it creates, so run it once.
+> Until it is applied, the application code expects columns the database still
+> does not have and the affected screens report a read failure instead of
+> inventing data.
+>
+> `0032_short_profile_address.sql` makes the username the profile address
+> (`/<username>`) safe. It adds `public.is_reserved_username(text)` as the single
+> database copy of the app's reserved route names, makes
+> `public.username_available()` answer `false` for one, and re-declares
+> `public.handle_new_user()` so a chosen name is refused and a derived OAuth name
+> steps around the app's routes. It renames nobody: an account created before the
+> wider list keeps its username and stays reachable at `/members/<username>`,
+> which is still a real page. Apply it after `0031`; it only replaces two
+> functions and adds one.
 
 ### Checking the grants landed
 
@@ -695,7 +726,7 @@ Playwright is not installed — see [ARCHITECTURE.md](./ARCHITECTURE.md#testing)
 | `/friends` says it needs a database update, and a profile draws a follow button but no friend control | Migration `0011_friendship.sql` has not been applied, so `public.friendships` and `v_friend_list` do not exist and the friendship columns are missing from `v_profile_detail`/`v_post_feed`/`v_profile_discovery` (PostgREST reports `PGRST205`/`42P01`, and the read model reports no friendship column). Every other page keeps working: the profile draws no friend count rather than a zero, and no *Add friend* button that could only fail. Apply 0011. See §4. |
 | A profile says `Favorite lists need a database update` instead of drawing its shelves | Migration `0013_profile_favorites.sql` has not been applied, so `public.profile_favorites` and `set_profile_favorites()` do not exist (PostgREST reports `PGRST205`/`42P01`, which the read maps to that notice). Every other page keeps working, and the interests shelf above it is unaffected. Apply 0013. See §4. |
 | `/account/edit` says `The account editor needs a database update` | Migration `0014_profile_identity.sql` has not been applied, so `profiles` has no `occupation`, `birth_date`, `gender` or `country` column and the account editor's Save could not land. Every other page keeps working. Apply 0014. See §4. |
-| Saving interests fails with a `profiles_interests_valid` check violation, or creating a community fails with `tribes_category_valid` | Migration `0016_interest_catalog.sql` (and, before it, `0015_interest_communities.sql`) has not been applied, so the database still only knows the older values. Discovery keeps working (it falls back to shared skills and goals and simply omits the shared-interest line), but the general catalogue cannot be stored. Apply 0015 then 0016. See §4. |
+| Saving interests fails with a `profiles_interests_valid` check violation, or creating a community fails with `tribes_category_valid` | Migration `0031_remove_tech_catalogue.sql` has not been applied, so the database still knows the older values (or still knows the technology group). Discovery keeps working (it falls back to the shared-goal signal and simply omits the shared-interest line), but the current catalogue cannot be stored. Apply the migrations through 0031. See §4. |
 | **Google** sign-in is refused with *Google sign-in is not switched on for this project yet* | The Google provider is off in the Supabase project (or the client ID/secret are missing), so `signInWithOAuth` returns `Unsupported provider: provider is not enabled`. Section 5 has the three steps; the e-mail form keeps working meanwhile. |
 | Google sends the member back to *Google would not return to this site: … not on this project's allowed list* | Two different lists have to agree, and one of them is not. Google's **Authorised redirect URIs** must contain `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase's address, not this app's), and Supabase's **Authentication → URL Configuration → Redirect URLs** must contain this app's `/auth/callback` address for every origin (localhost, preview, production). See section 5. |
 | Google's own screen says `redirect_uri_mismatch` | Same cause as the row above, but caught by Google before Supabase sees it: the address in the Google Cloud OAuth client does not match the project's Supabase callback exactly (scheme, host and `/auth/v1/callback` path all count). |

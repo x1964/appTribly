@@ -90,13 +90,9 @@ describe("accountProfileDefaults", () => {
       username: "kareem",
       display_name: "Kareem Ibrahem",
       bio: null,
-      primary_role: "full_stack_developer",
-      experience_level: null,
       interests: [],
       collaboration_goals: [],
       city: null,
-      portfolio_url: null,
-      github_url: null,
       profile_visibility: "public",
       onboarding_completed_at: null,
       avatar_path: null,
@@ -113,24 +109,24 @@ describe("accountProfileDefaults", () => {
   it("maps a filled row into the editor's own shape", () => {
     const defaults = accountProfileDefaults(
       row({
-        occupation: "Backend developer",
+        occupation: "Teacher",
         birth_date: "1995-04-02",
         gender: "male",
         country: "EG",
         city: "Alexandria",
-        interests: ["web_development", "software_engineering", "cybersecurity"],
+        interests: ["photography", "reading", "hiking"],
       }),
     );
 
     expect(defaults).toMatchObject({
       displayName: "Kareem Ibrahem",
       username: "kareem",
-      occupation: "Backend developer",
+      occupation: "Teacher",
       birthDate: "1995-04-02",
       gender: "male",
       country: "EG",
       city: "Alexandria",
-      interests: ["web_development", "software_engineering", "cybersecurity"],
+      interests: ["photography", "reading", "hiking"],
     });
   });
 
@@ -219,37 +215,42 @@ describe("accountProfileSchema", () => {
   });
 
   it("asks for at least three interests and allows at most twelve", () => {
-    expect(parseInterests(["web_development", "software_engineering"]).success).toBe(false);
+    expect(parseInterests(["photography", "reading"]).success).toBe(false);
 
     const twelve = [
-      "web_development",
-      "mobile_development",
-      "software_engineering",
-      "coding",
-      "data_science",
-      "machine_learning",
-      "ai",
-      "cybersecurity",
-      "cloud_computing",
-      "ui_ux_design",
-      "robotics",
-      "drones",
+      "photography",
+      "reading",
+      "hiking",
+      "running",
+      "cooking",
+      "travel",
+      "gaming",
+      "chess",
+      "yoga",
+      "gardening",
+      "pottery",
+      "swimming",
     ];
     expect(twelve).toHaveLength(ACCOUNT_INTERESTS_MAX);
     expect(parseInterests(twelve).success).toBe(true);
-    expect(parseInterests([...twelve, "blockchain"]).success).toBe(false);
+    expect(parseInterests([...twelve, "skiing"]).success).toBe(false);
   });
 
   it("refuses an interest that is not in the catalogue", () => {
     expect(
-      parseInterests(["web_development", "software_engineering", "not_a_real_interest"]).success,
+      parseInterests(["photography", "reading", "not_a_real_interest"]).success,
     ).toBe(false);
   });
 
-  it("accepts the general catalogue alongside the technology values", () => {
+  it("accepts the general catalogue", () => {
     expect(parseInterests(["photography", "reading", "soccer"]).success).toBe(true);
-    expect(parseInterests(["web_development", "hiking", "cooking"]).success).toBe(true);
+    expect(parseInterests(["hiking", "cooking", "swimming"]).success).toBe(true);
     expect(parseInterests(["knitting", "bird_watching", "chess"]).success).toBe(true);
+  });
+
+  it("refuses the retired technology values", () => {
+    expect(parseInterests(["photography", "reading", "web_development"]).success).toBe(false);
+    expect(parseInterests(["photography", "reading", "coding"]).success).toBe(false);
   });
 
   it("carries a legacy value through a save but never offers it", () => {

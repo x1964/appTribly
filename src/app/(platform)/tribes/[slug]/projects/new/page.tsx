@@ -4,12 +4,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { ProjectForm } from "@/features/projects/components/project-form";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
 import { getTribeBySlug, getTribeMembers } from "@/features/tribes/queries";
 import { isActiveMember } from "@/features/tribes/rules";
-import { MAX_PROJECT_TECH_TAGS } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
@@ -54,10 +51,7 @@ async function NewTribeProjectScreen({ params }: { params: Params }) {
     );
   }
 
-  const [members, catalogue] = await Promise.all([
-    getTribeMembers(tribe.id),
-    getSkillCatalogue(),
-  ]);
+  const members = await getTribeMembers(tribe.id);
 
   const owners = members.active.map((member) => ({
     userId: member.userId,
@@ -92,13 +86,9 @@ async function NewTribeProjectScreen({ params }: { params: Params }) {
               title: "",
               summary: "",
               status: "planning",
-              repoUrl: null,
-              techTags: [],
               ownerId: viewer.userId,
             }}
             owners={owners}
-            tagGroups={groupSkillsByCategory(catalogue)}
-            maxTags={MAX_PROJECT_TECH_TAGS}
             submitLabel="Add project"
           />
         </CardContent>

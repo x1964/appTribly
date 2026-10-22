@@ -99,7 +99,7 @@ const FEATURES = [
   {
     icon: BookOpen,
     title: "A profile about you, not a résumé",
-    body: "Your profile leads with what you love. A bio, a few interests and a picture are enough to be found; your role, skills and links are there if you want them, never required.",
+    body: "Your profile leads with what you love. A bio, a few interests and a picture are enough to be found — no job title or skills list required.",
     points: [
       "Interests are editable any time and drive every recommendation",
       "Show the books, films, shows and channels you would recommend",
@@ -198,9 +198,8 @@ export default function LandingPage() {
               <p className="flex items-start gap-2 text-sm text-slate-600">
                 <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />
                 <span>
-                  {APP_NAME} is built for people with shared interests — not only for developers or
-                  freelancers. There is no engagement scoring and no ranking of people you cannot
-                  check.
+                  {APP_NAME} is built around what people love, not around job titles. There is no
+                  engagement scoring and no ranking of people you cannot check.
                 </span>
               </p>
             </div>
@@ -276,7 +275,7 @@ export default function LandingPage() {
               host, a public place and a time.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <ButtonLink href="/irl/meetups">Open IRL</ButtonLink>
+              <ButtonLink href="/irl">Open IRL</ButtonLink>
               <ButtonLink href="/events?format=in_person" variant="outline">
                 Browse meetups
               </ButtonLink>

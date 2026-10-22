@@ -1,38 +1,23 @@
 import Link from "next/link";
 import { Sparkles, Users } from "lucide-react";
 import { tribeCoverTone } from "@/features/feed/rules";
-import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { tribeCategoryLabel } from "@/lib/labels";
 import { excerpt, pluralize } from "@/lib/utils";
-import type { TribeRecommendation } from "@/features/feed/rules";
-
-const MAX_VISIBLE_TAGS = 4;
+import type { TribeSummary } from "@/types/domain";
 
 /**
  * A community suggestion woven between two posts.
  *
  * Everything on it is a real field of the tribe row: its name, its category, its
- * own tag list, its stored member count, and the tags it shares with the
- * viewer's profile — which is what the "matches your skills" line is allowed to
- * say. There is no cover photograph because tribes have none; the band is a
- * deterministic gradient, pure decoration, and it is labelled as decorative.
+ * stored member count. There is no cover photograph because tribes have none; the
+ * band is a deterministic gradient, pure decoration, and it is labelled as
+ * decorative.
  *
  * The label sits above the cover so a reader can never mistake a suggestion for
  * a post: it is marked as a recommendation before it is read, not after.
  */
-export function TribeRecommendationCard({
-  recommendation,
-  tagLabels,
-}: {
-  recommendation: TribeRecommendation;
-  /** Catalogue slug → human name, so tags read "Next.js" rather than "nextjs". */
-  tagLabels?: Map<string, string>;
-}) {
-  const { tribe, matchedTags } = recommendation;
-  const visibleTags = tribe.tags.slice(0, MAX_VISIBLE_TAGS);
-  const hiddenTagCount = tribe.tags.length - visibleTags.length;
-
+export function TribeRecommendationCard({ tribe }: { tribe: TribeSummary }) {
   return (
     <article
       aria-label={`Suggested community: ${tribe.name}`}
@@ -78,33 +63,11 @@ export function TribeRecommendationCard({
           {excerpt(tribe.description, 160)}
         </p>
 
-        {visibleTags.length > 0 ? (
-          <ul className="mt-3 flex flex-wrap gap-1.5">
-            {visibleTags.map((tag) => (
-              <li key={tag}>
-                <Badge tone={matchedTags.includes(tag) ? "brand" : "neutral"}>
-                  {tagLabels?.get(tag) ?? tag}
-                </Badge>
-              </li>
-            ))}
-            {hiddenTagCount > 0 ? (
-              <li>
-                <Badge tone="neutral">+{hiddenTagCount}</Badge>
-              </li>
-            ) : null}
-          </ul>
-        ) : null}
-
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           <span className="flex items-center gap-1">
             <Users aria-hidden="true" className="size-3.5" />
             {tribe.memberCount} {pluralize(tribe.memberCount, "member")}
           </span>
-          {matchedTags.length > 0 ? (
-            <span className="font-medium text-brand-800">
-              {matchedTags.length} {pluralize(matchedTags.length, "skill")} you already list
-            </span>
-          ) : null}
         </p>
       </div>
     </article>

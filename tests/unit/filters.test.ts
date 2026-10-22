@@ -25,30 +25,40 @@ import {
 describe("parseDiscoveryFilters", () => {
   it("accepts known values and drops unknown ones", () => {
     const filters = parseDiscoveryFilters({
-      role: "frontend_developer",
-      experience: "wizard",
-      goals: "pair_programming,not_a_goal",
-      skills: "rust,React!,typescript",
+      interests: "photography,not_an_interest",
+      goals: "learn_together,not_a_goal",
       city: "  Cairo ",
     });
 
-    expect(filters.role).toBe("frontend_developer");
-    expect(filters.experience).toBeNull();
-    expect(filters.goals).toEqual(["pair_programming"]);
-    expect(filters.skills).toEqual(["rust", "typescript"]);
+    expect(filters.interests).toEqual(["photography"]);
+    expect(filters.goals).toEqual(["learn_together"]);
     expect(filters.city).toBe("Cairo");
   });
 
   it("accepts repeated and comma-separated keys, de-duplicating", () => {
-    expect(parseDiscoveryFilters({ skills: ["rust", "rust,react"] }).skills).toEqual([
-      "rust",
-      "react",
-    ]);
+    expect(
+      parseDiscoveryFilters({ interests: ["photography", "photography,reading"] }).interests,
+    ).toEqual(["photography", "reading"]);
   });
 
-  it("caps selected skills at 8", () => {
-    const skills = Array.from({ length: 12 }, (_, index) => `skill-${index}`).join(",");
-    expect(parseDiscoveryFilters({ skills }).skills).toHaveLength(8);
+  it("caps selected interests at 8", () => {
+    const interests = Array.from({ length: 12 }, (_, index) => `interest-${index}`).join(",");
+    // None of these are real catalogue values, so nothing survives.
+    expect(parseDiscoveryFilters({ interests }).interests).toHaveLength(0);
+
+    const real = [
+      "photography",
+      "reading",
+      "hiking",
+      "running",
+      "cooking",
+      "travel",
+      "gaming",
+      "chess",
+      "yoga",
+      "gardening",
+    ].join(",");
+    expect(parseDiscoveryFilters({ interests: real }).interests).toHaveLength(8);
   });
 
   it("sanitises the free-text query", () => {
@@ -60,11 +70,8 @@ describe("parseDiscoverySearch", () => {
   it("keeps only the free-text query and the page", () => {
     const filters = parseDiscoverySearch({
       q: " a, (b) ",
-      interests: "ai",
-      role: "frontend_developer",
-      experience: "senior",
-      goals: "pair_programming",
-      skills: "rust",
+      interests: "photography",
+      goals: "learn_together",
       city: "Cairo",
       page: "4",
     });
@@ -72,10 +79,7 @@ describe("parseDiscoverySearch", () => {
     expect(filters).toEqual({
       q: "a b",
       interests: [],
-      role: null,
-      experience: null,
       goals: [],
-      skills: [],
       city: null,
       page: 4,
     });
@@ -84,23 +88,27 @@ describe("parseDiscoverySearch", () => {
 
 describe("hasActiveDiscoveryFilters", () => {
   it("is false for the default filter set", () => {
-    expect(
-      hasActiveDiscoveryFilters(
-        parseDiscoveryFilters({ q: "" }),
-      ),
-    ).toBe(false);
+    expect(hasActiveDiscoveryFilters(parseDiscoveryFilters({ q: "" }))).toBe(false);
   });
 
   it("is true when anything narrows the list", () => {
-    expect(hasActiveDiscoveryFilters(parseDiscoveryFilters({ q: "rust" }))).toBe(true);
+    expect(hasActiveDiscoveryFilters(parseDiscoveryFilters({ q: "photo" }))).toBe(true);
   });
 });
 
 describe("discoveryQueryString", () => {
   it("omits page 1 and serialises the rest", () => {
-    const filters = parseDiscoveryFilters({ q: "rust", skills: "rust,wasm", page: "3" });
-    expect(discoveryQueryString(filters)).toBe("?q=rust&skills=rust%2Cwasm&page=3");
-    expect(discoveryQueryString(filters, { page: 1 })).toBe("?q=rust&skills=rust%2Cwasm");
+    const filters = parseDiscoveryFilters({
+      q: "photo",
+      interests: "photography,reading",
+      page: "3",
+    });
+    expect(discoveryQueryString(filters)).toBe(
+      "?q=photo&interests=photography%2Creading&page=3",
+    );
+    expect(discoveryQueryString(filters, { page: 1 })).toBe(
+      "?q=photo&interests=photography%2Creading",
+    );
   });
 });
 
@@ -115,16 +123,18 @@ describe("parseTribeFilters", () => {
 
   it("keeps valid values and rejects anything else", () => {
     const filters = parseTribeFilters({
-      category: "devops",
+      category: "music",
       membership: "owned",
       sort: "sideways",
-      tags: "rust,,docker",
     });
-    expect(filters.category).toBe("devops");
+    expect(filters.category).toBe("music");
     expect(filters.membership).toBe("owned");
     expect(filters.sort).toBe("newest");
-    expect(filters.tags).toEqual(["rust", "docker"]);
-    expect(tribeQueryString(filters)).toBe("?category=devops&tags=rust%2Cdocker&membership=owned");
+    expect(tribeQueryString(filters)).toBe("?category=music&membership=owned");
+  });
+
+  it("rejects a category the product no longer offers", () => {
+    expect(parseTribeFilters({ category: "devops" }).category).toBeNull();
   });
 });
 
@@ -136,17 +146,15 @@ describe("parseSessionFilters", () => {
     expect(hasActiveSessionFilters(filters)).toBe(false);
   });
 
-  it("parses format, topics and the view", () => {
+  it("parses format, the view and the search", () => {
     const filters = parseSessionFilters({
       format: "in_person",
-      tags: "rust,design",
       when: "hosting",
-      q: "pair",
+      q: "coffee",
     });
     expect(filters.format).toBe("in_person");
-    expect(filters.tags).toEqual(["rust", "design"]);
     expect(filters.when).toBe("hosting");
-    expect(filters.q).toBe("pair");
+    expect(filters.q).toBe("coffee");
     expect(hasActiveSessionFilters(filters)).toBe(true);
   });
 
@@ -158,7 +166,9 @@ describe("parseSessionFilters", () => {
     const past = parseSessionFilters({ when: "past" });
     expect(hasActiveSessionFilters(past)).toBe(true);
     expect(hasNarrowingSessionFilters(past)).toBe(false);
-    expect(hasNarrowingSessionFilters(parseSessionFilters({ when: "past", q: "pair" }))).toBe(true);
+    expect(hasNarrowingSessionFilters(parseSessionFilters({ when: "past", q: "coffee" }))).toBe(
+      true,
+    );
   });
 
   it("parses the activity kind, area, date window and open-seat checkbox", () => {
@@ -194,9 +204,8 @@ describe("parseSessionFilters", () => {
 
 describe("parseIrlFilters", () => {
   it("fixes the format and keeps every discovery filter the IRL controls offer", () => {
-    const filters = parseIrlFilters({ format: "online", tags: "rust", category: "outdoors" });
+    const filters = parseIrlFilters({ format: "online", category: "outdoors" });
     expect(filters.format).toBe("in_person");
-    expect(filters.tags).toEqual(["rust"]);
     expect(filters.category).toBe("outdoors");
   });
 
@@ -226,9 +235,9 @@ describe("parseIrlFilters", () => {
 
 describe("sessionQueryString", () => {
   it("can override the view while keeping the other filters (the tab links)", () => {
-    const filters = parseSessionFilters({ q: "pair", tags: "rust", page: "2" });
-    expect(sessionQueryString(filters, { when: "past", page: 1 })).toBe("?q=pair&tags=rust&when=past");
-    expect(sessionQueryString(filters)).toBe("?q=pair&tags=rust&page=2");
+    const filters = parseSessionFilters({ q: "coffee", page: "2" });
+    expect(sessionQueryString(filters, { when: "past", page: 1 })).toBe("?q=coffee&when=past");
+    expect(sessionQueryString(filters)).toBe("?q=coffee&page=2");
   });
 
   it("keeps the activity, area and date window in a shared link", () => {

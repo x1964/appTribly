@@ -3,12 +3,13 @@ import { RESERVED_USERNAMES } from "@/lib/constants";
 /**
  * The username policy — one rule for the whole product.
  *
- * A username is the member's stable, unique address (`/members/<username>`), not
+ * A username is the member's stable, unique address (`/<username>`), not
  * their display name: a member chooses it while registering and can change it
  * later from the profile editor. Everything that decides whether a username is
  * *allowed* lives here, so the sign-up form, the availability check, the profile
  * editor and the database trigger (see
- * supabase/migrations/0006_username_registration.sql) cannot drift apart.
+ * supabase/migrations/0006_username_registration.sql and
+ * 0032_short_profile_address.sql) cannot drift apart.
  *
  * The rule, in one sentence: 3 to 24 characters of lowercase letters, numbers and
  * underscores, starting and ending with a letter or a number, and never one of
@@ -47,7 +48,7 @@ export type UsernameProblem = "too-short" | "too-long" | "format" | "reserved";
  */
 export const USERNAME_MESSAGES = {
   fieldHint:
-    "3 to 24 characters: lowercase letters, numbers and underscores. This is your profile address: /members/your-name",
+    "3 to 24 characters: lowercase letters, numbers and underscores. This is your profile address: /your-name",
   initial: "Choose a username.",
   checking: "Checking username availability…",
   available: "Username is available.",
@@ -128,4 +129,17 @@ export function planUsernameCheck(raw: string): UsernameCheckPlan {
 /** The note shown when the stored username differs from what was typed. */
 export function usernameNormalisedNote(normalized: string): string {
   return `We'll save it exactly as ${normalized}.`;
+}
+
+/**
+ * Public profile path for a username.
+ *
+ * The username is the address: `/<username>`. A stored name that collides with
+ * one of the app's own top-level routes keeps the `/members/` prefix, because
+ * `/<username>` would resolve to that route instead of the profile. New
+ * registrations cannot choose a reserved name (see {@link RESERVED_USERNAMES}),
+ * but an account that predates the rule is never renamed.
+ */
+export function profileHref(username: string): string {
+  return RESERVED_USERNAMES.has(username) ? `/members/${username}` : `/${username}`;
 }

@@ -4,8 +4,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { FriendControl } from "@/features/friends/components/friend-control";
-import { roleLabel } from "@/lib/labels";
 import type { FriendRow } from "@/features/friends/types";
+import { profileHref } from "@/lib/username";
 
 /**
  * One list of members, drawn from `v_friend_list`.
@@ -57,15 +57,14 @@ export function FriendList({
 
               <div className="flex min-w-0 flex-col gap-0.5">
                 <Link
-                  href={`/members/${row.username}`}
+                  href={profileHref(row.username)}
                   className="break-words font-medium text-slate-900 hover:text-brand-800 hover:underline"
                 >
                   {row.displayName}
                 </Link>
                 <p className="truncate text-sm text-slate-500">@{row.username}</p>
                 <p className="break-words text-sm text-slate-600">
-                  {roleLabel(row.primaryRole)}
-                  {row.city ? ` · ${row.city}` : ""}
+                  {row.city ?? "Location not set"}
                 </p>
                 <p className="text-xs text-slate-500">
                   {verb} <LocalDateTime value={row.at} mode="relative" />

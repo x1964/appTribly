@@ -8,6 +8,7 @@ import { LocalDateTime } from "@/components/shared/local-date-time";
 import { canDeleteMessage, messageLink } from "@/features/chat/rules";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * A circle's conversation, drawn as a room.
@@ -87,7 +88,7 @@ export function CircleMessageList({
               <div className="flex min-w-0 items-baseline gap-2">
                 {message.authorUsername ? (
                   <Link
-                    href={`/members/${message.authorUsername}`}
+                    href={profileHref(message.authorUsername)}
                     className="truncate text-sm font-semibold text-slate-900 hover:text-brand-800"
                   >
                     {authorName}

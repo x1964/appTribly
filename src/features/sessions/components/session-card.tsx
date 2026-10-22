@@ -16,8 +16,7 @@ import { sessionCategoryLabel, sessionFormatLabel } from "@/lib/labels";
 import { requestTime } from "@/lib/request-time";
 import { excerpt, formatDuration } from "@/lib/utils";
 import type { CoworkSessionSummary } from "@/types/domain";
-
-const MAX_VISIBLE_TAGS = 3;
+import { profileHref } from "@/lib/username";
 
 const STATE_TONES: Record<SessionState, BadgeTone> = {
   cancelled: "danger",
@@ -50,8 +49,6 @@ export function SessionCard({ session }: { session: CoworkSessionSummary }) {
   const hasStarted = new Date(session.startsAt).getTime() <= requestTime();
   const displayState = hasStarted && state === "hosting" ? "past" : state;
 
-  const visibleTags = session.topicTags.slice(0, MAX_VISIBLE_TAGS);
-  const hiddenTagCount = session.topicTags.length - visibleTags.length;
   const isOnline = session.format === "online";
   const place = isOnline ? sessionFormatLabel(session.format) : (session.city ?? session.locationText);
   const hostName = session.hostDisplayName ?? session.hostUsername;
@@ -106,7 +103,7 @@ export function SessionCard({ session }: { session: CoworkSessionSummary }) {
             <span className="min-w-0 truncate">
               Hosted by{" "}
               <Link
-                href={`/members/${session.hostUsername}`}
+                href={profileHref(session.hostUsername)}
                 className="font-medium text-slate-700 underline-offset-2 hover:underline"
                 dir="auto"
               >
@@ -118,17 +115,6 @@ export function SessionCard({ session }: { session: CoworkSessionSummary }) {
           <p className="text-slate-500">Host details are not available.</p>
         )}
       </div>
-
-      {visibleTags.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5 px-5 pb-4">
-          {visibleTags.map((tag) => (
-            <Badge key={tag} tone="neutral">
-              {tag}
-            </Badge>
-          ))}
-          {hiddenTagCount > 0 ? <Badge tone="neutral">+{hiddenTagCount}</Badge> : null}
-        </div>
-      ) : null}
 
       <div className="mt-auto flex flex-col gap-3 border-t border-slate-100 p-5 pt-4">
         <SessionSeats

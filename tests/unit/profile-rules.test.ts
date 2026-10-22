@@ -6,12 +6,8 @@ import {
 } from "@/features/profiles/rules";
 
 const COMPLETE = {
-  primaryRole: "full_stack_developer",
-  experienceLevel: "mid",
-  bio: "I build web things.",
+  bio: "I spend most weekends outdoors with a camera.",
   interests: ["photography", "reading", "hiking"],
-  collaborationGoals: ["pair_programming"],
-  skillCount: 3,
 };
 
 describe("profileCompleteness", () => {
@@ -25,25 +21,20 @@ describe("profileCompleteness", () => {
 
   it("treats empty fields as missing and never asks for a profession", () => {
     const result = profileCompleteness({
-      primaryRole: "other",
-      experienceLevel: null,
       bio: "   ",
       interests: [],
-      collaborationGoals: [],
-      skillCount: 1,
     });
     expect(result.completed).toBe(0);
     expect(result.isComplete).toBe(false);
     expect(result.missing).toContain("Pick at least 3 interests");
     expect(result.missing).toContain("Write a short bio");
-    // Interest-first: a role, skills and collaboration goals are welcome extras,
-    // never prerequisites.
+    // Interest-first: nothing about a job, a role or a skill list is required.
     expect(result.missing).not.toContain("Choose your primary role");
     expect(result.missing).not.toContain("Add at least 3 skills");
   });
 
   it("counts a partially filled profile", () => {
-    const result = profileCompleteness({ ...COMPLETE, bio: null, skillCount: 0 });
+    const result = profileCompleteness({ ...COMPLETE, bio: null });
     expect(result.completed).toBe(result.total - 1);
     expect(result.percent).toBe(50);
   });
@@ -51,27 +42,20 @@ describe("profileCompleteness", () => {
 
 describe("shouldFinishOnboarding", () => {
   it("accepts a profile missing at most one essential", () => {
-    const six = profileCompleteness(COMPLETE);
-    const five = profileCompleteness({ ...COMPLETE, bio: null });
-    expect(shouldFinishOnboarding(six)).toBe(true);
-    expect(shouldFinishOnboarding(five)).toBe(true);
+    const complete = profileCompleteness(COMPLETE);
+    const partial = profileCompleteness({ ...COMPLETE, bio: null });
+    expect(shouldFinishOnboarding(complete)).toBe(true);
+    expect(shouldFinishOnboarding(partial)).toBe(true);
   });
 
   it("rejects a profile missing more than one essential", () => {
-    const four = profileCompleteness({ ...COMPLETE, bio: null, interests: [] });
-    expect(shouldFinishOnboarding(four)).toBe(false);
+    const empty = profileCompleteness({ ...COMPLETE, bio: null, interests: [] });
+    expect(shouldFinishOnboarding(empty)).toBe(false);
   });
 });
 
 describe("the profile-setup nudge", () => {
-  const empty = profileCompleteness({
-    primaryRole: "other",
-    experienceLevel: null,
-    bio: null,
-    interests: [],
-    collaborationGoals: [],
-    skillCount: 0,
-  });
+  const empty = profileCompleteness({ bio: null, interests: [] });
 
   it("says nothing once onboarding was recorded as finished", () => {
     expect(profileSetupNudge({ onboardingCompleted: true, completeness: null })).toBeNull();
@@ -100,7 +84,7 @@ describe("the profile-setup nudge", () => {
 
   it("makes no numeric claim when the profile could not be read", () => {
     // An unreadable profile detail is not an empty profile: the card still
-    // appears, but never as a zeroed "0 of 6".
+    // appears, but never as a zeroed "0 of 2".
     const nudge = profileSetupNudge({ onboardingCompleted: false, completeness: null });
     expect(nudge).not.toBeNull();
     expect(nudge?.progress).toBeNull();

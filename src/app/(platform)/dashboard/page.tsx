@@ -20,6 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import type { RawSearchParams } from "@/features/discovery/filters";
+import { profileHref } from "@/lib/username";
 
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
 
@@ -40,16 +41,13 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
 
   const [own, tribes, joined, hosting, members, invitations] = await Promise.all([
     getOwnProfileDetail(),
-    searchTribes({ q: null, category: null, tags: [], membership: "joined", sort: "newest", page: 1 }),
+    searchTribes({ q: null, category: null, membership: "joined", sort: "newest", page: 1 }),
     searchSessions({ ...EMPTY_SESSION_FILTERS, when: "joined" }),
     searchSessions({ ...EMPTY_SESSION_FILTERS, when: "hosting" }),
     searchProfiles({
       q: null,
       interests: [],
-      role: null,
-      experience: null,
       goals: [],
-      skills: [],
       city: null,
       page: 1,
     }),
@@ -62,12 +60,8 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
 
   const completeness = profile
     ? profileCompleteness({
-        primaryRole: profile.primaryRole,
-        experienceLevel: profile.experienceLevel,
         bio: profile.bio,
         interests: profile.interests,
-        collaborationGoals: profile.collaborationGoals,
-        skillCount: profile.skillIds.length,
       })
     : null;
 
@@ -128,7 +122,7 @@ async function DashboardScreen({ searchParams }: { searchParams: SearchParams })
                 {completeness.isComplete ? "Edit profile" : "Finish profile"}
               </ButtonLink>
               {profile ? (
-                <ButtonLink href={`/members/${profile.username}`} variant="ghost" size="sm">
+                <ButtonLink href={profileHref(profile.username)} variant="ghost" size="sm">
                   View public profile
                 </ButtonLink>
               ) : null}

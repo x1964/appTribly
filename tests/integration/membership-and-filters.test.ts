@@ -42,10 +42,10 @@ describe("tribe membership arc", () => {
 describe("filter round-trips through the URL", () => {
   it("re-parsing a produced query string yields the same discovery filters", () => {
     const original = parseDiscoveryFilters({
-      q: "rust",
-      role: "backend_developer",
-      goals: "pair_programming",
-      skills: "rust,postgres",
+      q: "coffee",
+      interests: "reading,coffee_roasting",
+      goals: "book_club",
+      city: "Cairo",
       page: "2",
     });
 
@@ -59,10 +59,9 @@ describe("filter round-trips through the URL", () => {
 
   it("re-parsing a produced query string yields the same tribe filters", () => {
     const original = parseTribeFilters({
-      category: "frontend",
+      category: "food",
       membership: "joined",
       sort: "members",
-      tags: "typescript,react",
       page: "3",
     });
 

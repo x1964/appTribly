@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  MAX_SESSION_TOPIC_TAGS,
   MEETUP_COVER_VALUES,
   SESSION_CAPACITY,
   SESSION_CATEGORY_VALUES,
@@ -21,7 +20,6 @@ import {
  * can be correct.
  */
 
-const SKILL_SLUG_PATTERN = /^[a-z0-9][a-z0-9+#.-]{0,38}$/;
 const MAX_URL_LENGTH = 500;
 
 const optionalHttpsUrl = z
@@ -79,9 +77,6 @@ export const sessionSchema = z
       .int()
       .min(SESSION_CAPACITY.min, `Allow at least ${SESSION_CAPACITY.min} people.`)
       .max(SESSION_CAPACITY.max, `Allow at most ${SESSION_CAPACITY.max} people.`),
-    topicTags: z
-      .array(z.string().regex(SKILL_SLUG_PATTERN, "That topic is not a catalogue slug."))
-      .max(MAX_SESSION_TOPIC_TAGS, `Pick at most ${MAX_SESSION_TOPIC_TAGS} topics.`),
     /**
      * One of the four shipped illustrations. An empty field means "let the
      * activity pick the fallback", which is why it normalises to null rather
@@ -144,7 +139,6 @@ export type SessionFormDefaults = {
   city: string;
   locationText: string;
   capacity: number;
-  topicTags: string[];
   /** Empty string when the host has not picked an illustration. */
   coverKey: string;
   meetingUrl: string;
@@ -168,7 +162,6 @@ export function sessionFormValues(formData: FormData) {
     city: formValue(formData, "city"),
     locationText: formValue(formData, "locationText"),
     capacity: formValue(formData, "capacity"),
-    topicTags: formData.getAll("topicTags").filter((v): v is string => typeof v === "string"),
     coverKey: formValue(formData, "coverKey"),
     meetingUrl: formValue(formData, "meetingUrl"),
   };

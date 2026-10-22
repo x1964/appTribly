@@ -7,8 +7,6 @@ import { tribeCategoryLabel } from "@/lib/labels";
 import { excerpt, pluralize } from "@/lib/utils";
 import type { TribeSummary } from "@/types/domain";
 
-const MAX_VISIBLE_TAGS = 4;
-
 /**
  * The Discover shelf on Connections.
  *
@@ -24,11 +22,9 @@ const MAX_VISIBLE_TAGS = 4;
 export function ConnectionsDiscover({
   communities,
   categories,
-  tagLabels,
 }: {
   communities: TribeSummary[];
   categories: string[];
-  tagLabels?: Map<string, string>;
 }) {
   return (
     <section aria-labelledby="discover-communities-heading" className="flex flex-col gap-3">
@@ -60,8 +56,6 @@ export function ConnectionsDiscover({
         <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">
           {communities.map((community) => {
             const forYou = communityMatchesInterests(community.category, categories);
-            const visibleTags = community.tags.slice(0, MAX_VISIBLE_TAGS);
-            const hiddenTags = community.tags.length - visibleTags.length;
 
             return (
               <Link
@@ -110,12 +104,6 @@ export function ConnectionsDiscover({
 
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <Badge tone="brand">{tribeCategoryLabel(community.category)}</Badge>
-                    {visibleTags.map((tag) => (
-                      <Badge key={tag} tone="neutral">
-                        {tagLabels?.get(tag) ?? tag}
-                      </Badge>
-                    ))}
-                    {hiddenTags > 0 ? <Badge tone="neutral">+{hiddenTags}</Badge> : null}
                   </div>
 
                   <p className="mt-auto flex items-center gap-1 pt-3 text-xs text-slate-500">

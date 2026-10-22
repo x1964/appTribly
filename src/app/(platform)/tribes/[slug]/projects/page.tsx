@@ -6,12 +6,9 @@ import { requireViewer } from "@/features/auth/queries";
 import { ProjectCard } from "@/features/projects/components/project-card";
 import { countProjectsByStatus, canManageProject } from "@/features/projects/rules";
 import { getTribeProjects } from "@/features/projects/queries";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
 import { getTribeBySlug, getTribeMembers } from "@/features/tribes/queries";
 import { canModerate, isActiveMember } from "@/features/tribes/rules";
-import { MAX_PROJECT_TECH_TAGS } from "@/lib/constants";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { projectStatusLabel } from "@/lib/labels";
 import { Alert } from "@/components/ui/alert";
@@ -74,10 +71,9 @@ async function TribeProjectsScreen({
     );
   }
 
-  const [projects, members, catalogue] = await Promise.all([
+  const [projects, members] = await Promise.all([
     getTribeProjects(tribe.id),
     getTribeMembers(tribe.id),
-    getSkillCatalogue(),
   ]);
 
   const feedback = productFeedbackFromSearchParams(query);
@@ -88,8 +84,6 @@ async function TribeProjectsScreen({
     displayName: member.displayName,
     username: member.username,
   }));
-  const tagGroups = groupSkillsByCategory(catalogue);
-  const techNames = skillNameBySlug(catalogue);
   const counts = countProjectsByStatus(projects);
   const isModerator = canModerate(tribe.viewerRole);
 
@@ -128,9 +122,6 @@ async function TribeProjectsScreen({
               project={project}
               tribeId={tribe.id}
               owners={owners}
-              tagGroups={tagGroups}
-              maxTags={MAX_PROJECT_TECH_TAGS}
-              techNames={techNames}
               canManage={canManageProject({
                 viewerId,
                 ownerId: project.ownerId,

@@ -9,7 +9,6 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import type { SkillCategoryGroup } from "@/features/skills/types";
 
 /**
  * The composer at the top of the feed.
@@ -18,11 +17,10 @@ import type { SkillCategoryGroup } from "@/features/skills/types";
  * prompt and a pen. There is no instruction paragraph — the field carries the
  * prompt, and every other control of the editor is an icon on the editor's own
  * toolbar (`post-form.tsx`), which is also where the wording for those icons
- * lives. The editor is not even mounted until the member opens it, so a reader
- * who only came to read never pays for the skill catalogue.
+ * lives. The editor is not even mounted until the member opens it.
  *
  * Once opened it stays mounted, even while closed again, which is what keeps an
- * unsaved draft (text *and* chosen topics) from being thrown away by an
+ * unsaved draft (text and any attached picture) from being thrown away by an
  * accidental click on the prompt. Nothing here is silently discarded: closing
  * preserves, and the only destructive control — *Discard draft* — asks first.
  *
@@ -34,16 +32,14 @@ import type { SkillCategoryGroup } from "@/features/skills/types";
  */
 export function PostComposer({
   viewer,
-  tagGroups,
   tribeOptions,
 }: {
   viewer: { displayName: string; username: string; avatarUrl: string | null };
-  tagGroups: SkillCategoryGroup[];
   tribeOptions: Array<{ value: string; label: string }>;
 }) {
   const [expanded, setExpanded] = useState(false);
   // Latched on the first open: after that the editor stays mounted so the draft
-  // survives a collapse, without the catalogue loading on a read-only visit.
+  // survives a collapse.
   const [mounted, setMounted] = useState(false);
   const [draft, setDraft] = useState("");
   const [formKey, setFormKey] = useState(0);
@@ -85,7 +81,7 @@ export function PostComposer({
                 {draftText}
               </>
             ) : (
-              "What are you building?"
+              "What's on your mind?"
             )}
           </span>
           <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand-500 px-3 text-sm font-medium text-brand-950">
@@ -101,7 +97,6 @@ export function PostComposer({
             key={formKey}
             mode="create"
             defaults={{ ...emptyPostForm(), content: draft }}
-            tagGroups={tagGroups}
             tribeOptions={tribeOptions}
             author={viewer}
             compact
@@ -128,7 +123,7 @@ export function PostComposer({
             />
           </div>
           <p className="text-sm leading-relaxed text-slate-600">
-            Your text, the topics you picked and the pictures you attached will be gone. Closing
+            Your text and the pictures you attached will be gone. Closing
             the composer keeps the draft instead.
           </p>
           <div className="mt-1 flex flex-wrap justify-end gap-2">

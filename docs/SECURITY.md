@@ -44,8 +44,6 @@ everything" policies, and no table is readable by the `anon` role.
 
 ```sql
 alter table public.profiles          enable row level security;
-alter table public.skills            enable row level security;
-alter table public.profile_skills    enable row level security;
 alter table public.tribes            enable row level security;
 alter table public.tribe_memberships enable row level security;
 alter table public.cowork_sessions   enable row level security;
@@ -76,8 +74,6 @@ alter table public.irl_queue_entries enable row level security;
 | Table | SELECT | INSERT | UPDATE | DELETE |
 | --- | --- | --- | --- | --- |
 | `profiles` | own row + non-private rows of people who have not blocked you (either way) | own row only | own row only | — (no policy) |
-| `skills` | any signed-in member | — | — | — |
-| `profile_skills` | when the profile is readable | own row | — | own rows |
 | `tribes` | public, or your own, or you are an active member, **or you have been invited** (so an invitee can open the page to answer) | `owner_id = auth.uid()` | owner only | owner only |
 | `tribe_memberships` | own row, all rows if you moderate, or active rows of a public tribe | self-join a public tribe (`role = 'member'`, `status = 'active'`) or request a private one (`status = 'pending'`) — **invite-only tribes have no self-service path at all** | — (no policy) | own row, and never the owner's |
 | `cowork_sessions` | any signed-in member | `host_id = auth.uid()` | host only | host only |
@@ -590,10 +586,6 @@ product information (seats left, member count, likes, comments) for anything the
 caller can already see, and the block list is scoped to `auth.uid()` and can
 therefore only ever return the caller's own rows.
 
-`viewer_skill_tag_matches(tags)` is the one helper that reads the caller's own
-profile skills; it returns a single integer used as the per-post topic-match
-signal.
-
 ### Privileges
 
 RLS is the row filter; a `grant` is what lets a role reach the table at all.
@@ -642,11 +634,10 @@ read their own profile. See `docs/SETUP.md` for the one-query check.
 ### Views
 
 Every read model is created `with (security_invoker = true)` — the six in
-`0001_initial_schema.sql`, the safety helpers' companions, and `v_post_feed`,
-`v_post_comments` and `v_post_topic_counts` in `0004_post_feed.sql`. The
+`0001_initial_schema.sql`, the safety helpers' companions, and `v_post_feed` and
+`v_post_comments` in `0004_post_feed.sql`. The
 underlying table policies therefore still apply to whoever runs the query; a view
-can never widen access. That is what makes `v_post_topic_counts` a count of the
-topics the caller can actually see rather than of every post in the database.
+can never widen access.
 
 `grant select` is issued to `authenticated` only, never to `anon`.
 
@@ -820,7 +811,6 @@ identity, so it cannot forge one.
 | --- | --- |
 | `join_cowork_session(session)` | `select ... for update` on the session row, then checks cancelled / already started / host / block / capacity and inserts. A race between two joiners can never oversell a seat. |
 | `leave_cowork_session(session)` | Deletes the caller's participation and returns the new seat count. |
-| `set_profile_skills(ids)` | Delete and insert in one transaction, rejects unknown skill ids, caps the list at 15. |
 | `approve_tribe_membership` / `reject_tribe_membership` | Moderator only. |
 | `remove_tribe_member` | Moderator only; moderators cannot remove moderators; **the owner can never be removed**. |
 | `set_tribe_member_role` | Owner only; the owner's own role cannot be changed. |
@@ -828,7 +818,7 @@ identity, so it cannot forge one.
 
 Product rules that must hold on *every* write — not just writes that come from the
 UI — are enforced by database triggers and constraints rather than by application
-code: tribe tags and session topics must exist in the skill catalogue, a session
+code: a session
 cannot be scheduled in the past or more than a year ahead, an in-person session
 must carry a public venue, and a meeting link is only valid for an online session.
 
@@ -955,7 +945,7 @@ iteration.
    line) are unavailable, because they read tables that do not exist yet. `0007`
    also rewrites one policy (`tribe_memberships_insert_self`) — the only migration
    so far that changes how an existing table behaves. `0009_follows.sql` is
-   authored and unapplied as well: until it runs, `/members/<username>` says the
+   authored and unapplied as well: until it runs, `/<username>` says the
    database needs the update instead of drawing a follow control (the read model
    reports no follow columns at all, and the page renders no numbers rather than
    zeroes), while the feed no longer reads a follow column and keeps loading.
@@ -965,7 +955,7 @@ iteration.
    it cannot back up — and no like, comment, follow or invitation writes a
    notification anywhere. `0011_friendship.sql` is authored and unapplied too:
    until it runs, `/friends` says the database needs the update, and
-   `/members/<username>` draws the follow control but no friend control and no
+   `/<username>` draws the follow control but no friend control and no
    friend count — it never draws an *Add friend* button that could only fail,
    because the read model reports no friendship column at all. Note that `0011`
    extends `profile_is_readable` and rebuilds `v_notification_list`, so it is not
@@ -1051,9 +1041,9 @@ If you are auditing this MVP, these are the highest-value checks, in order:
 1. Confirm no service-role key is referenced: search the repo for
    `SERVICE_ROLE` / `service_role`. It must not appear outside documentation.
 2. Confirm every table has RLS enabled and no policy uses `using (true)` on a
-   table that holds member data. (The only `using (true)` policies are
-   `skills_select_authenticated` and `cowork_sessions_select_authenticated` —
-   both intentional: the skill catalogue and sessions are public to members.)
+   table that holds member data. (The only `using (true)` policy is
+   `cowork_sessions_select_authenticated` — intentional: sessions are public to
+   members.)
 3. Confirm every `security definer` function has `set search_path = ''` and either
    returns only a boolean/role, is scoped to `auth.uid()`, or is a public count.
 4. Confirm the grants match the policies: `authenticated` holds a privilege on a
@@ -1239,7 +1229,7 @@ If you are auditing this MVP, these are the highest-value checks, in order:
       zero rows for both directions.
 14. Walk the identity fields once, because nothing automated has written one
     (§3, "Profile identity fields"). Two accounts are enough: A and B.
-    * as A, `update public.profiles set occupation = 'Backend developer',
+    * as A, `update public.profiles set occupation = 'Teacher',
       birth_date = '1995-04-02', gender = 'male', country = 'EG' where id = '<A>'`
       must succeed, and the same statement with `where id = '<B>'` must change
       **zero** rows — the existing `profiles_update_own` policy is the whole

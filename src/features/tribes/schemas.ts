@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { formList, formValue } from "@/lib/form-data";
+import { formValue } from "@/lib/form-data";
 import {
-  MAX_TRIBE_TAGS,
   RESERVED_TRIBE_SLUGS,
   TRIBE_CATEGORY_VALUES,
   TRIBE_VISIBILITY_VALUES,
@@ -11,11 +10,8 @@ import {
  * Tribe validation.
  *
  * Mirrors the CHECK constraints in supabase/migrations/0001_initial_schema.sql
- * (name/description length, category list, visibility, tag limit) plus the
- * trigger that rejects tags which are not in the skill catalogue.
+ * (name/description length, category list, visibility).
  */
-
-const SKILL_SLUG_PATTERN = /^[a-z0-9][a-z0-9+#.-]{0,38}$/;
 
 export const tribeSlugSchema = z
   .string()
@@ -42,9 +38,6 @@ export const tribeSchema = z.object({
     .min(20, "Describe the tribe in at least 20 characters.")
     .max(2000, "Keep the description under 2000 characters."),
   category: z.enum(TRIBE_CATEGORY_VALUES),
-  tags: z
-    .array(z.string().regex(SKILL_SLUG_PATTERN, "That tag is not a catalogue slug."))
-    .max(MAX_TRIBE_TAGS, `Pick at most ${MAX_TRIBE_TAGS} tags.`),
   visibility: z.enum(TRIBE_VISIBILITY_VALUES),
 });
 
@@ -60,7 +53,6 @@ export type TribeFormDefaults = {
   slug: string;
   description: string;
   category: string;
-  tags: string[];
   visibility: string;
 };
 
@@ -93,7 +85,6 @@ export function tribeFormValues(formData: FormData) {
     slug: formValue(formData, "slug"),
     description: formValue(formData, "description"),
     category: formValue(formData, "category"),
-    tags: formList(formData, "tags"),
     visibility: formValue(formData, "visibility") || "public",
   };
 }

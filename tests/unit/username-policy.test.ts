@@ -60,7 +60,7 @@ describe("the username policy", () => {
     }
 
     // `friends` is the newest route (`/friends`); it must not be claimable as a
-    // username, or `/members/friends` and the member's own screen would collide.
+    // username, or `/<username>` and the member's own screen would collide.
     expect(usernameProblem("friends")).toBe("reserved");
   });
 

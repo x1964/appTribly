@@ -4,10 +4,8 @@ import {
   AVATAR_MAX_BYTES,
   AVATAR_MIME_TYPES,
   COLLABORATION_GOALS,
-  EXPERIENCE_LEVEL_VALUES,
   INTEREST_OPTIONS,
   LEGACY_INTEREST_LABELS,
-  PRIMARY_ROLE_VALUES,
   PROFILE_VISIBILITY_VALUES,
   type AvatarMimeType,
 } from "@/lib/constants";
@@ -90,25 +88,6 @@ function optionalText(max: number, message: string) {
     .transform((value) => (value.length === 0 ? null : value));
 }
 
-const httpsUrl = z
-  .string()
-  .trim()
-  .max(300, "That link is too long.")
-  .refine((value) => value.length === 0 || /^https:\/\/[^\s]+$/.test(value), {
-    message: "Use a full link starting with https://",
-  })
-  .transform((value) => (value.length === 0 ? null : value));
-
-const githubUrl = z
-  .string()
-  .trim()
-  .max(300, "That link is too long.")
-  .refine(
-    (value) => value.length === 0 || /^https:\/\/(www\.)?github\.com\/[A-Za-z0-9._-]+\/?$/.test(value),
-    { message: "Use a GitHub profile link, for example https://github.com/your-handle" },
-  )
-  .transform((value) => (value.length === 0 ? null : value));
-
 export function profileSchema(currentUsername?: string | null) {
   return z.object({
     displayName: z
@@ -121,10 +100,6 @@ export function profileSchema(currentUsername?: string | null) {
       (value) => value === null || value.length >= 1,
       { message: "Write a short bio or leave it empty." },
     ),
-    primaryRole: z.enum(PRIMARY_ROLE_VALUES),
-    experienceLevel: z.union([z.literal(""), z.enum(EXPERIENCE_LEVEL_VALUES)]).transform((value) =>
-      value === "" ? null : value,
-    ),
     collaborationGoals: z
       .array(z.enum(GOAL_VALUES as [string, ...string[]]))
       .max(6, "Pick at most 6 collaboration goals."),
@@ -132,8 +107,6 @@ export function profileSchema(currentUsername?: string | null) {
       (value) => value === null || value.length >= 2,
       { message: "Enter a city or general area, or leave it empty." },
     ),
-    portfolioUrl: httpsUrl,
-    githubUrl,
     profileVisibility: z.enum(PROFILE_VISIBILITY_VALUES),
   });
 }
@@ -161,11 +134,11 @@ function isCalendarDate(value: string): boolean {
 /**
  * The fields the account editor owns.
  *
- * Separate from {@link profileSchema} on purpose: the editor does not show role,
- * experience, skills, collaboration goals, links or visibility, so it must not
- * submit them — an update that omitted them would otherwise write nulls over a
- * member's professional profile. `today` is passed in rather than read here so
- * the rule stays pure and testable.
+ * Separate from {@link profileSchema} on purpose: the editor does not show
+ * collaboration goals, location or visibility, so it must not submit them — an
+ * update that omitted them would otherwise write nulls over a member's saved
+ * choices. `today` is passed in rather than read here so the rule stays pure and
+ * testable.
  *
  * The minimum of three interests is this screen's rule; the database caps the
  * list at twelve but has no minimum, so reading a profile that has fewer still
@@ -303,12 +276,8 @@ export function profileFormValues(formData: FormData) {
     displayName: text("displayName"),
     username: text("username"),
     bio: text("bio"),
-    primaryRole: text("primaryRole") || "other",
-    experienceLevel: text("experienceLevel"),
     collaborationGoals: list("collaborationGoals"),
     city: text("city"),
-    portfolioUrl: text("portfolioUrl"),
-    githubUrl: text("githubUrl"),
     profileVisibility: text("profileVisibility") || "public",
   };
 }

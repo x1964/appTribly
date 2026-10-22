@@ -1,21 +1,19 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { COLLABORATION_GOALS, SKILL_CATEGORIES } from "@/lib/constants";
+import { COLLABORATION_GOALS } from "@/lib/constants";
 
 /**
- * Guards for two pieces of the interest-first repositioning that are easy to
- * regress without noticing:
+ * Guard for the collaboration-goal list.
  *
- *   1. collaboration goals were generalised from a developer-only list. 0017
- *      widens the `profiles_collaboration_goals_valid` constraint, and it must
- *      keep accepting the original eight — a stored value is never invalidated.
- *   2. the *skills* catalogue is programming and technical skills. Its `language`
- *      group must not be presented as if it were spoken languages.
+ * 0031 narrows `profiles_collaboration_goals_valid` to the general "things to do
+ * together" vocabulary and removes the developer-only modes. The list in
+ * `constants.ts` and the constraint have to stay identical, because a value the
+ * interface offers and the database rejects is a save that can only fail.
  */
 
 const migrationSql = readFileSync(
-  fileURLToPath(new URL("../../supabase/migrations/0017_general_collaboration_goals.sql", import.meta.url)),
+  fileURLToPath(new URL("../../supabase/migrations/0031_remove_tech_catalogue.sql", import.meta.url)),
   "utf8",
 );
 
@@ -27,16 +25,12 @@ function constraintValues(sql: string): string[] {
   return [...block.matchAll(/'([^']+)'/g)].map((match) => match[1]!);
 }
 
-/** The eight developer-only modes the constraint accepted before 0017. */
-const ORIGINAL_GOALS = [
+/** The developer-only modes 0031 removes. */
+const REMOVED_GOALS = [
   "pair_programming",
   "code_review",
-  "study_group",
-  "portfolio_feedback",
-  "build_together",
-  "mentoring",
-  "networking",
   "open_source_contribution",
+  "portfolio_feedback",
 ] as const;
 
 describe("collaboration goals", () => {
@@ -47,15 +41,20 @@ describe("collaboration goals", () => {
     expect(new Set(offeredValues).size).toBe(offeredValues.length);
   });
 
-  it("keeps accepting every original developer goal", () => {
-    for (const value of ORIGINAL_GOALS) {
+  it("accepts every goal the UI offers", () => {
+    for (const value of offeredValues) {
       expect(sqlValues).toContain(value);
     }
   });
 
-  it("accepts every goal the UI offers", () => {
-    for (const value of offeredValues) {
-      expect(sqlValues).toContain(value);
+  it("offers nothing the database would reject", () => {
+    expect(sqlValues.sort()).toEqual(offeredValues.sort());
+  });
+
+  it("no longer offers the developer-only modes", () => {
+    for (const value of REMOVED_GOALS) {
+      expect(offeredValues).not.toContain(value);
+      expect(sqlValues).not.toContain(value);
     }
   });
 
@@ -63,21 +62,5 @@ describe("collaboration goals", () => {
     for (const goal of COLLABORATION_GOALS) {
       expect(goal.label.trim().length).toBeGreaterThan(0);
     }
-  });
-
-  it("keeps the technical goals a minority", () => {
-    // Technology is one interest among many: most things to do together are
-    // general, and the developer modes are only kept available.
-    const general = offeredValues.filter(
-      (value) => !ORIGINAL_GOALS.includes(value as (typeof ORIGINAL_GOALS)[number]),
-    );
-    expect(general.length).toBeGreaterThan(ORIGINAL_GOALS.length);
-  });
-});
-
-describe("spoken languages and programming languages are not confused", () => {
-  it("labels the coding catalogue as programming languages", () => {
-    const language = SKILL_CATEGORIES.find((category) => category.value === "language");
-    expect(language?.label).toBe("Programming languages");
   });
 });

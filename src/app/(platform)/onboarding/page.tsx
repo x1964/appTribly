@@ -17,6 +17,7 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
+import { profileHref } from "@/lib/username";
 
 /**
  * Onboarding, in two steps.
@@ -56,12 +57,8 @@ async function OnboardingScreen() {
 
   const defaults = own.status === "found" ? profileFormDefaults(own.profile) : EMPTY_PROFILE_FORM;
   const completeness = profileCompleteness({
-    primaryRole: defaults.primaryRole,
-    experienceLevel: defaults.experienceLevel || null,
     bio: defaults.bio || null,
     interests: defaults.interests,
-    collaborationGoals: defaults.collaborationGoals,
-    skillCount: defaults.skills.length,
   });
   const alreadyFinished = Boolean(viewer.profile?.onboarding_completed_at);
   const hasInterests = defaults.interests.length >= ACCOUNT_INTERESTS_MIN;
@@ -127,8 +124,8 @@ async function OnboardingScreen() {
             Finish your profile
           </h1>
           <p className="mt-1 max-w-2xl text-slate-600">
-            A name, a short bio and the interests you already picked are enough to be found. The
-            rest — role, experience, links — is optional, and you choose what is listed publicly.
+            A name, a short bio and the interests you already picked are enough to be found.
+            Everything else is optional, and you choose what is listed publicly.
           </p>
         </header>
 
@@ -144,7 +141,7 @@ async function OnboardingScreen() {
           <Alert tone="info">
             <p>
               Your profile is already set up. Saving again is fine — you can also{" "}
-              <Link href={`/members/${defaults.username}`} className="font-medium underline">
+              <Link href={profileHref(defaults.username)} className="font-medium underline">
                 view your public profile
               </Link>{" "}
               or go straight to{" "}

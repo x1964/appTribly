@@ -12,6 +12,7 @@ import { collectFieldErrors, errorState, successState, toUserMessage } from "@/l
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * Save one of the signed-in member's favourite lists.
@@ -78,7 +79,7 @@ export async function saveFavoritesAction(
   // The card lives on the member's own profile, and the reader of it may be
   // somebody else — so the path is the profile's, not a settings page's.
   const own = await getOwnProfileDetail();
-  if (own.status === "found") revalidatePath(`/members/${own.profile.username}`);
+  if (own.status === "found") revalidatePath(profileHref(own.profile.username));
 
   const rules = FAVORITE_RULES[kind];
   return successState(items.length === 0 ? rules.clearedMessage : rules.savedMessage);

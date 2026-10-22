@@ -3,6 +3,7 @@ import { blobPosition, blobTone, matchReason } from "@/features/irl/rules";
 import type { IrlBlobTone } from "@/features/irl/rules";
 import { cn } from "@/lib/utils";
 import type { IrlMatch } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 const TONES: Record<IrlBlobTone, string> = {
   lime: "bg-[#b4ec4d]",
@@ -46,7 +47,7 @@ export function LineBlobs({ matches, city }: { matches: IrlMatch[]; city: string
             className="absolute -translate-x-1/2 -translate-y-1/2"
           >
             <Link
-              href={`/members/${encodeURIComponent(match.username)}`}
+              href={profileHref(match.username)}
               aria-label={`${match.displayName} — ${reason}`}
               title={`${match.displayName} · ${reason}`}
               className={cn(

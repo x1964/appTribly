@@ -18,8 +18,6 @@ export type FriendRow = {
   username: string;
   displayName: string;
   avatarUrl: string | null;
-  primaryRole: string;
-  experienceLevel: string | null;
   city: string | null;
   bio: string | null;
   /** True when the viewer is the one who asked. */

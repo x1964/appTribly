@@ -70,7 +70,6 @@ const CATEGORY_BY_INTEREST_GROUP: Record<InterestGroup, string> = {
   nature: "nature",
   science: "science",
   learning: "education",
-  technology: "technology",
   business: "entrepreneurship",
   media: "media",
   community: "volunteering",

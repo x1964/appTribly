@@ -5,19 +5,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { sharedInterestExplanation } from "@/features/discovery/rules";
 import { FriendControl } from "@/features/friends/components/friend-control";
-import { experienceLabel, goalLabel, interestLabel, roleLabel } from "@/lib/labels";
+import { goalLabel, interestLabel } from "@/lib/labels";
 import { excerpt } from "@/lib/utils";
 import type { ProfileSummary } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 const MAX_VISIBLE_INTERESTS = 4;
-const MAX_VISIBLE_SKILLS = 4;
 
 /**
  * One member in a list (Discover, tribe members, session participants).
  *
  * Interests lead. In an interest-first product the first thing a card should say
- * is what this person enjoys, so their interest chips sit under their name and
- * the professional line (role and experience) follows them as secondary detail.
+ * is what this person enjoys, so their interest chips sit under their name.
  *
  * When the query provides the shared interests with the viewer, the card says so
  * in words ("You both enjoy Photography") rather than drawing a score: the
@@ -33,14 +32,10 @@ export function MemberCard({
 }) {
   const visibleInterests = profile.interests.slice(0, MAX_VISIBLE_INTERESTS);
   const hiddenInterestCount = profile.interests.length - visibleInterests.length;
-  const visibleSkills = profile.skillNames.slice(0, MAX_VISIBLE_SKILLS);
-  const hiddenSkillCount = profile.skillNames.length - visibleSkills.length;
   const topGoals = profile.collaborationGoals.slice(0, 2);
   const sharedExplanation = sharedInterestExplanation(profile.sharedInterestValues);
   const hasSomethingShared =
-    Boolean(sharedExplanation) ||
-    (profile.sharedSkills ?? 0) > 0 ||
-    (profile.sharedGoals ?? 0) > 0;
+    Boolean(sharedExplanation) || (profile.sharedGoals ?? 0) > 0;
 
   return (
     <Card className="flex h-full flex-col gap-3 p-5">
@@ -49,15 +44,11 @@ export function MemberCard({
 
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-base font-semibold text-slate-900">
-            <Link href={`/members/${profile.username}`} className="hover:text-brand-800">
+            <Link href={profileHref(profile.username)} className="hover:text-brand-800">
               {profile.displayName}
             </Link>
           </h3>
           <p className="truncate text-xs text-slate-500">@{profile.username}</p>
-          <p className="mt-1 text-xs text-slate-500">
-            {roleLabel(profile.primaryRole)}
-            {profile.experienceLevel ? ` · ${experienceLabel(profile.experienceLevel)}` : ""}
-          </p>
         </div>
       </div>
 
@@ -87,19 +78,6 @@ export function MemberCard({
         <p className="text-sm italic text-slate-400">No bio yet.</p>
       ) : null}
 
-      {visibleSkills.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {visibleSkills.map((skill) => (
-            <Badge key={skill} tone="outline">
-              {skill}
-            </Badge>
-          ))}
-          {hiddenSkillCount > 0 ? (
-            <Badge tone="neutral">+{hiddenSkillCount} more</Badge>
-          ) : null}
-        </div>
-      ) : null}
-
       {topGoals.length > 0 ? (
         <p className="text-xs text-slate-500">
           Open to: {topGoals.map((goal) => goalLabel(goal)).join(", ")}
@@ -123,11 +101,6 @@ export function MemberCard({
         <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
           {sharedExplanation ? (
             <span className="text-xs font-medium text-brand-800">{sharedExplanation}.</span>
-          ) : null}
-          {(profile.sharedSkills ?? 0) > 0 ? (
-            <Badge tone="outline">
-              {profile.sharedSkills} shared {profile.sharedSkills === 1 ? "skill" : "skills"}
-            </Badge>
           ) : null}
           {(profile.sharedGoals ?? 0) > 0 ? (
             <Badge tone="info">

@@ -16,12 +16,21 @@ export function ActivityVisual({
   className,
 }: {
   value: string;
-  size?: "sm" | "md" | "lg";
+  /** `card` is the 64px visual the IRL grid draws. */
+  size?: "sm" | "md" | "card" | "lg";
   className?: string;
 }) {
   const activity = findIrlActivity(value);
-  const box = size === "lg" ? "size-20" : size === "sm" ? "size-7" : "size-12";
-  const emoji = size === "lg" ? "text-5xl" : size === "sm" ? "text-lg" : "text-3xl";
+  const box =
+    size === "lg"
+      ? "size-20"
+      : size === "card"
+        ? "size-16"
+        : size === "sm"
+          ? "size-7"
+          : "size-12";
+  const emoji =
+    size === "lg" ? "text-5xl" : size === "card" ? "text-4xl" : size === "sm" ? "text-lg" : "text-3xl";
 
   if (activity?.image) {
     return (
@@ -30,7 +39,7 @@ export function ActivityVisual({
         alt=""
         width={320}
         height={320}
-        sizes={size === "lg" ? "80px" : size === "sm" ? "28px" : "48px"}
+        sizes={size === "lg" ? "80px" : size === "card" ? "64px" : size === "sm" ? "28px" : "48px"}
         className={cn("shrink-0 object-contain", box, className)}
       />
     );

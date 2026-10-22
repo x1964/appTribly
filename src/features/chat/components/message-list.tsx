@@ -15,6 +15,7 @@ import {
 } from "@/features/chat/rules";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * The conversation itself.
@@ -129,7 +130,7 @@ export function MessageList({
                   <div className="mb-1 flex min-w-0 items-baseline gap-2 px-1">
                     {message.authorUsername && authorName ? (
                       <Link
-                        href={`/members/${message.authorUsername}`}
+                        href={profileHref(message.authorUsername)}
                         className="truncate text-xs font-semibold text-slate-700 hover:text-brand-800"
                       >
                         {authorName}

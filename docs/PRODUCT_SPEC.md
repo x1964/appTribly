@@ -22,18 +22,17 @@ lead with a job title before you are allowed to belong.
 An interest-first social discovery and community platform. Four connected
 pieces:
 
-1. **Interests** — a general catalogue of 125 interests across 17 groups
-   (technology is one group among many, listed near the end rather than first)
+1. **Interests** — a general catalogue of 107 interests across 16 groups,
    chosen at onboarding and editable any time. A value is a stable slug, so a
    label or emoji can change without rewriting a stored row. They are the
    vocabulary the whole product is built around.
 2. **Discovery** — find members whose *interests* overlap with yours, ranked by
    the interests you actually share, with the shared interests named on every
-   card instead of a hidden score. A role, an experience level and a skill list
-   exist as optional extras, never as a requirement.
+   card instead of a hidden score.
 3. **Communities (tribes)** — a community is a room for one interest
-   ("Photography", "Rust Cairo"), with real membership, moderation roles and
-   an ownership rule. Communities are browsable by interest from the directory.
+   ("Photography", "Cairo Coffee Walks"), with real membership, moderation roles
+   and an ownership rule. Communities are browsable by interest from the
+   directory.
 4. **Sessions and IRL meetups** — time-boxed sessions with a host, a capacity and
    a participant list, either online or in a public place. The in-person lens
    adds activity categories, a browsable city, date and free-seat filters, and a
@@ -87,19 +86,19 @@ straight to `/feed`.
 
 A member profile is **identity and interests first**: **username, display name,
 an optional profile picture, bio, interests, and what they would like to do with
-others (collaboration goals)** — with optional professional detail (primary role,
-experience level, city, portfolio and GitHub links) that is never required to
-belong, plus a visibility setting, the four favourite lists the member writes
-themselves (§4.12), and the identity fields the account editor collects (§4.13).
+others (collaboration goals)** — plus a visibility setting, the four favourite
+lists the member writes themselves (§4.12), and the identity fields the account
+editor collects (§4.13). There is no job title, experience level, skills list or
+portfolio link to fill in.
 
 | Capability | Criteria |
 | --- | --- |
 | Onboarding | A new member is prompted to complete the essentials; `/settings/profile` edits them afterwards. |
-| Username rules | Chosen by the member at sign-up: 3–24 characters of lowercase letters, numbers and underscores, starting and ending with a letter or number, and **route names are reserved** so `/members/<username>` can never collide with a real page. The field checks availability as the member types and the server checks again on submit. Uppercase and padding are normalised (and said so), never silently replaced by a different name. |
+| Username rules | Chosen by the member at sign-up: 3–24 characters of lowercase letters, numbers and underscores, starting and ending with a letter or number, and **route names are reserved** so `/<username>` can never collide with a real page. The field checks availability as the member types and the server checks again on submit. Uppercase and padding are normalised (and said so), never silently replaced by a different name. |
 | Visibility | `public` (listed in Discover), `unlisted` (reachable by link only), `private` (owner only). |
-| Skills | **Not part of the profile interface.** The technical-skills picker was removed from `/settings/profile` so the product reads as interest-first rather than as a developer directory. `profiles.skills` and `set_profile_skills()` still exist, and any skills an account had already saved are left untouched: they are still drawn on profile and member cards and still contribute to how Discover ranks matches. Nothing in the interface writes them any more, so they can only be what the account already had. Spoken languages and programming languages remain separate ideas and are never mixed. |
+| Profile shape | **Interests, bio and a picture are the whole profile.** The old technical fields (primary role, experience level, skills, GitHub and portfolio links) were removed from the interface *and* the schema in `0031_remove_tech_catalogue.sql`, so there is no second, half-wired vocabulary. |
 | Profile picture | Optional, replaced or removed from `/settings/profile`. JPEG / PNG / WebP up to 2 MB; anything larger is downscaled in the browser before upload. Exactly one picture per member — a replacement deletes the previous file. Initials stand in whenever there is none, so the picture is never required. |
-| Enum safety | Every enum (role, level, interests, goals, visibility) is a shared constant, mirrored by a SQL `check` constraint. Constants may be *widened* by a new migration (0016 interests, 0017 collaboration goals) but never silently narrowed, so every stored value stays valid. |
+| Enum safety | Every enum (interests, goals, visibility) is a shared constant, mirrored by a SQL `check` constraint. Constants may be *widened* by a new migration (0016 interests, 0017 collaboration goals) but never silently narrowed, so every stored value stays valid. |
 | Two editors | `/settings/profile` edits the full profile — identity and goals first, with work marked optional; `/account/edit` edits identity (name, picture, bio, occupation, birthday, gender, country). Interests are edited by neither form: they are saved on their own (see the row below). Each form writes only the columns it shows, so neither can blank the other's. |
 | Interests, one editor | Both screens draw the same compact **What you love** card — the member's saved interests, a real count and one button — which opens the shared interest picker (a dialog on desktop, a bottom sheet on a phone). It saves through `saveInterestsAction`, the action onboarding also uses, which writes only `profiles.interests`. Because the profile and account forms never submit interests, saving a name or a bio cannot blank them, and cancelling the dialog discards the edit. At least 3 and at most 12, enforced in the dialog and again in `interestsSchema` on the server (the maximum is also a database constraint). |
 
@@ -116,7 +115,7 @@ what a changed one may become. Nothing is renamed on the member's behalf.
 | Listing | Public profiles only, excluding the viewer. |
 | Search | One free-text field: name, username, bio or city. There is deliberately no filter panel; old filter query keys are ignored rather than narrowing the list invisibly. |
 | Pagination | 12 per page (max 24), with the search state carried in the URL so a result page is shareable and back/forward works. |
-| Ranking signal | Each card shows **shared skills** and **shared goals** with the viewer, and how to explain them. Never a hidden score. |
+| Ranking signal | Each card shows the **shared interests** and **shared goals** with the viewer, and how to explain them. Never a hidden score. |
 | Relationship | Where the viewer stands with that member is read from the database's own derived status, so the card cannot disagree with their profile: **Add friend**, *Request sent* with the way to withdraw it, *Wants to be friends* with the two answers, or **Friends** with the way to remove. A database without `0011_friendship.sql` draws no relationship control at all rather than an *Add friend* button that would fail. |
 
 ### 4.5 Tech tribes
@@ -128,22 +127,22 @@ settings tab. Everything is built on the same membership row.
 | Capability | Criteria |
 | --- | --- |
 | Create | Any member can create a tribe and immediately becomes its **owner** (created by a database trigger, not by the client). |
-| Find | Directory with search, category, membership and tag filters; pagination; each card shows the real member count and, once there is one, the real message count and when the last one was sent. |
+| Find | Directory with search, category and membership filters; pagination; each card shows the real member count and, once there is one, the real message count and when the last one was sent. |
 | Join a public tribe | Instant, and only ever as `role = 'member'`, `status = 'active'`. Self-promotion is impossible — the policy pins the role and there is no UPDATE policy on memberships. |
 | Request a private tribe | Creates a `pending` request; only a moderator can approve or reject it. |
 | Invitation-only tribe | The third visibility. There is **no** self-service path at all: a moderator invites by username, the invitee is told on their dashboard and in `/tribes`, and accepts or declines. An invitation is a membership row with `status = 'invited'`, so accepting is a status change, not a second kind of membership. |
 | Ownership rule | Exactly one active owner per tribe (enforced by a partial unique index). The owner cannot be removed and cannot have their role changed; ownership must be **transferred**, which demotes the outgoing owner to moderator. |
 | Moderation | Owner and moderators approve/reject requests, invite and withdraw invitations, remove members and delete any chat message. A moderator cannot remove another moderator. |
-| Categories and tags | Interest categories (a superset of the original technology ones, so older communities keep theirs); tags are catalogue skill slugs validated by a trigger. |
+| Categories | Interest categories only. The technology categories a community could once carry are no longer offered to a new community; an older one keeps its stored category and the interface draws the legacy label for it, because rewriting somebody else's community would be inventing a fact. |
 | Chat | Flat, chronological, append-only messages with an optimistic send and live updates. A message can be deleted by its author or by a moderator, never edited. Paging back through history is a keyset walk. |
-| Projects | What the tribe is building: a title, a description, a status (planning / active / shipped / paused), an optional https-only link, up to eight catalogue technologies, and an owner who must be a member. |
+| Projects | What the tribe is organizing: a title, a description, a status (planning / active / shipped / paused), an optional https-only link, and an owner who must be a member. |
 | Board | Three columns (to do / in progress / done), an optional project, an optional assignee who must be a member, an optional due date, and an honest "Overdue" marker. Any member can move a task; only its creator or a moderator can delete it. |
 | Activity | Shown only from real data: the last message time on the directory card, and the message count on the overview. There is no invented "active" badge. |
 
 ### 4.6 Sessions, IRL meetups and the line
 
 There are two ways into real-world meeting. `/events` is **Events** (online and
-in person), the scheduled meetups list. `/irl/meetups` is the **Meetups area**
+in person), the scheduled meetups list. `/irl` is the **IRL hub**
 for in-person meeting: a member picks a city, sees the activity grid with the
 real number of people waiting, and can get in line (a plan for the next few
 days) or open a real meetup. The line asks which city, activity, days, times
@@ -155,9 +154,9 @@ for scheduled meetups.
 
 | Capability | Criteria |
 | --- | --- |
-| Host a session | Title, description, start time, duration (15–480 min, in 15-minute steps), format (online / in person), activity category, capacity (2–100), topic tags. An in-person meetup also names a **city or area**, a public venue and optionally one of the four shipped cover illustrations; with no choice the card uses the illustration that matches the activity, or a branded fallback. |
-| Activity category | One of the fifteen `SESSION_CATEGORIES` values — coworking, coffee, study, outdoors, games, creative, community, food, wellness, padel, movie night, reading, dance, music or trivia. A stable slug in the database, a label and an icon in the interface. Existing rows are `coworking`. The `/irl/meetups` grid deliberately draws ten of them as cards; the other five still have their own activity screen. |
-| IRL discovery | Category chips, a search across title, description, city and venue, an area select built only from cities that currently have an upcoming meetup, rolling date windows (next 7 or 30 days), a free-seat toggle, topic filters and the Upcoming / Past / Hosting / Joined views. Every control is a real query parameter, so a filtered view is a shareable URL that works without JavaScript. |
+| Host a session | Title, description, start time, duration (15–480 min, in 15-minute steps), format (online / in person), activity category, capacity (2–100). An in-person meetup also names a **city or area**, a public venue and optionally one of the four shipped cover illustrations; with no choice the card uses the illustration that matches the activity, or a branded fallback. |
+| Activity category | One of the fifteen `SESSION_CATEGORIES` values — coworking, coffee, study, outdoors, games, creative, community, food, wellness, padel, movie night, reading, dance, music or trivia. A stable slug in the database, a label and an icon in the interface. Existing rows are `coworking`. The `/irl` grid deliberately draws ten of them as cards; the other five still have their own activity screen. |
+| IRL discovery | Category chips, a search across title, description, city and venue, an area select built only from cities that currently have an upcoming meetup, rolling date windows (next 7 or 30 days), a free-seat toggle and the Upcoming / Past / Hosting / Joined views. Every control is a real query parameter, so a filtered view is a shareable URL that works without JavaScript. |
 | Three views | Cards, Calendar and Schedule are three presentations of the same filtered query, selected with `?view=` and carried through every search, filter and month link. Cards remains the default; no view has its own data source. |
 | Calendar | A real month grid. The month label and count come from the rows, previous/next cross year boundaries, the grid draws four to six weeks with correct leading and trailing days, leap years and year transitions, and today and the selected day are distinct. A day shows compact event labels on desktop and dots on mobile; selecting it lists the events with time, category, place, host, seats, state and a join control. An empty day says "Nothing happening on this day" and offers the card view. |
 | Schedule | A chronological agenda grouped by day, soonest first (newest first in Past), using the same rows and join controls as the calendar's day list. |
@@ -167,8 +166,9 @@ for scheduled meetups.
 | The line flow | City → activity → days → time of day (optional) → areas. Every screen lives under `/irl/meetups`, and the answers travel in the query string, so every step is a shareable URL and Back works. The final screen draws the city map and real area chips; "Get in line" writes one row per member. |
 | Activity screen | Each activity card opens `/irl/meetups/[activity]?city=<city>`, which shows the activity's own sentence, the real number of other members waiting for it in that city, the viewer's saved line when it matches (with "Open my line", "Change when or where" and "Leave the line"), the real upcoming meetups, the safety card and the game. The card state is one of "You're in line", "Meetup available" (only when a real upcoming meetup exists) or "Join the queue"; when the queue table is missing the card says the line is not available rather than offering a join that would fail. |
 | Meetups on an activity screen | The next upcoming in-person meetups for that activity and area, soonest first, each with its real seat count and a join/leave control. They are the same `cowork_sessions` rows as `/events`, read through `v_cowork_session_listing`; joining goes through `join_cowork_session()`. "Host a meetup" opens the existing form with the activity and area prefilled. An empty list says no meetup is scheduled yet and offers hosting the first one. |
-| Meetups on Home | The feed shows the next six real upcoming in-person meetups with the exact real total; "See all" opens `/events?format=in_person`. Each card carries the title, activity, cover or the activity's fallback, local start time with zone, city and public venue, host, confirmed going count and interested count when available, plus Interested/Going. Cancelled, online and past rows never appear. An empty read and a failed read are different states; **Hide** collapses the section to a "Show meetups" control and deletes nothing. |
+| Meetups on Home | The feed shows the next six real upcoming in-person meetups with the exact real total; "See all" opens `/events?format=in_person`. Each card carries the title, activity, cover or the activity's fallback, local start time with zone, city and public venue, host, confirmed going count and interested count when available, plus Interested/Going. Cancelled, online and past rows never appear. A successful read with no eligible meetups renders nothing at all — no heading, count, "See all"/"Hide" or empty state. A failed read is still reported as a failure. **Hide** collapses a non-empty section to a "Show meetups" control and deletes nothing. |
 | Interested and Going | **Going** is a confirmed seat written by `join_cowork_session()` and counts against capacity. **Interested** is a personal row in `session_interests`, takes no seat and can be withdrawn. They are mutually exclusive in one transaction: joining removes interest, and asking to be interested while already going is refused. Both writes are idempotent and the card re-reads the real counts afterwards. Nobody can read another member's interest row; only the aggregate is shown. |
+| Meetups on IRL | When the chosen city really has upcoming in-person meetups, `/irl` draws the next four under the activity grid with the exact total, a "See all" link to `/events?format=in_person&city=<city>`, and the full MeetupCard (Interested/Going/detail). A real empty result and a failed read both render nothing at all: no heading, no count, no link and no reserved space. |
 | Meetup card | Title, activity, optional host, cover or branded fallback, countdown, local weekday/date/time and short zone name, city and public venue, real going and interested counts, and Interested/Going. The exact UTC instant is in the time's `title`. The countdown is never negative and disappears once the meetup starts; an invalid date says so instead of inventing one. Optional facts are omitted when the row has nothing to say. |
 | Connection game | `/irl/connection-game` is an optional conversation starter with two modes — **Together** for the people in the room, **On my own** for the minutes before — and original prompts only. Previous, Next and Shuffle are real controls; nothing is stored, no profile data is read and no permission is requested. Every prompt can be passed on, which the card states. |
 | My IRL | `/irl/my-activity` shows three real lists, scoped to the caller by RLS: the place in line (an **interest**, with "Open my line", "Change" and "Leave the line"), joined upcoming in-person meetups (a **confirmed seat**, with "Leave" to free it) and hosted upcoming meetups (the **organizer**, including a cancelled one, linking to its management controls). An empty list says so and offers the next real action; a failed read is an error, never an empty list. |
@@ -176,7 +176,7 @@ for scheduled meetups.
 | One live place | A member has at most one live line row. Getting in line again upserts it and moves the place to the new plan; leaving deletes it. A row expires after 12 hours (`IRL_LINE_TTL_HOURS`) and stops counting, so a line is a plan for the next few days, not a permanent status. |
 | Matching | Same city, same activity, at least one shared area, at least one shared day, and overlapping time of day unless either side left time open. Private profiles and blocked pairs are excluded, the caller is never returned, and the list is capped at 24. The database function re-derives the caller from `auth.uid()`; no parameter can ask for somebody else's matches. |
 | Real counts only | The activity cards say how many *other* members are waiting in that city, and the day cards how many chose that day. A failed read says the count is unavailable instead of drawing a zero; a real zero says nobody is waiting yet. |
-| Waiting screen | "You're in line" shows the plan, the real matched members (name, avatar, shared area and days), a "Leave the line" action, "invite friends" (native share or a copied `/irl/meetups` link) and a "Check now" refresh. The page re-reads every 20 seconds while visible; it says so rather than implying live presence. |
+| Waiting screen | "You're in line" shows the plan, the real matched members (name, avatar, shared area and days), a "Leave the line" action, "invite friends" (native share or a copied `/irl` link) and a "Check now" refresh. The page re-reads every 20 seconds while visible; it says so rather than implying live presence. |
 | Ordering | Upcoming meetups are soonest first; past and personal views are newest first. Ordering is deterministic by `(starts_at, id)`. |
 | Schedule validity | A session cannot start in the past or more than a year ahead, and cancelling a past session stays legal. |
 | Join / leave | Through `join_cowork_session()` / `leave_cowork_session()`. The session row is locked, so **capacity can never be oversold** even if two members join at once. Joining twice does not consume two seats; the database returns the same membership. |
@@ -215,13 +215,12 @@ it; only its copy inside the feed is gone.
 
 | Capability | Criteria |
 | --- | --- |
-| Composer | A single prompt row that opens into one field with an icon toolbar. The toolbar carries the focus session (**Off**, **25m**, **50m**, **90m**), the topic catalogue (up to four, from the same skill catalogue as profiles, tribes and sessions), the picture picker (up to four pictures), the optional community attribution, the live character counter against the 2000-character limit, discard, close and publish. The two optional panels stay mounted while closed, so switching between them never drops a choice, and a validation failure re-opens the panel that owns the error. |
+| Composer | A single prompt row that opens into one field with an icon toolbar. The toolbar carries the focus session (**Off**, **25m**, **50m**, **90m**), the picture picker (up to four pictures), the optional community attribution, the live character counter against the 2000-character limit, discard, close and publish. The optional panel stays mounted while closed, so switching never drops a choice, and a validation failure re-opens the panel that owns the error. |
 | Pictures | A member may attach up to four pictures to a post. JPEG, PNG or WebP, up to 2 MB each; a large photo is downscaled in the browser before upload, and the whole set has to fit in one request. The pictures are stored in a **private** bucket and drawn as short-lived signed URLs, so there is no public picture link. One picture is drawn wide, several as a grid. A picture on a post is visible exactly when the post is. The author may take a picture off the post, or add more, from the post's own editor. |
-| Pending / success / error | The publish button reflects the in-flight state; success clears the composer and says so; a failure keeps the text and the chosen topics and says why. |
+| Pending / success / error | The publish button reflects the in-flight state; success clears the composer and says so; a failure keeps the text and any chosen pictures and says why. |
 | Views | **Global** (every visible post on the site, newest first), **Egypt** (posts by members whose profile country is Egypt), **Alexandria** (posts by members whose profile city is Alexandria), **Communities** (posts shared inside a visible community), **Friends** (posts by the viewer's friends) and **Just You** (the viewer's own posts). Six genuinely different result sets, each a shareable URL; Global is the default and is the whole site, while each other view narrows it with one predicate. |
 | Following | Any member can follow any member whose profile they can see, from that profile. Following is one-way and needs no approval, and it is **not a permission**: it grants nothing at all beyond the relationship and its counts — the feed is scoped by place, community and friendship, not by follows. The button flips to *Following* and the real follower count moves with it; the profile states both counts. There is deliberately no list of who follows whom — see [SECURITY.md](./SECURITY.md#following-migration-0009). Following and **friendship** (§4.11) are separate relationships: a friend is not automatically followed, following somebody does not ask them anything, and unfollowing never ends a friendship. |
-| Topic filter | One optional topic narrows the current view; the counts shown with each topic pill are real counts of visible posts, not a ranking. |
-| Post card | Author, role, city, the post's age (`now`, `5m`, `3h`, `2d`, then the date — re-rendered in place as time passes, with no refresh), an "edited" marker, the post text with real line breaks and `https://` links made clickable, the topics, the tribe it was shared in, and the engagement row. Long posts collapse behind an accessible expand control. |
+| Post card | Author, city, the post's age (`now`, `5m`, `3h`, `2d`, then the date — re-rendered in place as time passes, with no refresh), an "edited" marker, the post text with real line breaks and `https://` links made clickable, the community it was shared in, and the engagement row. Long posts collapse behind an accessible expand control. |
 | Engagement | Like and private bookmark are optimistic and roll back if the write fails; the like count and comment count are read from the database. A like can never be doubled (composite primary key). |
 | Comments | Every post has its own page with the thread (first 50, and it says when there are more) and a comment form. You may delete your own comment; the post author may not delete yours. |
 | Edit / delete | Only the author can edit or delete their own post, enforced by policy and re-checked in the Server Action. Deleting asks first and cascades to the post's comments, likes and bookmarks. |
@@ -239,7 +238,7 @@ that exists only to justify an icon.
 | Capability | Criteria |
 | --- | --- |
 | Where it lives | A bell in the top navbar, next to the focus timer, on every breakpoint. The unread count comes from the server (a count over the notification read model), so the badge is never a number the interface invented; it is refreshed on each navigation (see §7 for the deliberate absence of Realtime). |
-| A nudge is not a notification | A member who has not finished their profile sees *Finish your profile to get more out of Tribly. Add your skills and what you want to collaborate on.* with a **Continue setup** link at the top of the panel, above the list and above any inbox error. Nothing happened and nobody acted, so no row is written: the card is derived from the member's own profile on every render (the same completeness rule the onboarding checklist draws, and the same threshold that screen uses to call itself finished), which is why it carries no actor, no timestamp and no unread dot, is never part of the badge, and disappears by itself once the essentials are filled in. The bell marks it too, so it is visible before the panel is ever opened: the same badge slot holds either the unread count or a green dot — the dot when, and only when, there is no number to draw, and never added to the number, because the count says what happened while the dot says something is left to do. It replaced the strip that used to sit under the top bar on every screen — one sentence, drawn once, in the place the member looks for what needs them. |
+| A nudge is not a notification | A member who has not finished their profile sees the completeness nudge with a **Continue setup** link at the top of the panel, above the list and above any inbox error. Nothing happened and nobody acted, so no row is written: the card is derived from the member's own profile on every render (the same completeness rule the onboarding checklist draws, and the same threshold that screen uses to call itself finished), which is why it carries no actor, no timestamp and no unread dot, is never part of the badge, and disappears by itself once the essentials are filled in. The bell marks it too, so it is visible before the panel is ever opened: the same badge slot holds either the unread count or a green dot — the dot when, and only when, there is no number to draw, and never added to the number, because the count says what happened while the dot says something is left to do. It replaced the strip that used to sit under the top bar on every screen — one sentence, drawn once, in the place the member looks for what needs them. |
 | What produces one | Seven real events, and only these: somebody **follows** you, **likes** your post, **comments** on your post, a moderator **invites** you to a tribe, a moderator **approves** your request to join one, somebody **asks to be your friend** (`0011`), and somebody **accepts** your friend request (`0011`). Each is written by a database trigger on the row that was really written, never by the interface — so a member cannot forge a notification or write into somebody else's inbox. |
 | Reading it | Opening the bell loads the newest 20 and marks what it showed as read; the badge clears because the database was told so, not because the interface assumed it. Rows that were still unread when the panel opened keep a dot for that opening, so a member can see what was new. |
 | The list | Each row: the actor's picture and name, what they did, and a relative timestamp. A row links to the follower's profile, the post, or the tribe. The panel says "showing the newest 20 of 34" whenever it is showing less than the member has. |
@@ -272,7 +271,7 @@ not follow anybody and unfollowing does not end a friendship.
 ### 4.12 Favourite lists on a profile
 
 A profile says what a member does; these four lists say what they like. They are
-the member's own words about themselves, and they sit on `/members/<username>`
+the member's own words about themselves, and they sit on `/<username>`
 under the interests they picked at onboarding — the same card, in the order
 Interests, Favourite books, Channels, Movies, Shows.
 
@@ -293,8 +292,8 @@ Interests, Favourite books, Channels, Movies, Shows.
 
 The identity screen, matching `docs/design-references/edit profile.png`. It is
 separate from `/settings/profile` because the two own different columns: this one
-never touches a role, a skill, a link or a visibility setting, so saving here
-cannot blank the professional profile, and vice versa.
+never touches an interest, a link or a visibility setting, so saving here
+cannot blank the rest of the profile, and vice versa.
 
 | Capability | Criteria |
 | --- | --- |
@@ -304,7 +303,7 @@ cannot blank the professional profile, and vice versa.
 | Gender | `male` / `female` / `prefer not to say`. "Prefer not to say" is a stored answer, not a blank, so the member is never asked again; an unrecognised stored value is treated as unanswered rather than drawn. |
 | Country | A full ISO 3166-1 alpha-2 selector (`src/lib/countries.ts`). The code is stored; the name is presentation. |
 | City | Free text, 2–80 characters. The reference draws a dropdown, but there is no city dataset in the product, so a text field is the honest control: no list of cities is invented. |
-| Interests | The same compact **What you love** card `/settings/profile` uses: saved interests, a live count and one button that opens the shared picker (dialog on desktop, bottom sheet on a phone). It sits outside the details form and saves through `saveInterestsAction`, so this form neither shows nor writes `profiles.interests` — saving a name can never blank the picks. Searchable across all 17 groups with category pills, a "Your picks" row that removes a value, at least 3 and at most 12 (maximum also a database constraint), and the count line "Select at least 3 interests · N selected". A filter only hides unselected chips and never unmounts one, and a selected chip is never hidden, so a pick cannot be lost by searching after selecting it. |
+| Interests | The same compact **What you love** card `/settings/profile` uses: saved interests, a live count and one button that opens the shared picker (dialog on desktop, bottom sheet on a phone). It sits outside the details form and saves through `saveInterestsAction`, so this form neither shows nor writes `profiles.interests` — saving a name can never blank the picks. Searchable across all 16 groups with category pills, a "Your picks" row that removes a value, at least 3 and at most 12 (maximum also a database constraint), and the count line "Select at least 3 interests · N selected". A filter only hides unselected chips and never unmounts one, and a selected chip is never hidden, so a pick cannot be lost by searching after selecting it. |
 | Picture | Uploaded on its own, through `saveAvatarAction`, so a failed details save never leaves an object behind and an upload does not wait for the form. Picking a file saves immediately — there is no second "upload" button to forget. |
 | Wording | Labels, hints, the counts and the zodiac wording live in the schema and rules modules the screen already imports; database exception names stay in `src/lib/errors.ts`. |
 | Empty and error states | A database without `0014_profile_identity.sql` says the account editor needs that update instead of drawing a form whose Save could not land. A member with no profile row is told that saving will create one. |
@@ -319,12 +318,12 @@ then *Your communities* and *Feedback*.
 
 | Capability | Criteria |
 | --- | --- |
-| Desktop rail | `feed` ("Home") → `/feed`, `discover` ("Discovery") → `/discover`, `friends` ("Connections") → `/friends`, `irl` → `/irl/meetups`, `events` → `/events`, `messages` → `/messages`, plus the Account row for `/members/<own username>`. A destination is described once and every surface draws from that entry. |
-| IRL and Events | IRL is the in-person Meetups area (`/irl/meetups`): city, activity, who is waiting, the line and the real meetups. Events is the scheduled meetups list (`/events`). They share a product question about meeting people, not a route or a table, and the IRL meetup routes redirect into `/events` rather than duplicating it. |
+| Desktop rail | `feed` ("Home") → `/feed`, `discover` ("Discovery") → `/discover`, `friends` ("Connections") → `/friends`, `irl` → `/irl`, `events` → `/events`, `messages` → `/messages`, plus the Account row for `/<own username>`. A destination is described once and every surface draws from that entry. |
+| IRL and Events | IRL is the in-person hub (`/irl`): city, activity, who is waiting, the line and the real meetups. Events is the scheduled meetups list (`/events`). They share a product question about meeting people, not a route or a table, and the IRL meetup routes redirect into `/events` rather than duplicating it. |
 | Messages | The viewer's own communities that have a conversation to open, read from `v_tribe_listing` where `message_count > 0` and ordered by the newest message. Each row opens that community's chat. There is no direct-message inbox; the page never pretends there is one. |
 | Your communities | Up to four real active memberships from `v_tribe_listing`, each linking to its community; the section heading itself is a real link to `/tribes`. A member with no active membership gets a link to the directory, never an invented row. |
 | Feedback | A real private form at `/feedback`, backed by `product_feedback` (migration `0019`). The action re-derives the author from the session; the note is readable only by its author and the operator, and is never posted to the feed. The rail carries it on desktop and the top-bar account menu carries it on a phone. |
-| Account row | The existing account disclosure, styled as the reference's row: an avatar with a brand ring, the label *Account*, and the same menu (Your profile, Edit profile, Settings, Trust & safety, Sign out). It is active on `/members/<own>`, `/account` and `/settings`. |
+| Account row | The existing account disclosure, styled as the reference's row: an avatar with a brand ring, the label *Account*, and the same menu (Your profile, Edit profile, Settings, Trust & safety, Sign out). It is active on `/<own>`, `/account` and `/settings`. |
 | One active rule | `activeNavItemId()` resolves exactly one destination per pathname (exact match wins; prefix matches resolve longest-first). Every destination owns its own path, so the rail needs no query-string special case. A nested route lights one parent, never two. |
 | Renamed, not duplicated | "Connections" is the existing `/friends` screen and model — the friendship requests and the member's own friends — renamed on the surface only. No second friendship system was created to match the label. |
 | Account is your profile | Discovery is the directory of *other* people, so the Account destination is the member's own profile. A separate public directory would be a second Discovery under a different name. |
@@ -369,7 +368,7 @@ is `docs/design-references/Circles chat.png`.
 ```
 landing -> sign up -> confirm e-mail -> onboarding -> feed
    -> Discover -> search by name, username, bio or city -> open a member
-   -> read shared skills/goals -> report or block if needed
+   -> read shared interests/goals -> report or block if needed
 ```
 
 **Start a community**
@@ -413,8 +412,8 @@ sessions -> host a session (online, capacity 2, next week)
 **Ask the community**
 
 ```
-feed -> write a post ("stuck on the import pipeline")
-   -> add two topics -> publish -> it appears in the feed immediately
+feed -> write a post ("anyone up for a walk this weekend?")
+   -> publish -> it appears in the feed immediately
    -> a member likes it and replies on the post page
    -> the author edits a typo, or deletes the post (which takes its
       comments and likes with it)
@@ -449,7 +448,7 @@ a member acts: likes your post, replies to it, follows you, invites you to a
 ## 6. Data model (summary)
 
 ```
-auth.users ──1:1── profiles ──< profile_skills >── skills
+auth.users ──1:1── profiles
                      │
                      ├──< tribe_memberships >── tribes ──< tribe_messages
                      │                                     ├──< tribe_projects
@@ -562,7 +561,7 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Chat replies, reactions, threads, attachments | Each needs its own table, policy and moderation story. |
 | Task dependencies, estimates, sprints | Three statuses and one assignee is what a small tribe keeps up to date. |
 | Payments or subscriptions | |
-| AI member matching | Relevance is transparent: shared skills and goals, and — in the feed — a count of shared topics. |
+| AI member matching | Relevance is transparent: shared interests and shared goals, named on the card. |
 | E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql`: likes, comments, new followers, friend requests and acceptances, and tribe invitations arrive in the bell. Nothing leaves the product — e-mail needs a provider, a per-member preference and an unsubscribe story. |
 | Realtime notification delivery | The badge is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. No subscription to keep alive, and no badge that changes under the pointer. |
 | A notifications page | The bell is a disclosure, not a route: it loads the newest 20 and says how many more there are. A full page — filters, paging, an archive — is deferred until an inbox is big enough to need one. |

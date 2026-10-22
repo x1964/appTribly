@@ -5,7 +5,7 @@ const SIZES = {
   sm: "size-8 text-xs",
   md: "size-10 text-sm",
   lg: "size-14 text-base",
-  /** The profile hero on /members/[username] — the one place a member is the subject. */
+  /** The profile hero on /[username] — the one place a member is the subject. */
   xl: "size-20 text-2xl sm:size-24 sm:text-3xl",
 } as const;
 

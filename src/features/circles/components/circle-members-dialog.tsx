@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
 import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * The circle's roster, opened from the member row in the header.
@@ -94,7 +95,7 @@ export function CircleMembersDialog({
                 <span className="min-w-0 flex-1">
                   {member.username ? (
                     <Link
-                      href={`/members/${member.username}`}
+                      href={profileHref(member.username)}
                       className="block truncate text-sm font-medium text-slate-900 hover:text-brand-800"
                     >
                       {member.displayName}

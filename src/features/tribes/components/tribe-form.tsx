@@ -8,9 +8,7 @@ import { TRIBE_CATEGORIES, TRIBE_VISIBILITY_OPTIONS } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { TagPicker } from "@/components/shared/tag-picker";
 import { IDLE_ACTION_STATE } from "@/types/domain";
-import type { SkillCategoryGroup } from "@/features/skills/types";
 
 /**
  * Create/edit tribe form.
@@ -23,15 +21,11 @@ export function TribeForm({
   mode,
   tribeId,
   defaults,
-  tagGroups,
-  maxTags,
   submitLabel,
 }: {
   mode: "create" | "edit";
   tribeId?: string;
   defaults: TribeFormDefaults;
-  tagGroups: SkillCategoryGroup[];
-  maxTags: number;
   submitLabel: string;
 }) {
   const action = mode === "create" ? createTribeAction : updateTribeAction;
@@ -63,7 +57,7 @@ export function TribeForm({
         maxLength={60}
         error={state.fieldErrors?.name}
         onChange={(event) => setName(event.target.value)}
-        hint="Short and specific beats clever: “Cairo TypeScript”, “Postgres Performance”."
+        hint="Short and specific beats clever: “Sunday Walkers”, “Slow Cookers”."
       />
 
       <TextField
@@ -104,17 +98,6 @@ export function TribeForm({
         defaultValue={defaults.category}
         required
         error={state.fieldErrors?.category}
-      />
-
-      <TagPicker
-        name="tags"
-        legend="Tags"
-        groups={tagGroups}
-        defaultSelectedSlugs={defaults.tags}
-        max={maxTags}
-        hint="Catalogue skills only, so tag filters in the directory stay meaningful."
-        placeholder="Filter skills, for example Rust or Figma"
-        error={state.fieldErrors?.tags}
       />
 
       <fieldset className="flex flex-col gap-3">

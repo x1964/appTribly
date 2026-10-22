@@ -14,8 +14,6 @@ import {
   tribeSchema,
 } from "@/features/tribes/schemas";
 import { isInviteOnly } from "@/features/tribes/rules";
-import { resolveSkillSlugs } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import {
   collectFieldErrors,
   errorState,
@@ -102,21 +100,12 @@ export async function createTribeAction(
   const parsed = tribeSchema.safeParse(tribeFormValues(formData));
   if (!parsed.success) return invalid(parsed.error);
 
-  const catalogue = await getSkillCatalogue();
-  const tags = resolveSkillSlugs(catalogue, parsed.data.tags);
-  if (!tags) {
-    return fieldErrorState({
-      tags: "One of the selected tags is not in the skill catalogue. Pick them again.",
-    });
-  }
-
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("tribes").insert({
     name: parsed.data.name,
     slug: parsed.data.slug,
     description: parsed.data.description,
     category: parsed.data.category,
-    tags: tags.slugs,
     visibility: parsed.data.visibility,
     owner_id: userId,
   });
@@ -149,14 +138,6 @@ export async function updateTribeAction(
   const parsed = tribeSchema.safeParse(tribeFormValues(formData));
   if (!parsed.success) return invalid(parsed.error);
 
-  const catalogue = await getSkillCatalogue();
-  const tags = resolveSkillSlugs(catalogue, parsed.data.tags);
-  if (!tags) {
-    return fieldErrorState({
-      tags: "One of the selected tags is not in the skill catalogue. Pick them again.",
-    });
-  }
-
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("tribes")
@@ -165,7 +146,6 @@ export async function updateTribeAction(
       slug: parsed.data.slug,
       description: parsed.data.description,
       category: parsed.data.category,
-      tags: tags.slugs,
       visibility: parsed.data.visibility,
     })
     .eq("id", tribeId.data)

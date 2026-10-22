@@ -379,8 +379,8 @@ describe("IRL step state", () => {
   });
 
   it("encodes values and exposes the city, activity and line entry points", () => {
-    expect(irlCityHref("new york")).toBe("/irl/meetups?city=new%20york");
-    expect(irlCityHref()).toBe("/irl/meetups");
+    expect(irlCityHref("new york")).toBe("/irl?city=new%20york");
+    expect(irlCityHref()).toBe("/irl");
     expect(irlCityStepHref("cairo")).toBe("/irl/meetups/city?city=cairo");
     expect(irlCityStepHref()).toBe("/irl/meetups/city");
     expect(irlActivityHref(ALEXANDRIA, "coffee")).toBe(
@@ -392,11 +392,12 @@ describe("IRL step state", () => {
     expect(irlLineHref()).toBe("/irl/meetups/line");
   });
 
-  it("keeps the whole line flow inside the Meetups area", () => {
-    // One folder holds the journey, so a shared link can only ever point at a
-    // screen that exists.
+  it("opens the city filter on the hub and keeps the line flow in one folder", () => {
+    // `/irl` is the hub; the journey still lives under `/irl/meetups`, so a
+    // shared step link can only ever point at a screen that exists.
+    expect(new URL(irlCityHref(ALEXANDRIA), "https://tribly.test").pathname).toBe("/irl");
+
     for (const href of [
-      irlCityHref(ALEXANDRIA),
       irlCityStepHref(ALEXANDRIA),
       irlActivityHref(ALEXANDRIA, "coffee"),
       irlStepHref(ALEXANDRIA, "coffee", "when"),

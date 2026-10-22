@@ -92,8 +92,8 @@ describe("memberSortWeight", () => {
 
 describe("slugifyTribeName", () => {
   it("lowercases and dashes, trimming the edges", () => {
-    expect(slugifyTribeName("Cairo TypeScript")).toBe("cairo-typescript");
-    expect(slugifyTribeName("  Postgres & Performance!  ")).toBe("postgres-performance");
+    expect(slugifyTribeName("Cairo Coffee Walks")).toBe("cairo-coffee-walks");
+    expect(slugifyTribeName("  Food & Music!  ")).toBe("food-music");
   });
 
   it("returns an empty string when nothing usable is left", () => {
@@ -115,7 +115,6 @@ describe("rankCommunitySuggestions", () => {
     return {
       slug: overrides.name.toLowerCase().replace(/\s+/g, "-"),
       description: "A community used by the ranking test.",
-      tags: [],
       visibility: "public",
       pendingRequestCount: 0,
       viewerRole: null,
@@ -133,12 +132,12 @@ describe("rankCommunitySuggestions", () => {
   it("puts categories the viewer's interests resolve to first, then real size", () => {
     const ranked = rankCommunitySuggestions(
       [
-        community({ id: "1", name: "Big design", category: "design", memberCount: 300 }),
-        community({ id: "2", name: "Small books", category: "books", memberCount: 4 }),
-        community({ id: "3", name: "Big books", category: "books", memberCount: 90 }),
-        community({ id: "4", name: "Big frontend", category: "frontend", memberCount: 400 }),
+        community({ id: "1", name: "Big food", category: "food", memberCount: 300 }),
+        community({ id: "2", name: "Small travel", category: "travel", memberCount: 4 }),
+        community({ id: "3", name: "Big travel", category: "travel", memberCount: 90 }),
+        community({ id: "4", name: "Big gaming", category: "gaming", memberCount: 400 }),
       ],
-      ["books", "design"],
+      ["travel", "food"],
       3,
     );
 

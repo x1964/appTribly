@@ -78,7 +78,7 @@ export const getMessageableFriends = cache(async (): Promise<MessageFriendResult
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("v_friend_list")
-    .select("member_id, username, display_name, avatar_path, primary_role")
+    .select("member_id, username, display_name, avatar_path")
     .eq("status", "accepted")
     .order("display_name", { ascending: true })
     .limit(200);
@@ -98,7 +98,6 @@ export const getMessageableFriends = cache(async (): Promise<MessageFriendResult
       username: row.username,
       displayName: row.display_name,
       avatarUrl: avatarPublicUrl(row.avatar_path),
-      primaryRole: row.primary_role,
     })),
     failed: false,
     needsMigration: false,
@@ -134,7 +133,6 @@ function mapDirectConversation(
     otherUsername: row.other_username,
     otherDisplayName: row.other_display_name,
     otherAvatarUrl: avatarPublicUrl(row.other_avatar_path),
-    otherPrimaryRole: row.other_primary_role,
     lastMessage,
     lastMessageAt: row.last_message_at,
     unreadCount: row.unread_count,

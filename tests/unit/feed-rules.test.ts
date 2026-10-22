@@ -14,7 +14,7 @@ import {
   shouldCollapseContent,
   splitPostContent,
 } from "@/features/feed/rules";
-import { MAX_POST_TOPIC_TAGS, POST_CONTENT_LENGTH } from "@/lib/constants";
+import { POST_CONTENT_LENGTH } from "@/lib/constants";
 
 describe("splitPostContent", () => {
   it("returns one text segment for plain prose", () => {
@@ -124,10 +124,6 @@ describe("feed vocabulary", () => {
 
   it("builds the canonical post path", () => {
     expect(postPath("abc")).toBe("/feed/abc");
-  });
-
-  it("keeps the tag cap aligned with the database", () => {
-    expect(MAX_POST_TOPIC_TAGS).toBe(4);
   });
 });
 

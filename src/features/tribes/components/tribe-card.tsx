@@ -7,13 +7,10 @@ import { membershipRoleLabel, tribeCategoryLabel } from "@/lib/labels";
 import { excerpt, pluralize } from "@/lib/utils";
 import { isActiveMember } from "@/features/tribes/rules";
 import type { TribeSummary } from "@/types/domain";
-
-const MAX_VISIBLE_TAGS = 5;
+import { profileHref } from "@/lib/username";
 
 /** One tribe in the directory. */
 export function TribeCard({ tribe }: { tribe: TribeSummary }) {
-  const visibleTags = tribe.tags.slice(0, MAX_VISIBLE_TAGS);
-  const hiddenTagCount = tribe.tags.length - visibleTags.length;
   const isMember = isActiveMember(tribe.viewerRole, tribe.viewerStatus);
 
   return (
@@ -57,17 +54,6 @@ export function TribeCard({ tribe }: { tribe: TribeSummary }) {
 
       <p className="text-sm leading-relaxed text-slate-600">{excerpt(tribe.description, 180)}</p>
 
-      {visibleTags.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {visibleTags.map((tag) => (
-            <Badge key={tag} tone="neutral">
-              {tag}
-            </Badge>
-          ))}
-          {hiddenTagCount > 0 ? <Badge tone="neutral">+{hiddenTagCount}</Badge> : null}
-        </div>
-      ) : null}
-
       <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
         <span className="flex items-center gap-1">
           <Users aria-hidden="true" className="size-3.5" />
@@ -83,7 +69,7 @@ export function TribeCard({ tribe }: { tribe: TribeSummary }) {
         {tribe.ownerUsername ? (
           <span>
             Founded by{" "}
-            <Link href={`/members/${tribe.ownerUsername}`} className="underline hover:text-slate-700">
+            <Link href={profileHref(tribe.ownerUsername)} className="underline hover:text-slate-700">
               {tribe.ownerDisplayName ?? tribe.ownerUsername}
             </Link>
           </span>

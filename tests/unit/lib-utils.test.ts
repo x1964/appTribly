@@ -16,7 +16,7 @@ import {
 
 describe("sanitizeSearchTerm", () => {
   it("drops PostgREST syntax characters and collapses whitespace", () => {
-    expect(sanitizeSearchTerm("rust, (wasm) % _ \\ ' \" *")).toBe("rust wasm _");
+    expect(sanitizeSearchTerm("coffee, (walk) % _ \\ ' \" *")).toBe("coffee walk _");
   });
 
   it("collapses runs of whitespace and trims", () => {
@@ -37,7 +37,7 @@ describe("sanitizeSearchTerm", () => {
 
 describe("likePattern", () => {
   it("wraps the term in wildcards", () => {
-    expect(likePattern("rust")).toBe("%rust%");
+    expect(likePattern("coffee")).toBe("%coffee%");
   });
 });
 
@@ -75,12 +75,12 @@ describe("pagination helpers", () => {
 describe("toSearchParams", () => {
   it("drops empty values and joins arrays with commas", () => {
     expect(
-      toSearchParams({ q: "rust", role: null, goals: ["a", "b"], page: 1, skills: [] }),
-    ).toBe("?q=rust&goals=a%2Cb&page=1");
+      toSearchParams({ q: "coffee", city: null, goals: ["a", "b"], page: 1, interests: [] }),
+    ).toBe("?q=coffee&goals=a%2Cb&page=1");
   });
 
   it("returns an empty string when nothing is set", () => {
-    expect(toSearchParams({ q: null, role: undefined, tags: [] })).toBe("");
+    expect(toSearchParams({ q: null, city: undefined, interests: [] })).toBe("");
   });
 });
 

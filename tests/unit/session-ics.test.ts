@@ -19,7 +19,6 @@ function event(overrides: Partial<CoworkSessionSummary> = {}): CoworkSessionSumm
     city: "Alexandria",
     locationText: "Downtown café",
     capacity: 8,
-    topicTags: [],
     status: "scheduled",
     coverKey: null,
     joinedCount: 2,

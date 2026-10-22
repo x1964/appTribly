@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canManageProject, countProjectsByStatus, repoHost } from "@/features/projects/rules";
+import { canManageProject, countProjectsByStatus } from "@/features/projects/rules";
 import { canDeleteTask, groupTasksByStatus, isOverdue, taskColumns } from "@/features/tasks/rules";
 import type { TribeProject, TribeTask } from "@/types/domain";
 
@@ -22,8 +22,6 @@ function project(overrides: Partial<TribeProject> = {}): TribeProject {
     title: "Tribly mobile",
     summary: "A mobile client.",
     status: "planning",
-    repoUrl: null,
-    techTags: [],
     ownerId: VIEWER,
     ownerUsername: "kareem",
     ownerDisplayName: "Kareem",
@@ -87,19 +85,6 @@ describe("canManageProject", () => {
         canModerate: false,
       }),
     ).toBe(false);
-  });
-});
-
-describe("repoHost", () => {
-  it("reads the host without the www prefix", () => {
-    expect(repoHost("https://www.github.com/x/y")).toBe("github.com");
-    expect(repoHost("https://gitlab.com/x/y")).toBe("gitlab.com");
-  });
-
-  it("returns null for nothing and for a link that does not parse", () => {
-    expect(repoHost(null)).toBeNull();
-    expect(repoHost("")).toBeNull();
-    expect(repoHost("not a url")).toBeNull();
   });
 });
 

@@ -7,9 +7,7 @@ import { PROJECT_STATUSES } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { TagPicker } from "@/components/shared/tag-picker";
 import { IDLE_ACTION_STATE } from "@/types/domain";
-import type { SkillCategoryGroup } from "@/features/skills/types";
 
 /**
  * Create/edit a project.
@@ -27,8 +25,6 @@ export function ProjectForm({
   projectId,
   defaults,
   owners,
-  tagGroups,
-  maxTags,
   submitLabel,
 }: {
   mode: "create" | "edit";
@@ -36,15 +32,12 @@ export function ProjectForm({
   projectId?: string;
   defaults: ProjectFormDefaults;
   owners: { userId: string; displayName: string; username: string }[];
-  tagGroups: SkillCategoryGroup[];
-  maxTags: number;
   submitLabel: string;
 }) {
   const action = mode === "create" ? createTribeProjectAction : updateTribeProjectAction;
   const [state, formAction, pending] = useActionState(action, IDLE_ACTION_STATE);
   const titleId = useId();
   const summaryId = useId();
-  const repoId = useId();
   const ownerId = useId();
 
   return (
@@ -56,7 +49,7 @@ export function ProjectForm({
         id={titleId}
         name="title"
         label="Project name"
-        placeholder="Tribly mobile client"
+        placeholder="Sunday supper club"
         defaultValue={defaults.title}
         maxLength={80}
         required
@@ -68,7 +61,7 @@ export function ProjectForm({
         name="summary"
         label="What is it?"
         hint="What the project is for and where it stands. Ten characters minimum."
-        placeholder="A React Native client for Tribly, starting with the chat."
+        placeholder="A monthly dinner where everyone brings one dish."
         defaultValue={defaults.summary}
         maxLength={1000}
         required
@@ -100,29 +93,6 @@ export function ProjectForm({
         defaultValue={defaults.status}
         required
         error={state.fieldErrors?.status}
-      />
-
-      <TextField
-        id={repoId}
-        name="repoUrl"
-        label="Repository link"
-        hint="Optional, and must start with https://"
-        placeholder="https://github.com/your-handle/your-project"
-        defaultValue={defaults.repoUrl ?? ""}
-        inputMode="url"
-        autoComplete="off"
-        error={state.fieldErrors?.repoUrl}
-      />
-
-      <TagPicker
-        name="techTags"
-        legend="Technologies"
-        groups={tagGroups}
-        defaultSelectedSlugs={defaults.techTags}
-        max={maxTags}
-        hint="Catalogue skills only, so project filters stay meaningful."
-        placeholder="Filter skills, for example Rust or Figma"
-        error={state.fieldErrors?.techTags}
       />
 
       {state.status === "error" && !state.fieldErrors ? (

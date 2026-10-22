@@ -23,7 +23,6 @@ import {
   type FriendTab,
 } from "@/features/friends/rules";
 import { communityCategoriesForInterests } from "@/features/discovery/rules";
-import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import {
   getDiscoverCommunities,
   getMemberCommunities,
@@ -76,19 +75,16 @@ async function FriendsScreen({ searchParams }: { searchParams: SearchParams }) {
   const page = parsePage(params.page);
   const feedback = productFeedbackFromSearchParams(params);
 
-  const [friendResult, communities, discover, circles, friendChoices, catalogue] =
-    await Promise.all([
-      getFriendOverview(page),
-      getMemberCommunities(12),
-      getDiscoverCommunities(12),
-      getCircleOverview(12),
-      getCircleFriendChoices(),
-      getSkillCatalogue(),
-    ]);
+  const [friendResult, communities, discover, circles, friendChoices] = await Promise.all([
+    getFriendOverview(page),
+    getMemberCommunities(12),
+    getDiscoverCommunities(12),
+    getCircleOverview(12),
+    getCircleFriendChoices(),
+  ]);
 
   const categories = communityCategoriesForInterests(viewer.profile?.interests ?? []);
   const suggestions = rankCommunitySuggestions(discover, categories, 4);
-  const tagLabels = skillNameBySlug(catalogue);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -105,7 +101,6 @@ async function FriendsScreen({ searchParams }: { searchParams: SearchParams }) {
           <ConnectionsDiscover
             communities={suggestions}
             categories={categories}
-            tagLabels={tagLabels}
           />
           <ConnectionsUpdateBanner />
           <ConnectionsFriends result={friendResult} />
@@ -195,7 +190,7 @@ function FriendsSection({ overview, page }: { overview: FriendOverview; page: nu
         rows={overview.friends.items}
         verb="connected"
         emptyTitle="No connections yet"
-        emptyDescription="Find members who share what you are working on, then ask them. The connection begins when they accept."
+        emptyDescription="Find members who share your interests, then ask them. The connection begins when they accept."
         emptyAction={
           <ButtonLink href="/discover">
             <UserRoundPlus aria-hidden="true" className="size-4" />

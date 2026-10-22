@@ -25,12 +25,8 @@ export type ProfileSummary = {
   displayName: string;
   /** Public Storage URL, or null when the member has no picture. */
   avatarUrl: string | null;
-  primaryRole: string;
-  experienceLevel: string | null;
   bio: string | null;
   city: string | null;
-  skillNames: string[];
-  skillSlugs: string[];
   interests: string[];
   collaborationGoals: string[];
   /**
@@ -43,8 +39,6 @@ export type ProfileSummary = {
    */
   sharedInterests?: number;
   sharedInterestValues?: string[];
-  /** Number of skills the viewer shares with this member (discovery only). */
-  sharedSkills?: number;
   sharedGoals?: number;
   /**
    * Where the viewer stands with this member (discovery only, and only on a
@@ -55,12 +49,8 @@ export type ProfileSummary = {
 };
 
 export type ProfileDetail = ProfileSummary & {
-  portfolioUrl: string | null;
-  githubUrl: string | null;
   visibility: string;
   createdAt: string;
-  /** Catalogue ids of the member's skills — used to pre-select the picker. */
-  skillIds: string[];
   isSelf: boolean;
   /** What the member does (0014). Shown beside their name. */
   occupation: string | null;
@@ -112,7 +102,6 @@ export type TribeSummary = {
   name: string;
   description: string;
   category: string;
-  tags: string[];
   visibility: string;
   memberCount: number;
   pendingRequestCount: number;
@@ -148,8 +137,6 @@ export type TribeMember = {
   avatarUrl: string | null;
   role: string;
   status: string;
-  primaryRole: string;
-  experienceLevel: string | null;
   city: string | null;
   joinedAt: string;
 };
@@ -235,7 +222,6 @@ export type DirectConversation = {
   otherUsername: string | null;
   otherDisplayName: string | null;
   otherAvatarUrl: string | null;
-  otherPrimaryRole: string | null;
   lastMessage: {
     id: string;
     body: string;
@@ -254,7 +240,6 @@ export type MessageFriend = {
   username: string;
   displayName: string;
   avatarUrl: string | null;
-  primaryRole: string;
 };
 
 /** One shared project inside a tribe (read through `v_tribe_project_list`). */
@@ -264,8 +249,6 @@ export type TribeProject = {
   title: string;
   summary: string;
   status: string;
-  repoUrl: string | null;
-  techTags: string[];
   ownerId: string;
   ownerUsername: string | null;
   ownerDisplayName: string | null;
@@ -337,7 +320,6 @@ export type CoworkSessionSummary = {
   city: string | null;
   locationText: string | null;
   capacity: number;
-  topicTags: string[];
   status: string;
   /** The illustration key chosen by the host (0029), or null for a category fallback. */
   coverKey: string | null;
@@ -365,8 +347,6 @@ export type SessionParticipant = {
   displayName: string;
   /** Public Storage URL, or null when the member has no picture. */
   avatarUrl: string | null;
-  primaryRole: string;
-  experienceLevel: string | null;
   joinedAt: string;
 };
 
@@ -434,11 +414,8 @@ export type FeedPost = {
   authorUsername: string | null;
   authorDisplayName: string | null;
   authorAvatarUrl: string | null;
-  authorPrimaryRole: string | null;
-  authorExperienceLevel: string | null;
   authorCity: string | null;
   content: string;
-  topicTags: string[];
   createdAt: string;
   updatedAt: string;
   isEdited: boolean;
@@ -451,8 +428,6 @@ export type FeedPost = {
   isLiked: boolean;
   isBookmarked: boolean;
   isAuthor: boolean;
-  /** How many of the post's topics are skills on the viewer's profile. */
-  tagMatches: number;
   /** How many interests the viewer shares with the author (0015). */
   authorSharedInterests?: number;
   inViewerTribe: boolean;
@@ -476,16 +451,9 @@ export type FeedComment = {
   authorUsername: string;
   authorDisplayName: string;
   authorAvatarUrl: string | null;
-  authorPrimaryRole: string;
   content: string;
   createdAt: string;
   isAuthor: boolean;
-};
-
-/** One technology topic with its real post count (read through `v_post_topic_counts`). */
-export type FeedTopic = {
-  slug: string;
-  postCount: number;
 };
 
 /**
@@ -585,10 +553,7 @@ export type DiscoveryFilters = {
   q: string | null;
   /** Interest catalogue values. The primary filter of an interest-first product. */
   interests: string[];
-  role: string | null;
-  experience: string | null;
   goals: string[];
-  skills: string[];
   city: string | null;
   page: number;
 };
@@ -596,7 +561,6 @@ export type DiscoveryFilters = {
 export type TribeFilters = {
   q: string | null;
   category: string | null;
-  tags: string[];
   /** `invited` finds the tribes waiting for this member's answer. */
   membership: "all" | "joined" | "invited" | "owned";
   sort: "newest" | "members" | "name";
@@ -614,7 +578,6 @@ export type CoworkSessionFilters = {
   within: SessionDateWindow;
   /** Only meetups with a free seat. */
   openOnly: boolean;
-  tags: string[];
   when: "upcoming" | "past" | "hosting" | "joined";
   /**
    * Presentation only. Cards, Calendar and Schedule run the same query; the
@@ -628,7 +591,5 @@ export type CoworkSessionFilters = {
 
 export type FeedFilters = {
   tab: FeedTab;
-  /** A single catalogue slug, or null for every topic. */
-  tag: string | null;
   page: number;
 };

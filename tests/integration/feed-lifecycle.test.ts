@@ -15,27 +15,25 @@ import { POST_CONTENT_LENGTH } from "@/lib/constants";
  *
  * They are deliberately database-free. The guarantees that only Postgres can
  * make — a like cannot be doubled (composite primary key), a stranger cannot
- * edit someone else's post (`posts_update_own`), a topic must exist
- * (`posts_validate_topic_tags`), an author cannot post without limit
- * (`posts_enforce_rate_limit`) — are exercised by the migration itself and are
- * NOT proven by this file.
+ * edit someone else's post (`posts_update_own`), an author cannot post without
+ * limit (`posts_enforce_rate_limit`) — are exercised by the migration itself and
+ * are NOT proven by this file.
  */
 
-function compose(content: string, topics: string[] = []) {
-  return postSchema.safeParse({ content, topicTags: topics, tribeId: "" });
+function compose(content: string) {
+  return postSchema.safeParse({ content, tribeId: "" });
 }
 
 describe("a post from composition to reading", () => {
   it("refuses to publish an empty thought and accepts a real one", () => {
     expect(compose("   \n ").success).toBe(false);
 
-    const parsed = compose("  Rewriting the import pipeline this week.  ", ["rust", "go"]);
+    const parsed = compose("  Planning a slow walk by the river this weekend.  ");
     expect(parsed.success).toBe(true);
     if (!parsed.success) return;
 
     // What the card would then render.
-    expect(parsed.data.content).toBe("Rewriting the import pipeline this week.");
-    expect(parsed.data.topicTags).toEqual(["rust", "go"]);
+    expect(parsed.data.content).toBe("Planning a slow walk by the river this weekend.");
   });
 
   it("shows a short post in full and collapses a long one behind a control", () => {
@@ -43,7 +41,7 @@ describe("a post from composition to reading", () => {
     expect(shouldCollapseContent(short)).toBe(false);
     expect(previewContent(short)).toBe(short);
 
-    const long = `${"context ".repeat(120)}and the question is where the bottleneck actually is.`;
+    const long = `${"context ".repeat(120)}and the question is where the story actually goes.`;
     expect(long.length).toBeGreaterThan(POST_CONTENT_LENGTH.min);
     expect(shouldCollapseContent(long)).toBe(true);
 
@@ -54,10 +52,10 @@ describe("a post from composition to reading", () => {
 
   it("turns only real links into links when the post is read", () => {
     const segments = splitPostContent(
-      "This helped: https://doc.rust-lang.org/book/ — but javascript:alert(1) is not a link.",
+      "This helped: https://example.com/guide — but javascript:alert(1) is not a link.",
     );
     expect(segments.filter((segment) => segment.type === "link")).toEqual([
-      { type: "link", value: "https://doc.rust-lang.org/book/" },
+      { type: "link", value: "https://example.com/guide" },
     ]);
   });
 
@@ -76,7 +74,7 @@ describe("a post from composition to reading", () => {
 describe("the feed views stay distinct", () => {
   it("starts on Global and gives every view its own URL", () => {
     const base = parseFeedFilters({});
-    expect(base).toEqual({ tab: "global", tag: null, page: 1 });
+    expect(base).toEqual({ tab: "global", page: 1 });
     expect(hasActiveFeedFilters(base)).toBe(false);
 
     const egypt = parseFeedFilters({ tab: "egypt" });
@@ -86,28 +84,18 @@ describe("the feed views stay distinct", () => {
     expect(new Set(urls).size).toBe(3);
   });
 
-  it("narrows the current view by topic without losing the view", () => {
-    const filtered = parseFeedFilters({ tab: "communities", tag: "go" });
-    expect(filtered).toEqual({ tab: "communities", tag: "go", page: 1 });
-
-    // Clearing the topic returns to the same view, so the member does not have
-    // to find their place again.
-    const cleared = parseFeedFilters(
-      Object.fromEntries(
-        new URLSearchParams(feedQueryString(filtered, { tag: null, page: 1 })).entries(),
-      ),
-    );
-    expect(cleared).toEqual({ tab: "communities", tag: null, page: 1 });
+  it("ignores an unknown view rather than inventing one", () => {
+    expect(parseFeedFilters({ tab: "astrology" })).toEqual({ tab: "global", page: 1 });
   });
 
-  it("pages a filtered view without dropping the filter", () => {
+  it("pages a filtered view without dropping the view", () => {
     const page2 = parseFeedFilters(
       Object.fromEntries(
         new URLSearchParams(
-          feedQueryString(parseFeedFilters({ tab: "friends", tag: "rust" }), { page: 2 }),
+          feedQueryString(parseFeedFilters({ tab: "friends" }), { page: 2 }),
         ).entries(),
       ),
     );
-    expect(page2).toEqual({ tab: "friends", tag: "rust", page: 2 });
+    expect(page2).toEqual({ tab: "friends", page: 2 });
   });
 });

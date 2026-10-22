@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import type { DirectConversation } from "@/types/domain";
 import type { DirectChatPanelData } from "@/features/chat/queries";
+import { profileHref } from "@/lib/username";
 
 /**
  * One open direct conversation.
@@ -57,7 +58,7 @@ export function DirectConversationPanel({
 
         {username ? (
           <ButtonLink
-            href={`/members/${username}`}
+            href={profileHref(username)}
             variant="ghost"
             size="sm"
             className="shrink-0"

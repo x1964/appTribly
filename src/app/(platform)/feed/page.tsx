@@ -14,7 +14,6 @@ import {
   parseFeedFilters,
 } from "@/features/feed/filters";
 import {
-  getFeedTopics,
   searchFeedPosts,
 } from "@/features/feed/queries";
 import {
@@ -22,8 +21,6 @@ import {
   recommendationSlots,
 } from "@/features/feed/rules";
 import { getUpcomingMeetups } from "@/features/sessions/queries";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { searchTribes } from "@/features/tribes/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
@@ -40,10 +37,9 @@ import type { FeedFilters as FeedFilterState, FeedTab } from "@/types/domain";
  * That is the design reference (`docs/design-references/tribly-feed-reference.png.png`):
  * composer, filter pills, the meetup strip, then posts with a tribe
  * recommendation dropped in between, all in a single centred column of the same
- * measure as the cards. There is no right-hand rail — an earlier revision had
- * one, and the only unique thing in it (the topic counts) is already the topic
- * filter row below. A rail would have been a second place to read the same
- * facts, and would have squeezed the posts to pay for it.
+ * measure as the cards. There is no right-hand rail: a rail would have been a
+ * second place to read the same facts, and would have squeezed the posts to pay
+ * for it.
  *
  * The member-discovery strip that used to open the feed is gone on purpose:
  * recommending people belongs on Discover, and the feed stays on posts. Nothing
@@ -83,31 +79,26 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="The feed" />;
 
   const filters = parseFeedFilters(params);
-  const [result, catalogue, myTribes, topics, meetups, allTribes] = await Promise.all([
+  const [result, myTribes, meetups, allTribes] = await Promise.all([
     searchFeedPosts(filters),
-    getSkillCatalogue(),
     searchTribes({
       q: null,
       category: null,
-      tags: [],
       membership: "joined",
       sort: "name",
       page: 1,
     }),
-    getFeedTopics(12),
     getUpcomingMeetups(6),
     searchTribes({
       q: null,
       category: null,
-      tags: [],
       membership: "all",
       sort: "members",
       page: 1,
     }),
   ]);
 
-  const tagLabels = skillNameBySlug(catalogue);
-  const recommendations = rankTribeRecommendations(allTribes.items, [], 3);
+  const recommendations = rankTribeRecommendations(allTribes.items, 3);
   const recommendationByPost = recommendationSlots(result.items.length, recommendations.length);
   const feedback = productFeedbackFromSearchParams(params);
   const isFiltered = hasActiveFeedFilters(filters);
@@ -123,7 +114,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
             username: viewer.profile.username,
             avatarUrl: avatarPublicUrl(viewer.profile.avatar_path),
           }}
-          tagGroups={groupSkillsByCategory(catalogue)}
           tribeOptions={myTribes.items.map((tribe) => ({
             value: tribe.id,
             label: tribe.name,
@@ -141,11 +131,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
         </Alert>
       )}
 
-      <FeedFilters
-        filters={filters}
-        tagLabel={filters.tag ? (tagLabels.get(filters.tag) ?? filters.tag) : undefined}
-        topics={topics}
-      />
+      <FeedFilters filters={filters} />
 
       <MeetupSection result={meetups} />
 
@@ -171,7 +157,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
             </span>
           }
           title={isFiltered ? "No posts match this filter" : EMPTY_TITLE[filters.tab]}
-          description={emptyDescription(filters.tab, filters.tag !== null)}
+          description={emptyDescription(filters.tab)}
           action={emptyAction(filters)}
         />
       ) : (
@@ -183,14 +169,11 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
               return (
                 <Fragment key={post.id}>
                   <li>
-                    <PostCard post={post} tagLabels={tagLabels} />
+                    <PostCard post={post} />
                   </li>
                   {recommendation !== undefined ? (
                     <li>
-                      <TribeRecommendationCard
-                        recommendation={recommendations[recommendation]}
-                        tagLabels={tagLabels}
-                      />
+                      <TribeRecommendationCard tribe={recommendations[recommendation]} />
                     </li>
                   ) : null}
                 </Fragment>
@@ -211,17 +194,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
 }
 
 function emptyAction(filters: FeedFilterState): React.ReactNode {
-  if (filters.tag) {
-    return (
-      <ButtonLink
-        href={`/feed${feedQueryString(filters, { tag: null, page: 1 })}`}
-        variant="outline"
-      >
-        Clear the topic filter
-      </ButtonLink>
-    );
-  }
-
   if (filters.tab === "friends") {
     return <ButtonLink href="/discover">Find members</ButtonLink>;
   }
@@ -245,19 +217,7 @@ function emptyAction(filters: FeedFilterState): React.ReactNode {
   );
 }
 
-function emptyDescription(tab: FeedTab, filtered: boolean): React.ReactNode {
-  if (filtered) {
-    return (
-      <>
-        Nothing has been posted with that topic yet.{" "}
-        <Link href="/feed" className="font-medium text-brand-800 underline">
-          See everything
-        </Link>{" "}
-        or be the first to tag it.
-      </>
-    );
-  }
-
+function emptyDescription(tab: FeedTab): React.ReactNode {
   if (tab === "egypt") {
     return (
       <>

@@ -15,6 +15,7 @@ import type {
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { profileHref } from "@/lib/username";
 
 /**
  * The end of a game.
@@ -75,7 +76,7 @@ export function ConnectionGameResults({
             Hosted by{" "}
             {room.host.username ? (
               <Link
-                href={`/members/${room.host.username}`}
+                href={profileHref(room.host.username)}
                 className="font-medium text-brand-800 underline-offset-2 hover:underline"
                 dir="auto"
               >

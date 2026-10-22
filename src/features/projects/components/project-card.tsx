@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { ExternalLink, Pencil, Trash2, Users } from "lucide-react";
+import { Pencil, Trash2, Users } from "lucide-react";
 import { deleteTribeProjectAction } from "@/features/projects/actions";
 import { ProjectForm } from "@/features/projects/components/project-form";
-import { repoHost } from "@/features/projects/rules";
 import { projectStatusLabel } from "@/lib/labels";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -11,7 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import type { TribeProject } from "@/types/domain";
 import type { ProjectFormDefaults } from "@/features/projects/schemas";
-import type { SkillCategoryGroup } from "@/features/skills/types";
+import { profileHref } from "@/lib/username";
 
 /**
  * One project on the board.
@@ -33,27 +32,17 @@ export function ProjectCard({
   project,
   tribeId,
   owners,
-  tagGroups,
-  maxTags,
-  techNames,
   canManage,
 }: {
   project: TribeProject;
   tribeId: string;
   owners: { userId: string; displayName: string; username: string }[];
-  tagGroups: SkillCategoryGroup[];
-  maxTags: number;
-  /** Catalogue slug → display name, resolved on the server from one lookup. */
-  techNames: Map<string, string>;
   canManage: boolean;
 }) {
-  const host = repoHost(project.repoUrl);
   const defaults: ProjectFormDefaults = {
     title: project.title,
     summary: project.summary,
     status: project.status,
-    repoUrl: project.repoUrl,
-    techTags: project.techTags,
     ownerId: project.ownerId,
   };
 
@@ -70,7 +59,7 @@ export function ProjectCard({
               <span className="flex items-center gap-1.5 text-xs text-slate-500">
                 <Avatar name={project.ownerDisplayName ?? "Member"} src={project.ownerAvatarUrl} size="sm" />
                 {project.ownerUsername ? (
-                  <Link href={`/members/${project.ownerUsername}`} className="hover:text-brand-800">
+                  <Link href={profileHref(project.ownerUsername)} className="hover:text-brand-800">
                     {project.ownerDisplayName ?? project.ownerUsername}
                   </Link>
                 ) : (
@@ -89,29 +78,7 @@ export function ProjectCard({
           {project.summary}
         </p>
 
-        {project.techTags.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5">
-            {project.techTags.map((tag) => (
-              <li key={tag}>
-                <Badge tone="outline">{techNames.get(tag) ?? tag}</Badge>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
         <div className="flex flex-wrap items-center gap-3">
-          {project.repoUrl ? (
-            <a
-              href={project.repoUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-800"
-            >
-              <ExternalLink aria-hidden="true" className="size-3.5" />
-              {host ?? "Repository"}
-            </a>
-          ) : null}
-
           <span className="flex items-center gap-1.5 text-xs text-slate-400">
             <Users aria-hidden="true" className="size-3.5" />
             Added <LocalDateTime value={project.createdAt} mode="date" />
@@ -131,8 +98,6 @@ export function ProjectCard({
                 projectId={project.id}
                 defaults={defaults}
                 owners={owners}
-                tagGroups={tagGroups}
-                maxTags={maxTags}
                 submitLabel="Save project"
               />
             </div>

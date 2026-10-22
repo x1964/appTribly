@@ -37,7 +37,6 @@ function mapSession(row: Tables<"v_cowork_session_listing">): CoworkSessionSumma
     city: row.city,
     locationText: row.location_text,
     capacity: row.capacity,
-    topicTags: row.topic_tags,
     status: row.status,
     coverKey: row.cover_key ?? null,
     joinedCount: row.joined_count,
@@ -76,7 +75,6 @@ export async function searchSessions(
   if (filters.format) query = query.eq("format", filters.format);
   if (filters.category) query = query.eq("activity_category", filters.category);
   if (filters.city) query = query.eq("city", filters.city);
-  if (filters.tags.length > 0) query = query.overlaps("topic_tags", filters.tags);
 
   if (filters.when === "upcoming") {
     const window = sessionWindowBounds(filters.within, new Date());
@@ -135,8 +133,8 @@ export async function searchSessions(
  *
  * The Calendar and Schedule views need every event in a month (or a year), not
  * the first nine. This applies exactly the same filters — search, format,
- * activity, area, topics, the hosting/joined relationship and open seats — so a
- * view can never disagree with the cards about what matches.
+ * activity, area, the hosting/joined relationship and open seats — so a view can
+ * never disagree with the cards about what matches.
  *
  * `limit + 1` is requested so truncation can be reported instead of silently
  * dropping rows; the caller decides whether that matters.
@@ -182,7 +180,6 @@ export async function getSessionsInRange(
   if (filters.format) query = query.eq("format", filters.format);
   if (filters.category) query = query.eq("activity_category", filters.category);
   if (filters.city) query = query.eq("city", filters.city);
-  if (filters.tags.length > 0) query = query.overlaps("topic_tags", filters.tags);
 
   if (filters.when === "hosting") query = query.eq("is_host", true);
   else if (filters.when === "joined") query = query.eq("is_joined", true);
@@ -396,6 +393,45 @@ export const getCityMeetups = cache(
   },
 );
 
+/**
+ * The next upcoming in-person meetups in one IRL area, whatever the activity.
+ *
+ * The IRL hub asks a city-wide question ("what is already planned here?"), so
+ * this is `getCityMeetups` without the category filter. Eligibility is identical
+ * to the directory and the feed section: in person, still `scheduled`, and
+ * starting after now. The exact count is the number of matches, not the number
+ * of cards drawn, so the section can offer "See all" honestly.
+ */
+export const getCityUpcomingMeetups = cache(
+  async (city: string, limit = 4): Promise<CityMeetups> => {
+    const term = areaTerm(city);
+    if (!term) return { items: [], total: 0, failed: false };
+
+    const supabase = await createSupabaseServerClient();
+    const { data, error, count } = await supabase
+      .from("v_cowork_session_listing")
+      .select("*", { count: "exact" })
+      .eq("format", "in_person")
+      .eq("status", "scheduled")
+      .gt("starts_at", new Date().toISOString())
+      .ilike("city", term)
+      .order("starts_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(limit);
+
+    if (error) {
+      console.error("[sessions] failed to load a city's upcoming meetups:", error.message);
+      return { items: [], total: 0, failed: true };
+    }
+
+    return {
+      items: (data ?? []).map(mapSession),
+      total: count ?? 0,
+      failed: false,
+    };
+  },
+);
+
 export type MeetupRead = {
   items: CoworkSessionSummary[];
   /** Real total of eligible meetups, which may exceed `items.length`. */
@@ -540,8 +576,6 @@ export const getSessionParticipants = cache(
       username: row.username,
       displayName: row.display_name,
       avatarUrl: avatarPublicUrl(row.avatar_path),
-      primaryRole: row.primary_role,
-      experienceLevel: row.experience_level,
       joinedAt: row.joined_at,
     }));
   },

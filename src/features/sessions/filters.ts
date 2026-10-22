@@ -21,7 +21,6 @@ import type { CoworkSessionFilters } from "@/types/domain";
  * JavaScript.
  */
 
-const SKILL_SLUG_PATTERN = /^[a-z0-9][a-z0-9+#.-]{0,38}$/;
 const WHEN_VALUES = ["upcoming", "past", "hosting", "joined"] as const;
 const MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -33,7 +32,6 @@ export const EMPTY_SESSION_FILTERS: CoworkSessionFilters = {
   city: null,
   within: "any",
   openOnly: false,
-  tags: [],
   when: "upcoming",
   view: "cards",
   month: null,
@@ -50,14 +48,6 @@ type SessionFilterOverrides = Partial<
 function first(value: string | string[] | undefined): string | null {
   const raw = Array.isArray(value) ? value[0] : value;
   return typeof raw === "string" && raw.length > 0 ? raw : null;
-}
-
-function list(value: string | string[] | undefined): string[] {
-  const values = Array.isArray(value) ? value : value ? [value] : [];
-  return values
-    .flatMap((entry) => entry.split(","))
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
 }
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T | null {
@@ -93,10 +83,6 @@ function monthTerm(value: string | null): string | null {
 }
 
 export function parseSessionFilters(params: RawSearchParams): CoworkSessionFilters {
-  const tags = [...new Set(list(params.tags))]
-    .filter((tag) => SKILL_SLUG_PATTERN.test(tag))
-    .slice(0, 6);
-
   return {
     q: sanitizeSearchTerm(first(params.q)),
     format: oneOf(first(params.format), SESSION_FORMAT_VALUES),
@@ -104,7 +90,6 @@ export function parseSessionFilters(params: RawSearchParams): CoworkSessionFilte
     city: cityTerm(first(params.city)),
     within: oneOf(first(params.within), SESSION_DATE_WINDOW_VALUES) ?? "any",
     openOnly: first(params.open) === "1",
-    tags,
     when: oneOf(first(params.when), WHEN_VALUES) ?? "upcoming",
     view: oneOf(first(params.view), SESSION_VIEW_VALUES) ?? "cards",
     month: monthTerm(first(params.month)),
@@ -114,8 +99,8 @@ export function parseSessionFilters(params: RawSearchParams): CoworkSessionFilte
 
 /**
  * The IRL lens is a view of the same list, not a second query language. It fixes
- * the format to in-person; every other control (including topics) is parsed
- * exactly as it is on the events list, so no visible filter is silently dropped.
+ * the format to in-person; every other control is parsed exactly as it is on the
+ * events list, so no visible filter is silently dropped.
  */
 export function parseIrlFilters(params: RawSearchParams): CoworkSessionFilters {
   return {
@@ -138,8 +123,7 @@ export function hasNarrowingSessionFilters(filters: CoworkSessionFilters): boole
       filters.category ||
       filters.city ||
       filters.within !== "any" ||
-      filters.openOnly ||
-      filters.tags.length > 0,
+      filters.openOnly,
   );
 }
 
@@ -153,8 +137,7 @@ export function hasNarrowingIrlFilters(filters: CoworkSessionFilters): boolean {
       filters.category ||
       filters.city ||
       filters.within !== "any" ||
-      filters.openOnly ||
-      filters.tags.length > 0,
+      filters.openOnly,
   );
 }
 
@@ -207,7 +190,6 @@ function buildSessionQuery(
   if (city) params.set("city", city);
   if (within !== "any") params.set("within", within);
   if (openOnly) params.set("open", "1");
-  if (filters.tags.length > 0) params.set("tags", filters.tags.join(","));
   if (when !== "upcoming") params.set("when", when);
   if (view !== "cards") params.set("view", view);
   if (month) params.set("month", month);

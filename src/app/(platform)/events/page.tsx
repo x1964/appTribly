@@ -23,8 +23,6 @@ import {
   sessionQueryString,
 } from "@/features/sessions/filters";
 import { getSessionCities, searchSessions } from "@/features/sessions/queries";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { cn } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
@@ -69,9 +67,8 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
 
   // Cards are paginated; Calendar and Schedule run their own bounded reads. A
   // page never fetches the card page and then throws it away.
-  const [result, catalogue, cities] = await Promise.all([
+  const [result, cities] = await Promise.all([
     filters.view === "cards" ? searchSessions(filters) : Promise.resolve(null),
-    getSkillCatalogue(),
     getSessionCities(),
   ]);
 
@@ -171,12 +168,7 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <SessionFilterBar
-        filters={filters}
-        tagGroups={groupSkillsByCategory(catalogue)}
-        cities={cities}
-        irl={irl}
-      />
+      <SessionFilterBar filters={filters} cities={cities} irl={irl} />
 
       {filters.view === "calendar" ? (
         <EventsCalendarSection

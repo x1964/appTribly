@@ -51,7 +51,7 @@ src/
     (marketing)/             # public landing page
     (auth)/                  # login, sign-up, forgot/reset password
     (platform)/              # the signed-in product
-      feed/  dashboard/  discover/  tribes/  sessions/  members/  friends/  settings/  onboarding/
+      feed/  dashboard/  discover/  tribes/  sessions/  [username]/  members/  friends/  settings/  onboarding/
     auth/callback/route.ts   # exchange the auth code for a session (email links and Google)
     layout.tsx  error.tsx  not-found.tsx  loading.tsx
   proxy.ts                   # session refresh + optimistic routing
@@ -81,7 +81,7 @@ src/
 
 The capabilities today are `auth`, `profiles`, `discovery`, `tribes`, `chat`,
 `projects`, `tasks`, `sessions`, `feed`, `follows`, `friends`, `favorites`,
-`notifications`, `safety` and `skills`. `chat`, `projects` and `tasks` are the three that belong to
+`notifications` and `safety`. `chat`, `projects` and `tasks` are the three that belong to
 a tribe
 rather than to the product as a whole: they are separate folders because they own
 their own schemas, rules and mutations, and they read the tribe's membership only
@@ -346,7 +346,7 @@ A tribe grows into a workspace without a second entity: everything below hangs o
 | --- | --- | --- |
 | Invitations | `tribe_memberships.status = 'invited'` + `invited_by` | An invitation **is** a membership row, not a second entity. Accepting flips it to `active`; declining deletes it. There is no `invited_at` column: `joined_at` records when the row was created, in both cases. |
 | Chat | `tribe_messages` → `v_tribe_message_list` | Append-only. `client_id` plus a partial unique index on `(tribe_id, client_id)` makes a send idempotent, which is what lets the composer echo optimistically and deduplicate the Realtime row against it. |
-| Projects | `tribe_projects` → `v_tribe_project_list` | An owner who must be an active member, a status, an https-only link, and up to eight **catalogue** technology tags. |
+| Projects | `tribe_projects` → `v_tribe_project_list` | An owner who must be an active member, a status, and an https-only link. |
 | Tasks | `tribe_tasks` → `v_tribe_task_list` | Optionally on a project, optionally assigned, optionally due. Three statuses. |
 | Discovery | `v_tribe_listing` (extended) | Appended `message_count` and `last_message_at`, so the directory can show real activity instead of an invented "active" badge. |
 
@@ -486,41 +486,49 @@ Two things are deliberately absent:
   from. A free-text list beside it could be neither filtered nor matched, and two
   sections called "interests" on one page would be two answers to one question.
 
-### Interest-first discovery (migrations 0015 and 0016)
+### Interest-first discovery (migrations 0015, 0016 and 0031)
 
-The catalogue and the matching signal were both widened by
-`0015_interest_communities.sql`; `0016_interest_catalog.sql` then made the full
-general catalogue authoritative:
+The catalogue and the matching signal were widened by
+`0015_interest_communities.sql`; `0016_interest_catalog.sql` made the full
+general catalogue authoritative; `0031_remove_tech_catalogue.sql` then removed
+the technology vocabulary the product started with:
 
-* `profiles_interests_valid` now spans the 125-interest catalogue in
-  `src/lib/constants.ts` (17 groups; technology is one group among many) **plus**
-  every value the database accepted before it — the original technology values
-  from 0001 and the general values added by 0015. Nothing already stored became
-  invalid, and a value that is no longer selectable still renders through
-  `LEGACY_INTEREST_LABELS` rather than being rewritten or dropped.
-* `tribes_category_valid` is widened the same way, so a community can be about
-  photography, knitting, hiking or chess — while every existing community keeps
-  its category.
+* `profiles_interests_valid` is now the 107-interest catalogue in
+  `src/lib/constants.ts` (16 groups) **plus** every non-technology value the
+  database accepted before it — the general values added by 0015. The technology
+  values are first stripped from stored rows and then rejected, so no member is
+  left holding a value the constraint would refuse. A value that is no longer
+  selectable still renders through `LEGACY_INTEREST_LABELS` rather than being
+  rewritten.
+* `tribes_category_valid` is re-declared in 0031 with the selectable categories
+  and the legacy technology ones, so a community can be about photography,
+  knitting, hiking or chess — while every existing community keeps its category
+  and the interface draws `LEGACY_TRIBE_CATEGORY_LABELS` for a legacy one.
 * `public.shared_interest_count(viewer, other)` /
   `public.shared_interest_list(viewer, other)` are `security definer` helpers
-  shaped like the existing `shared_skill_count` / `shared_goal_count`. They
-  intersect the two lists without either list leaving the database, and they work
-  on raw text values, so the catalogue needed no change here.
+  shaped like `shared_goal_count`. They intersect the two lists without either
+  list leaving the database, and they work on raw text values, so the catalogue
+  needed no change here. Their sibling `shared_skill_count` was dropped with the
+  skill catalogue.
 * `v_profile_discovery` appends `shared_interests` and `shared_interest_values`;
   `v_post_feed` appends `author_shared_interests`. Both are *appends* — a view
   replacement may not reorder columns (42P16), and appending keeps the grants.
 
+0031 also drops the technology columns (`profiles.primary_role`,
+`experience_level`, `github_url`, `portfolio_url`, the tag columns on
+`tribes`/`cowork_sessions`/`posts`/`tribe_projects`) and the `skills` and
+`profile_skills` tables with the functions and triggers that served them.
+
 `tests/unit/interest-catalog.test.ts` pins the whole catalogue (every label and
-emoji) and reads `0016_interest_catalog.sql` to prove the constraint accepts
+emoji) and reads `0031_remove_tech_catalogue.sql` to prove the constraint accepts
 every selectable value, every legacy value, and nothing without a label.
 
-Discovery orders by `shared_interests` first, then the older skill/goal overlaps
-and recency, and the card turns `shared_interest_values` into the sentence "You
-both enjoy Photography" (`src/features/discovery/rules.ts`). The Discover page
-itself exposes a single free-text search; it does not draw a filter panel, and
-it ignores old filter query keys instead of narrowing the list invisibly.
-Nothing is a hidden score: every ordering can be read off the row that produced
-it.
+Discovery orders by `shared_interests` first, then shared goals and recency, and
+the card turns `shared_interest_values` into the sentence "You both enjoy
+Photography" (`src/features/discovery/rules.ts`). The Discover page itself
+exposes a single free-text search; it does not draw a filter panel, and it
+ignores old filter query keys instead of narrowing the list invisibly. Nothing
+is a hidden score: every ordering can be read off the row that produced it.
 
 ### IRL meetups on the sessions read model (migration 0023)
 
@@ -550,12 +558,12 @@ The application side follows the established feature split:
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| Filter state | `features/sessions/filters.ts` | Parses `category`, `city`, `within`, `open`, `q`, `tags` and `when`; `parseIrlFilters()` fixes the format; `sessionWindowBounds()` turns `week`/`month` into absolute instants. |
+| Filter state | `features/sessions/filters.ts` | Parses `category`, `city`, `within`, `open`, `q` and `when`; `parseIrlFilters()` fixes the format; `sessionWindowBounds()` turns `week`/`month` into absolute instants. |
 | Read | `features/sessions/queries.ts` | One query against `v_cowork_session_listing`; category/area filters, rolling window, `available_places > 0`, deterministic `(starts_at, id)` order, and `getSessionCities()` for the area select. |
 | Controls | `features/sessions/components/session-filter-bar.tsx` | View tabs and category chips are links; the rest is a plain GET form. On IRL, `irlQueryString()` keeps `format=in_person` in every link. |
 | Cards and detail | `session-card.tsx`, `session-seats.tsx`, `events/[id]/page.tsx` | Category, local date block, host avatar, real seat ratio, city + public venue, safety card, join/leave and report. |
 | View state | `features/sessions/filters.ts` | `view=cards|calendar|schedule` and `month=YYYY-MM` are presentation, not filters: they travel in the URL, every filter link and both forms carry them, and they never change the query. Cards stays the default. |
-| Calendar and schedule reads | `features/sessions/queries.ts` | `getSessionsInRange()` applies the same search, format, activity, area, topics, relationship and open-seat filters without a page. `getCalendarSessions()` reads a month padded by two days so the browser can group by the reader's day; `getScheduleSessions()` reads a year forward (a year back for Past). |
+| Calendar and schedule reads | `features/sessions/queries.ts` | `getSessionsInRange()` applies the same search, format, activity, area, relationship and open-seat filters without a page. `getCalendarSessions()` reads a month padded by two days so the browser can group by the reader's day; `getScheduleSessions()` reads a year forward (a year back for Past). |
 | Calendar geometry | `features/sessions/calendar.ts` | Pure date-only grid: Sunday first, four to six rows as the month requires, leap years and year transitions from `Date.UTC`, no hardcoded month arrays. The browser regroups instants by the reader's local day after a UTC server snapshot. |
 | Calendar, schedule, toolbar | `calendar-view.tsx`, `schedule-view.tsx`, `session-toolbar.tsx` | Month heading and real count, previous/next links, day selection with keyboard arrows, a daily list with join controls, a chronological agenda, and a search form that carries the current filters and view. |
 | Export | `features/sessions/ics.ts`, `app/(platform)/events/calendar.ics/route.ts` | A valid RFC 5545 VCALENDAR for the exact UTC month, built from the RLS-visible rows, with escaped text, stable `<id>@tribly` UIDs, UTC times and folded lines. The page disables the control when the displayed month has no events. |
@@ -582,8 +590,9 @@ different: "who else is free near me, at the same kind of time?" It lives in
 
 | Route | Screen |
 | --- | --- |
-| `/irl/meetups` | "Find your people": the city filter (`?city=`), the ten-card activity grid with the real waiting counts, the viewer's live line, the meetup line and the Connection Game card. The first-visit location prompt is mounted only when no city signal exists. |
-| `/irl/meetups/city` | "Which city?": the one place a city is chosen, manually or with a single explicit "Use my current location" request. The choice comes back to the grid as `?city=` and is remembered in a cookie. |
+| `/irl` | "Find your people": the city filter (`?city=`), the ten-card activity grid with the real waiting counts, the conditional city Meetups section and the Connection Game card. The first-visit location prompt is mounted only when no city signal exists; with no city at all it shows an inline chooser and reads nothing. |
+| `/irl/meetups` | Redirect alias for `/irl`, carrying its query string. |
+| `/irl/meetups/city` | "Which city?": the one place a city is chosen, manually or with a single explicit "Use my current location" request. The choice comes back to the hub as `?city=` and is remembered in a cookie. |
 | `/irl/meetups/[activity]` | The activity screen (`?city=`): the real waiting count, the viewer's line, the real upcoming meetups for that activity and area with a join control, the safety card and the game. |
 | `/irl/meetups/[activity]/when` | Weekday / weekend, at least one. |
 | `/irl/meetups/[activity]/time` | Morning / afternoon / evening, optional. |
@@ -592,18 +601,20 @@ different: "who else is free near me, at the same kind of time?" It lives in
 | `/irl/my-activity` | The viewer's own IRL: the place in line (an interest), joined upcoming meetups (a confirmed seat) and hosted meetups (organizer). Reads only the caller's rows. |
 | `/irl/connection-game` | The Connection Game: original prompts, two modes, no storage. |
 | `/irl/meetups/create` | Redirects into the one events system (`/events/new`). No second meetup directory. |
-| `/irl`, `/irl/line`, `/irl/activities/[activity]`, `/irl/[city]`, `/irl/[city]/[activity]`, `/irl/[city]/[activity]/when`, `/irl/[city]/[activity]/time`, `/irl/[city]/[activity]/where`, `/irl/game` | Redirect aliases for links written before the Meetups area took its current shape. Each one carries the query string it was given. |
+| `/irl`, `/irl/line`, `/irl/activities/[activity]`, `/irl/[city]`, `/irl/[city]/[activity]`, `/irl/[city]/[activity]/when`, `/irl/[city]/[activity]/time`, `/irl/[city]/[activity]/where`, `/irl/game` | Redirect aliases for links written before the hub and the line flow took their current shape. Each one carries the query string it was given. |
 
-The whole line flow lives under **`/irl/meetups`**, so one folder holds one
-journey: the grid, the city step, the activity, the three preference steps and
-the waiting screen. `/irl` stays as the short address the navigation and older
-links use, and it forwards to the Meetups area.
+The hub lives at **`/irl`**; the line flow lives under **`/irl/meetups`**, so one
+folder holds one journey: the city step, the activity, the three preference
+steps and the waiting screen. `/irl/meetups` is only an alias for the hub, and it
+forwards to `/irl`.
 
-The city is a **filter, not a path segment**: `/irl/meetups?city=alexandria` is
-the grid with another city, so the heading, the cards and the links stay in
-place while the filter changes. `resolveIrlCity()` never fails — requested city,
-then the saved city cookie, then the viewer's live line, then the area on their
-profile, then the first supported city — so a stale bookmark opens the grid
+The city is a **filter, not a path segment**: `/irl?city=alexandria` is the hub
+with another city, so the heading, the cards and the links stay in place while
+the filter changes. `resolveIrlCity()` never fails — requested city, then the
+saved city cookie, then the viewer's live line, then the area on their profile,
+then the first supported city. The hub only calls it when one of those signals
+really exists; with no signal it omits the city line and every count instead of
+assuming the first supported city. A stale bookmark therefore opens the grid
 instead of a 404. The activity id is the only identity in the activity path; an
 id that is not one of the
 product's activities is treated as an event id and forwarded to `/events/[id]`,
@@ -799,27 +810,23 @@ disjoint sets of columns:
 
 | Screen | Owns | Does not touch |
 | --- | --- | --- |
-| `/settings/profile` (`ProfileForm` → `saveProfileAction`) | display name, username, bio, primary role, experience level, collaboration goals, city, links, visibility | occupation, birth date, gender, country, interests, skills |
-| `/account/edit` (`AccountEditForm` → `saveAccountProfileAction`) | display name, username, bio, occupation, birth date, gender, country, city | role, experience, goals, links, visibility, interests, skills |
+| `/settings/profile` (`ProfileForm` → `saveProfileAction`) | display name, username, bio, collaboration goals, city, visibility | occupation, birth date, gender, country, interests |
+| `/account/edit` (`AccountEditForm` → `saveAccountProfileAction`) | display name, username, bio, occupation, birth date, gender, country, city | goals, visibility, interests |
 
 Each action writes only the fields its screen shows. That is the whole reason
 `saveAccountProfileAction` exists beside `saveProfileAction`: an update that
-omitted the professional columns would write `null` over a member's role and
-links, so a form that cannot express them must not submit them. The two overlap on
+omitted the columns the other screen owns would write `null` over a member's
+goals, so a form that cannot express them must not submit them. The two overlap on
 name, username, bio and city on purpose — those are fields both screens are
 allowed to change.
 
-**Interests and skills are written by neither form.** `saveInterestsAction` owns
+**Interests are written by neither form.** `saveInterestsAction` owns
 `profiles.interests` and is the only writer: onboarding's interest step, and the
 compact *What you love* card on both `/settings/profile` and `/account/edit`
 (`features/profiles/components/interest-picker-dialog.tsx`). Because the two
-profile forms no longer read or write `interests`, saving a name or a bio can no
+profile forms do not read or write `interests`, saving a name or a bio can no
 longer blank a member's picks — the failure mode the previous combined form had
-to be careful about. `profiles.skills` is not written by the interface at all any
-more: the technical-skills section was removed from `/settings/profile` so the
-product reads as interest-first, and `set_profile_skills()` is left in the schema
-so nothing an account already stored is disturbed. Those stored skills still draw
-on profile and member cards and still contribute to Discover's ranking.
+to be careful about.
 
 `0014_profile_identity.sql` adds `occupation`, `birth_date`, `gender` and
 `country` to `profiles` and appends them to `v_profile_detail`. Three details:
@@ -860,7 +867,7 @@ bypass.
 ### The username rule, as a worked example
 
 A username is the one piece of identity that also appears in a URL
-(`/members/<username>`), so its rule is written once — `src/lib/username.ts` —
+(`/<username>`), so its rule is written once — `src/lib/username.ts` —
 and repeated at every boundary that a crafted request could reach without the
 others. Each repetition is a deliberate duplicate, not an accident:
 
@@ -969,9 +976,12 @@ deployment has to be fixed). They read differently on purpose.
   the browser hydrates from that snapshot before switching to its own clock and
   time zone; the full UTC instant stays on `title` and the machine-readable one on
   `dateTime`.
-* **A profile is one card of sections.** `members/[username]/page.tsx` renders
+* **A profile is one card of sections.** `[username]/page.tsx` renders
   `ProfileCard` — the identity block, with the sections handed to it as children
-  — so the profile is one object rather than a stack of unrelated cards. Each
+  — so the profile is one object rather than a stack of unrelated cards. The
+  legacy `members/[username]/page.tsx` mounts the same screen, which is what keeps
+  an older link — and a username that collides with an app route — reachable.
+  Each
   section is a `ProfileSection` (`components/shared/profile-section.tsx`): an
   uppercase heading with an icon, a count, one optional action and an optional
   fold. The interests shelf and the four favourite shelves all use it, which is
@@ -1032,11 +1042,11 @@ The desktop rail is the design reference's full list, in this order:
 | `feed` | Home | `/feed` | The feed, with its six scopes |
 | `discover` | Discovery | `/discover` | The member directory |
 | `friends` | Connections | `/friends` | Friendship requests and the member's friends |
-| `irl` | IRL | `/irl/meetups` | The Meetups area: the activity grid, the city step, the line flow, My IRL and the game |
+| `irl` | IRL | `/irl` | The hub: the activity grid, the line flow, My IRL and the game |
 | `events` | Events | `/events` | The scheduled meetups and sessions list |
 | `messages` | Messages | `/messages` | The community-chat inbox, ordered by newest message |
 | `tribes` | Communities | `/tribes` | Listed in the rail's *Your communities* section, not as a row |
-| `profile` | Account | `/members/<own username>` | The Account row, drawn by the shared account menu |
+| `profile` | Account | `/<own username>` | The Account row, drawn by the shared account menu |
 
 The **mobile bottom bar** is five of those destinations, in this order:
 **Home · Connections · IRL · Events · Account**. It is the phone's whole
@@ -1044,7 +1054,7 @@ destination set, so Discovery, Messages and Communities are the three the bar
 leaves out and the rail keeps. `mobileNavItems()` maps the five onto the viewer's
 real destinations; the fallback case is described above.
 
-*IRL* is its own flow (`/irl/meetups`) and *Events* is the real `cowork_sessions`
+*IRL* is its own flow (`/irl`) and *Events* is the real `cowork_sessions`
 read model (`/events`): the grid and the line answer "who is free near me?"
 while the calendar answers "what is scheduled?". They share members and cities,
 not a route or a table, and the IRL meetup creation route is a redirect into
@@ -1122,13 +1132,13 @@ does not draw a control that would do nothing.
   `/tribes/new` and `/tribes/<slug>`), with a segment boundary so
   `/tribesomething` does not match `/tribes`.
 * `match: "exact"` owns one page. That is what keeps someone else's profile at
-  `/members/<their-username>` from lighting up *your* Account item.
+  `/<their-username>` from lighting up *your* Account item.
 * `owns` separates the two when they differ — a link that should light up a wider
-  section than it points at. IRL is the one item that uses it: it links to
-  `/irl/meetups` and owns `/irl`, so My IRL and the Connection Game light it up
-  too. The seam is tested because the two can legitimately diverge.
+  section than it points at. No destination needs it today: IRL links to `/irl`
+  and owns `/irl`, so My IRL and the Connection Game still light it up. The seam
+  is tested because the two can legitimately diverge.
 * IRL owns `/irl`, so the pathname rule resolves it like every other
-  destination. The account row is active on `/members/<own>`, `/account` and
+  destination. The account row is active on `/<own>`, `/account` and
   `/settings`, because all three are the member's own account surface.
 
 Selection is never colour-only. In the rail the current destination is a tinted
@@ -1307,7 +1317,7 @@ half-implemented:
 | Chat replies, reactions, threads, attachments | Each needs its own table, its own policy and its own moderation story. Flat chronological messages are what the MVP can keep honest. |
 | Task dependencies, estimates, sprints | The board is three statuses and one assignee, which is what a small tribe can keep up to date without a project-management ritual. |
 | Payments / subscriptions | No billing model decided. |
-| AI member matching | The MVP ranks by transparent, explainable signals (shared skills, shared goals) instead. |
+| AI member matching | The MVP ranks by transparent, explainable signals (shared interests, shared goals) instead. |
 | E-mail and push notifications | In-app notifications shipped in `0010_notifications.sql` — the bell, the seven kinds, the unread count. Nothing leaves the product: e-mail needs a provider, a per-member preference model and an unsubscribe story. |
 | Realtime notification delivery | The bell's count is read on each navigation, so a notification that arrives while a page is open appears the next time the member moves. The chat is the one place with a Realtime subscription; a second one for the bell would need its own fan-out and its own reconnection behaviour, for a badge. |
 | A notifications page | The bell is a disclosure in the top bar, not a route: it loads the newest 20 and says how many more there are. Filters, paging and an archive are deferred until an inbox is large enough to need them. |
@@ -1351,7 +1361,7 @@ placeholder button in the UI.
    unavailable, because the code asks the database for tables that do not exist
    yet. `0009_follows.sql` is authored and unapplied too, and it degrades without
    guessing: the profile read notices that `v_profile_detail` has no follow
-   columns and returns `followState: null`, so `/members/[username]` says the
+   columns and returns `followState: null`, so `/<username>` says the
    database needs the update instead of drawing a control whose counts would be
    invented, and the feed no longer reads a follow column, so it keeps loading.
    `0010_notifications.sql` is authored and unapplied too:

@@ -6,7 +6,6 @@ import { Globe, MapPin, Sparkles } from "lucide-react";
 import { createSessionAction, updateSessionAction } from "@/features/sessions/actions";
 import type { SessionFormDefaults } from "@/features/sessions/schemas";
 import {
-  MAX_SESSION_TOPIC_TAGS,
   MEETUP_COVERS,
   SESSION_CAPACITY,
   SESSION_CATEGORIES,
@@ -17,10 +16,8 @@ import { Alert } from "@/components/ui/alert";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { TagPicker } from "@/components/shared/tag-picker";
 import { cn } from "@/lib/utils";
 import { IDLE_ACTION_STATE } from "@/types/domain";
-import type { SkillCategoryGroup } from "@/features/skills/types";
 
 const FORMATS = [
   {
@@ -49,13 +46,11 @@ export function SessionForm({
   mode,
   sessionId,
   defaults,
-  topicGroups,
   submitLabel,
 }: {
   mode: "create" | "edit";
   sessionId?: string;
   defaults: SessionFormDefaults;
-  topicGroups: SkillCategoryGroup[];
   submitLabel: string;
 }) {
   const action = mode === "create" ? createSessionAction : updateSessionAction;
@@ -82,7 +77,7 @@ export function SessionForm({
         required
         maxLength={90}
         error={state.fieldErrors?.title}
-        hint="Say what you will actually do: “Refactor the auth module”, “Pair on CSS grid”."
+        hint="Say what you will actually do: “Sketch the old town”, “Cook a Sunday lunch together”."
       />
 
       <TextAreaField
@@ -279,17 +274,6 @@ export function SessionForm({
         max={SESSION_CAPACITY.max}
         error={state.fieldErrors?.capacity}
         hint={`Between ${SESSION_CAPACITY.min} and ${SESSION_CAPACITY.max}. Small groups stay useful.`}
-      />
-
-      <TagPicker
-        name="topicTags"
-        legend="Topics"
-        groups={topicGroups}
-        defaultSelectedSlugs={defaults.topicTags}
-        max={MAX_SESSION_TOPIC_TAGS}
-        hint="Catalogue skills only, so members can filter sessions by what they care about."
-        placeholder="Filter topics, for example Postgres or Testing"
-        error={state.fieldErrors?.topicTags}
       />
 
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5">

@@ -8,6 +8,7 @@ import { LocalDateTime } from "@/components/shared/local-date-time";
 import { requestTime } from "@/lib/request-time";
 import { formatDuration } from "@/lib/utils";
 import type { CoworkSessionSummary } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * The next real meetups for one activity, with the join control on each row.
@@ -74,7 +75,7 @@ export function MeetupList({ meetups }: { meetups: CoworkSessionSummary[] }) {
                       Hosted by{" "}
                       {meetup.hostUsername ? (
                         <Link
-                          href={`/members/${meetup.hostUsername}`}
+                          href={profileHref(meetup.hostUsername)}
                           className="font-medium text-slate-700 underline-offset-2 hover:underline"
                           dir="auto"
                         >

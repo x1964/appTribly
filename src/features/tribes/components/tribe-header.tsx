@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { tribeCategoryLabel, tribeVisibilityLabel } from "@/lib/labels";
 import { pluralize } from "@/lib/utils";
 import type { TribeSummary } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * The identity strip every tribe page shares.
@@ -43,7 +44,7 @@ export function TribeHeader({ tribe }: { tribe: TribeSummary }) {
         {tribe.ownerUsername ? (
           <span>
             Founded by{" "}
-            <Link href={`/members/${tribe.ownerUsername}`} className="underline hover:text-slate-700">
+            <Link href={profileHref(tribe.ownerUsername)} className="underline hover:text-slate-700">
               {tribe.ownerDisplayName ?? tribe.ownerUsername}
             </Link>
           </span>

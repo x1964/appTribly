@@ -6,23 +6,15 @@ import { saveProfileAction } from "@/features/profiles/actions";
 import type { ProfileFormDefaults } from "@/features/profiles/rules";
 import {
   COLLABORATION_GOALS,
-  EXPERIENCE_LEVELS,
-  PRIMARY_ROLES,
   PROFILE_VISIBILITY_OPTIONS,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { USERNAME_MAX_LENGTH, USERNAME_MESSAGES } from "@/lib/username";
 import { Alert } from "@/components/ui/alert";
-import { CheckboxGroup, SelectField, TextAreaField, TextField } from "@/components/ui/form";
+import { CheckboxGroup, TextAreaField, TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { InterestPickerDialog } from "@/features/profiles/components/interest-picker-dialog";
 import { IDLE_ACTION_STATE } from "@/types/domain";
-
-const ROLE_OPTIONS = PRIMARY_ROLES.map((role) => ({ value: role.value, label: role.label }));
-const EXPERIENCE_OPTIONS = EXPERIENCE_LEVELS.map((level) => ({
-  value: level.value,
-  label: level.label,
-}));
 
 /**
  * One block of the editor: a heading, a sentence explaining why the block
@@ -31,7 +23,7 @@ const EXPERIENCE_OPTIONS = EXPERIENCE_LEVELS.map((level) => ({
  * The blocks are separate bordered cards rather than one long white sheet,
  * because on a phone they are separate things to scroll to. Each says what it
  * is for, which is the difference between a member understanding why they are
- * being asked for their experience level and guessing.
+ * being asked for a detail and guessing.
  */
 function FormSection({
   title,
@@ -62,8 +54,7 @@ function FormSection({
  * Interests are **not** part of this form. They are drawn by
  * {@link InterestPickerDialog}, which owns its own submission, so this action
  * never writes `profiles.interests` and a save here cannot blank the member's
- * picks. The professional-technical skills section that used to sit below is gone
- * entirely; the columns remain in the database and are never written from here.
+ * picks.
  */
 export function ProfileForm({
   defaults,
@@ -159,31 +150,9 @@ export function ProfileForm({
         </FormSection>
 
         <FormSection
-          title="Work and background (all optional)"
-          description="None of this is required to belong here, and none of it affects whether you are discovered. Fill it in only if you want to be found by role, experience or area."
+          title="Where you are"
+          description="Optional. A city or general area helps members nearby find you and suggest plans."
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              id="primaryRole"
-              name="primaryRole"
-              label="Primary role"
-              options={ROLE_OPTIONS}
-              defaultValue={defaults.primaryRole}
-              placeholder="Prefer not to say"
-              error={state.fieldErrors?.primaryRole}
-            />
-
-            <SelectField
-              id="experienceLevel"
-              name="experienceLevel"
-              label="Experience level"
-              options={EXPERIENCE_OPTIONS}
-              defaultValue={defaults.experienceLevel}
-              placeholder="Prefer not to say"
-              error={state.fieldErrors?.experienceLevel}
-            />
-          </div>
-
           <TextField
             id="city"
             name="city"
@@ -191,35 +160,8 @@ export function ProfileForm({
             defaultValue={defaults.city}
             maxLength={80}
             error={state.fieldErrors?.city}
-            hint="Optional. A city or general area only — never a full private address."
+            hint="A city or general area only — never a full private address."
           />
-        </FormSection>
-
-        <FormSection title="Links" description="Anything you would rather show than write about.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              id="portfolioUrl"
-              name="portfolioUrl"
-              type="url"
-              inputMode="url"
-              label="Portfolio or website"
-              defaultValue={defaults.portfolioUrl}
-              maxLength={300}
-              placeholder="https://"
-              error={state.fieldErrors?.portfolioUrl}
-            />
-            <TextField
-              id="githubUrl"
-              name="githubUrl"
-              type="url"
-              inputMode="url"
-              label="GitHub profile"
-              defaultValue={defaults.githubUrl}
-              maxLength={300}
-              placeholder="https://github.com/your-handle"
-              error={state.fieldErrors?.githubUrl}
-            />
-          </div>
         </FormSection>
 
         {showVisibility ? (

@@ -1,7 +1,6 @@
 import "server-only";
 
 import { getViewer, type Viewer } from "@/features/auth/queries";
-import { roleLabel } from "@/lib/labels";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import type { ShellUser } from "@/components/layout/navigation";
 
@@ -11,7 +10,7 @@ import type { ShellUser } from "@/components/layout/navigation";
  * `getViewer()` is request-cached, so the sidebar, the top navbar and the mobile
  * bottom bar share one session and profile lookup per request instead of three.
  * Only public identity is carried across the boundary: the display name, the
- * username and the role label they chose to publish.
+ * username and the picture.
  */
 export function toShellUser(viewer: Viewer): ShellUser | null {
   const profile = viewer.profile;
@@ -21,7 +20,6 @@ export function toShellUser(viewer: Viewer): ShellUser | null {
     displayName: profile.display_name,
     avatarUrl: avatarPublicUrl(profile.avatar_path),
     username: profile.username,
-    role: profile.primary_role ? roleLabel(profile.primary_role) : null,
   };
 }
 

@@ -5,9 +5,6 @@ import { requireViewer } from "@/features/auth/queries";
 import { TribeForm } from "@/features/tribes/components/tribe-form";
 import { getTribeBySlug } from "@/features/tribes/queries";
 import { canEditTribe } from "@/features/tribes/rules";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
-import { MAX_TRIBE_TAGS } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
@@ -61,8 +58,6 @@ async function TribeSettingsScreen({ params }: { params: Params }) {
     );
   }
 
-  const catalogue = await getSkillCatalogue();
-
   return (
     <div className="flex flex-col gap-4">
       <Alert tone="info">
@@ -83,11 +78,8 @@ async function TribeSettingsScreen({ params }: { params: Params }) {
               slug: tribe.slug,
               description: tribe.description,
               category: tribe.category,
-              tags: tribe.tags,
               visibility: tribe.visibility,
             }}
-            tagGroups={groupSkillsByCategory(catalogue)}
-            maxTags={MAX_TRIBE_TAGS}
             submitLabel="Save changes"
           />
         </CardContent>

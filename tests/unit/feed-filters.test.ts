@@ -8,8 +8,8 @@ import {
 } from "@/features/feed/filters";
 
 describe("parseFeedFilters", () => {
-  it("defaults to Global, no topic, first page", () => {
-    expect(parseFeedFilters({})).toEqual({ tab: "global", tag: null, page: 1 });
+  it("defaults to Global, first page", () => {
+    expect(parseFeedFilters({})).toEqual({ tab: "global", page: 1 });
     expect(DEFAULT_FEED_TAB).toBe("global");
   });
 
@@ -21,18 +21,6 @@ describe("parseFeedFilters", () => {
 
   it("falls back to the default for an unknown view", () => {
     expect(parseFeedFilters({ tab: "trending" }).tab).toBe(DEFAULT_FEED_TAB);
-  });
-
-  it("keeps a catalogue-shaped topic and drops anything that could alter the query", () => {
-    expect(parseFeedFilters({ tag: "next.js" }).tag).toBe("next.js");
-    expect(parseFeedFilters({ tag: "rust" }).tag).toBe("rust");
-
-    // Braces, commas and uppercase would change (or break) the PostgREST array
-    // filter this slug is embedded in.
-    expect(parseFeedFilters({ tag: "rust,typescript" }).tag).toBeNull();
-    expect(parseFeedFilters({ tag: "ru}st" }).tag).toBeNull();
-    expect(parseFeedFilters({ tag: "Rust" }).tag).toBeNull();
-    expect(parseFeedFilters({ tag: "" }).tag).toBeNull();
   });
 
   it("parses the page defensively", () => {
@@ -49,15 +37,15 @@ describe("parseFeedFilters", () => {
 
 describe("feedQueryString", () => {
   it("omits the defaults so the plain feed stays at /feed", () => {
-    expect(feedQueryString({ tab: "global", tag: null, page: 1 })).toBe("");
+    expect(feedQueryString({ tab: "global", page: 1 })).toBe("");
   });
 
   it("round-trips through parseFeedFilters", () => {
     for (const filters of [
-      { tab: "global", tag: null, page: 1 },
-      { tab: "egypt", tag: null, page: 1 },
-      { tab: "communities", tag: "go", page: 2 },
-      { tab: "just-you", tag: "next.js", page: 3 },
+      { tab: "global", page: 1 },
+      { tab: "egypt", page: 1 },
+      { tab: "communities", page: 2 },
+      { tab: "just-you", page: 3 },
     ] as const) {
       const query = feedQueryString(filters);
       const params = Object.fromEntries(new URLSearchParams(query).entries());
@@ -65,35 +53,23 @@ describe("feedQueryString", () => {
     }
   });
 
-  it("switching view keeps the topic but returns to the first page", () => {
-    const query = feedQueryString(
-      { tab: "global", tag: "rust", page: 4 },
-      { tab: "friends", page: 1 },
-    );
-    expect(query).toBe("?tab=friends&tag=rust");
-  });
-
-  it("clearing the topic keeps the view", () => {
-    expect(
-      feedQueryString({ tab: "communities", tag: "go", page: 3 }, { tag: null, page: 1 }),
-    ).toBe("?tab=communities");
+  it("switching view returns to the first page", () => {
+    const query = feedQueryString({ tab: "global", page: 4 }, { tab: "friends", page: 1 });
+    expect(query).toBe("?tab=friends");
   });
 
   it("an override of the default value removes the parameter", () => {
-    expect(
-      feedQueryString({ tab: "friends", tag: null, page: 5 }, { tab: "global", page: 1 }),
-    ).toBe("");
+    expect(feedQueryString({ tab: "friends", page: 5 }, { tab: "global", page: 1 })).toBe("");
   });
 });
 
 describe("hasActiveFeedFilters", () => {
   it("is false only for the plain feed", () => {
-    expect(hasActiveFeedFilters({ tab: "global", tag: null, page: 1 })).toBe(false);
-    expect(hasActiveFeedFilters({ tab: "friends", tag: null, page: 1 })).toBe(true);
-    expect(hasActiveFeedFilters({ tab: "global", tag: "go", page: 1 })).toBe(true);
+    expect(hasActiveFeedFilters({ tab: "global", page: 1 })).toBe(false);
+    expect(hasActiveFeedFilters({ tab: "friends", page: 1 })).toBe(true);
   });
 
   it("ignores the page, which is not a filter", () => {
-    expect(hasActiveFeedFilters({ tab: "global", tag: null, page: 9 })).toBe(false);
+    expect(hasActiveFeedFilters({ tab: "global", page: 9 })).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import { IrlFlowShell } from "@/features/irl/components/flow-shell";
 import { UseMyLocationButton } from "@/features/irl/components/location-prompt";
 import { irlCityHref } from "@/features/irl/filters";
 import { IRL_CITY_COOKIE } from "@/features/irl/location";
-import { resolveIrlCity } from "@/features/irl/rules";
+import { findIrlCity, matchIrlCity, resolveIrlCity } from "@/features/irl/rules";
 import { getMyLine } from "@/features/irl/queries";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/feedback";
@@ -50,8 +50,14 @@ async function IrlCityStepScreen({ searchParams }: PageProps) {
   const rememberedCity = cookieStore.get(IRL_CITY_COOKIE)?.value ?? null;
 
   const line = await getMyLine();
+  const requestedCity = first(params.city);
+  const hasCitySignal =
+    Boolean(requestedCity && findIrlCity(requestedCity)) ||
+    Boolean(rememberedCity && findIrlCity(rememberedCity)) ||
+    Boolean(line.entry?.city && findIrlCity(line.entry.city)) ||
+    Boolean(matchIrlCity(viewer.profile?.city));
   const city = resolveIrlCity({
-    requested: first(params.city),
+    requested: requestedCity,
     cookieCity: rememberedCity,
     lineCity: line.entry?.city ?? null,
     profileCity: viewer.profile?.city ?? null,
@@ -60,8 +66,8 @@ async function IrlCityStepScreen({ searchParams }: PageProps) {
 
   return (
     <IrlFlowShell
-      backHref={irlCityHref(city.value)}
-      backLabel={`Back to meetups in ${city.label}`}
+      backHref={hasCitySignal ? irlCityHref(city.value) : irlCityHref()}
+      backLabel={hasCitySignal ? `Back to meetups in ${city.label}` : "Back to IRL"}
       step={2}
       progressLabel="Step 2 of 3: find your people, choose your city, then get in line"
       title="Which city?"
@@ -81,7 +87,7 @@ async function IrlCityStepScreen({ searchParams }: PageProps) {
       </p>
 
       <div className="mt-3">
-        <CityPicker active={city.value} />
+        <CityPicker active={hasCitySignal ? city.value : null} />
       </div>
     </IrlFlowShell>
   );

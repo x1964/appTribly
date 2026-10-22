@@ -6,8 +6,6 @@ import { requireViewer } from "@/features/auth/queries";
 import { PostCard } from "@/features/feed/components/post-card";
 import { PostForm } from "@/features/feed/components/post-form";
 import { getPostById, getPostComments } from "@/features/feed/queries";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { searchTribes } from "@/features/tribes/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
@@ -48,13 +46,11 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
   const post = await getPostById(id);
   if (!post) notFound();
 
-  const [comments, catalogue, myTribes] = await Promise.all([
+  const [comments, myTribes] = await Promise.all([
     getPostComments(post.id),
-    getSkillCatalogue(),
     searchTribes({
       q: null,
       category: null,
-      tags: [],
       membership: "joined",
       sort: "name",
       page: 1,
@@ -62,7 +58,6 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
   ]);
 
   const feedback = productFeedbackFromSearchParams(query);
-  const tagLabels = skillNameBySlug(catalogue);
   const editOpen = query.edit === "1";
 
   return (
@@ -77,7 +72,7 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <PostCard post={post} tagLabels={tagLabels} detail comments={comments} />
+      <PostCard post={post} detail comments={comments} />
 
       {post.isAuthor ? (
         <Card>
@@ -98,15 +93,13 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
                   postId={post.id}
                   defaults={{
                     content: post.content,
-                    topicTags: post.topicTags,
                     tribeId: post.tribeId ?? "",
-                  focusMinutes: post.focusDurationMinutes,
-                  images: post.images.map((image) => ({
-                    id: image.id,
-                    url: image.url,
-                  })),
+                    focusMinutes: post.focusDurationMinutes,
+                    images: post.images.map((image) => ({
+                      id: image.id,
+                      url: image.url,
+                    })),
                   }}
-                  tagGroups={groupSkillsByCategory(catalogue)}
                   tribeOptions={myTribes.items.map((tribe) => ({
                     value: tribe.id,
                     label: tribe.name,

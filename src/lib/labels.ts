@@ -1,17 +1,15 @@
 import {
   CIRCLE_ICONS,
   COLLABORATION_GOALS,
-  EXPERIENCE_LEVELS,
   FAVORITE_KINDS,
   INTEREST_OPTIONS,
   LEGACY_INTEREST_LABELS,
-  PRIMARY_ROLES,
+  LEGACY_TRIBE_CATEGORY_LABELS,
   PROFILE_VISIBILITY_OPTIONS,
   PROJECT_STATUSES,
   REPORT_REASONS,
   SESSION_CATEGORIES,
   SESSION_FORMATS,
-  SKILL_CATEGORIES,
   TASK_STATUSES,
   TRIBE_CATEGORIES,
   TRIBE_VISIBILITY_OPTIONS,
@@ -40,12 +38,6 @@ function findLabel(
   if (!value) return fallback;
   return options.find((option) => option.value === value)?.label ?? humanise(value);
 }
-
-export const roleLabel = (value: string | null | undefined) =>
-  findLabel(PRIMARY_ROLES, value);
-
-export const experienceLabel = (value: string | null | undefined) =>
-  findLabel(EXPERIENCE_LEVELS, value, "Experience not set");
 
 /**
  * A member's interest, by its stored slug.
@@ -78,12 +70,14 @@ export const favoriteKindLabel = (value: string | null | undefined) => {
   return known?.label ?? "Favorites";
 };
 
-export const tribeCategoryLabel = (value: string | null | undefined) =>
-  findLabel(TRIBE_CATEGORIES, value, "Uncategorised");
-
-/** Human label for a skill catalogue category. */
-export const skillCategoryLabel = (value: string | null | undefined) =>
-  findLabel(SKILL_CATEGORIES, value, "Other");
+export const tribeCategoryLabel = (value: string | null | undefined) => {
+  if (!value) return "Uncategorised";
+  return (
+    TRIBE_CATEGORIES.find((category) => category.value === value)?.label ??
+    LEGACY_TRIBE_CATEGORY_LABELS[value] ??
+    humanise(value)
+  );
+};
 
 export const tribeVisibilityLabel = (value: string | null | undefined) =>
   findLabel(TRIBE_VISIBILITY_OPTIONS, value);

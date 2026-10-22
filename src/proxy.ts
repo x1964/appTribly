@@ -43,9 +43,20 @@ const PRODUCT_PREFIXES = [
 ];
 
 function isProductPath(pathname: string): boolean {
-  return PRODUCT_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  const normalized =
+    pathname !== "/" && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+
+  if (PUBLIC_AUTH_PATHS.has(normalized)) return false;
+
+  const listed = PRODUCT_PREFIXES.some(
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
+  if (listed) return true;
+
+  // A member's profile lives at the top level (`/<username>`), so every other
+  // single-segment address is a product page too. The matcher already excludes
+  // static files, and the landing page is the empty path.
+  return normalized !== "/" && /^\/[^/]+$/.test(normalized);
 }
 
 /** Only same-origin, absolute paths are accepted as post-login destinations. */

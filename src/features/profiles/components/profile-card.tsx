@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
-import { Briefcase, CalendarDays, Code2, EyeOff, Globe, Lock, MapPin, Sparkles } from "lucide-react";
+import { Briefcase, CalendarDays, EyeOff, Lock, MapPin, Sparkles } from "lucide-react";
 import { zodiacFor } from "@/features/profiles/rules";
 import { countryLabel } from "@/lib/countries";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
-import { experienceLabel, goalLabel, roleLabel, visibilityLabel } from "@/lib/labels";
+import { goalLabel, visibilityLabel } from "@/lib/labels";
 import type { ProfileDetail } from "@/types/domain";
 
 /**
- * The profile card on /members/[username]: the identity block, and the shelves
+ * The profile card on /[username]: the identity block, and the shelves
  * the page hands it as children.
  *
  * The card is one object — who the member is at the top, what they picked and
@@ -46,10 +46,7 @@ export function ProfileCard({
   /** The profile's shelves, in the order they are read. */
   children?: ReactNode;
 }) {
-  const hasDetails =
-    profile.skillNames.length > 0 ||
-    profile.collaborationGoals.length > 0 ||
-    Boolean(profile.portfolioUrl || profile.githubUrl);
+  const hasDetails = profile.collaborationGoals.length > 0;
 
   const zodiac = zodiacFor(profile.birthDate);
   const country = countryLabel(profile.country);
@@ -97,12 +94,6 @@ export function ProfileCard({
           instead of breaking the line around it.
         */}
         <ul className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-600">
-          <li className="inline-flex max-w-full items-center rounded-full bg-white px-2.5 py-1 ring-1 ring-slate-200">
-            <span className="break-words">{roleLabel(profile.primaryRole)}</span>
-          </li>
-          <li className="inline-flex max-w-full items-center rounded-full bg-white px-2.5 py-1 ring-1 ring-slate-200">
-            <span className="break-words">{experienceLabel(profile.experienceLevel)}</span>
-          </li>
           {profile.occupation ? (
             <li className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-2.5 py-1 ring-1 ring-slate-200">
               <Briefcase aria-hidden="true" className="size-3.5 shrink-0 text-slate-400" />
@@ -144,16 +135,6 @@ export function ProfileCard({
 
         {hasDetails ? (
           <div className="mt-2 flex w-full flex-col items-center gap-4 pt-2">
-            {profile.skillNames.length > 0 ? (
-              <DetailGroup title="Skills">
-                {profile.skillNames.map((skill) => (
-                  <Badge key={skill} tone="brand">
-                    {skill}
-                  </Badge>
-                ))}
-              </DetailGroup>
-            ) : null}
-
             {profile.collaborationGoals.length > 0 ? (
               <DetailGroup title="Open to">
                 {profile.collaborationGoals.map((goal) => (
@@ -161,21 +142,6 @@ export function ProfileCard({
                     {goalLabel(goal)}
                   </Badge>
                 ))}
-              </DetailGroup>
-            ) : null}
-
-            {profile.portfolioUrl || profile.githubUrl ? (
-              <DetailGroup title="Links">
-                {profile.portfolioUrl ? (
-                  <ExternalLink href={profile.portfolioUrl} icon={<Globe aria-hidden="true" />}>
-                    Website
-                  </ExternalLink>
-                ) : null}
-                {profile.githubUrl ? (
-                  <ExternalLink href={profile.githubUrl} icon={<Code2 aria-hidden="true" />}>
-                    GitHub
-                  </ExternalLink>
-                ) : null}
               </DetailGroup>
             ) : null}
           </div>
@@ -187,7 +153,7 @@ export function ProfileCard({
   );
 }
 
-/** A labelled row of chips. Skills, goals and links all use it. */
+/** A labelled row of chips. Used for the collaboration goals. */
 function DetailGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2">
@@ -196,36 +162,5 @@ function DetailGroup({ title, children }: { title: string; children: ReactNode }
       </h2>
       <div className="flex flex-wrap justify-center gap-1.5">{children}</div>
     </div>
-  );
-}
-
-/**
- * A member's own link, out to somewhere off-site.
- *
- * `rel="noopener noreferrer nofollow"` on every one of them: `noopener` so the
- * opened page cannot reach back into this tab, and `nofollow` so a link a member
- * typed into their own profile does not pass endorsement on to whatever they
- * pointed at. Drawn as a bordered row rather than an underline because a
- * 44px-tall target is the difference between usable and not on a phone.
- */
-function ExternalLink({
-  href,
-  icon,
-  children,
-}: {
-  href: string;
-  icon: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer nofollow"
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-50"
-    >
-      <span className="text-slate-500 [&>svg]:size-4">{icon}</span>
-      {children}
-    </a>
   );
 }

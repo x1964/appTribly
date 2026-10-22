@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, RefreshCw } from "lucide-react";
-import { IRL_MEETUPS_HREF } from "@/features/irl/filters";
+import { IRL_HUB_HREF } from "@/features/irl/filters";
 
 /**
  * The small live behaviour on the waiting screen.
@@ -29,7 +29,7 @@ export function LineActions({ refreshSeconds }: { refreshSeconds: number }) {
   }, [refreshSeconds, router]);
 
   async function invite() {
-    const url = `${window.location.origin}${IRL_MEETUPS_HREF}`;
+    const url = `${window.location.origin}${IRL_HUB_HREF}`;
     const share = {
       title: "Tribly IRL",
       text: "Get in line with me and meet people near you.",

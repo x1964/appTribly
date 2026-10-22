@@ -16,6 +16,7 @@ import { sessionCategoryLabel } from "@/lib/labels";
 import { requestTime } from "@/lib/request-time";
 import { cn } from "@/lib/utils";
 import type { CoworkSessionSummary } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * One real meetup, drawn for the Meetups section and the in-person directory.
@@ -130,7 +131,7 @@ export function MeetupCard({
               Hosted by{" "}
               {meetup.hostUsername ? (
                 <Link
-                  href={`/members/${meetup.hostUsername}`}
+                  href={profileHref(meetup.hostUsername)}
                   className="font-medium text-slate-700 underline-offset-2 hover:underline"
                   dir="auto"
                 >

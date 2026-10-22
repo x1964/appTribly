@@ -16,7 +16,6 @@ import type {
   FeedComment,
   FeedFilters,
   FeedPost,
-  FeedTopic,
   Paginated,
 } from "@/types/domain";
 
@@ -62,11 +61,8 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     authorUsername: row.author_username,
     authorDisplayName: row.author_display_name,
     authorAvatarUrl: avatarPublicUrl(row.author_avatar_path),
-    authorPrimaryRole: row.author_primary_role,
-    authorExperienceLevel: row.author_experience_level,
     authorCity: row.author_city,
     content: row.content,
-    topicTags: row.topic_tags,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     isEdited: row.is_edited,
@@ -78,7 +74,6 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     isLiked: row.is_liked,
     isBookmarked: row.is_bookmarked,
     isAuthor: row.is_author,
-    tagMatches: row.tag_matches,
     // 0015. Absent on a database without the migration, where the feed simply
     // falls back to the columns it did have.
     authorSharedInterests: row.author_shared_interests ?? undefined,
@@ -168,8 +163,6 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
   const supabase = await createSupabaseServerClient();
 
   let query = supabase.from("v_post_feed").select("*", { count: "exact" });
-
-  if (filters.tag) query = query.contains("topic_tags", [filters.tag]);
 
   if (filters.tab === "egypt") {
     query = query.eq("author_country", "EG");
@@ -342,7 +335,6 @@ export const getPostComments = cache(
         authorUsername: row.author_username,
         authorDisplayName: row.author_display_name,
         authorAvatarUrl: avatarPublicUrl(row.author_avatar_path),
-        authorPrimaryRole: row.author_primary_role,
         content: row.content,
         createdAt: row.created_at,
         isAuthor: row.is_author,
@@ -353,27 +345,3 @@ export const getPostComments = cache(
     };
   },
 );
-
-/**
- * The topics actually used by posts the viewer can see, with their real counts.
- *
- * This is a count, not a "trending" score: it is produced by grouping the
- * visible posts in the database, so an empty feed yields an empty list and the
- * module is simply not shown.
- */
-export const getFeedTopics = cache(async (limit = 6): Promise<FeedTopic[]> => {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("v_post_topic_counts")
-    .select("slug, post_count")
-    .order("post_count", { ascending: false })
-    .order("slug", { ascending: true })
-    .limit(limit);
-
-  if (error) {
-    console.error("[feed] failed to load topic counts:", error.message);
-    return [];
-  }
-
-  return (data ?? []).map((row) => ({ slug: row.slug, postCount: row.post_count }));
-});

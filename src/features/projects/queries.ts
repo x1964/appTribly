@@ -21,8 +21,6 @@ function mapRow(row: Tables<"v_tribe_project_list">): TribeProject {
     title: row.title,
     summary: row.summary,
     status: row.status,
-    repoUrl: row.repo_url,
-    techTags: row.tech_tags,
     ownerId: row.owner_id,
     ownerUsername: row.owner_username,
     ownerDisplayName: row.owner_display_name,

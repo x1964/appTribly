@@ -5,11 +5,12 @@ import { isIrlDay, isIrlTime } from "@/features/irl/rules";
 /**
  * The IRL flow's URL state.
  *
- * The whole line flow lives under `/irl/meetups`: the activity grid, the city
- * step, the activity screen, the three preference steps and the waiting screen.
- * The answers travel in the query string until the member gets in line, so every
- * step is a shareable, refreshable URL and the browser's back button works
- * without any client-side store.
+ * `/irl` is the hub: "Find your people", the city line and the activity grid.
+ * The journey itself lives under `/irl/meetups` — the city step, the activity
+ * screen, the three preference steps and the waiting screen — so one folder
+ * still holds the whole flow. The answers travel in the query string until the
+ * member gets in line, so every step is a shareable, refreshable URL and the
+ * browser's back button works without any client-side store.
  *
  * The city is a query parameter everywhere, not a path segment: it is a filter
  * on one journey, and a journey with the city in the path would need a second
@@ -23,7 +24,10 @@ export type IrlStepState = {
   times: IrlTime[];
 };
 
-/** The Meetups area: where the line flow starts and ends. */
+/** The hub: the activity grid and the way into the line. */
+export const IRL_HUB_HREF = "/irl";
+
+/** The line flow: the city step, activity screens, steps and waiting screen. */
 export const IRL_MEETUPS_HREF = "/irl/meetups";
 
 function list(value: string | string[] | undefined): string[] {
@@ -61,15 +65,15 @@ export function irlStepHref(
 }
 
 /**
- * The Meetups area for one city: the activity grid.
+ * The hub for one city: the activity grid.
  *
  * The city is a query parameter rather than a path segment because it is a
  * filter on one screen, not a different screen: the grid keeps its heading,
  * its cards and its links while the city changes.
  */
 export function irlCityHref(city?: string | null): string {
-  if (!city) return IRL_MEETUPS_HREF;
-  return `${IRL_MEETUPS_HREF}?city=${encodeURIComponent(city)}`;
+  if (!city) return IRL_HUB_HREF;
+  return `${IRL_HUB_HREF}?city=${encodeURIComponent(city)}`;
 }
 
 /**

@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { PostCard } from "@/features/feed/components/post-card";
 import { searchAuthorPosts } from "@/features/feed/queries";
-import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { pluralize } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import { Pagination } from "@/components/ui/pagination";
+import { profileHref } from "@/lib/username";
 
 /**
  * The posts a member has written, shown at the bottom of their profile.
@@ -36,11 +36,7 @@ export async function AuthorPosts({
   isSelf: boolean;
   page: number;
 }) {
-  const [result, catalogue] = await Promise.all([
-    searchAuthorPosts(authorId, page),
-    getSkillCatalogue(),
-  ]);
-  const tagLabels = skillNameBySlug(catalogue);
+  const result = await searchAuthorPosts(authorId, page);
 
   return (
     <section aria-labelledby="author-posts-heading" className="flex flex-col gap-4">
@@ -97,7 +93,7 @@ export async function AuthorPosts({
           <ul className="flex flex-col gap-4">
             {result.items.map((post) => (
               <li key={post.id}>
-                <PostCard post={post} tagLabels={tagLabels} />
+                <PostCard post={post} />
               </li>
             ))}
           </ul>
@@ -105,7 +101,7 @@ export async function AuthorPosts({
           <Pagination
             page={result.page}
             totalPages={result.totalPages}
-            hrefFor={(target) => `/members/${username}?page=${target}`}
+            hrefFor={(target) => `${profileHref(username)}?page=${target}`}
           />
         </>
       )}

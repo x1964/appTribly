@@ -75,7 +75,7 @@ describe("where a notification leads", () => {
         subjectId: null,
         subjectTribeSlug: null,
       }),
-    ).toBe("/members/lina");
+    ).toBe("/lina");
   });
 
   it("sends a like and a comment to the post", () => {
@@ -144,7 +144,7 @@ describe("where a notification leads", () => {
         subjectId: null,
         subjectTribeSlug: null,
       }),
-    ).toBe("/members/lina");
+    ).toBe("/lina");
   });
 
   it("has nowhere to go when the read model did not resolve the subject", () => {

@@ -299,43 +299,20 @@ export function tribeCoverTone(slug: string): (typeof TRIBE_COVER_TONES)[number]
   return TRIBE_COVER_TONES[hash % TRIBE_COVER_TONES.length];
 }
 
-export type TribeRecommendation = {
-  tribe: TribeSummary;
-  /**
-   * The tribe's own tags that are also skills on the viewer's profile. Shown so
-   * the suggestion is explainable: the card says *why* this community, rather
-   * than asserting a match the reader cannot check.
-   */
-  matchedTags: string[];
-};
-
 /**
  * Picks communities to suggest, using data the viewer can see.
  *
  * Only tribes the viewer has no relationship with at all are eligible — an
  * invitation or a pending request already has its own surface, and re-suggesting
- * one would nag. Ordering is the same explainable rule as member discovery:
- * overlap with the viewer's skills first, then size, then name. Nothing here is
- * a ranking we could not justify line by line.
+ * one would nag. Ordering is size, then name: nothing here is a ranking we could
+ * not justify line by line.
  */
 export function rankTribeRecommendations(
   tribes: readonly TribeSummary[],
-  viewerSkillSlugs: readonly string[],
   limit = 3,
-): TribeRecommendation[] {
-  const skills = new Set(viewerSkillSlugs);
-
+): TribeSummary[] {
   return tribes
     .filter((tribe) => tribe.viewerRole === null && tribe.viewerStatus === null)
-    .map((tribe) => ({
-      tribe,
-      matchedTags: tribe.tags.filter((tag) => skills.has(tag)),
-    }))
-    .sort(
-      (a, b) =>
-        b.matchedTags.length - a.matchedTags.length ||
-        b.tribe.memberCount - a.tribe.memberCount ||
-        a.tribe.name.localeCompare(b.tribe.name),
-    )
+    .sort((a, b) => b.memberCount - a.memberCount || a.name.localeCompare(b.name))
     .slice(0, Math.max(0, limit));
 }

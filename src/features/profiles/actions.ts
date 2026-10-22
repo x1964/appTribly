@@ -31,6 +31,7 @@ import { AVATAR_BUCKET } from "@/lib/constants";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * Profile Server Actions.
@@ -76,21 +77,16 @@ export async function saveProfileAction(
   const input = parsed.data;
   const isOnboarding = formData.get("intent") === "onboarding";
 
-  // Interests and skills are deliberately *not* read from this form. They are
-  // edited on their own (the interest card saves through `saveInterestsAction`,
-  // and the skills section is gone), so this action never writes those columns —
-  // which is exactly what stops saving a name or a bio from blanking a member's
-  // saved interests or the skills an older account still holds.
+  // Interests are deliberately *not* read from this form. They are edited on
+  // their own (the interest card saves through `saveInterestsAction`), so this
+  // action never writes that column — which is exactly what stops saving a name
+  // or a bio from blanking a member's saved interests.
   if (isOnboarding) {
     const completeness = profileCompleteness({
-      primaryRole: input.primaryRole,
-      experienceLevel: input.experienceLevel,
       bio: input.bio,
       // Read from the member's own row, not the form: the interests were saved by
       // the step before this one.
       interests: own.status === "found" ? own.profile.interests : [],
-      collaborationGoals: input.collaborationGoals,
-      skillCount: own.status === "found" ? own.profile.skillSlugs.length : 0,
     });
 
     if (!shouldFinishOnboarding(completeness)) {
@@ -106,12 +102,8 @@ export async function saveProfileAction(
     display_name: input.displayName,
     username: input.username,
     bio: input.bio,
-    primary_role: input.primaryRole,
-    experience_level: input.experienceLevel,
     collaboration_goals: input.collaborationGoals,
     city: input.city,
-    portfolio_url: input.portfolioUrl,
-    github_url: input.githubUrl,
     profile_visibility: input.profileVisibility,
     ...(isOnboarding ? { onboarding_completed_at: new Date().toISOString() } : {}),
   };
@@ -147,7 +139,7 @@ export async function saveProfileAction(
   revalidatePath("/discover");
   revalidatePath("/onboarding");
   revalidatePath("/settings/profile");
-  revalidatePath(`/members/${input.username}`);
+  revalidatePath(profileHref(input.username));
 
   if (isOnboarding) {
     // Deliberately outside any try/catch: redirect() throws a control-flow
@@ -163,9 +155,8 @@ export async function saveProfileAction(
  *
  * A separate action from {@link saveProfileAction} because the two screens own
  * different columns. This one writes the identity fields, personal details and
- * location, and deliberately says nothing about the professional profile or the
- * member's interests — so saving here can never blank a role, a skill, a link, a
- * visibility choice or an interest pick that is edited elsewhere.
+ * location, and deliberately says nothing about the member's interests — so
+ * saving here can never blank an interest pick that is edited elsewhere.
  *
  * The picture is not part of this submission: it has its own form and its own
  * action (`saveAvatarAction`), so a failed profile save cannot leave an uploaded
@@ -243,9 +234,9 @@ export async function saveAccountProfileAction(
   revalidatePath("/dashboard");
   revalidatePath("/discover");
   revalidatePath("/settings/profile");
-  revalidatePath(`/members/${input.username}`);
+  revalidatePath(profileHref(input.username));
   if (viewer.profile.username !== input.username) {
-    revalidatePath(`/members/${viewer.profile.username}`);
+    revalidatePath(profileHref(viewer.profile.username));
   }
 
   return successState("Your profile is saved.");
@@ -309,7 +300,7 @@ export async function saveInterestsAction(
   revalidatePath("/discover");
   revalidatePath("/account/edit");
   revalidatePath("/settings/profile");
-  if (viewer.profile?.username) revalidatePath(`/members/${viewer.profile.username}`);
+  if (viewer.profile?.username) revalidatePath(profileHref(viewer.profile.username));
 
   return successState(
     fromOnboarding

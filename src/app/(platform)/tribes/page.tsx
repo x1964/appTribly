@@ -7,8 +7,6 @@ import { TribeFilterBar } from "@/features/tribes/components/tribe-filter-bar";
 import { TribeInvitationList } from "@/features/tribes/components/tribe-invitation-list";
 import { hasActiveTribeFilters, parseTribeFilters, tribeQueryString } from "@/features/tribes/filters";
 import { getMyTribeInvitations, searchTribes } from "@/features/tribes/queries";
-import { groupSkillsByCategory } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
@@ -33,9 +31,8 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="Communities" />;
 
   const filters = parseTribeFilters(params);
-  const [result, catalogue, invitations] = await Promise.all([
+  const [result, invitations] = await Promise.all([
     searchTribes(filters),
-    getSkillCatalogue(),
     getMyTribeInvitations(),
   ]);
   const feedback = productFeedbackFromSearchParams(params);
@@ -50,11 +47,11 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
             <Users aria-hidden="true" className="size-6 text-brand-700" />
-            Tech tribes
+            Communities
           </h1>
           <p className="mt-1 max-w-2xl text-slate-600">
-            Small, focused communities. Public tribes accept members straight away; private tribes
-            review requests so the room stays useful.
+            Small, focused communities for whatever you are into. Public tribes accept members
+            straight away; private tribes review requests so the room stays useful.
           </p>
         </div>
 
@@ -68,7 +65,7 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
 
       <TribeInvitationList invitations={invitations} />
 
-      <TribeFilterBar filters={filters} tagGroups={groupSkillsByCategory(catalogue)} />
+      <TribeFilterBar filters={filters} />
 
       {result.failed ? (
         <Alert tone="error" title="We could not load communities">

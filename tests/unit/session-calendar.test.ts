@@ -32,7 +32,6 @@ function event(
     city: "Alexandria",
     locationText: "A café",
     capacity: 8,
-    topicTags: [],
     status: "scheduled",
     coverKey: null,
     joinedCount: 1,

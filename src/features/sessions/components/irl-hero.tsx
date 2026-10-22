@@ -47,7 +47,7 @@ export function IrlHero({
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <ButtonLink href="/irl/meetups">
+            <ButtonLink href="/irl">
               <Sparkles aria-hidden="true" className="size-4" />
               Find your people
             </ButtonLink>

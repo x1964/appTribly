@@ -1,5 +1,5 @@
 /**
- * Developer focus timer rules.
+ * Focus timer rules.
  *
  * Pure functions only, so the whole of the timer's arithmetic — how much time
  * is left, what the clock reads, when a session has finished — is unit tested

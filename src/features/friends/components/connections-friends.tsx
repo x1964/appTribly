@@ -10,6 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { BarSectionHeading } from "@/components/shared/bar-section-heading";
 import { ButtonLink } from "@/components/ui/button";
 import type { FriendOverviewResult } from "@/features/friends/types";
+import { profileHref } from "@/lib/username";
 
 const FRIEND_ROW_LIMIT = 10;
 
@@ -95,7 +96,7 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
             {friends.map((friend) => (
               <li key={friend.memberId} className="w-16 shrink-0">
                 <Link
-                  href={`/members/${friend.username}`}
+                  href={profileHref(friend.username)}
                   className="group flex flex-col items-center gap-2 text-center"
                 >
                   <Avatar

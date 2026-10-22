@@ -118,24 +118,6 @@ const EXPECTED_CATALOGUE: ReadonlyArray<readonly [string, string, string]> = [
   ["problem_solving", "Problem Solving", "🧩"],
   ["debating", "Debating", "🗣️"],
   ["conversation", "Conversation", "💬"],
-  ["coding", "Coding", "💻"],
-  ["software_engineering", "Software Engineering", "💻"],
-  ["web_development", "Web Development", "🌐"],
-  ["mobile_development", "Mobile App Development", "📱"],
-  ["game_development", "Game Development", "🕹️"],
-  ["data_science", "Data Science", "📊"],
-  ["machine_learning", "Machine Learning", "🤖"],
-  ["ai", "AI", "🤖"],
-  ["blockchain", "Blockchain", "⛓️"],
-  ["cryptocurrency", "Cryptocurrency", "💰"],
-  ["virtual_reality", "Virtual Reality", "🥽"],
-  ["augmented_reality", "Augmented Reality", "📱"],
-  ["robotics", "Robotics", "🦾"],
-  ["drones", "Drones", "🛸"],
-  ["iot", "IoT", "🏠"],
-  ["cloud_computing", "Cloud Computing", "☁️"],
-  ["cybersecurity", "Cybersecurity", "🔒"],
-  ["ui_ux_design", "UX/UI Design", "🖌️"],
   ["startups", "Startups", "🚀"],
   ["entrepreneurship", "Entrepreneurship", "💼"],
   ["digital_marketing", "Digital Marketing", "📈"],
@@ -156,7 +138,7 @@ const EXPECTED_CATALOGUE: ReadonlyArray<readonly [string, string, string]> = [
 const CATALOGUE_LABEL = new Map(EXPECTED_CATALOGUE.map(([value, label]) => [value, label]));
 
 const migrationSql = readFileSync(
-  fileURLToPath(new URL("../../supabase/migrations/0016_interest_catalog.sql", import.meta.url)),
+  fileURLToPath(new URL("../../supabase/migrations/0031_remove_tech_catalogue.sql", import.meta.url)),
   "utf8",
 );
 
@@ -173,7 +155,7 @@ describe("the interest catalogue is complete", () => {
     const expectedValues = EXPECTED_CATALOGUE.map(([value]) => value).sort();
     const actualValues = INTEREST_OPTIONS.map((option) => option.value).sort();
     expect(actualValues).toEqual(expectedValues);
-    expect(INTEREST_OPTIONS).toHaveLength(125);
+    expect(INTEREST_OPTIONS).toHaveLength(107);
   });
 
   it("displays the exact label and emoji for every interest", () => {
@@ -207,11 +189,12 @@ describe("the interest catalogue is grouped", () => {
     }
   });
 
-  it("does not lead with technology", () => {
-    // Technology is one interest among many, not the product's default identity.
-    expect(INTEREST_GROUPS[0]!.value).not.toBe("technology");
-    const technology = INTEREST_OPTIONS.filter((option) => option.group === "technology").length;
-    expect(INTEREST_OPTIONS.length - technology).toBeGreaterThan(technology);
+  it("contains no technology group or technology interests", () => {
+    // 0031 removed the technology group from the product entirely.
+    expect(INTEREST_GROUPS.some((group) => group.value === ("technology" as string))).toBe(false);
+    expect(INTEREST_OPTIONS.some((option) => option.group === ("technology" as string))).toBe(
+      false,
+    );
   });
 
   it("can find an interest in every group by its label", () => {
@@ -220,7 +203,6 @@ describe("the interest catalogue is grouped", () => {
       INTEREST_OPTIONS.filter((option) => option.label.toLowerCase().includes(term)).length;
     expect(search("photo")).toBeGreaterThan(0); // Arts
     expect(search("chess")).toBeGreaterThan(0); // Games
-    expect(search("cyber")).toBeGreaterThan(0); // Technology
     expect(search("bird")).toBeGreaterThan(0); // Animals & Nature
   });
 });
@@ -250,7 +232,6 @@ describe("the database constraint and the catalogue agree", () => {
   it("resolves a legacy interest to its human label", () => {
     expect(interestLabel("football")).toBe("Football");
     expect(interestLabel("video_games")).toBe("Video games");
-    expect(interestLabel("databases")).toBe("Databases");
     expect(interestLabel("not_a_real_interest")).toBe("Not A Real Interest");
   });
 });

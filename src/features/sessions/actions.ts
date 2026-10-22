@@ -12,12 +12,9 @@ import {
   sessionSchema,
 } from "@/features/sessions/schemas";
 import { seatsLabel } from "@/features/sessions/rules";
-import { resolveSkillSlugs } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import {
   collectFieldErrors,
   errorState,
-  fieldErrorState,
   successState,
   toUserMessage,
 } from "@/lib/errors";
@@ -71,13 +68,6 @@ export async function createSessionAction(
   if (!parsed.success) return invalid(parsed.error);
 
   const input = parsed.data;
-  const catalogue = await getSkillCatalogue();
-  const topics = resolveSkillSlugs(catalogue, input.topicTags);
-  if (!topics) {
-    return fieldErrorState({
-      topicTags: "One of the selected topics is not in the skill catalogue. Pick them again.",
-    });
-  }
 
   const supabase = await createSupabaseServerClient();
   const { data: session, error } = await supabase
@@ -93,7 +83,6 @@ export async function createSessionAction(
       city: input.format === "in_person" ? input.city : null,
       location_text: input.format === "in_person" ? input.locationText : null,
       capacity: input.capacity,
-      topic_tags: topics.slugs,
       cover_key: input.format === "in_person" ? input.coverKey : null,
     })
     .select("id")
@@ -154,13 +143,6 @@ export async function updateSessionAction(
   if (!parsed.success) return invalid(parsed.error);
 
   const input = parsed.data;
-  const catalogue = await getSkillCatalogue();
-  const topics = resolveSkillSlugs(catalogue, input.topicTags);
-  if (!topics) {
-    return fieldErrorState({
-      topicTags: "One of the selected topics is not in the skill catalogue. Pick them again.",
-    });
-  }
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -175,7 +157,6 @@ export async function updateSessionAction(
       city: input.format === "in_person" ? input.city : null,
       location_text: input.format === "in_person" ? input.locationText : null,
       capacity: input.capacity,
-      topic_tags: topics.slugs,
       cover_key: input.format === "in_person" ? input.coverKey : null,
     })
     .eq("id", sessionId.data)

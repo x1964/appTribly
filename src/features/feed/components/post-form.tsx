@@ -5,7 +5,6 @@ import { useActionState, useEffect, useId, useRef, useState, type ReactNode } fr
 import {
   ChevronDown,
   Globe2,
-  Hash,
   ImagePlus,
   Send,
   Timer,
@@ -25,7 +24,6 @@ import {
 import type { PostFormDefaults } from "@/features/feed/schemas";
 import {
   FOCUS_POST_MINUTES,
-  MAX_POST_TOPIC_TAGS,
   POST_CONTENT_LENGTH,
   POST_IMAGE_ACCEPT,
   POST_IMAGE_MAX_BYTES,
@@ -39,13 +37,11 @@ import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { SelectField, controlClass } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { TagPicker } from "@/components/shared/tag-picker";
 import { cn } from "@/lib/utils";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
-import type { SkillCategoryGroup } from "@/features/skills/types";
 
-/** The two optional panels the toolbar can slide open. `null` is the closed state. */
-type ComposerPanel = "topics" | "community" | null;
+/** The optional panel the toolbar can slide open. `null` is the closed state. */
+type ComposerPanel = "community" | null;
 
 /**
  * One picture the member has picked and not published yet.
@@ -83,16 +79,15 @@ const FOCUS_OPTIONS: ReadonlyArray<{
  *
  * It is **a field with a toolbar**, not a stack of labelled rows: the textarea
  * carries the prompt, and everything else is one icon on that toolbar — the focus
- * timer, the topic catalogue, the community picker, the counter, discard, close
- * and publish. The panels are always mounted and only `hidden`, so switching
- * between them never drops a chosen topic, and a validation failure re-opens the
- * panel that owns the error.
+ * timer, the community picker, the counter, discard, close and publish. The
+ * panels are always mounted and only `hidden`, so switching between them never
+ * drops a chosen community, and a validation failure re-opens the panel that owns
+ * the error.
  *
  * The character counter and the disabled publish button are *conveniences*; the
  * real limits live in `postSchema` and in the CHECK constraints of
  * supabase/migrations/0004_post_feed.sql, so a tampered form cannot publish an
- * empty or oversized post. The topics are real checkbox inputs, so the form still
- * submits without JavaScript.
+ * empty or oversized post.
  *
  * Pictures are the one part of the form that needs JavaScript: the file is
  * downscaled in the browser and the downscaled bytes are put on the form by
@@ -102,14 +97,13 @@ const FOCUS_OPTIONS: ReadonlyArray<{
  *
  * The action is wrapped in a client function whose only job is to clear the
  * composer once the write has really succeeded; that is why publishing needs
- * JavaScript, and why a failed attempt keeps the text and the chosen topics
- * instead of throwing the member's writing away.
+ * JavaScript, and why a failed attempt keeps the text instead of throwing the
+ * member's writing away.
  */
 export function PostForm({
   mode,
   postId,
   defaults,
-  tagGroups,
   tribeOptions,
   submitLabel,
   pendingLabel,
@@ -122,7 +116,6 @@ export function PostForm({
   mode: "create" | "edit";
   postId?: string;
   defaults: PostFormDefaults;
-  tagGroups: SkillCategoryGroup[];
   /** Tribes the viewer may attribute a post to. Empty means the control is not shown. */
   tribeOptions: Array<{ value: string; label: string }>;
   submitLabel?: string;
@@ -150,14 +143,8 @@ export function PostForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [content, setContent] = useState(defaults.content);
   const [focusMinutes, setFocusMinutes] = useState<number | null>(defaults.focusMinutes);
-  const [topicCount, setTopicCount] = useState(defaults.topicTags.length);
   const [tribeId, setTribeId] = useState(defaults.tribeId);
-  // A post that already carries topics opens on them, which is the one thing the
-  // editor of an existing post came here to change.
-  const [panel, setPanel] = useState<ComposerPanel>(defaults.topicTags.length > 0 ? "topics" : null);
-  // Bumped after a successful publish: the topic picker keeps its own state, so
-  // remounting it is what clears the chips a cleared form no longer submits.
-  const [pickerKey, setPickerKey] = useState(0);
+  const [panel, setPanel] = useState<ComposerPanel>(null);
   // The pictures the member has picked and not published yet. The ref is the
   // source of truth for what is sent: the action reads it at the moment of the
   // submit, so the bytes that travel are the ones that were downscaled here.
@@ -172,7 +159,6 @@ export function PostForm({
   const fieldId = useId();
   const contentId = `${fieldId}-content`;
   const contentErrorId = `${contentId}-error`;
-  const topicsPanelId = `${fieldId}-topics`;
   const communityPanelId = `${fieldId}-community`;
 
   // The object URLs of the previews belong to this component: they are released
@@ -284,9 +270,7 @@ export function PostForm({
         formRef.current?.reset();
         setContent("");
         setFocusMinutes(null);
-        setTopicCount(0);
         setTribeId("");
-        setPickerKey((current) => current + 1);
         for (const picture of picturesRef.current) URL.revokeObjectURL(picture.previewUrl);
         writePictures([]);
         setRemovedImageIds([]);
@@ -305,11 +289,7 @@ export function PostForm({
   // the member starts writing the next post.
   const showSuccess = state.status === "success" && (isEditing || isEmpty);
   // An error in a closed panel would be invisible, so it opens that panel.
-  const erroredPanel: ComposerPanel = state.fieldErrors?.topicTags
-    ? "topics"
-    : state.fieldErrors?.tribeId
-      ? "community"
-      : null;
+  const erroredPanel: ComposerPanel = state.fieldErrors?.tribeId ? "community" : null;
   const openPanel = panel ?? erroredPanel;
   const selectedTribe = tribeOptions.find((option) => option.value === tribeId);
   // The pictures that are staying on an edited post: everything that was not
@@ -323,7 +303,6 @@ export function PostForm({
   // the control appears once there is something to lose.
   const hasUnsavedInput =
     content.trim().length > 0 ||
-    topicCount > 0 ||
     tribeId.length > 0 ||
     pictures.length > 0 ||
     removedImageIds.length > 0;
@@ -544,15 +523,6 @@ export function PostForm({
             </div>
           ) : null}
 
-          <PanelToggle
-            controls={topicsPanelId}
-            open={openPanel === "topics"}
-            onClick={() => setPanel(openPanel === "topics" ? null : "topics")}
-            icon={Hash}
-            label="Topics"
-            count={topicCount}
-          />
-
           {/*
             The picture picker. The button is the control the member uses; the
             file input behind it carries no name, so the browser never submits
@@ -659,24 +629,6 @@ export function PostForm({
         className="sr-only"
         onChange={(event) => void chooseImages(event.currentTarget)}
       />
-      <div
-        id={topicsPanelId}
-        hidden={openPanel !== "topics"}
-        className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"
-      >
-        <TagPicker
-          key={pickerKey}
-          name="topicTags"
-          legend="Topics"
-          groups={tagGroups}
-          defaultSelectedSlugs={defaults.topicTags}
-          max={MAX_POST_TOPIC_TAGS}
-          error={state.fieldErrors?.topicTags}
-          placeholder="Search topics"
-          onSelectionChange={(slugs) => setTopicCount(slugs.length)}
-        />
-      </div>
-
       {tribeOptions.length > 0 ? (
         <div
           id={communityPanelId}

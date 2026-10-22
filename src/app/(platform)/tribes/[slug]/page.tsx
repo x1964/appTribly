@@ -7,7 +7,6 @@ import { TribeMembershipButton } from "@/features/tribes/components/tribe-member
 import { getTribeBySlug, getTribeMembers } from "@/features/tribes/queries";
 import { canModerate, isActiveMember } from "@/features/tribes/rules";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
-import { getSkillCatalogue, skillNameBySlug } from "@/features/skills/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { pluralize } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
@@ -19,6 +18,7 @@ import { Skeleton } from "@/components/ui/feedback";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import type { RawSearchParams } from "@/features/discovery/filters";
+import { profileHref } from "@/lib/username";
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
@@ -53,10 +53,9 @@ async function TribeOverviewScreen({
   const tribe = await getTribeBySlug(slug);
   if (!tribe) notFound();
 
-  const [members, catalogue] = await Promise.all([getTribeMembers(tribe.id), getSkillCatalogue()]);
+  const members = await getTribeMembers(tribe.id);
   const feedback = productFeedbackFromSearchParams(query);
   const isMember = isActiveMember(tribe.viewerRole, tribe.viewerStatus);
-  const skillNames = skillNameBySlug(catalogue);
   const preview = members.active.slice(0, 6);
 
   return (
@@ -71,16 +70,6 @@ async function TribeOverviewScreen({
           <p className="text-sm leading-relaxed whitespace-pre-line text-slate-700">
             {tribe.description}
           </p>
-
-          {tribe.tags.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {tribe.tags.map((tag) => (
-                <Badge key={tag} tone="brand">
-                  {skillNames.get(tag) ?? tag}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
         </CardContent>
       </Card>
 
@@ -170,7 +159,7 @@ async function TribeOverviewScreen({
                 <li key={member.userId} className="flex items-center gap-2">
                   <Avatar name={member.displayName} src={member.avatarUrl} size="sm" />
                   <span className="text-sm text-slate-800">
-                    <Link href={`/members/${member.username}`} className="hover:text-brand-800">
+                    <Link href={profileHref(member.username)} className="hover:text-brand-800">
                       {member.displayName}
                     </Link>
                     {member.role === "owner" ? (
@@ -190,7 +179,7 @@ async function TribeOverviewScreen({
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
             <p className="text-sm text-slate-600">
-              Change the name, visibility or tags of this tribe, or hand it over.
+              Change the name, description or visibility of this tribe, or hand it over.
             </p>
             <ButtonLink href={`/tribes/${tribe.slug}/settings`} variant="outline" size="sm">
               <Settings2 aria-hidden="true" className="size-4" />

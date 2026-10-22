@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ConnectionGameAnswer } from "@/features/connection-game/types";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { profileHref } from "@/lib/username";
 
 /**
  * One answer, drawn the same way in the round and in the results.
@@ -29,7 +30,7 @@ export function ConnectionGameAnswerCard({
         <span className="min-w-0 flex-1">
           {answer.username ? (
             <Link
-              href={`/members/${answer.username}`}
+              href={profileHref(answer.username)}
               className="block truncate text-sm font-semibold text-slate-900 underline-offset-2 hover:underline"
               dir="auto"
             >

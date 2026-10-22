@@ -112,9 +112,6 @@ function HiddenFilters({ filters }: { filters: CoworkSessionFilters }) {
         <input type="hidden" name="within" value={filters.within} />
       ) : null}
       {filters.openOnly ? <input type="hidden" name="open" value="1" /> : null}
-      {filters.tags.length > 0 ? (
-        <input type="hidden" name="tags" value={filters.tags.join(",")} />
-      ) : null}
       {filters.when !== "upcoming" ? (
         <input type="hidden" name="when" value={filters.when} />
       ) : null}

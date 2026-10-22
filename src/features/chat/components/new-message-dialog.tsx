@@ -58,7 +58,7 @@ export function NewMessageDialog({
   const needle = deferredQuery.trim().toLocaleLowerCase("en");
   const filtered = needle
     ? friends.filter((friend) =>
-        `${friend.displayName} ${friend.username} ${friend.primaryRole}`
+        `${friend.displayName} ${friend.username}`
           .toLocaleLowerCase("en")
           .includes(needle),
       )
@@ -291,7 +291,7 @@ export function NewMessageDialog({
                               {friend.displayName}
                             </span>
                             <span className="mt-0.5 block truncate text-xs text-slate-500">
-                              @{friend.username} · {friend.primaryRole}
+                              @{friend.username}
                             </span>
                           </span>
                           {pending ? (

@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/feedback";
+import { profileHref } from "@/lib/username";
 
 /**
  * The comment thread of one post, rendered under the post itself.
@@ -162,7 +163,7 @@ export function PostCommentThread({
                   */}
                   <p className="text-sm leading-relaxed break-words whitespace-pre-line text-slate-700">
                     <Link
-                      href={`/members/${comment.authorUsername}`}
+                      href={profileHref(comment.authorUsername)}
                       className="font-semibold text-slate-900 decoration-slate-300 underline-offset-2 hover:text-brand-800 hover:underline"
                     >
                       {comment.authorDisplayName}

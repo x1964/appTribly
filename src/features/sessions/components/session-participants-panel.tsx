@@ -3,8 +3,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
-import { experienceLabel, roleLabel } from "@/lib/labels";
 import type { SessionParticipant } from "@/types/domain";
+import { profileHref } from "@/lib/username";
 
 /**
  * Who is coming to a session.
@@ -42,15 +42,12 @@ export function SessionParticipantsPanel({
             <Avatar name={participant.displayName} src={participant.avatarUrl} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
-                <Link href={`/members/${participant.username}`} className="hover:text-brand-800">
+                <Link href={profileHref(participant.username)} className="hover:text-brand-800">
                   {participant.displayName}
                 </Link>
                 {participant.userId === viewerId ? (
                   <Badge tone="brand">You</Badge>
                 ) : null}
-              </p>
-              <p className="text-xs text-slate-500">
-                {roleLabel(participant.primaryRole)} · {experienceLabel(participant.experienceLevel)}
               </p>
             </div>
             <p className="text-xs text-slate-500">

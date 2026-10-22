@@ -1,24 +1,14 @@
 import { Search, SlidersHorizontal } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/form";
-import { TagPicker } from "@/components/shared/tag-picker";
-import { MAX_TRIBE_TAGS, TRIBE_CATEGORIES } from "@/lib/constants";
-import type { SkillCategoryGroup } from "@/features/skills/types";
+import { TRIBE_CATEGORIES } from "@/lib/constants";
 import type { TribeFilters } from "@/types/domain";
 
 /**
  * Tribe directory filters: a plain `GET` form, so a filtered view is a shareable
- * URL and works without JavaScript. Tags use the same picker (and the same
- * catalogue slugs) as the tribe editor, so a filter can never reference a tag
- * that no tribe could have.
+ * URL and works without JavaScript.
  */
-export function TribeFilterBar({
-  filters,
-  tagGroups,
-}: {
-  filters: TribeFilters;
-  tagGroups: SkillCategoryGroup[];
-}) {
+export function TribeFilterBar({ filters }: { filters: TribeFilters }) {
   return (
     <form
       method="get"
@@ -90,24 +80,6 @@ export function TribeFilterBar({
           defaultValue={filters.sort}
         />
       </div>
-
-      <details className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-slate-800">
-          Filter by tag
-          {filters.tags.length > 0 ? ` (${filters.tags.length} selected)` : ""}
-        </summary>
-        <div className="mt-3">
-          <TagPicker
-            name="tags"
-            legend="Tags"
-            groups={tagGroups}
-            defaultSelectedSlugs={filters.tags}
-            max={MAX_TRIBE_TAGS}
-            hint="A community matches when it carries any of the tags you pick."
-            placeholder="Filter tags, for example Rust or Docker"
-          />
-        </div>
-      </details>
     </form>
   );
 }

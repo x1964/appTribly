@@ -22,6 +22,11 @@
  * replayed in file order and the first position where a replacement stops being
  * an extension of the definition it replaces is reported as an error.
  *
+ * A `drop view` resets that expectation: a column that was dropped with the view
+ * can be re-created under a different name, which is how a migration removes a
+ * column from a read model. Statement order inside a file is respected, so
+ * `drop view` followed by `create view` is accepted.
+ *
  * Usage: npm run db:validate
  */
 import { readdir, readFile } from "node:fs/promises";
@@ -80,9 +85,28 @@ function extractViews(sql) {
   let match;
   while ((match = pattern.exec(sql)) !== null) {
     const columns = selectListColumns(sql.slice(match.index));
-    if (columns) views.push({ name: match[1].replace(/"/g, ""), columns });
+    if (columns) views.push({ name: match[1].replace(/"/g, ""), columns, index: match.index });
   }
   return views;
+}
+
+/** `drop view` statements, which clear the expectations for that view. */
+function extractViewDrops(sql) {
+  const pattern = /\bdrop\s+view\s+(?:if\s+exists\s+)?([\w."]+)/gi;
+  const drops = [];
+  let match;
+  while ((match = pattern.exec(sql)) !== null) {
+    drops.push({ name: match[1].replace(/"/g, ""), index: match.index });
+  }
+  return drops;
+}
+
+/** View definitions and drops of one file, in the order they are written. */
+function viewEvents(sql) {
+  return [
+    ...extractViews(sql).map((view) => ({ ...view, kind: "create" })),
+    ...extractViewDrops(sql).map((drop) => ({ ...drop, kind: "drop" })),
+  ].sort((a, b) => a.index - b.index);
 }
 
 /**
@@ -229,17 +253,22 @@ async function main() {
       }
     }
 
-    for (const view of extractViews(sql)) {
+    for (const event of viewEvents(sql)) {
+      if (event.kind === "drop") {
+        knownViews.delete(event.name);
+        continue;
+      }
+
       views += 1;
-      const previous = knownViews.get(view.name);
+      const previous = knownViews.get(event.name);
       if (previous) {
         replacedViews += 1;
-        const drift = describeViewDrift(previous, view.columns);
+        const drift = describeViewDrift(previous, event.columns);
         if (drift) {
-          errors.push(`${path.relative(root, file)} [view ${view.name}]: ${drift}`);
+          errors.push(`${path.relative(root, file)} [view ${event.name}]: ${drift}`);
         }
       }
-      knownViews.set(view.name, view.columns);
+      knownViews.set(event.name, event.columns);
     }
   }
 

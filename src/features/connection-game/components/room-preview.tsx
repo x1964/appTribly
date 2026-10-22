@@ -16,6 +16,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { profileHref } from "@/lib/username";
 
 /**
  * What somebody who is not in the room may see.
@@ -87,7 +88,7 @@ export function ConnectionGameRoomPreview({
               Hosted by{" "}
               {room.host.username ? (
                 <Link
-                  href={`/members/${room.host.username}`}
+                  href={profileHref(room.host.username)}
                   className="font-medium text-white underline-offset-2 hover:underline"
                   dir="auto"
                 >

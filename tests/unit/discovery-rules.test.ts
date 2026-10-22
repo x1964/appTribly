@@ -56,7 +56,7 @@ describe("sharedInterestExplanation", () => {
 describe("interestGroupOf", () => {
   it("maps a catalogue value to its group", () => {
     expect(interestGroupOf("photography")).toBe("arts");
-    expect(interestGroupOf("web_development")).toBe("technology");
+    expect(interestGroupOf("gaming")).toBe("games");
   });
 
   it("returns null for an unknown value", () => {
@@ -93,10 +93,12 @@ describe("the interest catalogue", () => {
     }
   });
 
-  it("is not technology-only — most of the catalogue is everyday interests", () => {
-    const technology = INTEREST_OPTIONS.filter((option) => option.group === "technology").length;
-    expect(technology).toBeGreaterThan(0);
-    expect(INTEREST_OPTIONS.length - technology).toBeGreaterThan(technology);
+  it("is interest-first — there is no technology group at all", () => {
+    expect(INTEREST_GROUPS.some((group) => group.value === ("technology" as string))).toBe(false);
+    expect(INTEREST_OPTIONS.some((option) => (option.value as string) === "coding")).toBe(false);
+    expect(INTEREST_OPTIONS.some((option) => (option.value as string) === "web_development")).toBe(
+      false,
+    );
   });
 
   it("groups the catalogue without losing or duplicating an option", () => {
@@ -119,7 +121,7 @@ describe("the interest catalogue", () => {
  */
 describe("the SQL constraint mirrors the TypeScript catalogue", () => {
   const sql = readFileSync(
-    fileURLToPath(new URL("../../supabase/migrations/0016_interest_catalog.sql", import.meta.url)),
+    fileURLToPath(new URL("../../supabase/migrations/0031_remove_tech_catalogue.sql", import.meta.url)),
     "utf8",
   );
 

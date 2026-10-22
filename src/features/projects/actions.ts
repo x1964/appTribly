@@ -5,13 +5,10 @@ import { redirect } from "next/navigation";
 import type { ZodError } from "zod";
 import { getViewer } from "@/features/auth/queries";
 import { projectFormValues, projectIdSchema, projectSchema } from "@/features/projects/schemas";
-import { resolveSkillSlugs } from "@/features/skills/catalogue";
-import { getSkillCatalogue } from "@/features/skills/queries";
 import { getTribeSlug } from "@/features/tribes/queries";
 import {
   collectFieldErrors,
   errorState,
-  fieldErrorState,
   successState,
   toUserMessage,
 } from "@/lib/errors";
@@ -67,22 +64,12 @@ export async function createTribeProjectAction(
   const parsed = projectSchema.safeParse(projectFormValues(formData));
   if (!parsed.success) return invalid(parsed.error);
 
-  const catalogue = await getSkillCatalogue();
-  const tech = resolveSkillSlugs(catalogue, parsed.data.techTags);
-  if (!tech) {
-    return fieldErrorState({
-      techTags: "One of the selected technologies is not in the catalogue. Pick them again.",
-    });
-  }
-
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("tribe_projects").insert({
     tribe_id: tribeId.data,
     title: parsed.data.title,
     summary: parsed.data.summary,
     status: parsed.data.status,
-    repo_url: parsed.data.repoUrl,
-    tech_tags: tech.slugs,
     owner_id: parsed.data.ownerId,
     created_by: userId,
   });
@@ -117,14 +104,6 @@ export async function updateTribeProjectAction(
   const parsed = projectSchema.safeParse(projectFormValues(formData));
   if (!parsed.success) return invalid(parsed.error);
 
-  const catalogue = await getSkillCatalogue();
-  const tech = resolveSkillSlugs(catalogue, parsed.data.techTags);
-  if (!tech) {
-    return fieldErrorState({
-      techTags: "One of the selected technologies is not in the catalogue. Pick them again.",
-    });
-  }
-
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("tribe_projects")
@@ -132,8 +111,6 @@ export async function updateTribeProjectAction(
       title: parsed.data.title,
       summary: parsed.data.summary,
       status: parsed.data.status,
-      repo_url: parsed.data.repoUrl,
-      tech_tags: tech.slugs,
       owner_id: parsed.data.ownerId,
     })
     .eq("id", projectId.data)

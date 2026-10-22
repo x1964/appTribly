@@ -15,6 +15,7 @@ import { SetupNotice } from "@/components/shared/setup-notice";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
+import { profileHref } from "@/lib/username";
 
 export default function ProfileSettingsPage() {
   return (
@@ -40,12 +41,8 @@ async function ProfileSettingsScreen() {
 
   const defaults = own.status === "found" ? profileFormDefaults(own.profile) : EMPTY_PROFILE_FORM;
   const completeness = profileCompleteness({
-    primaryRole: defaults.primaryRole,
-    experienceLevel: defaults.experienceLevel || null,
     bio: defaults.bio || null,
     interests: defaults.interests,
-    collaborationGoals: defaults.collaborationGoals,
-    skillCount: defaults.skills.length,
   });
 
   return (
@@ -116,7 +113,7 @@ function CompletenessSummary({
             </p>
             {username ? (
               <Link
-                href={`/members/${username}`}
+                href={profileHref(username)}
                 className="inline-flex items-center gap-1 text-sm font-medium text-brand-800 underline"
               >
                 View public profile

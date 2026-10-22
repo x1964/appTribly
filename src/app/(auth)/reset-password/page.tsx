@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { AuthFormFallback } from "@/features/auth/components/auth-form-fallback";
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
@@ -33,9 +34,9 @@ async function ResetPasswordScreen() {
         footer={
           <>
             Need a new link?{" "}
-            <a href="/forgot-password" className="font-medium text-brand-800 underline">
+            <Link href="/forgot-password" className="font-medium text-brand-800 underline">
               Request another reset email
-            </a>
+            </Link>
           </>
         }
       >

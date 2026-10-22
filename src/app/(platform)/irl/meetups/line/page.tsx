@@ -22,6 +22,7 @@ import { IRL_LINE_REFRESH_SECONDS } from "@/lib/constants";
 import { Avatar } from "@/components/ui/avatar";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Skeleton } from "@/components/ui/feedback";
+import { profileHref } from "@/lib/username";
 
 /**
  * "You're in line"
@@ -157,7 +158,7 @@ async function IrlLineScreen() {
                   </p>
                 </div>
                 <Link
-                  href={`/members/${encodeURIComponent(match.username)}`}
+                  href={profileHref(match.username)}
                   className="shrink-0 rounded-full border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:border-brand-400 hover:text-brand-900"
                 >
                   Profile

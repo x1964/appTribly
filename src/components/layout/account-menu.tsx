@@ -172,7 +172,6 @@ export function AccountMenu({
       <div className="px-2.5 pb-1.5 pt-1">
         <p className="truncate text-sm font-medium text-slate-900">{user.displayName}</p>
         <p className="truncate text-xs text-slate-500">@{user.username}</p>
-        {user.role ? <p className="truncate text-xs text-slate-500">{user.role}</p> : null}
       </div>
 
       <MenuLink

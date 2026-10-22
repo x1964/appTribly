@@ -9,40 +9,9 @@
 export const APP_NAME = "Tribly";
 export const APP_TAGLINE = "Find your people through what you love.";
 export const APP_DESCRIPTION =
-  "Tribly is a place to discover people and communities who share your interests — photography, books, music, cooking, hiking, gaming, travel, technology and more — and turn common passions into real connections.";
+  "Tribly is a place to discover people and communities who share your interests — photography, books, music, cooking, hiking, gaming, travel and more — and turn common passions into real connections.";
 export const APP_PROMISE =
   "Discover people who share your interests, join communities, and turn common passions into meaningful connections and experiences.";
-
-export const PRIMARY_ROLES = [
-  { value: "frontend_developer", label: "Frontend Developer" },
-  { value: "backend_developer", label: "Backend Developer" },
-  { value: "full_stack_developer", label: "Full-Stack Developer" },
-  { value: "ui_ux_designer", label: "UI/UX Designer" },
-  { value: "freelancer", label: "Freelancer" },
-  { value: "indie_hacker", label: "Indie Hacker" },
-  { value: "product_builder", label: "Product Builder" },
-  { value: "other", label: "Something else" },
-] as const;
-
-export type PrimaryRole = (typeof PRIMARY_ROLES)[number]["value"];
-
-export const PRIMARY_ROLE_VALUES = PRIMARY_ROLES.map((role) => role.value) as [
-  PrimaryRole,
-  ...PrimaryRole[],
-];
-
-export const EXPERIENCE_LEVELS = [
-  { value: "junior", label: "Getting started (0–2 years)" },
-  { value: "mid", label: "Mid-level (2–5 years)" },
-  { value: "senior", label: "Senior (5+ years)" },
-  { value: "lead", label: "Lead / management" },
-] as const;
-
-export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number]["value"];
-
-export const EXPERIENCE_LEVEL_VALUES = EXPERIENCE_LEVELS.map(
-  (level) => level.value,
-) as [ExperienceLevel, ...ExperienceLevel[]];
 
 export const PROFILE_VISIBILITY_OPTIONS = [
   {
@@ -94,20 +63,20 @@ export const ACCOUNT_GENDER_VALUES = ACCOUNT_GENDERS.map(
  *
  * Tribly is interest-first: this list is what onboarding, the account editor and
  * discovery are made of, and it is deliberately *general* rather than a list of
- * job titles. Technology is one group among many, not the product's default, and
- * it is deliberately listed near the end rather than at the top so the first
- * thing a member sees is not a skills directory.
+ * job titles or technologies. The technology group that used to sit near the end
+ * was removed in supabase/migrations/0031_remove_tech_catalogue.sql, together
+ * with the skill catalogue and every topic field that read it.
  *
  * `group` is what lets the pickers draw the catalogue in labelled blocks, so a
- * member scrolling for "Photography" is not made to read every technology chip
- * first. The group is presentation only — the value is what is stored and what
+ * member scrolling for "Photography" is not made to read unrelated chips first.
+ * The group is presentation only — the value is what is stored and what
  * discovery matches on.
  *
  * A value is a stable slug, never a display label: the label can be reworded
  * without rewriting a single stored row. Mirrors `profiles_interests_valid` in
- * supabase/migrations/0016_interest_catalog.sql — that constraint is the union of
- * this list and every value the database accepted before the transformation,
- * because members have already selected the old values and the database would
+ * supabase/migrations/0031_remove_tech_catalogue.sql — that constraint is the
+ * union of this list and the non-technology legacy values the database accepted
+ * before, because members have already selected those and the database would
  * reject a row it can no longer recognise. Change this list and you must widen
  * that constraint: the completeness test in tests/unit/discovery-rules.test.ts
  * reads the migration and fails if the two drift apart.
@@ -125,7 +94,6 @@ export const INTEREST_GROUPS = [
   { value: "nature", label: "Animals & Nature", emoji: "🐕" },
   { value: "science", label: "Science & Space", emoji: "🔬" },
   { value: "learning", label: "Learning & Intellectual Interests", emoji: "🎓" },
-  { value: "technology", label: "Technology & Digital Interests", emoji: "💻" },
   { value: "business", label: "Business & Entrepreneurship", emoji: "💼" },
   { value: "media", label: "Media & Content Creation", emoji: "🎬" },
   { value: "community", label: "Community & Social Impact", emoji: "🤝" },
@@ -244,25 +212,6 @@ export const INTEREST_OPTIONS = [
   { value: "problem_solving", label: "Problem Solving", emoji: "🧩", group: "learning" },
   { value: "debating", label: "Debating", emoji: "🗣️", group: "learning" },
   { value: "conversation", label: "Conversation", emoji: "💬", group: "learning" },
-  // Technology & Digital Interests
-  { value: "coding", label: "Coding", emoji: "💻", group: "technology" },
-  { value: "software_engineering", label: "Software Engineering", emoji: "💻", group: "technology" },
-  { value: "web_development", label: "Web Development", emoji: "🌐", group: "technology" },
-  { value: "mobile_development", label: "Mobile App Development", emoji: "📱", group: "technology" },
-  { value: "game_development", label: "Game Development", emoji: "🕹️", group: "technology" },
-  { value: "data_science", label: "Data Science", emoji: "📊", group: "technology" },
-  { value: "machine_learning", label: "Machine Learning", emoji: "🤖", group: "technology" },
-  { value: "ai", label: "AI", emoji: "🤖", group: "technology" },
-  { value: "blockchain", label: "Blockchain", emoji: "⛓️", group: "technology" },
-  { value: "cryptocurrency", label: "Cryptocurrency", emoji: "💰", group: "technology" },
-  { value: "virtual_reality", label: "Virtual Reality", emoji: "🥽", group: "technology" },
-  { value: "augmented_reality", label: "Augmented Reality", emoji: "📱", group: "technology" },
-  { value: "robotics", label: "Robotics", emoji: "🦾", group: "technology" },
-  { value: "drones", label: "Drones", emoji: "🛸", group: "technology" },
-  { value: "iot", label: "IoT", emoji: "🏠", group: "technology" },
-  { value: "cloud_computing", label: "Cloud Computing", emoji: "☁️", group: "technology" },
-  { value: "cybersecurity", label: "Cybersecurity", emoji: "🔒", group: "technology" },
-  { value: "ui_ux_design", label: "UX/UI Design", emoji: "🖌️", group: "technology" },
   // Business & Entrepreneurship
   { value: "startups", label: "Startups", emoji: "🚀", group: "business" },
   { value: "entrepreneurship", label: "Entrepreneurship", emoji: "💼", group: "business" },
@@ -317,22 +266,6 @@ export function interestOptionsByGroup(): Array<{
  * missing from both lists still falls back to a humanised slug.
  */
 export const LEGACY_INTEREST_LABELS: Record<string, string> = {
-  // The technology-only catalogue the product started with (0001).
-  backend_apis: "Backend & APIs",
-  frontend_ui: "Frontend & UI",
-  design_systems: "Design systems",
-  devops: "DevOps",
-  cloud_infrastructure: "Cloud infrastructure",
-  databases: "Databases",
-  data_engineering: "Data engineering",
-  ai_applications: "AI applications",
-  open_source: "Open source",
-  developer_tools: "Developer tools",
-  product_management: "Product management",
-  freelancing: "Freelancing",
-  technical_writing: "Technical writing",
-  security: "Security",
-  testing_quality: "Testing & quality",
   // The general catalogue that briefly preceded this one (0015).
   drawing_illustration: "Drawing & illustration",
   crafts_diy: "Crafts & DIY",
@@ -392,20 +325,17 @@ export const LEGACY_INTEREST_LABELS: Record<string, string> = {
 /**
  * What a member is open to doing with others.
  *
- * These started as developer-only collaboration modes (pair programming, code
- * review). They are now general "things to do together" — the technical ones stay
- * because a member may still want them, but they are a minority: learning,
- * books, games, sport, recommendations and shared activities are all first-class.
- * Nothing here is required to belong, and the profile editor marks the whole
- * section optional.
+ * General "things to do together": learning, books, games, sport,
+ * recommendations and shared activities. The developer-only modes (pair
+ * programming, code review, open source contribution, portfolio feedback) were
+ * removed in supabase/migrations/0031_remove_tech_catalogue.sql. Nothing here is
+ * required to belong, and the profile editor marks the whole section optional.
  *
  * Mirrors `profiles_collaboration_goals_valid` in
- * supabase/migrations/0017_general_collaboration_goals.sql — that constraint is
- * the union of this list and the original eight, so a member who picked a
- * developer option keeps it.
+ * supabase/migrations/0031_remove_tech_catalogue.sql — change one and you must
+ * ship the other.
  */
 export const COLLABORATION_GOALS = [
-  // Things to do together (general)
   { value: "learn_together", label: "Learn something together" },
   { value: "explore_hobby", label: "Explore a shared hobby" },
   { value: "book_club", label: "Discuss books and ideas" },
@@ -418,55 +348,21 @@ export const COLLABORATION_GOALS = [
   { value: "share_experiences", label: "Share experiences" },
   { value: "meet_people", label: "Meet people with similar interests" },
   { value: "networking", label: "Networking" },
-  // Technical collaboration (kept available, no longer the default)
-  { value: "pair_programming", label: "Pair programming" },
-  { value: "code_review", label: "Code review partners" },
   { value: "build_together", label: "Build something together" },
-  { value: "open_source_contribution", label: "Open source contribution" },
   { value: "study_group", label: "Study groups" },
-  { value: "portfolio_feedback", label: "Portfolio feedback" },
   { value: "mentoring", label: "Mentoring" },
 ] as const;
 
-export const SKILL_CATEGORIES = [
-  { value: "language", label: "Programming languages" },
-  { value: "frontend", label: "Frontend" },
-  { value: "backend", label: "Backend" },
-  { value: "database", label: "Databases" },
-  { value: "mobile", label: "Mobile" },
-  { value: "ai_ml", label: "AI & ML" },
-  { value: "devops", label: "DevOps & cloud" },
-  { value: "design", label: "Design" },
-  { value: "testing", label: "Testing" },
-  { value: "tooling", label: "Tooling" },
-  { value: "product", label: "Product" },
-] as const;
-
 /**
- * The categories a community (tribe) belongs to.
+ * A community is where an interest is explored together.
  *
- * Widened alongside the interest catalogue: a community is where an interest is
- * explored together, so the list covers hobbies and causes as well as the
- * technology categories the product started with. The technology and earlier
- * general values are kept unchanged because communities already use them; see
- * supabase/migrations/0016_interest_catalog.sql, which mirrors this list.
+ * The list covers hobbies, causes and culture. The technology categories the
+ * product started with are no longer offered — 0031 removed them from the
+ * product — but a community created before that migration keeps its stored
+ * category, so {@link LEGACY_TRIBE_CATEGORY_LABELS} is what the interface draws
+ * for one. Nothing here is a route or a filter key beyond `category=`.
  */
 export const TRIBE_CATEGORIES = [
-  // Technology (kept from the original list — existing communities use these)
-  { value: "frontend", label: "Frontend" },
-  { value: "backend", label: "Backend" },
-  { value: "full_stack", label: "Full-stack" },
-  { value: "ai_ml", label: "AI & ML" },
-  { value: "design", label: "Design" },
-  { value: "devops", label: "DevOps & platform" },
-  { value: "mobile", label: "Mobile" },
-  { value: "data", label: "Data" },
-  { value: "open_source", label: "Open source" },
-  { value: "freelancing", label: "Freelancing" },
-  { value: "indie_hacking", label: "Indie hacking" },
-  { value: "career", label: "Career & growth" },
-  // Interests beyond technology
-  { value: "technology", label: "Technology" },
   { value: "art", label: "Art & creativity" },
   { value: "books", label: "Books & reading" },
   { value: "music", label: "Music" },
@@ -495,6 +391,29 @@ export const TRIBE_CATEGORY_VALUES = TRIBE_CATEGORIES.map((category) => category
   TribeCategory,
   ...TribeCategory[],
 ];
+
+/**
+ * Categories a community may still carry from before 0031.
+ *
+ * A stored category is somebody else's community, so it is never rewritten; the
+ * interface keeps drawing it as a word. Display-only: none of these can be
+ * selected for a new community or a new filter.
+ */
+export const LEGACY_TRIBE_CATEGORY_LABELS: Record<string, string> = {
+  frontend: "Frontend",
+  backend: "Backend",
+  full_stack: "Full-stack",
+  ai_ml: "AI & ML",
+  design: "Design",
+  devops: "DevOps & platform",
+  mobile: "Mobile",
+  data: "Data",
+  open_source: "Open source",
+  freelancing: "Freelancing",
+  indie_hacking: "Indie hacking",
+  career: "Career & growth",
+  technology: "Technology",
+};
 
 export const TRIBE_VISIBILITY_OPTIONS = [
   {
@@ -551,7 +470,7 @@ export const SESSION_VIEW_VALUES = SESSION_VIEWS.map((view) => view.value) as [
  *
  * This is the IRL discovery axis, so it is deliberately about *doing something
  * together* rather than about a skill: a study session and a board-game night
- * are different plans even when both mention the same topic tag. `coworking` is
+ * are different plans even when both are in the same city. `coworking` is
  * the default because the feature started as collaborative working sessions and
  * every row that predates 0023 really is one.
  *
@@ -865,51 +784,56 @@ export const REPORT_REASONS = [
 export const REPORT_SUBJECT_TYPES = ["profile", "tribe", "session", "post"] as const;
 export type ReportSubjectType = (typeof REPORT_SUBJECT_TYPES)[number];
 
-/** Route names that must never be claimed as a username. */
+/**
+ * Route names that must never be claimed as a username.
+ *
+ * A profile's address is `/<username>`, so every top-level destination is here:
+ * a member named `events` would otherwise be unreachable behind the `/events`
+ * page. Mirrored by `public.is_reserved_username()` in
+ * supabase/migrations/0032_short_profile_address.sql — change one, ship the
+ * other.
+ */
 export const RESERVED_USERNAMES = new Set([
+  "about",
+  "account",
   "admin",
   "api",
   "auth",
-  "about",
+  "connections",
   "dashboard",
   "discover",
   "error",
+  "events",
   "feed",
+  "feedback",
+  "forgot-password",
   "friends",
   "help",
+  "irl",
   "login",
   "logout",
   "me",
   "members",
+  "messages",
   "new",
   "not-found",
   "onboarding",
   "privacy",
+  "reset-password",
+  "sessions",
   "settings",
   "sign-out",
   "sign-up",
-  "sessions",
   "support",
+  "terms",
   "tribly",
   "tribes",
-  "terms",
 ]);
 
 export const PAGINATION = {
   defaultPageSize: 12,
   maxPageSize: 24,
 } as const;
-
-/**
- * Upper bound on how many skills a profile may list. Mirrors the limit enforced
- * by `public.set_profile_skills()` in the migration.
- *
- * The interface no longer edits skills — the technical-skills section was removed
- * from `/settings/profile` so the product is interest-first — but the database
- * limit (and the stored skills it protects) still exists, so the number stays
- * documented here beside the constraint it mirrors.
- */
-export const MAX_PROFILE_SKILLS = 15;
 
 /**
  * The four lists of favourites a member writes about themselves.
@@ -1002,10 +926,6 @@ export const AVATAR_ACCEPT = AVATAR_MIME_TYPES.join(",");
  */
 export const AVATAR_MAX_EDGE = 512;
 
-/** Tribe tags and session topics are also catalogue slugs; the tables cap them. */
-export const MAX_TRIBE_TAGS = 8;
-export const MAX_SESSION_TOPIC_TAGS = 6;
-
 /**
  * Community feed limits. Mirrors the CHECK constraints and the rate-limit
  * triggers in supabase/migrations/0004_post_feed.sql — change one and you must
@@ -1013,7 +933,6 @@ export const MAX_SESSION_TOPIC_TAGS = 6;
  */
 export const POST_CONTENT_LENGTH = { min: 1, max: 2000 } as const;
 export const POST_COMMENT_LENGTH = { min: 1, max: 1000 } as const;
-export const MAX_POST_TOPIC_TAGS = 4;
 
 /** Private product feedback. Mirrors `product_feedback_body_length` in 0019. */
 export const FEEDBACK_BODY_LENGTH = { min: 1, max: 2000 } as const;
@@ -1136,8 +1055,6 @@ export const PROJECT_STATUS_VALUES = PROJECT_STATUSES.map((status) => status.val
 
 export const TRIBE_PROJECT_TITLE_LENGTH = { min: 3, max: 80 } as const;
 export const TRIBE_PROJECT_SUMMARY_LENGTH = { min: 10, max: 1000 } as const;
-export const MAX_PROJECT_TECH_TAGS = 8;
-export const PROJECT_REPO_URL_MAX = 200;
 
 /**
  * Lightweight shared tasks. Mirrors the CHECK constraints in
