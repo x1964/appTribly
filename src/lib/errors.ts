@@ -16,6 +16,10 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   WARNING_MESSAGE_INVALID: "The warning must be between 10 and 500 characters.",
   CANNOT_WARN_SELF: "You cannot send a warning to yourself.",
   PROFILE_NOT_FOUND: "We could not find your profile. Try signing in again.",
+  PROFILE_CANNOT_VERIFY_SELF: "You cannot approve your own profile verification.",
+  PROFILE_VERIFICATION_INVALID: "Choose whether to approve or remove verification.",
+  PROFILE_VERIFICATION_ADMIN_ONLY: "Only a platform administrator can change verification.",
+  PROFILE_SEARCH_INVALID: "Search with 2 to 80 characters.",
   // Profile favourites (0013)
   FAVORITE_KIND_UNKNOWN: "That is not one of the lists Tribly has. Refresh and try again.",
   FAVORITES_INVALID: "One of those entries is empty. Give every one a title.",

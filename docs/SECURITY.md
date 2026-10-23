@@ -76,7 +76,7 @@ alter table public.assessment_responses enable row level security;
 
 | Table | SELECT | INSERT | UPDATE | DELETE |
 | --- | --- | --- | --- | --- |
-| `profiles` | own row + non-private rows of people who have not blocked you (either way) | own row only | own row only | — (no policy) |
+| `profiles` | own row + non-private rows of people who have not blocked you (either way) | own row only; verification starts unset | own row only; `verified_at` changes are blocked except through the admin verification function | — (no policy) |
 | `tribes` | public, or your own, or you are an active member, **or you have been invited** (so an invitee can open the page to answer) | `owner_id = auth.uid()` | owner only | owner only |
 | `tribe_memberships` | own row, all rows if you moderate, or active rows of a public tribe | self-join a public tribe (`role = 'member'`, `status = 'active'`) or request a private one (`status = 'pending'`) — **invite-only tribes have no self-service path at all** | — (no policy) | own row, and never the owner's |
 | `cowork_sessions` | any signed-in member | `host_id = auth.uid()` | host only | host only |
@@ -100,6 +100,14 @@ alter table public.assessment_responses enable row level security;
 
 Four deliberate omissions are worth calling out:
 
+* **Profile verification is administrator-owned.** Migration `0037` adds
+  `profiles.verified_at`, initially null, and a trigger rejects member inserts
+  or updates that try to change it. `admin_search_profiles()` and
+  `admin_set_profile_verification()` both require an existing platform admin;
+  the write function refuses self-verification and supports revocation. The
+  profile view exposes only a boolean derived from that timestamp; the
+  timestamp is not editable profile data. Platform-admin membership itself
+  remains operator-granted by `0026`.
 * **No UPDATE policy on `tribe_memberships`.** Role and status changes cannot be
   written directly, so a member can never promote themselves to moderator. They go
   through `set_tribe_member_role()` / `approve_tribe_membership()` /

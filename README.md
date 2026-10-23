@@ -186,7 +186,9 @@ supabase/
                 # 0019 feedback, 0020 circles, 0021 direct messages,
                 # 0022 circles workspace, 0023-0030 IRL and meetups,
                 # 0031 removal of the technology catalogue,
-                # 0032 the short profile address and its reserved names
+                # 0032 the short profile address and its reserved names,
+                # 0033-0036 feed, assessment, notifications and realtime,
+                # 0037 administrator-approved profile verification
   seed.sql      # empty; the technology catalogue retired in 0031 was its only content
   seed.demo.sql # optional local-only demo content
 tests/          # unit + integration

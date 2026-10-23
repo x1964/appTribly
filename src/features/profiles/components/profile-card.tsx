@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Briefcase, CalendarDays, EyeOff, Lock, MapPin, Sparkles } from "lucide-react";
+import {
+  BadgeCheck,
+  Briefcase,
+  CalendarDays,
+  EyeOff,
+  Lock,
+  MapPin,
+  Sparkles,
+} from "lucide-react";
 import { zodiacFor } from "@/features/profiles/rules";
 import { countryLabel } from "@/lib/countries";
 import { Avatar } from "@/components/ui/avatar";
@@ -90,8 +98,21 @@ export function ProfileCard({
 
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1 sm:items-start">
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:justify-start">
-              <h1 className="text-xl font-semibold tracking-tight text-balance break-words text-slate-900 sm:text-2xl">
-                {profile.displayName}
+              <h1 className="inline-flex max-w-full flex-wrap items-baseline gap-x-1.5 text-xl font-semibold tracking-tight text-balance break-words text-slate-900 sm:text-2xl">
+                <span>{profile.displayName}</span>
+                {profile.isVerified ? (
+                  <span
+                    role="img"
+                    aria-label="Verified account"
+                    className="relative inline-flex translate-y-px items-center text-brand-700"
+                  >
+                    <BadgeCheck
+                      aria-hidden="true"
+                      className="size-4 shrink-0 sm:size-[18px]"
+                      strokeWidth={2.25}
+                    />
+                  </span>
+                ) : null}
               </h1>
               {profile.isSelf ? <Badge tone="brand">You</Badge> : null}
               {profile.isSelf && profile.visibility !== "public" ? (

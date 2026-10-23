@@ -32,18 +32,37 @@ export type AdminFeedback = {
   createdAt: string;
 };
 
+export type AdminVerificationProfile = {
+  id: string;
+  username: string;
+  displayName: string;
+  isVerified: boolean;
+};
+
+export type AdminVerificationSearch =
+  | { status: "ready"; profiles: AdminVerificationProfile[] }
+  | { status: "migration-required" }
+  | { status: "error" };
+
 export type AdminConsole =
-  | { status: "authorized"; metrics: AdminMetrics; reports: AdminReport[]; feedback: AdminFeedback[] }
+  | {
+      status: "authorized";
+      metrics: AdminMetrics;
+      reports: AdminReport[];
+      feedback: AdminFeedback[];
+      verificationSearch: AdminVerificationSearch;
+    }
   | { status: "not-authorized" }
   | { status: "unavailable" };
 
 /** Every sensitive dashboard read is authorized again in a definer function. */
-export const getAdminConsole = cache(async (): Promise<AdminConsole> => {
+export const getAdminConsole = cache(async (profileQuery: string): Promise<AdminConsole> => {
   const supabase = await createSupabaseServerClient();
-  const [metricsResult, reportsResult, feedbackResult] = await Promise.all([
+  const [metricsResult, reportsResult, feedbackResult, verificationResult] = await Promise.all([
     supabase.rpc("admin_dashboard_metrics"),
     supabase.rpc("admin_reports"),
     supabase.rpc("admin_feedback"),
+    supabase.rpc("admin_search_profiles", { p_query: profileQuery }),
   ]);
 
   const errors = [metricsResult.error, reportsResult.error, feedbackResult.error].filter(
@@ -58,6 +77,26 @@ export const getAdminConsole = cache(async (): Promise<AdminConsole> => {
 
   const metric = metricsResult.data?.[0];
   if (!metric) return { status: "unavailable" };
+
+  let verificationSearch: AdminVerificationSearch;
+  if (!verificationResult.error) {
+    verificationSearch = {
+      status: "ready",
+      profiles: (verificationResult.data ?? []).map((row) => ({
+        id: row.profile_id,
+        username: row.username,
+        displayName: row.display_name,
+        isVerified: row.is_verified,
+      })),
+    };
+  } else if (verificationResult.error.code === "42501") {
+    return { status: "not-authorized" };
+  } else if (verificationResult.error.code === "PGRST202") {
+    verificationSearch = { status: "migration-required" };
+  } else {
+    console.error("[admin] profile verification search failed:", verificationResult.error.message);
+    verificationSearch = { status: "error" };
+  }
 
   return {
     status: "authorized",
@@ -87,5 +126,6 @@ export const getAdminConsole = cache(async (): Promise<AdminConsole> => {
       body: row.body,
       createdAt: row.created_at,
     })),
+    verificationSearch,
   };
 });

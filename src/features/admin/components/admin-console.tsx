@@ -1,9 +1,27 @@
 "use client";
 
 import { useActionState } from "react";
-import { Check, CircleAlert, ClipboardCheck, MessageSquareText, Users, UsersRound, CalendarDays } from "lucide-react";
-import { issueAdminWarningAction, resolveAdminReportAction } from "@/features/admin/actions";
-import type { AdminFeedback, AdminMetrics, AdminReport } from "@/features/admin/queries";
+import {
+  CalendarDays,
+  Check,
+  CircleAlert,
+  ClipboardCheck,
+  MessageSquareText,
+  Search,
+  Users,
+  UsersRound,
+} from "lucide-react";
+import {
+  issueAdminWarningAction,
+  resolveAdminReportAction,
+  setAdminProfileVerificationAction,
+} from "@/features/admin/actions";
+import type {
+  AdminFeedback,
+  AdminMetrics,
+  AdminReport,
+  AdminVerificationSearch,
+} from "@/features/admin/queries";
 import { formatLocalDateTime } from "@/lib/datetime";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,10 +97,122 @@ function WarningForm() {
   );
 }
 
-export function AdminConsole({ metrics, reports, feedback }: {
+function ProfileVerificationAction({
+  profileId,
+  isVerified,
+}: {
+  profileId: string;
+  isVerified: boolean;
+}) {
+  const [state, action] = useActionState(setAdminProfileVerificationAction, INITIAL_STATE);
+  const nextVerified = !isVerified;
+
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="profileId" value={profileId} />
+      <input type="hidden" name="verified" value={String(nextVerified)} />
+      <SubmitButton
+        size="sm"
+        variant={isVerified ? "outline" : "primary"}
+        pendingLabel={isVerified ? "Removing…" : "Approving…"}
+      >
+        {isVerified ? "Remove verification" : "Verify account"}
+      </SubmitButton>
+      {state.status !== "idle" ? (
+        <span
+          role="status"
+          className={state.status === "error" ? "text-xs text-red-700" : "text-xs text-brand-800"}
+        >
+          {state.message}
+        </span>
+      ) : null}
+    </form>
+  );
+}
+
+function ProfileVerificationSection({
+  search,
+  memberQuery,
+}: {
+  search: AdminVerificationSearch;
+  memberQuery: string;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Profile verification</CardTitle>
+        <p className="text-sm text-slate-600">
+          Search by username or display name, then approve or revoke the profile badge.
+        </p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <form action="/admin" method="get" className="flex flex-col gap-2 sm:flex-row">
+          <label className="sr-only" htmlFor="verification-member">Member username or display name</label>
+          <input
+            id="verification-member"
+            name="member"
+            type="search"
+            minLength={2}
+            maxLength={80}
+            required
+            defaultValue={memberQuery}
+            placeholder="Search members"
+            className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm"
+          />
+          <SubmitButton variant="outline">
+            <Search aria-hidden="true" className="size-4" />
+            Search members
+          </SubmitButton>
+        </form>
+
+        {search.status === "migration-required" ? (
+          <Alert tone="warning">
+            Profile verification is not available on this database yet. Apply
+            supabase/migrations/0037_profile_verification.sql.
+          </Alert>
+        ) : search.status === "error" ? (
+          <Alert tone="error">We could not search profiles for verification just now.</Alert>
+        ) : memberQuery.length < 2 ? (
+          <p className="text-sm text-slate-500">Enter at least 2 characters to find a member.</p>
+        ) : search.profiles.length === 0 ? (
+          <p className="text-sm text-slate-500">No matching members were found.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {search.profiles.map((profile) => (
+              <li
+                key={profile.id}
+                className="flex flex-col gap-3 py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-slate-900">{profile.displayName}</p>
+                  <p className="truncate text-sm text-slate-500">@{profile.username}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {profile.isVerified ? (
+                    <span className="text-sm font-medium text-brand-800">Verified</span>
+                  ) : (
+                    <span className="text-sm text-slate-500">Not verified</span>
+                  )}
+                  <ProfileVerificationAction
+                    profileId={profile.id}
+                    isVerified={profile.isVerified}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function AdminConsole({ metrics, reports, feedback, verificationSearch, memberQuery }: {
   metrics: AdminMetrics;
   reports: AdminReport[];
   feedback: AdminFeedback[];
+  verificationSearch: AdminVerificationSearch;
+  memberQuery: string;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
@@ -164,6 +294,8 @@ export function AdminConsole({ metrics, reports, feedback }: {
           </CardContent>
         </Card>
       </section>
+
+      <ProfileVerificationSection search={verificationSearch} memberQuery={memberQuery} />
 
       <Card>
         <CardHeader>

@@ -38,6 +38,9 @@ function mapProfileDetail(row: Tables<"v_profile_detail">, viewerId: string | nu
     visibility: row.profile_visibility,
     createdAt: row.created_at,
     isSelf: viewerId !== null && viewerId === row.id,
+    // 0037. Only the admin-managed database approval can set this true.
+    // Older deployments omit the view column and therefore never show a badge.
+    isVerified: row.is_verified === true,
     // 0014. Absent on a database without the identity columns, where the view has
     // no such field at all: `select *` simply does not return it, so these are
     // undefined rather than null and the `?? null` is what keeps the type honest.

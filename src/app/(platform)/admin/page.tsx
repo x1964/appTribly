@@ -4,23 +4,36 @@ import { AdminConsole, AdminUnavailable } from "@/features/admin/components/admi
 import { getAdminConsole } from "@/features/admin/queries";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Skeleton } from "@/components/ui/feedback";
+import type { RawSearchParams } from "@/features/discovery/filters";
 
 /** Platform operations are deliberately not part of the member navigation. */
-export default function AdminPage() {
+export default function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
   return (
     <Suspense fallback={<AdminFallback />}>
-      <AdminScreen />
+      <AdminScreen searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function AdminScreen() {
+async function AdminScreen({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
   const viewer = await requireViewer("/admin");
   if (viewer.status === "setup-required") return <SetupNotice area="Admin console" />;
 
-  const consoleData = await getAdminConsole();
+  const params = await searchParams;
+  const rawMember = Array.isArray(params.member) ? params.member[0] : params.member;
+  const memberQuery = typeof rawMember === "string" ? rawMember.trim().slice(0, 81) : "";
+
+  const consoleData = await getAdminConsole(memberQuery);
   if (consoleData.status !== "authorized") return <AdminUnavailable reason={consoleData.status} />;
-  return <AdminConsole {...consoleData} />;
+  return <AdminConsole {...consoleData} memberQuery={memberQuery} />;
 }
 
 function AdminFallback() {

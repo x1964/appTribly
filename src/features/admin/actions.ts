@@ -62,3 +62,34 @@ export async function resolveAdminReportAction(
   revalidatePath("/admin");
   return successState(status === "reviewed" ? "Report marked reviewed." : "Report dismissed.");
 }
+
+/** Changes profile verification through the database's platform-admin boundary. */
+export async function setAdminProfileVerificationAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+
+  const profileId = formData.get("profileId");
+  const verified = formData.get("verified");
+  if (typeof profileId !== "string" || !/^[0-9a-f-]{36}$/i.test(profileId)) {
+    return errorState("That member is no longer available.");
+  }
+  if (verified !== "true" && verified !== "false") {
+    return errorState("Choose whether to approve or remove verification.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_set_profile_verification", {
+    p_profile_id: profileId,
+    p_verified: verified === "true",
+  });
+  if (error) {
+    return errorState(toUserMessage(error, "We could not update profile verification."));
+  }
+
+  revalidatePath("/admin");
+  return successState(verified === "true" ? "Profile verified." : "Verification removed.");
+}

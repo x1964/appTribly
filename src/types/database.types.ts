@@ -788,6 +788,7 @@ export type Database = {
           birth_date: string | null;
           gender: string | null;
           country: string | null;
+          verified_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -806,6 +807,7 @@ export type Database = {
           birth_date?: string | null;
           gender?: string | null;
           country?: string | null;
+          verified_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -824,6 +826,7 @@ export type Database = {
           birth_date?: string | null;
           gender?: string | null;
           country?: string | null;
+          verified_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1338,6 +1341,7 @@ export type Database = {
           occupation: string | null;
           country: string | null;
           birth_date: string | null;
+          is_verified: boolean;
         };
         Relationships: [];
       };
@@ -1498,6 +1502,19 @@ export type Database = {
       start_assessment_attempt: {
         Args: Record<string, never>;
         Returns: string;
+      };
+      admin_set_profile_verification: {
+        Args: { p_profile_id: string; p_verified: boolean };
+        Returns: undefined;
+      };
+      admin_search_profiles: {
+        Args: { p_query: string };
+        Returns: {
+          profile_id: string;
+          username: string;
+          display_name: string;
+          is_verified: boolean;
+        }[];
       };
       admin_issue_member_warning: { Args: { p_username: string; p_message: string }; Returns: undefined; };
       admin_member_warnings: { Args: Record<string, never>; Returns: { id: string; recipient_username: string; recipient_display_name: string; message: string; created_at: string; acknowledged_at: string | null }[]; };

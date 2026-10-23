@@ -53,6 +53,8 @@ export type ProfileDetail = ProfileSummary & {
   visibility: string;
   createdAt: string;
   isSelf: boolean;
+  /** True only when a platform administrator has approved the profile. */
+  isVerified: boolean;
   /** What the member does (0014). Shown beside their name. */
   occupation: string | null;
   /** ISO 3166-1 alpha-2 code (0014); the card renders the display name. */
