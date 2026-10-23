@@ -11,7 +11,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 import { profileHref } from "@/lib/username";
 
@@ -187,7 +187,7 @@ function RemoveMemberControl({
           Cancel
         </Button>
         <Button type="submit" variant="danger" size="sm" disabled={pending}>
-          {pending ? <TriblyLeaves size="sm" /> : null}
+          {pending ? <TriblySpinner size="sm" /> : null}
           {pending ? "Removing…" : "Remove"}
         </Button>
       </div>

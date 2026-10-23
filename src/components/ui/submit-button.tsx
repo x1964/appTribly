@@ -2,7 +2,7 @@
 
 import { useFormStatus } from "react-dom";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,7 +47,7 @@ export function SubmitButton({
     >
       {pending ? (
         <>
-          <TriblyLeaves size="xs" />
+          <TriblySpinner size="xs" />
           {pendingLabel ?? "Working…"}
         </>
       ) : (
@@ -82,7 +82,7 @@ export function SubmitIconButton({
       aria-label={label}
     >
       <span className={cn("inline-flex items-center gap-2", pending && "opacity-70")}>
-        {pending ? <TriblyLeaves size="xs" /> : children}
+        {pending ? <TriblySpinner size="xs" /> : children}
       </span>
     </Button>
   );

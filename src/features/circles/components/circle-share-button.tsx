@@ -2,12 +2,12 @@
 
 import { useId, useRef, useState } from "react";
 import { Link2 } from "lucide-react";
+import { toast } from "sonner";
 import { getCircleInviteLinkAction } from "@/features/circles/actions";
 import { CircleInviteLink } from "@/features/circles/components/circle-invite-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DIALOG_PANEL, DialogCloseButton } from "@/components/ui/dialog";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
 
 type LinkState =
   | { status: "loading" }
@@ -30,12 +30,28 @@ export function CircleShareButton({ circleId, circleName }: { circleId: string; 
 
   async function load() {
     setState({ status: "loading" });
-    const result = await getCircleInviteLinkAction(circleId);
-    setState(
-      result.status === "ok"
-        ? { status: "ready", url: result.url }
-        : { status: "error", message: result.message },
-    );
+    const request = getCircleInviteLinkAction(circleId).then((result) => {
+      if (result.status !== "ok") throw new Error(result.message);
+      return result;
+    });
+
+    toast.promise(request, {
+      loading: "Creating invite link...",
+      success: "Invite link ready.",
+      error: (error) =>
+        error instanceof Error ? error.message : "We could not create the invite link.",
+    });
+
+    try {
+      const result = await request;
+      setState({ status: "ready", url: result.url });
+    } catch (error) {
+      setState({
+        status: "error",
+        message:
+          error instanceof Error ? error.message : "We could not create the invite link.",
+      });
+    }
   }
 
   function open() {
@@ -81,12 +97,7 @@ export function CircleShareButton({ circleId, circleName }: { circleId: string; 
             />
           </div>
 
-          {state.status === "loading" ? (
-            <p className="flex items-center gap-2 text-sm text-slate-500" role="status">
-              <TriblyLeaves size="sm" />
-              Creating the link…
-            </p>
-          ) : state.status === "error" ? (
+          {state.status === "loading" ? null : state.status === "error" ? (
             <Alert tone="error">{state.message}</Alert>
           ) : (
             <CircleInviteLink url={state.url} />

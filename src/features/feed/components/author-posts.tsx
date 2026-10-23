@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { PostCard } from "@/features/feed/components/post-card";
 import { searchAuthorPosts } from "@/features/feed/queries";
+import { requestTime } from "@/lib/request-time";
 import { pluralize } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export async function AuthorPosts({
   page: number;
 }) {
   const result = await searchAuthorPosts(authorId, page);
+  const renderedAt = requestTime();
 
   return (
     <section aria-labelledby="author-posts-heading" className="flex flex-col gap-4">
@@ -93,7 +95,7 @@ export async function AuthorPosts({
           <ul className="flex flex-col gap-4">
             {result.items.map((post) => (
               <li key={post.id}>
-                <PostCard post={post} />
+                <PostCard post={post} renderedAt={renderedAt} />
               </li>
             ))}
           </ul>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_FEED_TAB,
   FEED_TAB_VALUES,
+  feedPaginationKey,
   feedQueryString,
   hasActiveFeedFilters,
   parseFeedFilters,
@@ -71,5 +72,25 @@ describe("hasActiveFeedFilters", () => {
 
   it("ignores the page, which is not a filter", () => {
     expect(hasActiveFeedFilters({ tab: "global", page: 9 })).toBe(false);
+  });
+});
+
+describe("feedPaginationKey", () => {
+  it("changes when the view changes, so the client list starts over", () => {
+    expect(feedPaginationKey({ tab: "global", page: 1 })).not.toBe(
+      feedPaginationKey({ tab: "friends", page: 1 }),
+    );
+  });
+
+  it("changes when a progressive page changes", () => {
+    expect(feedPaginationKey({ tab: "global", page: 1 })).not.toBe(
+      feedPaginationKey({ tab: "global", page: 2 }),
+    );
+  });
+
+  it("is stable for the same query", () => {
+    expect(feedPaginationKey({ tab: "egypt", page: 3 })).toBe(
+      feedPaginationKey({ tab: "egypt", page: 3 }),
+    );
   });
 });

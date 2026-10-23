@@ -1503,6 +1503,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: string;
       };
+      is_platform_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
       admin_set_profile_verification: {
         Args: { p_profile_id: string; p_verified: boolean };
         Returns: undefined;

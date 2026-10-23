@@ -10,7 +10,7 @@ import {
 } from "@/features/auth/rules";
 import { USERNAME_MAX_LENGTH, USERNAME_MESSAGES, planUsernameCheck } from "@/lib/username";
 import { Field, controlClass, fieldAria } from "@/components/ui/form";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 
 /**
@@ -153,7 +153,7 @@ export function UsernameField({
           <CircleAlert aria-hidden="true" className="mt-px size-3.5 shrink-0" />
         ) : null}
         {answer.status === "checking" ? (
-          <TriblyLeaves size="xs" className="mt-px" />
+          <TriblySpinner size="xs" className="mt-px" />
         ) : null}
         <span>{feedback.message}</span>
       </p>

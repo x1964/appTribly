@@ -44,6 +44,19 @@ export function hasActiveFeedFilters(filters: FeedFilters): boolean {
 }
 
 /**
+ * Identity of the list a member is reading.
+ *
+ * The client feed keeps the pages it appended, so it must be rebuilt — not
+ * merged — when the query behind it changes. Using this as the container's React
+ * key makes a view switch and a progressive `?page=` navigation start from the
+ * server's answer for the new URL, and discards any request still in flight for
+ * the old one.
+ */
+export function feedPaginationKey(filters: FeedFilters): string {
+  return `${filters.tab}:${filters.page}`;
+}
+
+/**
  * Query string for a filter set, with an optional override. The default tab and
  * page 1 are omitted, so the plain feed stays at `/feed`.
  */

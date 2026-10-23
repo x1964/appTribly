@@ -4,6 +4,8 @@ import {
   commentIdSchema,
   commentSchema,
   emptyPostForm,
+  feedCursorSchema,
+  feedPageRequestSchema,
   postFormValues,
   postIdSchema,
   postSchema,
@@ -116,6 +118,39 @@ describe("id schemas", () => {
     expect(postIdSchema.safeParse("1").success).toBe(false);
     expect(postIdSchema.safeParse(null).success).toBe(false);
     expect(commentIdSchema.safeParse(undefined).success).toBe(false);
+  });
+});
+
+describe("feed pagination requests", () => {
+  const cursor = { createdAt: "2026-10-24T09:00:00.123456+00:00", id: UUID };
+
+  it("keeps a Postgres timestamp with microseconds and an offset", () => {
+    const parsed = feedCursorSchema.safeParse(cursor);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.createdAt).toBe(cursor.createdAt);
+  });
+
+  it("accepts a Zulu timestamp too", () => {
+    expect(
+      feedCursorSchema.safeParse({ ...cursor, createdAt: "2026-10-24T09:00:00Z" }).success,
+    ).toBe(true);
+  });
+
+  it("accepts a known view with a cursor", () => {
+    expect(feedPageRequestSchema.safeParse({ tab: "friends", cursor }).success).toBe(true);
+  });
+
+  it("refuses an unknown view, a bad timestamp or a non-uuid", () => {
+    expect(feedPageRequestSchema.safeParse({ tab: "trending", cursor }).success).toBe(false);
+    expect(
+      feedPageRequestSchema.safeParse({
+        tab: "global",
+        cursor: { ...cursor, createdAt: "yesterday" },
+      }).success,
+    ).toBe(false);
+    expect(
+      feedPageRequestSchema.safeParse({ tab: "global", cursor: { ...cursor, id: "1" } }).success,
+    ).toBe(false);
   });
 });
 

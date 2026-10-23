@@ -4,6 +4,7 @@ import { useDeferredValue, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Search, UserPlus, X } from "lucide-react";
+import { toast } from "sonner";
 import { startDirectConversationAction } from "@/features/chat/actions";
 import { directConversationHref } from "@/features/chat/rules";
 import { CONNECTIONS_HREF } from "@/features/friends/rules";
@@ -11,7 +12,6 @@ import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClasses } from "@/components/ui/button";
 import { DIALOG_PANEL, DIALOG_SHEET, DialogCloseButton } from "@/components/ui/dialog";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 import type { MessageFriend } from "@/types/domain";
 
@@ -90,17 +90,28 @@ export function NewMessageDialog({
     setPendingId(friend.memberId);
 
     try {
-      const result = await startDirectConversationAction(friend.memberId);
-
-      if (result.status === "error") {
-        setError(result.message);
-        return;
-      }
+      const request = startDirectConversationAction(friend.memberId).then((result) => {
+        if (result.status === "error") throw new Error(result.message);
+        return result;
+      });
+      toast.promise(request, {
+        loading: "Opening conversation...",
+        success: "Conversation ready.",
+        error: (cause) =>
+          cause instanceof Error
+            ? cause.message
+            : "We could not reach Tribly. Check your connection and try again.",
+      });
+      const result = await request;
 
       dialogRef.current?.close();
       router.push(directConversationHref(result.conversationId));
-    } catch {
-      setError("We could not reach Tribly. Check your connection and try again.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "We could not reach Tribly. Check your connection and try again.",
+      );
     } finally {
       setPendingId(null);
     }
@@ -294,9 +305,7 @@ export function NewMessageDialog({
                               @{friend.username}
                             </span>
                           </span>
-                          {pending ? (
-                            <TriblyLeaves size="sm" className="text-slate-400" />
-                          ) : (
+                          {pending ? null : (
                             <Plus
                               aria-hidden="true"
                               className="size-4 shrink-0 text-slate-400"

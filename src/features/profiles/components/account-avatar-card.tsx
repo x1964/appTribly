@@ -9,7 +9,7 @@ import { downscaleImage } from "@/features/profiles/avatar-image";
 import { AVATAR_MAX_LABEL } from "@/features/profiles/rules";
 import { AVATAR_ACCEPT } from "@/lib/constants";
 import { Avatar } from "@/components/ui/avatar";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 
 /**
@@ -185,7 +185,7 @@ function UploadProgress() {
 
   return (
     <span className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/50">
-      <TriblyLeaves size="md" className="text-white" />
+      <TriblySpinner size="md" className="text-white" />
       <span className="sr-only">Uploading your photo</span>
     </span>
   );

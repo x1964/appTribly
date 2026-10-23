@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Globe, Heart, MessageCircle, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { canDeleteMessage, messageLink } from "@/features/chat/rules";
 import { cn } from "@/lib/utils";
@@ -131,7 +131,7 @@ export function CircleMessageList({
               <div className="flex min-h-6 items-center gap-2">
                 {message.pending ? (
                   <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                    <TriblyLeaves size="xs" />
+                    <TriblySpinner size="xs" />
                     Sending…
                   </span>
                 ) : (
@@ -153,7 +153,7 @@ export function CircleMessageList({
                       )}
                     >
                       {reactingId === message.id ? (
-                        <TriblyLeaves size="xs" />
+                        <TriblySpinner size="xs" />
                       ) : (
                         <Heart
                           aria-hidden="true"
@@ -177,7 +177,7 @@ export function CircleMessageList({
                         className="flex size-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none disabled:opacity-50"
                       >
                         {deletingId === message.id ? (
-                          <TriblyLeaves size="xs" />
+                          <TriblySpinner size="xs" />
                         ) : (
                           <Trash2 aria-hidden="true" className="size-3.5" />
                         )}

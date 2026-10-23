@@ -1,5 +1,6 @@
 import { AppTopNavbarView } from "@/components/layout/app-top-navbar-view";
 import { getShellUser } from "@/components/layout/shell-user";
+import { isPlatformAdmin } from "@/features/admin/queries";
 import { getViewerUserId } from "@/features/auth/queries";
 import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { getProfileSetupNudge } from "@/features/profiles/queries";
@@ -22,15 +23,20 @@ import { getProfileSetupNudge } from "@/features/profiles/queries";
  */
 export async function AppTopNavbar() {
   const [user, userId] = await Promise.all([getShellUser(), getViewerUserId()]);
-  const [unreadCount, setup] = user
-    ? await Promise.all([getUnreadNotificationCount(), getProfileSetupNudge()])
-    : [null, null];
+  const [unreadCount, setup, isAdmin] = user
+    ? await Promise.all([
+        getUnreadNotificationCount(),
+        getProfileSetupNudge(),
+        isPlatformAdmin(),
+      ])
+    : [null, null, false];
   return (
     <AppTopNavbarView
       user={user}
       userId={user ? userId : null}
       unreadCount={unreadCount}
       setup={setup}
+      isAdmin={isAdmin}
     />
   );
 }

@@ -6,6 +6,7 @@ import { requireViewer } from "@/features/auth/queries";
 import { PostCard } from "@/features/feed/components/post-card";
 import { PostForm } from "@/features/feed/components/post-form";
 import { getPostById, getPostComments } from "@/features/feed/queries";
+import { requestTime } from "@/lib/request-time";
 import { searchTribes } from "@/features/tribes/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
@@ -72,7 +73,7 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <PostCard post={post} detail comments={comments} />
+      <PostCard post={post} renderedAt={requestTime()} detail comments={comments} />
 
       {post.isAuthor ? (
         <Card>

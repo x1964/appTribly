@@ -9,6 +9,12 @@ import {
   isMissingAuthorCountryError,
   isPostAudience,
 } from "@/features/feed/rules";
+import {
+  FEED_PAGE_SIZE,
+  feedCursorFor,
+  feedCursorFilter,
+  type FeedCursor,
+} from "@/features/feed/pagination";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { paginationRange, totalPages } from "@/lib/utils";
@@ -17,6 +23,7 @@ import type {
   FeedComment,
   FeedFilters,
   FeedPost,
+  FeedTab,
   Paginated,
 } from "@/types/domain";
 
@@ -31,9 +38,6 @@ import type {
  * `v_post_feed` also carries the counts and the viewer's own like/bookmark state,
  * so rendering a page of posts costs exactly one round trip.
  */
-
-/** Ten posts per page: enough to fill a screen without a wall of text. */
-export const FEED_PAGE_SIZE = 10;
 
 /**
  * A project can run this build before `0018` has been applied. Warn once in the
@@ -146,6 +150,38 @@ export type FeedSearchResult = Paginated<FeedPost> & {
 };
 
 /**
+ * The one place the six feed views are defined.
+ *
+ * Both the first page and every "load more" batch read through this function, so
+ * a batch can never belong to a subtly different query than the list it extends.
+ * The ordering is the feed's published one: newest first, with `id` as a stable
+ * tie-breaker so a keyset cursor names exactly one position.
+ */
+function scopedFeedQuery(supabase: SupabaseClient<Database>, tab: FeedTab) {
+  let query = supabase.from("v_post_feed").select("*", { count: "exact" });
+
+  if (tab === "egypt") {
+    query = query.eq("author_country", "EG");
+  } else if (tab === "alexandria") {
+    // `city` is free text on the profile; match the name case-insensitively so
+    // "Alexandria", "alexandria" and "Alexandria, Egypt" all land together.
+    query = query.ilike("author_city", "%alexandria%");
+  } else if (tab === "communities") {
+    query = query.not("tribe_id", "is", null);
+  } else if (tab === "friends") {
+    query = query.eq("author_friendship_status", "friends");
+  } else if (tab === "just-you") {
+    query = query.eq("is_author", true);
+  }
+
+  // Every view is chronological: Global is the whole site, and each narrower
+  // view is the same list with one honest predicate applied.
+  return query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
+}
+
+/**
  * One page of the feed.
  *
  * * `global`      — every post the viewer may read, newest first. This is the
@@ -167,32 +203,12 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
   const { to } = paginationRange(filters.page, pageSize);
   const supabase = await createSupabaseServerClient();
 
-  let query = supabase.from("v_post_feed").select("*", { count: "exact" });
-
-  if (filters.tab === "egypt") {
-    query = query.eq("author_country", "EG");
-  } else if (filters.tab === "alexandria") {
-    // `city` is free text on the profile; match the name case-insensitively so
-    // "Alexandria", "alexandria" and "Alexandria, Egypt" all land together.
-    query = query.ilike("author_city", "%alexandria%");
-  } else if (filters.tab === "communities") {
-    query = query.not("tribe_id", "is", null);
-  } else if (filters.tab === "friends") {
-    query = query.eq("author_friendship_status", "friends");
-  } else if (filters.tab === "just-you") {
-    query = query.eq("is_author", true);
-  }
-
-  // Every view is chronological: Global is the whole site, and each narrower
-  // view is the same list with one honest predicate applied.
-  query = query.order("created_at", { ascending: false });
-
   // The feed grows in place: `page=2` returns the first two batches rather
   // than replacing the first batch with a second, disconnected screen. The
   // URL is still the progressive-enhancement boundary, so the control works
   // without browser-side data access and the database evaluates RLS on every
   // request.
-  const { data, error, count } = await query.range(0, to);
+  const { data, error, count } = await scopedFeedQuery(supabase, filters.tab).range(0, to);
 
   if (error) {
     if (isMissingAuthorCountryError(error)) {
@@ -234,6 +250,67 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
     page: filters.page,
     pageSize,
     totalPages: totalPages(total, pageSize),
+    failed: false,
+  };
+}
+
+/** One "load more" answer, before it is turned into a serialisable action result. */
+export type FeedBatchResult = {
+  items: FeedPost[];
+  nextCursor: FeedCursor | null;
+  hasMore: boolean;
+  /**
+   * Every visible post strictly after the request cursor, including this batch.
+   * PostgREST computes it with the same statement as the rows, so the figure and
+   * the list always describe the same instant.
+   */
+  remaining: number | null;
+  failed: boolean;
+};
+
+/**
+ * The next batch after a keyset cursor.
+ *
+ * Deliberately not `range(offset)`: the feed grows at the top while it is read,
+ * so an offset would repeat a post whenever somebody published above the reader
+ * and skip one whenever a post was deleted. `(created_at, id)` names the last row
+ * the reader has, which is stable no matter what happens around it.
+ *
+ * One extra row is requested to learn whether another batch exists without a
+ * second query; it is not returned.
+ */
+export async function searchFeedPageAfter(
+  tab: FeedTab,
+  after: FeedCursor,
+): Promise<FeedBatchResult> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error, count } = await scopedFeedQuery(supabase, tab)
+    .or(feedCursorFilter(after))
+    .limit(FEED_PAGE_SIZE + 1);
+
+  if (error) {
+    console.error("[feed] load more failed:", error.message);
+    return {
+      items: [],
+      nextCursor: null,
+      hasMore: false,
+      remaining: null,
+      failed: true,
+    };
+  }
+
+  const rows = data ?? [];
+  const hasMore = rows.length > FEED_PAGE_SIZE;
+  const items = rows.slice(0, FEED_PAGE_SIZE).map(mapPost);
+  await signPostImages(supabase, items);
+
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor: hasMore && last ? feedCursorFor(last) : null,
+    hasMore,
+    remaining: count ?? null,
     failed: false,
   };
 }

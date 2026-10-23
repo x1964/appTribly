@@ -1,28 +1,24 @@
-import { Fragment, Suspense } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { FeedFilters } from "@/features/feed/components/feed-filters";
-import { FeedLoadMore } from "@/features/feed/components/feed-load-more";
-import { PostCard } from "@/features/feed/components/post-card";
+import { FeedStream } from "@/features/feed/components/feed-stream";
 import { PostComposer } from "@/features/feed/components/post-composer";
-import { TribeRecommendationCard } from "@/features/feed/components/tribe-recommendation-card";
 import { MeetupSection } from "@/features/sessions/components/meetup-section";
 import {
-  feedQueryString,
+  feedPaginationKey,
   hasActiveFeedFilters,
   parseFeedFilters,
 } from "@/features/feed/filters";
-import {
-  searchFeedPosts,
-} from "@/features/feed/queries";
-import {
-  rankTribeRecommendations,
-  recommendationSlots,
-} from "@/features/feed/rules";
+import { searchFeedPosts } from "@/features/feed/queries";
+import { feedCursorFor } from "@/features/feed/pagination";
+import { rankTribeRecommendations } from "@/features/feed/rules";
+import { postIdSchema } from "@/features/feed/schemas";
 import { getUpcomingMeetups } from "@/features/sessions/queries";
 import { searchTribes } from "@/features/tribes/queries";
-import { productFeedbackFromSearchParams } from "@/lib/notices";
+import { firstParam, productFeedbackFromSearchParams } from "@/lib/notices";
+import { requestTime } from "@/lib/request-time";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
@@ -54,7 +50,9 @@ import type { FeedFilters as FeedFilterState, FeedTab } from "@/types/domain";
  * column is the one number that was wrong.
  */
 
-type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
+type SearchParams = Promise<
+  RawSearchParams & { notice?: string; error?: string; removed?: string }
+>;
 
 const EMPTY_TITLE: Record<FeedTab, string> = {
   global: "No posts yet",
@@ -99,9 +97,17 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   ]);
 
   const recommendations = rankTribeRecommendations(allTribes.items, 3);
-  const recommendationByPost = recommendationSlots(result.items.length, recommendations.length);
   const feedback = productFeedbackFromSearchParams(params);
   const isFiltered = hasActiveFeedFilters(filters);
+
+  // The cursor is the last row the server actually rendered, and `hasMore` is
+  // the exact count saying there is a row after it. Neither is guessed from the
+  // page number: with a progressive `?page=3` on a feed of 21 posts, the third
+  // batch is the only one left, not a whole page.
+  const lastInitialPost = result.items.at(-1);
+  const initialCursor = lastInitialPost ? feedCursorFor(lastInitialPost) : null;
+  const initialHasMore = result.items.length < result.total;
+  const removedPostId = postIdSchema.safeParse(firstParam(params.removed)).data ?? null;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
@@ -161,33 +167,18 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
           action={emptyAction(filters)}
         />
       ) : (
-        <>
-          <ul className="flex flex-col gap-4">
-            {result.items.map((post, index) => {
-              const recommendation = recommendationByPost.get(index);
-
-              return (
-                <Fragment key={post.id}>
-                  <li>
-                    <PostCard post={post} />
-                  </li>
-                  {recommendation !== undefined ? (
-                    <li>
-                      <TribeRecommendationCard tribe={recommendations[recommendation]} />
-                    </li>
-                  ) : null}
-                </Fragment>
-              );
-            })}
-          </ul>
-
-          <FeedLoadMore
-            hasMore={result.page < result.totalPages}
-            href={`/feed${feedQueryString(filters, { page: result.page + 1 })}`}
-            shown={result.items.length}
-            total={result.total}
-          />
-        </>
+        <FeedStream
+          key={feedPaginationKey(filters)}
+          tab={filters.tab}
+          initialPosts={result.items}
+          initialCursor={initialCursor}
+          initialHasMore={initialHasMore}
+          initialTotal={result.total}
+          renderedAt={requestTime()}
+          recommendations={recommendations}
+          fallbackPage={filters.page + 1}
+          removedPostId={removedPostId}
+        />
       )}
     </div>
   );

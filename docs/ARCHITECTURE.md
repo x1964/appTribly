@@ -1068,7 +1068,7 @@ single configuration.
 | `components/layout/navigation.ts` | The single source of truth for destinations, groups, active-state rules and route titles |
 | `components/layout/sidebar-provider.tsx` | The only shared shell state: expanded / collapsed |
 | `components/layout/app-sidebar.tsx` / `app-sidebar-view.tsx` | Server boundary, then the desktop rail: the destinations, the member's own communities, the account row and the Feedback link |
-| `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count the bell renders and the profile-setup nudge it carries |
+| `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count, profile-setup nudge and database-authorized Admin shortcut |
 | `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
 | `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
 | `components/ui/topbar-control.ts` | `TOPBAR_CONTROL` — the white square tile the bar's four owners (the bar itself, the focus timer, the bell, the account menu) draw their control with |
@@ -1090,6 +1090,12 @@ navigation, so nothing depends on a link at the bottom of every screen.
 `navigationItems(user)` is the only place a destination is described: an id, a
 label, an href, a `lucide-react` icon, a group and a match mode. The sidebar and
 the bottom bar both read it, and neither keeps a second list.
+
+Platform administration is intentionally not a regular member destination:
+the top bar links to `/admin` only when the server reads `is_platform_admin()`
+as true for the current session. The admin page and its database functions
+enforce authorization independently. The top bar has no site-wide search box;
+searches scoped to a specific feature remain with that feature.
 
 The desktop rail is the design reference's full list, in this order:
 

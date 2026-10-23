@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { IRL_TIMES, type IrlDay, type IrlTime } from "@/lib/constants";
 import { irlStepHref } from "@/features/irl/filters";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 
 const TONES: Record<IrlTime, string> = {
@@ -89,7 +89,7 @@ export function TimePicker({
         disabled={pending}
         className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-500 text-base font-semibold text-brand-950 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {pending ? <TriblyLeaves size="sm" /> : null}
+        {pending ? <TriblySpinner size="sm" /> : null}
         Continue
       </button>
       <p className="mt-3 text-center text-sm text-slate-500">

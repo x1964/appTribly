@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
+import { LoadingToast } from "@/components/ui/loading-toast";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 
 /**
@@ -56,7 +56,7 @@ export function GameActionButton({
       >
         {pending ? (
           <>
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            <LoadingToast />
             {pendingLabel ?? "Working…"}
           </>
         ) : (

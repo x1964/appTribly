@@ -55,6 +55,23 @@ export type AdminConsole =
   | { status: "not-authorized" }
   | { status: "unavailable" };
 
+/** Reads only the caller's admin flag; sensitive console reads stay separate. */
+export const isPlatformAdmin = cache(async (): Promise<boolean> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("is_platform_admin");
+
+  if (error) {
+    console.error("[admin] platform-admin status read failed:", error.message);
+    return false;
+  }
+  if (typeof data !== "boolean") {
+    console.error("[admin] platform-admin status read returned no boolean.");
+    return false;
+  }
+
+  return data;
+});
+
 /** Every sensitive dashboard read is authorized again in a definer function. */
 export const getAdminConsole = cache(async (profileQuery: string): Promise<AdminConsole> => {
   const supabase = await createSupabaseServerClient();

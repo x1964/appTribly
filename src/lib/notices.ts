@@ -134,6 +134,10 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
     tone: "error",
     message: "That post is no longer available. It may have been deleted.",
   },
+  "feed-load-more": {
+    tone: "error",
+    message: "We could not load more posts. Check your connection and try again.",
+  },
   "project-not-found": {
     tone: "error",
     message: "That project is no longer available. It may have been deleted.",

@@ -9,6 +9,7 @@ import {
   type PostAudience,
   type PostImageMimeType,
 } from "@/lib/constants";
+import { FEED_TAB_VALUES } from "@/features/feed/filters";
 import { POST_IMAGE_MAX_LABEL } from "@/features/feed/rules";
 
 /**
@@ -141,6 +142,27 @@ export const commentSchema = z.object({
 });
 
 export type CommentInput = z.infer<typeof commentSchema>;
+
+/**
+ * A position in the feed, for "load more".
+ *
+ * `createdAt` is the exact stored timestamp — microseconds, offset and all — so
+ * it must not be normalised to an ISO millisecond string: a rounded value would
+ * move the cursor off the row it names. `id` breaks a tie between two posts
+ * written in the same instant.
+ */
+export const feedCursorSchema = z.object({
+  createdAt: z.iso.datetime({ offset: true }),
+  id: z.uuid(),
+});
+
+/** What the "load more" Server Action accepts from the browser. */
+export const feedPageRequestSchema = z.object({
+  tab: z.enum(FEED_TAB_VALUES),
+  cursor: feedCursorSchema,
+});
+
+export type FeedPageRequest = z.infer<typeof feedPageRequestSchema>;
 
 /**
  * One picture already attached to a post, as the editor needs it.

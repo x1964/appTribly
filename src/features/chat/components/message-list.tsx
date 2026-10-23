@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { Check, CheckCheck, MessageCircle, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { Button } from "@/components/ui/button";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import {
@@ -164,7 +164,7 @@ export function MessageList({
                 >
                   {message.pending ? (
                     <span className="flex items-center gap-1">
-                      <TriblyLeaves size="xs" />
+                      <TriblySpinner size="xs" />
                       Sending…
                     </span>
                   ) : (
@@ -202,7 +202,7 @@ export function MessageList({
                       className="flex size-5 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none disabled:opacity-50"
                     >
                       {deletingId === message.id ? (
-                        <TriblyLeaves size="xs" />
+                        <TriblySpinner size="xs" />
                       ) : (
                         <Trash2 aria-hidden="true" className="size-3" />
                       )}
@@ -231,7 +231,7 @@ export function LoadOlderButton({
       <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={loading}>
         {loading ? (
           <>
-            <TriblyLeaves size="sm" />
+            <TriblySpinner size="sm" />
             Loading…
           </>
         ) : (

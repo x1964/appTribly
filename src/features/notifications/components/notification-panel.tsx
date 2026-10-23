@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { LocalDateTime } from "@/components/shared/local-date-time";
+import { LoadingToast } from "@/components/ui/loading-toast";
 import { PANEL_SCROLL, PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
 import {
   notificationAction,
@@ -83,117 +84,114 @@ export function NotificationPanel({
   const unreadLabel = notificationUnreadLabel(unread);
 
   return (
-    <div
-      id={id}
-      ref={panelRef}
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby={`${id}-title`}
-      aria-busy={loading}
-      tabIndex={-1}
-      className={cn(
-        PANEL_SURFACE,
-        TOPBAR_PANEL,
-        "p-1.5 outline-none sm:w-[23rem]",
-      )}
-    >
-      <div className="flex items-start justify-between gap-2 px-2.5 pb-2 pt-1.5">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 id={`${id}-title`} className="text-sm font-semibold text-slate-900">
-              Notifications
-            </h2>
-            {loading && items ? (
-              <RefreshCw
-                aria-hidden="true"
-                className="size-3.5 animate-spin text-slate-400"
-              />
+    <>
+      {loading || markingAll ? <LoadingToast /> : null}
+      <div
+        id={id}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby={`${id}-title`}
+        aria-busy={loading}
+        tabIndex={-1}
+        className={cn(
+          PANEL_SURFACE,
+          TOPBAR_PANEL,
+          "p-1.5 outline-none sm:w-[23rem]",
+        )}
+      >
+        <div className="flex items-start justify-between gap-2 px-2.5 pb-2 pt-1.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 id={`${id}-title`} className="text-sm font-semibold text-slate-900">
+                Notifications
+              </h2>
+            </div>
+            {unreadLabel ? (
+              <p className="text-xs font-medium text-brand-700">{unreadLabel}</p>
             ) : null}
           </div>
-          {unreadLabel ? (
-            <p className="text-xs font-medium text-brand-700">{unreadLabel}</p>
-          ) : null}
-        </div>
 
-        <div className="flex shrink-0 items-center gap-0.5">
-          {unread !== null && unread > 0 ? (
+          <div className="flex shrink-0 items-center gap-0.5">
+            {unread !== null && unread > 0 ? (
+              <button
+                type="button"
+                onClick={onMarkAll}
+                disabled={markingAll}
+                className="rounded-md px-1.5 py-1 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800 disabled:cursor-wait disabled:opacity-60"
+              >
+                {markingAll ? "Marking…" : "Mark all as read"}
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={onMarkAll}
-              disabled={markingAll}
-              className="rounded-md px-1.5 py-1 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800 disabled:cursor-wait disabled:opacity-60"
+              onClick={onClose}
+              aria-label="Close notifications"
+              className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
             >
-              {markingAll ? "Marking…" : "Mark all as read"}
+              <X aria-hidden="true" className="size-4" />
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close notifications"
-            className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
+          </div>
         </div>
+
+        {setup ? <ProfileSetupCard setup={setup} onSelect={onClose} /> : null}
+
+        {actionError && !error ? (
+          <div className="px-1.5 pb-1.5">
+            <Alert tone="error">{actionError}</Alert>
+          </div>
+        ) : null}
+
+        {error ? (
+          <div className="flex flex-col gap-2 p-1.5">
+            <Alert tone="error">{error}</Alert>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              <RefreshCw aria-hidden="true" className="size-3.5" />
+              Try again
+            </button>
+          </div>
+        ) : null}
+
+        {!error && items === null ? (
+          <div aria-hidden="true" className="flex flex-col gap-2 p-2">
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        ) : null}
+
+        {!error && items && items.length === 0 ? (
+          <EmptyState
+            icon={<BellOff className="size-6" />}
+            title="You're all caught up!"
+            description="New followers, connection requests, post activity, community or circle invitations, and direct messages land here."
+            className={cn("rounded-md border-0 bg-transparent px-4", setup ? "py-5" : "py-8")}
+          />
+        ) : null}
+
+        {!error && items && items.length > 0 ? (
+          <>
+            <ul className={PANEL_SCROLL} aria-label="Notifications">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <NotificationRow item={item} onActivate={onActivate} />
+                </li>
+              ))}
+            </ul>
+
+            {overflow ? (
+              <p className="border-t border-slate-100 px-2.5 py-2 text-xs text-slate-500">
+                {overflow}
+              </p>
+            ) : null}
+          </>
+        ) : null}
       </div>
-
-      {setup ? <ProfileSetupCard setup={setup} onSelect={onClose} /> : null}
-
-      {actionError && !error ? (
-        <div className="px-1.5 pb-1.5">
-          <Alert tone="error">{actionError}</Alert>
-        </div>
-      ) : null}
-
-      {error ? (
-        <div className="flex flex-col gap-2 p-1.5">
-          <Alert tone="error">{error}</Alert>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-          >
-            <RefreshCw aria-hidden="true" className="size-3.5" />
-            Try again
-          </button>
-        </div>
-      ) : null}
-
-      {!error && items === null ? (
-        <div aria-hidden="true" className="flex flex-col gap-2 p-2">
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-        </div>
-      ) : null}
-
-      {!error && items && items.length === 0 ? (
-        <EmptyState
-          icon={<BellOff className="size-6" />}
-          title="You're all caught up!"
-          description="New followers, connection requests, post activity, community or circle invitations, and direct messages land here."
-          className={cn("rounded-md border-0 bg-transparent px-4", setup ? "py-5" : "py-8")}
-        />
-      ) : null}
-
-      {!error && items && items.length > 0 ? (
-        <>
-          <ul className={PANEL_SCROLL} aria-label="Notifications">
-            {items.map((item) => (
-              <li key={item.id}>
-                <NotificationRow item={item} onActivate={onActivate} />
-              </li>
-            ))}
-          </ul>
-
-          {overflow ? (
-            <p className="border-t border-slate-100 px-2.5 py-2 text-xs text-slate-500">
-              {overflow}
-            </p>
-          ) : null}
-        </>
-      ) : null}
-    </div>
+    </>
   );
 }
 

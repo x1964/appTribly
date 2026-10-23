@@ -9,6 +9,7 @@ import {
   commentFormValues,
   commentIdSchema,
   commentSchema,
+  feedPageRequestSchema,
   postFormValues,
   postIdSchema,
   postImageFileSchema,
@@ -16,7 +17,9 @@ import {
   postKeptImageIds,
   postSchema,
 } from "@/features/feed/schemas";
-import { getPostComments } from "@/features/feed/queries";
+import { getPostComments, searchFeedPageAfter } from "@/features/feed/queries";
+import type { FeedCursor, FeedPageResult } from "@/features/feed/pagination";
+import { PRODUCT_ERRORS } from "@/lib/notices";
 import { postImageObjectPath, isMissingPostImagesError } from "@/features/feed/rules";
 import {
   collectFieldErrors,
@@ -33,7 +36,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { PostCommentsResult } from "@/features/feed/queries";
-import type { ActionState } from "@/types/domain";
+import type { ActionState, FeedTab } from "@/types/domain";
 import type { Database } from "@/types/database.types";
 
 /**
@@ -446,7 +449,67 @@ export async function deletePostAction(formData: FormData): Promise<void> {
   await removePostImages(supabase, (images ?? []).map((row) => row.object_path));
 
   revalidatePath("/feed");
-  redirect("/feed?notice=post-deleted");
+  // `removed` is a validated post id, not wording: the feed's client list drops
+  // that card from the pages it has already appended before the fresh server
+  // render arrives.
+  redirect(`/feed?notice=post-deleted&removed=${postId.data}`);
+}
+
+// ---------------------------------------------------------------------------
+// Loading a later page of the feed
+// ---------------------------------------------------------------------------
+
+/**
+ * The next batch of feed posts after a cursor.
+ *
+ * This is the only read in the product that is triggered directly by a client
+ * component, so it repeats the guards of a write: Supabase must be configured,
+ * the caller is re-derived from the verified session, and the request is parsed
+ * against the same `FeedTab` union the page uses. The query itself stays in
+ * `queries.ts` and runs through the cookie-bound RLS client, so a batch can
+ * never show a post the viewer could not have seen on the first page.
+ *
+ * Failures come back as data rather than as a thrown error: the list keeps every
+ * post it already has and offers a retry, instead of React replacing the route
+ * with an error screen.
+ */
+export async function loadMoreFeedPostsAction(input: {
+  tab: FeedTab;
+  cursor: FeedCursor;
+}): Promise<FeedPageResult> {
+  const failure = (message: string): FeedPageResult => ({
+    status: "error",
+    items: [],
+    nextCursor: null,
+    hasMore: false,
+    remaining: null,
+    message,
+  });
+
+  if (!isSupabaseConfigured()) {
+    return failure(PRODUCT_ERRORS["feed-load-more"].message);
+  }
+
+  const userId = await requireViewerId();
+  if (!userId) return failure(SESSION_EXPIRED);
+
+  const parsed = feedPageRequestSchema.safeParse(input);
+  if (!parsed.success) {
+    return failure(PRODUCT_ERRORS["feed-load-more"].message);
+  }
+
+  const result = await searchFeedPageAfter(parsed.data.tab, parsed.data.cursor);
+  if (result.failed) {
+    return failure(PRODUCT_ERRORS["feed-load-more"].message);
+  }
+
+  return {
+    status: "success",
+    items: result.items,
+    nextCursor: result.nextCursor,
+    hasMore: result.hasMore,
+    remaining: result.remaining,
+  };
 }
 
 // ---------------------------------------------------------------------------

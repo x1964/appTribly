@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Building2, Globe, Lock, Users } from "lucide-react";
 import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
@@ -11,7 +13,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { POST_AUDIENCE_LABELS } from "@/lib/constants";
-import { requestTime } from "@/lib/request-time";
 import type { PostCommentsResult } from "@/features/feed/queries";
 import type { FeedPost } from "@/types/domain";
 import { profileHref } from "@/lib/username";
@@ -41,10 +42,20 @@ import { profileHref } from "@/lib/username";
  */
 export function PostCard({
   post,
+  renderedAt,
   detail = false,
   comments,
 }: {
   post: FeedPost;
+  /**
+   * The instant the server rendered this card, in milliseconds.
+   *
+   * Passed in rather than read here because the card is now also rendered in the
+   * browser when a later batch is appended: a client component cannot read the
+   * server's request clock, and every post on a server-rendered page must
+   * hydrate against the same "now".
+   */
+  renderedAt: number;
   detail?: boolean;
   /** Comments already read by the page. Omit on a feed, where they are not. */
   comments?: PostCommentsResult;
@@ -63,14 +74,6 @@ export function PostCard({
   const audienceLabel = post.tribeId
     ? post.tribeName ?? "Community"
     : POST_AUDIENCE_LABELS[post.audience];
-
-  /**
-   * This render's instant, handed to every timestamp in the card.
-   *
-   * The server cannot know the reader's clock, so it renders the age from its own
-   * and the browser takes over from there — see `PostTimestamp` and `requestTime`.
-   */
-  const renderedAt = requestTime();
 
   return (
     <Card className="rounded-2xl transition-colors hover:border-slate-300">

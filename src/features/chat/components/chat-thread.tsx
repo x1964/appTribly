@@ -20,7 +20,7 @@ import { PRODUCT_ERRORS } from "@/lib/notices";
 import { getSupabaseRealtimeClient } from "@/lib/supabase/browser";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { TriblyLeaves } from "@/components/ui/tribly-loader";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 import type { ChatAuthor, ChatMessage, ChatSlice } from "@/types/domain";
 
@@ -575,7 +575,7 @@ function ConnectionStatus({
   if (connection === "connecting") {
     return (
       <span className="flex items-center gap-1.5 text-xs text-slate-500">
-        <TriblyLeaves size="xs" />
+        <Wifi aria-hidden="true" className="size-3.5" />
         Connecting…
       </span>
     );
@@ -679,7 +679,7 @@ function Composer({
           className="size-11 shrink-0 rounded-xl p-0"
         >
           {sending ? (
-            <TriblyLeaves size="sm" />
+            <TriblySpinner size="sm" />
           ) : (
             <ArrowRight aria-hidden="true" className="size-4" />
           )}
@@ -741,7 +741,7 @@ function Composer({
           className="size-11 shrink-0 rounded-full p-0"
         >
           {sending ? (
-            <TriblyLeaves size="sm" />
+            <TriblySpinner size="sm" />
           ) : (
             <Send aria-hidden="true" className="size-4" />
           )}

@@ -1,13 +1,11 @@
 "use client";
 
-import Form from "next/form";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageCircle, Search } from "lucide-react";
+import { MessageCircle, ShieldCheck } from "lucide-react";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { Logo } from "@/components/layout/logo";
 import {
-  DISCOVER_HREF,
   MESSAGES_HREF,
   pageTitleFor,
   type ShellUser,
@@ -22,12 +20,12 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * The top navbar — the green chrome bar.
  *
  * One bar for every width, with the controls that belong at that width: the
- * brand mark, a quiet context label, the member search that submits to the
- * discovery page, the focus timer, the notification bell, and — below `md`,
- * where the sidebar is not on screen — the Messages shortcut and the account
- * menu. That shortcut replaces the compose button the bar used to carry: below
- * `md` neither the rail nor the phone's five-item bottom bar lists Messages, so
- * the bar gives it a door beside the bell.
+ * brand mark, a quiet context label, the focus timer, the notification bell,
+ * an admin shortcut when permitted, and — below `md`, where the sidebar is not
+ * on screen — the Messages shortcut and the account menu. That shortcut
+ * replaces the compose button the bar used to carry: below `md` neither the
+ * rail nor the phone's five-item bottom bar lists Messages, so the bar gives it
+ * a door beside the bell.
  *
  * The bar follows the Feed design reference (`docs/design-references/`) with one
  * deliberate departure: every control at the end is a white tile
@@ -51,9 +49,7 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * below stays neutral and keeps green for actions, so the bar reads as a frame
  * around the product rather than as decoration competing with it. Focus rings on
  * this surface are drawn in `chrome-ink` rather than the brand green
- * (`globals.css`), and the search field is a white chip on the green like the
- * tiles beside it, so its border, its placeholder and its icon all read at the
- * same weight.
+ * (`globals.css`).
  *
  * The bell is drawn only for a signed-in member and only where the session
  * exists: `unreadCount` is the server's count, and `null` means the inbox could
@@ -69,11 +65,13 @@ export function AppTopNavbarView({
   userId,
   unreadCount,
   setup,
+  isAdmin,
 }: {
   user: ShellUser | null;
   userId: string | null;
   unreadCount: number | null;
   setup: ProfileSetupNudge | null;
+  isAdmin: boolean;
 }) {
   const pathname = usePathname();
   const title = pageTitleFor(pathname);
@@ -100,22 +98,17 @@ export function AppTopNavbarView({
         <span className="flex-1" />
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <Form action={DISCOVER_HREF} className="relative hidden md:block">
-            <label htmlFor="shell-search" className="sr-only">
-              Search members
-            </label>
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-500"
-            />
-            <input
-              id="shell-search"
-              name="q"
-              type="search"
-              placeholder="Search members"
-              className="h-10 w-44 rounded-xl border border-black/5 bg-white ps-9 pe-3 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-chrome-ink/20 xl:w-60"
-            />
-          </Form>
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              aria-label="Admin"
+              title="Admin"
+              className={cn(TOPBAR_CONTROL, "w-auto gap-2 px-3")}
+            >
+              <ShieldCheck aria-hidden="true" className="size-5 shrink-0" />
+              <span className="hidden text-sm font-medium sm:inline">Admin</span>
+            </Link>
+          ) : null}
 
           <FocusTimerControl variant="navbar" />
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Search, UserPlus } from "lucide-react";
+import { Check, Search, UserPlus } from "lucide-react";
 import {
   inviteConnectionGamePlayerAction,
   searchConnectionGameCandidatesAction,
@@ -12,6 +12,7 @@ import { CONNECTION_GAME_SEARCH_MIN } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { LoadingToast } from "@/components/ui/loading-toast";
 
 /**
  * Host-only member search, drawn inside the waiting room.
@@ -105,9 +106,11 @@ export function ConnectionGameInvitePanel({
 
   const term = query.trim();
   const shortTerm = term.length > 0 && term.length < CONNECTION_GAME_SEARCH_MIN;
+  const searching = term.length >= CONNECTION_GAME_SEARCH_MIN && !hasSearched && !searchError;
 
   return (
     <section className="rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_32px_-26px_rgba(15,23,42,0.4)] ring-1 ring-slate-900/5">
+      {searching || invitingId ? <LoadingToast /> : null}
       <div className="flex items-start gap-3">
         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-800">
           <UserPlus aria-hidden="true" className="size-5" />
@@ -205,9 +208,7 @@ export function ConnectionGameInvitePanel({
                         onClick={() => void invite(candidate)}
                         aria-label={`Invite ${candidate.displayName}`}
                       >
-                        {busy ? (
-                          <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-                        ) : (
+                        {busy ? null : (
                           <UserPlus aria-hidden="true" className="size-3.5" />
                         )}
                         {busy ? "Inviting…" : "Invite"}

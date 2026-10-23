@@ -198,96 +198,6 @@ body {
   }
 }
 
-/*
- * The Tribly loading signature.
- *
- * Three leaves derived from the brand mark breathe around a shared hub. The
- * phase offsets are negative so the wave is already in motion on first paint
- * instead of every leaf starting at the same still frame. Only `transform` and
- * `opacity` animate, which keeps the work on the compositor.
- *
- * Each leaf grows from its own base: the two sweeps pull outward from the
- * centre and the stem lengthens downward. Tiny counter-rotations keep the
- * group organic without ever spinning the mark.
- */
-.tribly-leaf {
-  transform-box: fill-box;
-  animation: tribly-leaf-breathe 2.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-  will-change: transform, opacity;
-}
-
-.tribly-leaf--left {
-  transform-origin: 100% 78%;
-  --leaf-sway: 2.4deg;
-  --leaf-sway-back: -0.8deg;
-  animation-delay: -2.1s;
-}
-
-.tribly-leaf--right {
-  transform-origin: 0% 78%;
-  --leaf-sway: -2.1deg;
-  --leaf-sway-back: 0.7deg;
-  animation-delay: -1.45s;
-}
-
-.tribly-leaf--stem {
-  transform-origin: 50% 4%;
-  --leaf-sway: 1.4deg;
-  --leaf-sway-back: -0.5deg;
-  animation-delay: -0.8s;
-}
-
-@keyframes tribly-leaf-breathe {
-  0%,
-  100% {
-    transform: scale(0.9) rotate(0deg);
-    opacity: 0.72;
-  }
-  38% {
-    transform: scale(1.045) rotate(var(--leaf-sway));
-    opacity: 1;
-  }
-  68% {
-    transform: scale(0.965) rotate(var(--leaf-sway-back));
-    opacity: 0.84;
-  }
-}
-
-/*
- * A route can resolve in a few milliseconds. Fading the loader in over a short
- * delay means a fast navigation shows no flash at all, while a genuinely slow
- * one still gets the branded state. No timer and no artificial request delay.
- */
-@keyframes tribly-loader-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.tribly-loader-fade {
-  animation: tribly-loader-fade-in 0.24s ease-out 0.1s both;
-}
-
-.tribly-loader-page {
-  animation: tribly-loader-fade-in 0.24s ease-out 0.05s both;
-  background-image: radial-gradient(
-    ellipse 34rem 26rem at 50% 38%,
-    var(--color-brand-50),
-    transparent 68%
-  );
-}
-
-.tribly-loader-glow {
-  background: radial-gradient(
-    circle at 50% 42%,
-    color-mix(in oklab, var(--color-brand-100) 60%, transparent),
-    transparent 42%
-  );
-}
-
 /* Respect people who ask for less motion. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -297,22 +207,6 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
-  }
-
-  /*
-   * A still mark, not a frozen mid-frame: every leaf is fully drawn and the
-   * loader appears immediately, with no pulse or fade.
-   */
-  .tribly-leaf {
-    animation: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-  }
-
-  .tribly-loader-fade,
-  .tribly-loader-page {
-    animation: none !important;
-    opacity: 1 !important;
   }
 }
 
