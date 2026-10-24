@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowDown } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { LoadingToast } from "@/components/ui/loading-toast";
 import type { FeedLoadMorePhase } from "@/features/feed/pagination";
@@ -46,9 +45,12 @@ export function FeedLoadMore({
   return (
     <section
       aria-label="Feed pagination"
-      className="flex flex-col items-center gap-3 border-t border-slate-200 pt-6 text-center"
+      className="flex flex-col items-center gap-3 pb-4 pt-2 text-center"
     >
-      <p className="text-sm text-slate-500" aria-live="polite">
+      {/* The reference feed has no visible count above the control; keeping it
+          screen-reader-only preserves the information without changing the
+          spacing between the last post and the button. */}
+      <p className="sr-only" aria-live="polite">
         {countLabel}
       </p>
 
@@ -83,18 +85,15 @@ export function FeedLoadMore({
               className={buttonClasses(
                 "primary",
                 "md",
-                "h-11 min-w-44 rounded-full px-6 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-2 sm:h-10",
+                "h-auto cursor-default gap-2 rounded-xl bg-[#ecfdf5] px-4 py-2 text-sm text-[#009767] hover:bg-[#d0fae5] active:bg-[#d0fae5]",
               )}
             >
               {phase === "loading" ? (
-                <>
-                  Loading posts
-                </>
+                <>Loading...</>
               ) : (
-                <>
-                  {phase === "error" ? "Try again" : "Load more posts"}
-                  <ArrowDown aria-hidden="true" className="size-4" />
-                </>
+                <span className="cursor-pointer">
+                  {phase === "error" ? "Try again" : "Load more"}
+                </span>
               )}
             </button>
           </form>
