@@ -36,6 +36,7 @@ export function MeetupParticipation({
   isInterested,
   showInterest,
   compact = false,
+  label = "Going",
 }: {
   sessionId: string;
   state: SessionState;
@@ -44,6 +45,8 @@ export function MeetupParticipation({
   showInterest: boolean;
   /** Tighter spacing for the feed cards. */
   compact?: boolean;
+  /** Compact surfaces may use the product wording from their design reference. */
+  label?: "Going" | "RSVP";
 }) {
   const [interestState, interestAction] = useActionState(
     setMeetupInterestAction,
@@ -87,7 +90,7 @@ export function MeetupParticipation({
             className={cn("w-full", TOUCH_HEIGHT)}
           >
             <Check aria-hidden="true" className="size-4 text-brand-700" />
-            Going
+            {label}
             <span className="sr-only"> — leave this meetup</span>
           </SubmitButton>
         </form>
@@ -146,7 +149,7 @@ export function MeetupParticipation({
               className={cn("w-full", TOUCH_HEIGHT)}
             >
               <LogIn aria-hidden="true" className="size-4" />
-              Going
+              {label}
             </SubmitButton>
           </form>
         )}

@@ -4,6 +4,7 @@ import { MeetupCountdown } from "@/features/sessions/components/meetup-countdown
 import { MeetupCover } from "@/features/sessions/components/meetup-cover";
 import { MeetupDateTime } from "@/features/sessions/components/meetup-date-time";
 import { MeetupParticipation } from "@/features/sessions/components/meetup-participation";
+import { ShareMeetupButton } from "@/features/sessions/components/share-meetup-button";
 import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
 import {
   canExpressInterest,
@@ -35,11 +36,13 @@ export function MeetupCard({
   meetup,
   sizes,
   className,
+  variant = "default",
 }: {
   meetup: CoworkSessionSummary;
   /** Forwarded to next/image; the feed strip and the directory differ. */
   sizes?: string;
   className?: string;
+  variant?: "default" | "feed";
 }) {
   const now = new Date(requestTime());
   const state = sessionState({
@@ -65,6 +68,68 @@ export function MeetupCard({
       isJoined: meetup.isJoined,
       now,
     });
+
+  if (variant === "feed") {
+    return (
+      <article
+        className={cn(
+          "group flex min-h-[13.25rem] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_8px_24px_-18px_rgba(15,23,42,0.45)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(15,23,42,0.5)]",
+          className,
+        )}
+      >
+        <Link
+          href={`/events/${meetup.id}`}
+          aria-label={`View ${meetup.title}`}
+          className="flex min-w-0 flex-1 gap-3.5 p-4"
+        >
+          <span className="relative size-[4.25rem] shrink-0 overflow-hidden rounded-xl bg-amber-50 text-slate-900 ring-1 ring-amber-100">
+            <MeetupCover
+              coverKey={meetup.coverKey}
+              category={meetup.activityCategory}
+              sizes="4.25rem"
+              className="absolute inset-0"
+            />
+          </span>
+          <span className="min-w-0 pt-0.5">
+            <span className="block truncate text-base font-semibold leading-tight text-slate-900" dir="auto">
+              {meetup.title}
+            </span>
+            <span className="mt-1 block text-sm font-medium text-slate-700">
+              <MeetupDateTime value={meetup.startsAt} />
+            </span>
+            <span className="mt-0.5 block text-xs text-slate-400">
+              {countdown ?? "Scheduled meetup"}
+            </span>
+            {meetup.city || meetup.locationText ? (
+              <span className="mt-2 flex items-start gap-1.5 text-xs text-slate-500">
+                <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                <span className="truncate" dir="auto">
+                  {[meetup.city, meetup.locationText].filter(Boolean).join(", ")}
+                </span>
+              </span>
+            ) : null}
+          </span>
+        </Link>
+        <div className="flex items-center gap-3 border-t border-slate-100 px-4 py-3">
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-slate-500">
+            <Users aria-hidden="true" className="size-4 text-slate-400" />
+            {meetup.joinedCount} going
+          </span>
+          <ShareMeetupButton title={meetup.title} path={`/events/${meetup.id}`} />
+          <div className="w-[5.5rem] shrink-0">
+            <MeetupParticipation
+              sessionId={meetup.id}
+              state={displayState}
+              isInterested={meetup.isInterested}
+              showInterest={false}
+              compact
+              label="RSVP"
+            />
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article

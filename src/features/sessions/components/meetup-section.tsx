@@ -67,6 +67,7 @@ export function MeetupSection({
             <MeetupCard
               meetup={meetup}
               sizes="(max-width: 640px) 78vw, 19rem"
+              variant="feed"
             />
           </li>
         ))}
