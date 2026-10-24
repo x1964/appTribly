@@ -122,9 +122,21 @@ function sourceRefinement(kind: (typeof FAVORITE_KIND_VALUES)[number]) {
   return (entry: {
     provider: (typeof FAVORITE_PROVIDER_VALUES)[number] | null;
     providerId: string | null;
+    imageUrl: string | null;
     externalUrl: string | null;
   }, ctx: z.core.$RefinementCtx) => {
-    if ((entry.provider === null) !== (entry.providerId === null)) {
+    if (entry.provider === null) {
+      if (entry.providerId !== null || entry.imageUrl !== null || entry.externalUrl !== null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["provider"],
+          message: "Hand-written entries cannot include catalogue metadata.",
+        });
+      }
+      return;
+    }
+
+    if (entry.providerId === null) {
       ctx.addIssue({
         code: "custom",
         path: ["providerId"],
@@ -132,7 +144,7 @@ function sourceRefinement(kind: (typeof FAVORITE_KIND_VALUES)[number]) {
       });
     }
 
-    if (entry.provider !== null && !providerMatchesKind(entry.provider, kind)) {
+    if (!providerMatchesKind(entry.provider, kind)) {
       ctx.addIssue({
         code: "custom",
         path: ["provider"],
@@ -140,7 +152,7 @@ function sourceRefinement(kind: (typeof FAVORITE_KIND_VALUES)[number]) {
       });
     }
 
-    if (entry.provider !== null && entry.externalUrl === null) {
+    if (entry.externalUrl === null) {
       ctx.addIssue({
         code: "custom",
         path: ["externalUrl"],

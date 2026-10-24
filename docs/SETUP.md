@@ -262,8 +262,8 @@ again. See "When `db push` says a table already exists" below.
 > their own profile (books, channels, films, shows). One table
 > (`public.profile_favorites`) holds all four: `kind` says which shelf a row is
 > on, `position` orders it, and a check constraint enforces the shape each kind
-> is allowed (a book has an author and no year, a show has a first and a last
-> year, a channel has a handle). Like `friendships`, **nobody writes it from the
+> is allowed (a book has no year, a show has a first year and an optional last
+> year, and a channel has no year). Like `friendships`, **nobody writes it from the
 > application**: there are no `insert`, `update` or `delete` policies, and the
 > only writer is `public.set_profile_favorites(p_kind, p_items)`, a
 > `security definer` function that re-derives the caller from `auth.uid()` and
@@ -274,6 +274,14 @@ again. See "When `db push` says a table already exists" below.
 > `grant` — and creates no view. Until it is applied, a profile says its
 > favourite lists need a database update (PostgREST reports `42P01`/`PGRST205`,
 > which the read maps to that notice) instead of drawing five empty shelves.
+>
+> Apply `0038_profile_favorite_providers.sql` after it to enable real catalogue
+> identity, cover/poster URLs and public links. Google Books results are searched
+> server-side and remain real after reload; a member can still enter a title by
+> hand when a catalogue has no match. Apply `0039_profile_favorite_provider_shape.sql`
+> after `0038` to make the database reject provider metadata attached to a manual
+> row, including direct RPC calls. The application does not apply these migrations
+> automatically.
 >
 > `0014_profile_identity.sql` adds the four identity fields the account editor
 > (`/account/edit`) collects: `profiles.occupation`, `birth_date`, `gender` and

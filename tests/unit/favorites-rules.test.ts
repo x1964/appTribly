@@ -426,6 +426,25 @@ describe("favoritesSubmissionSchema", () => {
     expect(result.data.items[0]).toMatchObject(provider);
   });
 
+  it("refuses catalogue metadata on a hand-written entry", () => {
+    const result = favoritesSubmissionSchema.safeParse(
+      payload("book", [
+        {
+          position: 0,
+          title: "Clean Code",
+          credit: null,
+          imageUrl: provider.imageUrl,
+        },
+      ]),
+    );
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.issues.map((issue) => issue.path.join("."))).toContain(
+      "items.0.provider",
+    );
+  });
+
   it("refuses a provider without its identifier", () => {
     const result = favoritesSubmissionSchema.safeParse(
       payload("book", [
