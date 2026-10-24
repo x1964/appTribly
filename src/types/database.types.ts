@@ -1822,6 +1822,23 @@ export type Database = {
           waiting_since: string;
         }[];
       };
+      irl_feed_lines: {
+        Args: Record<string, never>;
+        Returns: {
+          member_id: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          city: string;
+          activity_category: string;
+          days: string[];
+          times: string[];
+          areas: string[];
+          shared_interests: string[];
+          friendship_status: string;
+          updated_at: string;
+        }[];
+      };
       is_following: {
         Args: { p_follower: string; p_following: string };
         Returns: boolean;

@@ -6,7 +6,7 @@ import { FeedFilters } from "@/features/feed/components/feed-filters";
 import { FeedStream } from "@/features/feed/components/feed-stream";
 import { PostComposer } from "@/features/feed/components/post-composer";
 import { IrlLineFeedCard } from "@/features/irl/components/irl-line-feed-card";
-import { getMyLine } from "@/features/irl/queries";
+import { getIrlFeedLines, getMyLine } from "@/features/irl/queries";
 import { MeetupSection } from "@/features/sessions/components/meetup-section";
 import {
   feedPaginationKey,
@@ -79,7 +79,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="The feed" />;
 
   const filters = parseFeedFilters(params);
-  const [result, myTribes, meetups, myLine, allTribes] = await Promise.all([
+  const [result, myTribes, meetups, myLine, feedLines, allTribes] = await Promise.all([
     searchFeedPosts(filters),
     searchTribes({
       q: null,
@@ -90,6 +90,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
     }),
     getUpcomingMeetups(6),
     getMyLine(),
+    getIrlFeedLines(),
     searchTribes({
       q: null,
       category: null,
@@ -143,9 +144,10 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       <FeedFilters filters={filters} />
 
       <MeetupSection
-        result={meetups}
-        lead={myLine.failed || myLine.unsupported || !myLine.entry ? null : <IrlLineFeedCard entry={myLine.entry} />}
-      />
+          result={meetups}
+          lead={myLine.failed || myLine.unsupported || !myLine.entry ? null : <IrlLineFeedCard entry={myLine.entry} />}
+          discovered={feedLines.failed ? undefined : feedLines.lines.map((line) => <IrlLineFeedCard key={line.memberId} line={line} />)}
+        />
 
       {result.failed ? (
         result.missingMigration ? (

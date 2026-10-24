@@ -401,6 +401,22 @@ export type IrlMatch = {
   waitingSince: string;
 };
 
+/** One live IRL line the viewer is allowed to discover in the feed. */
+export type IrlFeedLine = {
+  memberId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  city: string;
+  activityCategory: string;
+  days: IrlDay[];
+  times: IrlTime[];
+  areas: string[];
+  sharedInterests: string[];
+  friendshipStatus: FriendshipStatus;
+  updatedAt: string;
+};
+
 /**
  * One picture attached to a post.
  *

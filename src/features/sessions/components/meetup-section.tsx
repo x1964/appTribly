@@ -23,18 +23,23 @@ import { Alert } from "@/components/ui/alert";
 export function MeetupSection({
   result,
   lead,
+  discovered,
 }: {
   result: MeetupRead;
   /** An optional real viewer-owned card, such as the live IRL line. */
   lead?: ReactNode;
+  /** Real IRL lines the database marked discoverable for this viewer. */
+  discovered?: ReactNode[];
 }) {
+  const cards = [lead, ...(discovered ?? [])].filter((card): card is ReactNode => card !== undefined);
+
   if (result.failed) {
     return (
       <MeetupSectionShell count={null}>
         <div className="flex flex-col gap-3">
-          {lead ? (
+          {cards.length > 0 ? (
             <ul role="list" className="-mx-1 flex overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-              <li className="w-[17.5rem] shrink-0 sm:w-[19rem]">{lead}</li>
+              {cards.map((card, index) => <li key={index} className="w-[17.5rem] shrink-0 sm:w-[19rem]">{card}</li>)}
             </ul>
           ) : null}
           <Alert tone="error" title="We could not load meetups">
@@ -45,7 +50,7 @@ export function MeetupSection({
     );
   }
 
-  if (!lead && (result.total === 0 || result.items.length === 0)) return null;
+  if (cards.length === 0 && (result.total === 0 || result.items.length === 0)) return null;
 
   return (
     <MeetupSectionShell count={result.total}>
@@ -53,7 +58,7 @@ export function MeetupSection({
         role="list"
         className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
       >
-        {lead ? <li className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]">{lead}</li> : null}
+        {cards.map((card, index) => <li key={`irl-${index}`} className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]">{card}</li>)}
         {result.items.map((meetup) => (
           <li
             key={meetup.id}

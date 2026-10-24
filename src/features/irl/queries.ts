@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { isIrlDay, isIrlTime } from "@/features/irl/rules";
 import type { IrlDay, IrlTime } from "@/lib/constants";
-import type { IrlMatch, IrlQueueEntry } from "@/types/domain";
+import type { IrlFeedLine, IrlMatch, IrlQueueEntry } from "@/types/domain";
 
 /**
  * IRL line reads.
@@ -39,6 +39,11 @@ export type IrlQueueRead = {
 
 export type IrlMatchesRead = {
   matches: IrlMatch[];
+  failed: boolean;
+};
+
+export type IrlFeedLinesRead = {
+  lines: IrlFeedLine[];
   failed: boolean;
 };
 
@@ -161,6 +166,41 @@ export const getLineMatches = cache(async (): Promise<IrlMatchesRead> => {
       sharedDays: row.shared_days,
       sharedTimes: row.shared_times,
       waitingSince: row.waiting_since,
+    })),
+    failed: false,
+  };
+});
+
+export const getIrlFeedLines = cache(async (): Promise<IrlFeedLinesRead> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("irl_feed_lines");
+
+  if (error) {
+    console.error("[irl] failed to load discoverable feed lines:", error.message);
+    return { lines: [], failed: true };
+  }
+
+  return {
+    lines: (data ?? []).map((row) => ({
+      memberId: row.member_id,
+      username: row.username,
+      displayName: row.display_name,
+      avatarUrl: avatarPublicUrl(row.avatar_path),
+      city: row.city,
+      activityCategory: row.activity_category,
+      days: asDays(row.days),
+      times: asTimes(row.times),
+      areas: row.areas,
+      sharedInterests: row.shared_interests,
+      friendshipStatus:
+        row.friendship_status === "friends"
+          ? "friends"
+          : row.friendship_status === "pending_outgoing"
+            ? "pending_outgoing"
+            : row.friendship_status === "pending_incoming"
+              ? "pending_incoming"
+              : "none",
+      updatedAt: row.updated_at,
     })),
     failed: false,
   };
