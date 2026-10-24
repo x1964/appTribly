@@ -35,7 +35,7 @@ Supabase yet" notice instead of crashing (see §3).
 
 ## 3. Environment variables
 
-Tribly reads **exactly two** variables, and both are public by design:
+Tribly needs **two Supabase variables**, which are public by design:
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
@@ -44,6 +44,23 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 Find them in the Supabase dashboard under **Project Settings → API**. Older
 projects show the legacy `anon` JWT in the same place; either value is accepted.
+
+The favourite editor also reads up to three **server-only** catalogue
+credentials. None is required: without them the editor still accepts
+hand-written entries and each catalogue says it is not configured.
+
+```dotenv
+# Optional. Raises the Google Books quota; search works without it.
+GOOGLE_BOOKS_API_KEY=
+# Required for YouTube channel search (YouTube Data API v3).
+YOUTUBE_DATA_API_KEY=
+# Required for film and show search. The v4 "API Read Access Token", not the v3 key.
+TMDB_READ_ACCESS_TOKEN=
+```
+
+> These are deliberately **not** `NEXT_PUBLIC_`. The browser never calls a
+> catalogue: the editor asks `/api/favorites/search`, and that Route Handler
+> reads the credential on the server.
 
 > **There is deliberately no service-role key.** Authorization is enforced by
 > Supabase Auth and Row Level Security, never by a privileged key held by the

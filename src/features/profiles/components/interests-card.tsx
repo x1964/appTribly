@@ -1,9 +1,9 @@
-import { Lightbulb, Pencil } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { ProfileSection } from "@/components/shared/profile-section";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { InterestsEditor } from "@/features/profiles/components/interests-editor";
 import { LIST_PREVIEW_COUNT } from "@/lib/constants";
-import { interestLabel } from "@/lib/labels";
+import { interestEmoji, interestLabel } from "@/lib/labels";
 
 /**
  * The member's interests, drawn as the first section of the profile card.
@@ -14,10 +14,12 @@ import { interestLabel } from "@/lib/labels";
  * list beside it — two things called "interests" on one page would be two
  * answers to one question, and a free-text one could not be filtered or matched.
  *
- * The Edit control is a link to `/settings/profile`, which draws the compact
- * interest editor (the same one the account page has). Interests are saved by
- * their own action rather than by the profile form, so this is a link to a real
- * screen and not a second editor embedded in the profile page.
+ * The Edit control opens {@link InterestsEditor}, which saves through the same
+ * Server Action as `/settings/profile`. The catalogue is the one editor; the
+ * profile simply no longer sends the member to another page to use it.
+ *
+ * Five chips, then a fold holding the rest — the same five the design reference
+ * draws, and the same count at which the favourite shelves used to fold.
  */
 export function InterestsCard({
   interests,
@@ -39,16 +41,8 @@ export function InterestsCard({
       count={interests.length}
       icon={<Lightbulb />}
       action={
-        isSelf ? (
-          <ButtonLink
-            href="/settings/profile"
-            variant="ghost"
-            size="sm"
-            aria-label="Edit interests"
-            className="h-8 w-8 px-0 text-slate-500"
-          >
-            <Pencil aria-hidden="true" className="size-3.5" />
-          </ButtonLink>
+        isSelf && interests.length > 0 ? (
+          <InterestsEditor defaultSelected={interests} />
         ) : undefined
       }
       more={
@@ -58,7 +52,7 @@ export function InterestsCard({
       }
     >
       {preview.length === 0 ? (
-        <p className="text-sm text-slate-500">Add the things you love to be found for them.</p>
+        <InterestsEditor defaultSelected={interests} variant="empty" />
       ) : (
         <InterestChips values={preview} />
       )}
@@ -71,7 +65,8 @@ function InterestChips({ values }: { values: string[] }) {
     <ul className="flex flex-wrap gap-1.5">
       {values.map((value) => (
         <li key={value}>
-          <Badge tone="neutral" className="px-2.5 py-1 text-[11px]">
+          <Badge tone="neutral" className="gap-1 px-2.5 py-1 text-[11px]">
+            <span aria-hidden="true">{interestEmoji(value)}</span>
             {interestLabel(value)}
           </Badge>
         </li>

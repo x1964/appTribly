@@ -27,6 +27,7 @@ import {
   type ProfileStat,
 } from "@/features/profiles/components/profile-card";
 import { getProfileByUsername } from "@/features/profiles/queries";
+import { ShareProfileButton } from "@/features/profiles/components/share-profile-button";
 import { blockMemberAction } from "@/features/safety/actions";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
 import { getCommunitiesForMember } from "@/features/tribes/queries";
@@ -83,7 +84,7 @@ export async function MemberProfileScreen({
 
   if (result.status === "error") {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
         <Alert tone="error" title="We could not load this profile">
           <p>Refresh the page to try again.</p>
         </Alert>
@@ -190,7 +191,7 @@ export async function MemberProfileScreen({
     !profile.isSelf && (result.friendshipState !== null || result.followState !== null);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <ProfileCard
         profile={profile}
         stats={stats}
@@ -238,6 +239,10 @@ export async function MemberProfileScreen({
                 <Pencil aria-hidden="true" className="size-4" />
                 Edit profile
               </ButtonLink>
+              <ShareProfileButton
+                username={profile.username}
+                displayName={profile.displayName}
+              />
               {/*
                 The focus timer used to be a tile in the top bar. It lives here
                 instead: a session belongs to the member and survives leaving
@@ -253,6 +258,10 @@ export async function MemberProfileScreen({
             </>
           ) : (
             <>
+              <ShareProfileButton
+                username={profile.username}
+                displayName={profile.displayName}
+              />
               <ConfirmDialog
                 trigger="Block"
                 icon={<Ban aria-hidden="true" className="size-4" />}
@@ -385,27 +394,29 @@ function PostsFallback() {
 
 export function ProfileFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <Skeleton className="h-16 w-full sm:h-20" />
-        <div className="px-4 pb-5 sm:px-7">
-          <div className="-mt-10 flex flex-col items-center gap-4 sm:-mt-12 sm:flex-row sm:items-end sm:gap-5">
-            <Skeleton className="size-20 rounded-full ring-4 ring-white sm:size-24" />
-            <div className="flex flex-1 flex-col items-center gap-2 sm:items-start">
-              <Skeleton className="h-7 w-48" />
-              <Skeleton className="h-4 w-24" />
-            </div>
+        <Skeleton className="h-24 w-full rounded-none bg-brand-50 sm:h-28" />
+        <div className="px-4 pb-5 sm:px-6">
+          <div className="-mt-14 flex flex-col items-center gap-3 sm:-mt-16">
+            <Skeleton className="size-28 rounded-full border-4 border-white ring-4 ring-white" />
+            <Skeleton className="mt-1 h-7 w-48" />
+            <Skeleton className="h-4 w-24" />
           </div>
-          <Skeleton className="mt-4 h-4 w-full max-w-md" />
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <Skeleton className="mx-auto mt-4 h-4 w-full max-w-md" />
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-6 w-24 rounded-full" />
+              <Skeleton key={key} className="h-7 w-24 rounded-full" />
             ))}
           </div>
-          <div className="mt-5 flex gap-8 border-t border-slate-100 pt-4">
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
             {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-10 w-20" />
+              <Skeleton key={key} className="h-7 w-16 rounded-full" />
             ))}
+          </div>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Skeleton className="h-9 w-32 rounded-lg" />
+            <Skeleton className="h-9 w-24 rounded-lg" />
           </div>
         </div>
         <Skeleton className="h-11 w-full rounded-none border-t" />

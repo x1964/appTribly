@@ -1,44 +1,33 @@
 import type { ReactNode } from "react";
-import { BookOpen, CirclePlay, Clapperboard, Tv } from "lucide-react";
+import { BookOpen, CirclePlay, Clapperboard } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { ProfileSection } from "@/components/shared/profile-section";
 import { FavoriteEditor } from "@/features/favorites/components/favorite-editor";
 import { FavoriteTile } from "@/features/favorites/components/favorite-tile";
 import { getProfileFavorites } from "@/features/favorites/queries";
-import {
-  FAVORITE_RULES,
-  hiddenFavoriteCount,
-  previewFavorites,
-} from "@/features/favorites/rules";
-import { FAVORITE_KIND_VALUES, LIST_PREVIEW_COUNT, type FavoriteKind } from "@/lib/constants";
+import { FAVORITE_SEARCH_COPY } from "@/features/favorites/rules";
+import { favoriteSearchAvailability } from "@/features/favorites/providers/config";
 import { favoriteKindLabel } from "@/lib/labels";
-import type { FavoriteItem } from "@/features/favorites/types";
-
-/** The mark each shelf carries, matching the section's subject. */
-const KIND_ICONS: Record<FavoriteKind, ReactNode> = {
-  book: <BookOpen />,
-  channel: <CirclePlay />,
-  movie: <Clapperboard />,
-  show: <Tv />,
-};
+import type { FavoriteItem, FavoriteSearchAvailability } from "@/features/favorites/types";
 
 /**
  * A member's favourite lists, on their profile.
  *
- * Four sections in one stack, in the order the product lists them, and nothing
- * else: the membership question ("may this viewer read these lists?") was
- * answered by the database before this component ran, so there is no isSelf
- * branch around the *reading* — only around the Edit control.
+ * Three sections, not four: the design reference draws books, channels and one
+ * combined "Favorite Movies & Shows" row with separate Movies and Shows edit
+ * controls. The database still keeps films and shows as separate kinds (they
+ * have different shapes), and this is the one place that composes them for the
+ * reader.
  *
- * An empty list is drawn for the member who owns it and skipped for everybody
- * else. A visitor gets no shelf saying "nothing here", which would be a row of
- * furniture on every profile in the product; the owner gets an invitation,
- * because an empty shelf with an Edit button is how a member discovers the
- * feature exists.
+ * The membership question ("may this viewer read these lists?") was answered by
+ * the database before this component ran, so there is no isSelf branch around
+ * the *reading* — only around the edit controls. An empty list is drawn for the
+ * member who owns it, with an invitation that opens the editor, and skipped for
+ * everybody else.
  *
- * A fragment, not a wrapper element: the sections are children of the profile
- * card's divider stack, so the rules that separate them from the interests
- * above apply to these four as well.
+ * Every entry is drawn in a horizontal row, like the reference, rather than
+ * folded after five. A list is at most ten, so nothing is paged away and the
+ * total is always the real one in the heading.
  */
 export async function ProfileFavorites({
   profileId,
@@ -76,11 +65,40 @@ export async function ProfileFavorites({
     );
   }
 
+  // Server-side availability only: the browser is told whether a catalogue can
+  // be searched and which variable is missing, never a credential.
+  const availability = {
+    book: favoriteSearchAvailability("book"),
+    channel: favoriteSearchAvailability("channel"),
+    movie: favoriteSearchAvailability("movie"),
+    show: favoriteSearchAvailability("show"),
+  } satisfies Record<"book" | "channel" | "movie" | "show", FavoriteSearchAvailability>;
+
+  const { book, channel, movie, show } = result.lists;
+
   return (
     <>
-      {FAVORITE_KIND_VALUES.map((kind) => (
-        <FavoriteShelf key={kind} kind={kind} items={result.lists[kind]} isSelf={isSelf} />
-      ))}
+      <FavoriteShelf
+        kind="book"
+        items={book}
+        isSelf={isSelf}
+        availability={availability.book}
+        icon={<BookOpen />}
+      />
+      <FavoriteShelf
+        kind="channel"
+        items={channel}
+        isSelf={isSelf}
+        availability={availability.channel}
+        icon={<CirclePlay />}
+      />
+      <MediaShelf
+        movies={movie}
+        shows={show}
+        isSelf={isSelf}
+        movieAvailability={availability.movie}
+        showAvailability={availability.show}
+      />
     </>
   );
 }
@@ -89,55 +107,145 @@ function FavoriteShelf({
   kind,
   items,
   isSelf,
+  availability,
+  icon,
 }: {
-  kind: FavoriteKind;
+  kind: "book" | "channel";
   items: FavoriteItem[];
   isSelf: boolean;
+  availability: FavoriteSearchAvailability;
+  icon: ReactNode;
 }) {
-  const rules = FAVORITE_RULES[kind];
-
   if (items.length === 0 && !isSelf) return null;
-
-  const hidden = hiddenFavoriteCount(items.length);
 
   return (
     <ProfileSection
       title={favoriteKindLabel(kind)}
       count={items.length}
-      icon={KIND_ICONS[kind]}
-      action={isSelf ? <FavoriteEditor kind={kind} items={items} /> : undefined}
-      more={
-        hidden > 0
-          ? {
-              label: `Show ${hidden} more`,
-              // The fold draws the same shelf, from the same component — the only
-              // difference is where the slice starts.
-              content: <FavoriteShelfTiles kind={kind} items={items.slice(LIST_PREVIEW_COUNT)} />,
-            }
-          : undefined
+      icon={icon}
+      action={
+        isSelf && items.length > 0 ? (
+          <FavoriteEditor kind={kind} items={items} availability={availability} />
+        ) : undefined
       }
     >
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500">{rules.emptyOwn}</p>
+        <FavoriteEditor kind={kind} items={items} availability={availability} variant="empty" />
       ) : (
-        <FavoriteShelfTiles kind={kind} items={previewFavorites(items)} />
+        <FavoriteRow kind={kind} items={items} label={favoriteKindLabel(kind)} />
       )}
     </ProfileSection>
   );
 }
 
-/**
- * The shelf itself: five across, like a row of spines.
- *
- * Five always, whatever the count: a shelf of two draws two tiles at full size
- * rather than stretching them to fill the row, so the same entry is the same
- * size on every profile.
- */
-function FavoriteShelfTiles({ kind, items }: { kind: FavoriteKind; items: FavoriteItem[] }) {
+function MediaShelf({
+  movies,
+  shows,
+  isSelf,
+  movieAvailability,
+  showAvailability,
+}: {
+  movies: FavoriteItem[];
+  shows: FavoriteItem[];
+  isSelf: boolean;
+  movieAvailability: FavoriteSearchAvailability;
+  showAvailability: FavoriteSearchAvailability;
+}) {
+  const total = movies.length + shows.length;
+  if (total === 0 && !isSelf) return null;
+
   return (
-    <ul className="grid grid-cols-5 gap-2 sm:gap-3">
+    <ProfileSection
+      title="Favorite Movies & Shows"
+      count={total}
+      icon={<Clapperboard />}
+      action={
+        isSelf ? (
+          <div className="flex items-center gap-0.5">
+            <FavoriteEditor
+              kind="movie"
+              items={movies}
+              availability={movieAvailability}
+              label="Movies"
+            />
+            <FavoriteEditor
+              kind="show"
+              items={shows}
+              availability={showAvailability}
+              label="Shows"
+            />
+          </div>
+        ) : undefined
+      }
+    >
+      {total === 0 ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <FavoriteEditor
+            kind="movie"
+            items={movies}
+            availability={movieAvailability}
+            variant="empty"
+          />
+          <FavoriteEditor
+            kind="show"
+            items={shows}
+            availability={showAvailability}
+            variant="empty"
+          />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <ul
+            aria-label="Favorite movies and shows"
+            className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {movies.map((item) => (
+              <li key={item.id} className="shrink-0 snap-start">
+                <FavoriteTile kind="movie" item={item} />
+              </li>
+            ))}
+            {shows.map((item) => (
+              <li key={item.id} className="shrink-0 snap-start">
+                <FavoriteTile kind="show" item={item} />
+              </li>
+            ))}
+          </ul>
+
+          {movies.length > 0 || shows.length > 0 ? (
+            <p className="text-[10px] text-slate-400">
+              <a
+                href={FAVORITE_SEARCH_COPY.attributionHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded underline underline-offset-2 hover:text-slate-600"
+              >
+                {FAVORITE_SEARCH_COPY.attribution}
+              </a>
+            </p>
+          ) : null}
+        </div>
+      )}
+    </ProfileSection>
+  );
+}
+
+/** The row itself. One component for books and channels so their geometry cannot drift. */
+function FavoriteRow({
+  kind,
+  items,
+  label,
+}: {
+  kind: "book" | "channel";
+  items: FavoriteItem[];
+  label: string;
+}) {
+  return (
+    <ul
+      aria-label={label}
+      className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       {items.map((item) => (
-        <li key={item.id} className="min-w-0">
+        <li key={item.id} className="shrink-0 snap-start">
           <FavoriteTile kind={kind} item={item} />
         </li>
       ))}

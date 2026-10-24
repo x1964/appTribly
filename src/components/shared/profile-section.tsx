@@ -5,15 +5,15 @@ import { ChevronDown } from "lucide-react";
  * One labelled section of a profile card.
  *
  * The profile is a single card with a stack of sections in it — interests, then
- * the four favourite lists — and two features draw them (`profiles` for the
- * first, `favorites` for the rest), so the shape lives here rather than being
- * copied into one of them and allowed to drift from the other.
+ * the favourite shelves — and two features draw them (`profiles` for the first,
+ * `favorites` for the rest), so the shape lives here rather than being copied
+ * into one of them and allowed to drift from the other.
  *
  * The header is deliberately not a `CardTitle`: a section is a shelf, not a
- * page. It is a small uppercase label with the entry count beside it, in the
+ * page. It is a small uppercase label with a quiet count chip beside it, in the
  * manner of the design reference, and the count is always the real one,
- * including the entries behind the fold — a shelf that said "5" while holding
- * twelve would be the kind of number this product does not show.
+ * including entries below a fold — a shelf that said "5" while holding twelve
+ * would be the kind of number this product does not show.
  *
  * The fold is `<details>`, not state: it opens without JavaScript, it is
  * keyboard-operable and announced by the platform, and nothing else on the page
@@ -40,19 +40,21 @@ export function ProfileSection({
 }) {
   return (
     <section className="px-4 py-4 sm:px-6 sm:py-5">
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-8 items-center gap-2">
         {icon ? (
-          <span aria-hidden="true" className="shrink-0 text-slate-400 [&>svg]:size-3.5">
+          <span aria-hidden="true" className="shrink-0 text-slate-400 [&>svg]:size-4">
             {icon}
           </span>
         ) : null}
 
-        <h2 className="text-[11px] font-semibold tracking-[0.09em] text-slate-500 uppercase">
+        <h2 className="text-[11px] font-semibold tracking-[0.08em] text-slate-500 uppercase sm:text-xs">
           {title}
         </h2>
 
         {typeof count === "number" ? (
-          <span className="text-[11px] font-medium text-slate-400 tabular-nums">{count}</span>
+          <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 tabular-nums">
+            {count}
+          </span>
         ) : null}
 
         {action ? <div className="ms-auto flex items-center gap-1">{action}</div> : null}

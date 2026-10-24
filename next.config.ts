@@ -26,7 +26,11 @@ const CONTENT_SECURITY_POLICY = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "img-src 'self' blob: data: https://*.supabase.co",
+  // `img-src` names the catalogue artwork hosts the profile shelves draw
+  // (Google Books covers, YouTube channel pictures, TMDB posters). They are
+  // read-only images, linked through `next/image` with `unoptimized`, and the
+  // database only ever stores the https URL it was given.
+  "img-src 'self' blob: data: https://*.supabase.co https://books.google.com https://books.googleusercontent.com https://yt3.ggpht.com https://i.ytimg.com https://image.tmdb.org",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vitals.vercel-insights.com",
   "font-src 'self'",
   // Next.js App Router currently needs inline bootstrap scripts and styles.

@@ -475,7 +475,7 @@ policies.
 
 
 
-### Profile favourites (migration 0013)
+### Profile favourites (migrations 0013, 0038)
 
 A favourite list is **member-written content on a profile**, which puts it on the
 other side of the line from a follow or a friendship: the member is writing about
@@ -502,12 +502,38 @@ member's profile row.
 * **The cap and the shape are the database's.** `position` is unique per
   `(profile_id, kind)` and bounded to 0–9, and `profile_favorites_shape_valid`
   pins which columns each `kind` may fill — so a crafted RPC call cannot store a
-  channel with an end year, a book without an author, or an eleventh entry, even
-  though the Zod schema also refuses all three. The schema is the good error
-  message; the constraint is what makes it true.
+  channel with an end year, a film with an author, or an eleventh entry, even
+  though the Zod schema also refuses them. The schema is the good error message;
+  the constraint is what makes it true.
+* **Catalogue identity is optional and constrained (0038).** A row may carry
+  `provider`, `provider_id`, `image_url` and `external_url`. The provider must be
+  the one that fills that kind (`google_books`→book, `youtube`→channel,
+  `tmdb`→movie/show), the provider and its id are present or absent together, and
+  both URLs must start with `https:`. A partial unique index refuses the same
+  provider row twice in one list. A row written by hand has none of the four and
+  is drawn as a typographic tile; no cover is invented for it.
 * **One shelf per call.** The function deletes and re-inserts the rows of a single
   `kind` inside one transaction, so a save can neither leave a half-written shelf
   nor touch the other three.
+
+### Favourite catalogue search (`/api/favorites/search`)
+
+The route handler is the only code that spends a provider credential, and it is
+authenticated and bounded before it does:
+
+* An unauthenticated request is answered **401**, never searched.
+* `kind` must be one of the four product kinds and `q` is trimmed to 2–80
+  characters; anything else is **400** before a provider is called.
+* One signed-in member may make 20 searches a minute; past that the answer is
+  **429**. The limiter is per process, which is honest for this MVP and is not
+  described as a security boundary.
+* A catalogue with no credential is **503** with the missing variable's name —
+  the browser is told what is absent, never given a key and never sent a sample
+  result. Provider failures are **502**.
+* Credentials are read from `GOOGLE_BOOKS_API_KEY` (optional),
+  `YOUTUBE_DATA_API_KEY` and `TMDB_READ_ACCESS_TOKEN`; none is a `NEXT_PUBLIC_`
+  variable, and no module under `src/features/favorites/providers/` is imported
+  by a client component.
 
 ### Profile identity fields (migration 0014)
 

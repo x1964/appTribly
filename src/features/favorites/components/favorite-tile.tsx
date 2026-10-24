@@ -1,76 +1,96 @@
-import { cn, initialsFrom } from "@/lib/utils";
+import { ExternalLink } from "lucide-react";
+import { FavoriteArtwork } from "@/features/favorites/components/favorite-artwork";
 import { formatFavoriteYears } from "@/features/favorites/rules";
+import { cn } from "@/lib/utils";
 import type { FavoriteKind } from "@/lib/constants";
 import type { FavoriteItem } from "@/features/favorites/types";
 
 /**
- * One favourite, drawn as a tile with its caption underneath.
+ * One favourite, drawn the way the design reference draws it.
  *
- * The design reference draws artwork — book covers, channel pictures, film
- * posters. This product has none to draw: a favourite is a title a member typed,
- * not a catalogue row with a cover attached, and putting somebody else's cover
- * under a member's name would be a claim the database cannot back. So the tile
- * is a typographic mark instead: the entry's initials on a tint chosen from its
- * own title. That is decoration, not a datum — the caption underneath carries
- * everything the member actually wrote.
+ * A book cover or film poster is 90×120; a channel is a 64px round face with a
+ * little more room around it. The caption is two lines of title and one line of
+ * credit or years, because those are the facts the database actually holds. A
+ * provider entry links to its public page; a hand-written entry is plain text,
+ * since there is no page to send anybody to.
  *
- * The tint is derived, not random: the same title is the same colour on the
- * server and in the browser, on every render, so hydration has nothing to
- * disagree about.
+ * The artwork itself is the only client-side piece (`FavoriteArtwork`), and only
+ * so a failed image can fall back to the typographic tile. Everything else here
+ * renders on the server.
  */
-const TONES = [
-  "bg-brand-50 text-brand-700",
-  "bg-amber-50 text-amber-700",
-  "bg-sky-50 text-sky-700",
-  "bg-violet-50 text-violet-700",
-  "bg-rose-50 text-rose-700",
-  "bg-teal-50 text-teal-700",
-];
-
 export function FavoriteTile({ kind, item }: { kind: FavoriteKind; item: FavoriteItem }) {
-  // A channel is a round face; everything else is a rectangular cover.
   const round = kind === "channel";
-  const years = formatFavoriteYears(kind, item.year, item.endYear);
+  const years = formatFavoriteYears(kind, item.year, item.endYear, item.provider);
   const caption = round ? item.credit : years;
+  const href = safeHref(item.externalUrl);
+
+  const content = (
+    <>
+      <FavoriteArtwork
+        kind={kind}
+        title={item.title}
+        imageUrl={item.imageUrl}
+        className={round ? "mx-auto size-16 border-2 border-slate-200/70" : "h-[7.5rem] w-[5.625rem]"}
+      />
+
+      <span className="mt-1.5 block min-w-0">
+        <span className="line-clamp-2 text-[11px] leading-tight font-medium break-words text-slate-900">
+          {item.title}
+        </span>
+        {caption ? (
+          <span className="mt-0.5 block truncate text-[10px] leading-tight text-slate-500">
+            {caption}
+          </span>
+        ) : null}
+      </span>
+    </>
+  );
 
   return (
-    <figure className="flex min-w-0 flex-col gap-1.5">
-      <span
-        className={cn(
-          "flex w-full items-center justify-center ring-1 ring-slate-900/5 select-none",
-          round ? "aspect-square rounded-full" : "aspect-[2/3] rounded-lg",
-          toneFor(item.title),
-        )}
-      >
-        <span
+    <figure
+      className={cn(
+        "group flex min-w-0 flex-col",
+        round ? "w-24 text-center" : "w-[5.625rem]",
+      )}
+    >
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
           className={cn(
-            "font-semibold tracking-tight",
-            round ? "text-sm" : "text-base sm:text-lg",
+            "relative rounded-md outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-600",
+            round ? "" : "",
           )}
+          aria-label={`${item.title}${caption ? ` — ${caption}` : ""} (opens in a new tab)`}
         >
-          {initialsFrom(item.title)}
-        </span>
-      </span>
-
-      <figcaption className="min-w-0">
-        <p className="line-clamp-2 text-[11px] leading-tight font-medium break-words text-slate-800">
-          {item.title}
-        </p>
-        {caption ? (
-          <p className="mt-0.5 line-clamp-1 text-[11px] leading-tight break-words text-slate-500">
-            {caption}
-          </p>
-        ) : null}
-      </figcaption>
+          {content}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1 right-1 rounded-full bg-slate-900/65 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+          >
+            <ExternalLink className="size-2.5" />
+          </span>
+        </a>
+      ) : (
+        <div>{content}</div>
+      )}
     </figure>
   );
 }
 
-/** A stable tint for a title: same title, same colour, everywhere. */
-function toneFor(title: string): string {
-  let hash = 0;
-  for (const character of title) {
-    hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 997;
+/**
+ * Only an https link is ever rendered.
+ *
+ * The database already refuses anything else, but a row read from a project
+ * that skipped the constraint must not turn into a `javascript:` href here.
+ */
+function safeHref(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
   }
-  return TONES[hash % TONES.length] ?? TONES[0];
 }

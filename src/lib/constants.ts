@@ -875,9 +875,70 @@ export const FAVORITE_KIND_VALUES = FAVORITE_KINDS.map((kind) => kind.value) as 
  */
 export const MAX_PROFILE_FAVORITES = 10;
 
-/** Entry text limits. Mirror the length checks in the same migration. */
-export const FAVORITE_TITLE_LENGTH = { min: 1, max: 120 } as const;
-export const FAVORITE_CREDIT_LENGTH = { min: 1, max: 120 } as const;
+/** Entry text limits. Mirror the length checks in 0038_profile_favorite_providers.sql. */
+export const FAVORITE_TITLE_LENGTH = { min: 1, max: 200 } as const;
+export const FAVORITE_CREDIT_LENGTH = { min: 0, max: 200 } as const;
+
+/**
+ * The catalogues a favourite can be picked from.
+ *
+ * The identifiers are stored, so they are stable slugs rather than the
+ * provider's display name. `kind` is the shelf a provider fills; TMDB fills two
+ * (films and shows) because one catalogue holds both.
+ *
+ * `env` is the server-side variable that turns the search on. Google Books
+ * works without a key for light use, so its variable is optional and the
+ * provider stays available; the other two return an honest "not configured"
+ * state until their variable exists. No value is ever read in the browser.
+ */
+export const FAVORITE_PROVIDERS = [
+  {
+    value: "google_books",
+    label: "Google Books",
+    kind: "book",
+    env: "GOOGLE_BOOKS_API_KEY",
+    keyRequired: false,
+  },
+  {
+    value: "youtube",
+    label: "YouTube",
+    kind: "channel",
+    env: "YOUTUBE_DATA_API_KEY",
+    keyRequired: true,
+  },
+  {
+    value: "tmdb",
+    label: "TMDB",
+    kind: "movie",
+    env: "TMDB_READ_ACCESS_TOKEN",
+    keyRequired: true,
+  },
+] as const;
+
+export type FavoriteProvider = (typeof FAVORITE_PROVIDERS)[number]["value"];
+
+export const FAVORITE_PROVIDER_VALUES = FAVORITE_PROVIDERS.map(
+  (provider) => provider.value,
+) as [FavoriteProvider, ...FavoriteProvider[]];
+
+/**
+ * Search limits shared by the route handler and the editor.
+ *
+ * `debounceMs` is what keeps a member typing "clean code" from spending six
+ * YouTube quota units; `resultLimit` is what one request draws. The cache is the
+ * server's, so two members searching the same title within five minutes cost the
+ * provider once.
+ */
+export const FAVORITE_SEARCH = {
+  queryMin: 2,
+  queryMax: 80,
+  resultLimit: 10,
+  debounceMs: 350,
+  cacheSeconds: 300,
+  /** Requests one signed-in member may make per minute. */
+  requestsPerMinute: 20,
+  timeoutMs: 8000,
+} as const;
 
 /**
  * The years a film or a show may carry. Mirrors `profile_favorites_year_valid`.

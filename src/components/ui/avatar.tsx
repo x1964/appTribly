@@ -6,7 +6,9 @@ const SIZES = {
   md: "size-10 text-sm",
   lg: "size-14 text-base",
   /** The profile hero on /[username] — the one place a member is the subject. */
-  xl: "size-20 text-2xl sm:size-24 sm:text-3xl",
+  xl: "size-24 text-3xl",
+  /** The centred identity block, matching the design reference's 112px face. */
+  "2xl": "size-28 text-4xl",
 } as const;
 
 /**

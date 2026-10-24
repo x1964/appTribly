@@ -55,6 +55,17 @@ export async function saveFavoritesAction(
   const { kind, items } = parsed.data;
   const supabase = await createSupabaseServerClient();
 
+  // A catalogue entry carries four columns that arrive in 0038. On a database
+  // with 0013 only, the older writer ignores those keys rather than failing, so
+  // the save would quietly drop the artwork the member just picked. Probe the
+  // column first and answer with the sentence that names the migration.
+  if (items.some((item) => item.provider !== null)) {
+    const probe = await supabase.from("profile_favorites").select("provider").limit(1);
+    if (probe.error && isMissingProviderColumns(probe.error)) {
+      return errorState(MISSING_PROVIDER_COLUMNS_MESSAGE);
+    }
+  }
+
   const { error } = await supabase.rpc("set_profile_favorites", {
     p_kind: kind,
     // The row's own keys, snake_cased to the column names the function reads
@@ -67,10 +78,23 @@ export async function saveFavoritesAction(
       credit: "credit" in item ? item.credit : null,
       year: "year" in item ? item.year : null,
       end_year: "endYear" in item ? item.endYear : null,
+      // 0038. A hand-written row sends null for all four; a catalogue entry
+      // sends the provider's stable id and its https artwork and page.
+      provider: item.provider,
+      provider_id: item.providerId,
+      image_url: item.imageUrl,
+      external_url: item.externalUrl,
     })),
   });
 
   if (error) {
+    // The table exists but the four provider columns do not: 0013 is applied and
+    // 0038 is not. Saving a provider-backed entry would silently lose its
+    // artwork, so the action says which migration is missing instead.
+    if (isMissingProviderColumns(error)) {
+      return errorState(MISSING_PROVIDER_COLUMNS_MESSAGE);
+    }
+
     return errorState(
       toUserMessage(error, "We could not save your list. Please try again."),
     );
@@ -83,4 +107,12 @@ export async function saveFavoritesAction(
 
   const rules = FAVORITE_RULES[kind];
   return successState(items.length === 0 ? rules.clearedMessage : rules.savedMessage);
+}
+
+const MISSING_PROVIDER_COLUMNS_MESSAGE =
+  "Favorite artwork needs a database update. Apply supabase/migrations/0038_profile_favorite_providers.sql, then retry.";
+
+/** Postgres says 42703 (undefined column); PostgREST's schema cache says PGRST204. */
+function isMissingProviderColumns(error: { code?: string }): boolean {
+  return error.code === "42703" || error.code === "PGRST204";
 }

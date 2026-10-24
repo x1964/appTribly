@@ -104,7 +104,19 @@ count re-read after a reconnect or when the tab becomes visible.
 one `security definer` writer, and per-kind vocabulary in `rules.ts` shared by
 the shelf that draws an entry and the editor that produces it. Its `queries.ts`
 reads through the profile's own RLS policy, so the feature never restates who may
-see a list (see §5).
+see a list (see §5). `0038_profile_favorite_providers.sql` adds the catalogue
+identity a provider entry keeps (`provider`, `provider_id`, `image_url`,
+`external_url`) and teaches `set_profile_favorites` to carry it; the table still
+has a read policy and no write policy, so the writer remains the only way in.
+`providers/` is the server-only half: `mapping.ts` turns each catalogue's JSON
+into one shape (pure and unit-tested), `config.ts` answers whether a catalogue is
+configured, and `search.ts` calls it with a timeout and a five-minute cache. The
+browser reaches that layer only through the authenticated Route Handler
+`app/api/favorites/search/route.ts`, which validates the query, rate-limits per
+member and returns a stable status — `ok`, `unconfigured`, `invalid`,
+`rate-limited` or `error` — rather than ever inventing results. Keys are read on
+the server from `GOOGLE_BOOKS_API_KEY` (optional), `YOUTUBE_DATA_API_KEY` and
+`TMDB_READ_ACCESS_TOKEN`; none is a `NEXT_PUBLIC_` variable.
 
 ### The dependency rule
 

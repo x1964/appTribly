@@ -273,23 +273,29 @@ not follow anybody and unfollowing does not end a friendship.
 
 ### 4.12 Favourite lists on a profile
 
-A profile says what a member does; these four lists say what they like. They are
-the member's own words about themselves, and they sit on `/<username>`
-under the interests they picked at onboarding — the same card, in the order
-Interests, Favourite books, Channels, Movies, Shows.
+A profile says what a member does; these lists say what they like. They are the
+member's own choices about themselves, and they sit on `/<username>` under the
+interests they picked at onboarding — the same card, in the order Interests,
+Favourite books, Favourite channels, Favourite movies & shows.
 
 | Capability | Criteria |
 | --- | --- |
-| Four lists | Favourite **books**, **channels**, **movies** and **shows**. Each kind has its own shape, not a generic row: a book is a title and an author; a channel is a title and its handle; a movie is a title and a year; a show is a title and a first and last year (no last year means it is still running). |
-| Writing | The member who owns the profile edits each list from the pencil beside its heading. The editor is a dialog of up to ten rows with "Add another", and one save replaces that list in a single request. Removing a row on save closes the gap in the order. |
+| Four stored kinds, three shelves | Favourite **books**, **channels**, **movies** and **shows**. Films and shows keep separate database kinds because their shapes differ, but the profile draws them on one **Movies & Shows** shelf with separate *Movies* and *Shows* edit controls, matching the design reference. |
+| Provider-backed entries | The editor searches a real catalogue: **Google Books** for books, **YouTube Data API v3** for channels, **TMDB** for films and shows. A picked entry stores the provider's stable identifier (Google Books volume id, YouTube channel id, TMDB id), its artwork URL and its public page, so a reload draws the same cover without searching again. See 0038 in `docs/ARCHITECTURE.md`. |
+| Manual fallback | When a catalogue has no credential, returns nothing, or is missing a field, the member can still add an entry by hand. A hand-written entry has no artwork and no provider id; the shelf draws its initials on a tint, and the dialog says so rather than inventing a cover. |
+| Interests reuse the catalogue | The Interests shelf reads `profiles.interests` — the catalogue that discovery filters by and shared-interest counts are built from — and its pencil opens the in-place interests dialog, which saves through the same action as `/settings/profile`. There is no second, free-form interests list. |
+| Credentials stay server-side | `GOOGLE_BOOKS_API_KEY` (optional), `YOUTUBE_DATA_API_KEY` and `TMDB_READ_ACCESS_TOKEN` are read only by the server provider layer and the authenticated route `/api/favorites/search`. No catalogue is called from the browser and no key is a `NEXT_PUBLIC_` variable. |
+| Unconfigured is said honestly | A catalogue whose variable is missing reports *search is not configured* and names the variable; it never pretends to search or returns sample data. Google Books answers light use without a key. |
+| Writing | The member who owns the profile opens the shelf's editor. Up to ten rows, search to add, arrows to reorder, a remove control, and one save that replaces that list in a single request. Duplicate catalogue rows are refused by provider id, and positions are re-derived on save so removing a row closes the gap. |
 | At most ten | Ten per list, enforced twice: the editor does not offer an eleventh row, and the database refuses one. |
-| Shape safety | The database pins which fields each kind may carry, so a film with an author or a channel with an end year cannot be stored even through a hand-written request. |
-| Reading | Anyone who may read the profile sees its lists: a private profile's favourites are as private as the profile, and a block hides them from both sides. There is no separate visibility setting for a list. |
-| Drawing | Five entries, then "Show N more" opens the rest in place — nothing is paged away. Each entry is a slide: the title's initials on a tint derived from the title, the title underneath and its credit or years. |
-| Artwork | Deliberately absent: the reference draws book covers and channel pictures, but a favourite is a title the member typed, not a catalogue row with an identifier, so there is nothing to look up. Covers are recorded as deferred in ARCHITECTURE.md §10 rather than borrowed from somewhere. |
-| Interests reuse the catalogue | The Interests shelf reads `profiles.interests` — the catalogue that discovery filters by and shared-interest counts are built from — and its pencil opens `/settings/profile`, which draws the same compact interest editor the account page does. There is no second, free-form interests list. |
-| Empty and error states | An empty list is drawn for the member who owns it ("Add the books you would recommend to anyone") with its pencil, and skipped for everybody else — a visitor never sees a row of empty shelves. A database without `0013_profile_favorites.sql` says the lists need that update instead of drawing empty shelves. |
-| Wording | Every string about a list (field labels, hints, placeholders, confirmations, empty states) lives in `src/features/favorites/rules.ts`, and the database exception names in `src/lib/errors.ts`. |
+| Shape safety | The database pins which fields each kind may carry, so a film with an author or a channel with an end year cannot be stored even through a hand-written request. Catalogue fields must agree: the provider and its id travel together, the provider must be the one that fills that shelf, and both URLs must be `https`. |
+| Reading | Anyone who may read the profile sees its lists: a private profile's favourites are as private as the profile, and a block hides them from both sides. There is no separate visibility setting for a list. The table has a read policy and no write policy at all; every write goes through `security definer set_profile_favorites`, which re-derives the caller from `auth.uid()`. |
+| Drawing | Every entry is drawn in a horizontally scrolling row rather than folded after five. A book cover or film poster is 90×120, a channel is a round 64px face; the caption carries the title and the credit or years the database holds. A provider entry links to its public page; a hand-written entry is plain text. |
+| Missing metadata | A catalogue that sends no author, no handle or no release date produces an entry with that field null, drawn as nothing. A TMDB show has a first-air year but no last-air year, so it is drawn as one year rather than an open-ended range that would claim it is still running. |
+| Empty and error states | An empty shelf is drawn for the member who owns it with an invitation that opens its editor, and skipped for everybody else. A database without `0013_profile_favorites.sql` says the lists need that update; one without `0038_profile_favorite_providers.sql` still reads and writes the 0013 fields and explains that artwork needs the newer migration. |
+| TMDB attribution | Film and TV metadata and artwork come from TMDB, and the notice is visible wherever that data is drawn, as the API terms require. |
+| Wording | Every string about a list (field labels, hints, placeholders, search copy, confirmations, empty states) lives in `src/features/favorites/rules.ts`, and the database exception names in `src/lib/errors.ts`. |
+
 
 ### 4.13 The account editor (`/account/edit`)
 
@@ -600,8 +606,8 @@ These are **not implemented**, and there are no placeholder buttons for them:
 | Post video, audio or documents | Pictures shipped in `0028_post_images.sql`: a post may carry up to four images, in a private bucket, read through signed URLs, visible exactly when the post is. **Video, audio and documents are still deferred** — they need a player, a transcoder and a moderation story a picture does not. |
 | Post picture moderation | Pictures on a post can be reported like the post itself, but there is no review queue and no content scanning. Size and type are capped by the bucket, and the number of pictures is capped by the database. |
 | A "Following" feed view | Deliberately not shipped. The feed is scoped by Global, Egypt, Alexandria, Communities, Friends and Just You; following remains a one-way relationship, a profile count and a notification, not a feed filter. |
-| Favourite cover art, and an upload for it | The reference draws book covers, channel pictures and film posters; the profile draws a tile of the title's initials on a tint instead. A favourite is a title the member typed, not a catalogue identifier, so there is nothing to look up, and an upload would need its own bucket and moderation on top of the avatar bucket. |
-| Importing favourites from Goodreads, Letterboxd or YouTube | Each needs a provider, a scope and a sync story. The lists are written by hand, which is what a profile about the member — not their accounts elsewhere — can honestly show. |
+| Favourite cover art, and an upload for it | Shipped for catalogue entries in `0038_profile_favorite_providers.sql`: a book, channel, film or show picked from its provider stores the artwork URL and links to its public page, and the CSP allows those image hosts. A hand-written entry still draws its initials, and there is no upload — an uploaded cover would need its own bucket and moderation on top of the avatar bucket. |
+| Importing favourites from Goodreads, Letterboxd or YouTube | Each needs a provider account scope and a sync story. The editor now searches those catalogues, but it does not import a member's existing shelves; the lists remain choices the member makes here. |
 | Ratings or reviews for a favourite | A star is a second number per entry and a review is a second body of text; neither is in the reference, and both invite an average the product has no honest source for. |
 | A city picker | The account editor's Location block matches the reference's dropdown for a country, but the city stays a text field: the design reference's city dropdown has a dataset behind it that this product does not have, and inventing a list of "trably cities" would be a control that could not offer every member's own. A city is free text of 2–80 characters. |
 | A list of followers, or of who somebody follows | The counts are public, the lists are not. A "who follows whom" list is a relationship graph, and publishing one for every member is a privacy decision nobody has made. |

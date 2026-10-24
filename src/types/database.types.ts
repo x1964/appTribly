@@ -746,6 +746,10 @@ export type Database = {
           credit: string | null;
           year: number | null;
           end_year: number | null;
+          provider: string | null;
+          provider_id: string | null;
+          image_url: string | null;
+          external_url: string | null;
           created_at: string;
         };
         Insert: {
@@ -757,6 +761,10 @@ export type Database = {
           credit?: string | null;
           year?: number | null;
           end_year?: number | null;
+          provider?: string | null;
+          provider_id?: string | null;
+          image_url?: string | null;
+          external_url?: string | null;
           created_at?: string;
         };
         Update: {
@@ -768,6 +776,10 @@ export type Database = {
           credit?: string | null;
           year?: number | null;
           end_year?: number | null;
+          provider?: string | null;
+          provider_id?: string | null;
+          image_url?: string | null;
+          external_url?: string | null;
           created_at?: string;
         };
         Relationships: [];
