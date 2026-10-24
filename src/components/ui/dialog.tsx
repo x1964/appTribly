@@ -58,11 +58,14 @@ export function DialogCloseButton({
   onClick,
   label = "Close dialog",
   className,
+  iconClassName = "size-4",
   disabled,
 }: {
   onClick: () => void;
   label?: string;
   className?: string;
+  /** The glyph size, for a coloured header where the default 16px reads small. */
+  iconClassName?: string;
   disabled?: boolean;
 }) {
   return (
@@ -76,7 +79,7 @@ export function DialogCloseButton({
         className,
       )}
     >
-      <X aria-hidden="true" className="size-4" />
+      <X aria-hidden="true" className={iconClassName} />
     </button>
   );
 }

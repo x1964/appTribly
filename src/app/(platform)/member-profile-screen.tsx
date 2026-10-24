@@ -27,6 +27,7 @@ import {
   type ProfileStat,
 } from "@/features/profiles/components/profile-card";
 import { getProfileByUsername } from "@/features/profiles/queries";
+import { profileShareQrSvg } from "@/features/profiles/qr";
 import { ShareProfileButton } from "@/features/profiles/components/share-profile-button";
 import { blockMemberAction } from "@/features/safety/actions";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
@@ -36,6 +37,7 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/feedback";
+import { getRequestOrigin } from "@/lib/request-origin";
 import { profileHref } from "@/lib/username";
 import { parsePage } from "@/lib/utils";
 import type { RawSearchParams } from "@/features/discovery/filters";
@@ -112,6 +114,15 @@ export async function MemberProfileScreen({
   ]);
 
   const base = profileHref(profile.username);
+  // The address this profile is shared by: the deployment's own origin and this
+  // member's path. Both are resolved here, where the profile being viewed is
+  // known, so sharing somebody else's page cannot copy the viewer's own address
+  // — and the QR code, the copy button and the share sheet all encode the same
+  // URL. `getRequestOrigin()` is the trusted forwarded host, never the browser's
+  // `location`: in production that is the public origin, and its localhost
+  // fallback only applies when there is no host header at all.
+  const shareUrl = `${await getRequestOrigin()}${base}`;
+  const shareQrSvg = await profileShareQrSvg(shareUrl);
   const tabHref = (tab: ProfileTab) => (tab === "posts" ? base : `${base}?tab=${tab}`);
 
   const tabs: ProfileCardTab[] = [
@@ -242,6 +253,10 @@ export async function MemberProfileScreen({
               <ShareProfileButton
                 username={profile.username}
                 displayName={profile.displayName}
+                avatarUrl={profile.avatarUrl}
+                shareUrl={shareUrl}
+                qrSvg={shareQrSvg}
+                isSelf={profile.isSelf}
               />
               {/*
                 The focus timer used to be a tile in the top bar. It lives here
@@ -261,6 +276,10 @@ export async function MemberProfileScreen({
               <ShareProfileButton
                 username={profile.username}
                 displayName={profile.displayName}
+                avatarUrl={profile.avatarUrl}
+                shareUrl={shareUrl}
+                qrSvg={shareQrSvg}
+                isSelf={profile.isSelf}
               />
               <ConfirmDialog
                 trigger="Block"

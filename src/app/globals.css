@@ -61,6 +61,12 @@
    * further down already switches it off for anyone who asked for less motion.
    */
   --animate-reveal: reveal 0.16s ease-out;
+  /*
+   * The share sheet. The design reference opens it with a fade and a 95% zoom,
+   * which reads as the card arriving from just above the page rather than
+   * appearing on top of it. Same duration as the reference's 200ms.
+   */
+  --animate-sheet-in: sheet-in 0.2s ease-out;
 }
 
 @keyframes reveal {
@@ -71,6 +77,17 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
