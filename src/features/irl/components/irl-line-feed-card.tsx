@@ -65,7 +65,11 @@ export function IrlLineFeedCard(props: Props) {
               <p className="flex items-center gap-1 text-[0.6875rem] font-semibold text-violet-800"><Sparkles aria-hidden="true" className="size-3.5" />{sharedInterests.length} shared {sharedInterests.length === 1 ? "interest" : "interests"}</p>
               <Link href={profileHref(props.line!.username)} className="text-[0.6875rem] text-slate-500 hover:underline">View profile</Link>
             </div>
-            <IrlLineJoinButton memberId={props.line!.memberId} displayName={props.line!.displayName} status={props.line!.friendshipStatus} />
+            {sharedInterests.length > 0 ? (
+              <IrlLineJoinButton memberId={props.line!.memberId} displayName={props.line!.displayName} status={props.line!.friendshipStatus} />
+            ) : (
+              <span className="shrink-0 text-[0.6875rem] font-medium text-slate-400">No shared interests</span>
+            )}
           </div>
         )}
       </div>
