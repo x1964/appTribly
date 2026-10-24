@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { MeetupCard } from "@/features/sessions/components/meetup-card";
 import { MeetupSectionShell } from "@/features/sessions/components/meetup-section-shell";
 import type { MeetupRead } from "@/features/sessions/queries";
@@ -19,18 +20,32 @@ import { Alert } from "@/components/ui/alert";
  * heading, no count, no "See all"/"Hide" and no empty state. The feed has other
  * sections to show; an empty Meetups block would only take their space.
  */
-export function MeetupSection({ result }: { result: MeetupRead }) {
+export function MeetupSection({
+  result,
+  lead,
+}: {
+  result: MeetupRead;
+  /** An optional real viewer-owned card, such as the live IRL line. */
+  lead?: ReactNode;
+}) {
   if (result.failed) {
     return (
       <MeetupSectionShell count={null}>
-        <Alert tone="error" title="We could not load meetups">
-          <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
-        </Alert>
+        <div className="flex flex-col gap-3">
+          {lead ? (
+            <ul role="list" className="-mx-1 flex overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+              <li className="w-[17.5rem] shrink-0 sm:w-[19rem]">{lead}</li>
+            </ul>
+          ) : null}
+          <Alert tone="error" title="We could not load meetups">
+            <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
+          </Alert>
+        </div>
       </MeetupSectionShell>
     );
   }
 
-  if (result.total === 0 || result.items.length === 0) return null;
+  if (!lead && (result.total === 0 || result.items.length === 0)) return null;
 
   return (
     <MeetupSectionShell count={result.total}>
@@ -38,6 +53,7 @@ export function MeetupSection({ result }: { result: MeetupRead }) {
         role="list"
         className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
       >
+        {lead ? <li className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]">{lead}</li> : null}
         {result.items.map((meetup) => (
           <li
             key={meetup.id}
