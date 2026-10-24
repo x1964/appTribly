@@ -10,7 +10,6 @@ import {
   pageTitleFor,
   type ShellUser,
 } from "@/components/layout/navigation";
-import { FocusTimerControl } from "@/features/focus/components/focus-timer";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { cn } from "@/lib/utils";
@@ -20,17 +19,17 @@ import type { ProfileSetupNudge } from "@/features/profiles/rules";
  * The top navbar — the green chrome bar.
  *
  * One bar for every width, with the controls that belong at that width: the
- * brand mark, a quiet context label, the focus timer, the notification bell,
- * an admin shortcut when permitted, and — below `md`, where the sidebar is not
- * on screen — the Messages shortcut and the account menu. That shortcut
- * replaces the compose button the bar used to carry: below `md` neither the
- * rail nor the phone's five-item bottom bar lists Messages, so the bar gives it
- * a door beside the bell.
+ * brand mark, a quiet context label, the notification bell, an admin shortcut
+ * when permitted, and — below `md`, where the sidebar is not on screen — the
+ * Messages shortcut and the account menu. That shortcut replaces the compose
+ * button the bar used to carry: below `md` neither the rail nor the phone's
+ * five-item bottom bar lists Messages, so the bar gives it a door beside the
+ * bell.
  *
  * The bar follows the Feed design reference (`docs/design-references/`) with one
  * deliberate departure: every control at the end is a white tile
- * (`TOPBAR_CONTROL`, `@/components/ui/topbar-control`, shared with the focus
- * timer, the bell and the account menu), but the mark at the start is bare — no
+ * (`TOPBAR_CONTROL`, `@/components/ui/topbar-control`, shared with the bell and
+ * the account menu), but the mark at the start is bare — no
  * plate, no shadow — and larger than those tiles. The mark already carries its
  * own dark ground, so a white plate under it only made the brand read as the
  * first button in a row of buttons; drawn bare it reads as the brand, and the
@@ -109,8 +108,6 @@ export function AppTopNavbarView({
               <span className="hidden text-sm font-medium sm:inline">Admin</span>
             </Link>
           ) : null}
-
-          <FocusTimerControl variant="navbar" />
 
           {user ? (
             <NotificationBell unreadCount={unreadCount} setup={setup} userId={userId} />

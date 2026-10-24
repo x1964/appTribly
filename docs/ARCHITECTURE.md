@@ -1037,6 +1037,9 @@ deployment has to be fixed). They read differently on purpose.
   — so the profile is one object rather than a stack of unrelated cards. The
   legacy `members/[username]/page.tsx` mounts the same screen, which is what keeps
   an older link — and a username that collides with an app route — reachable.
+  The member's own profile action row is also where the focus timer is opened
+  (`features/focus/`): the session is theirs, it keeps running while they browse,
+  and the control only appears on their own profile, never on somebody else's.
   Each
   section is a `ProfileSection` (`components/shared/profile-section.tsx`): an
   uppercase heading with an icon, a count, one optional action and an optional
@@ -1071,8 +1074,8 @@ single configuration.
 | `components/layout/app-top-navbar.tsx` / `app-top-navbar-view.tsx` | Server boundary, then the top bar — including the unread notification count, profile-setup nudge and database-authorized Admin shortcut |
 | `components/layout/mobile-bottom-nav.tsx` / `mobile-bottom-nav-view.tsx` | Server boundary, then the mobile bottom navigation |
 | `components/layout/account-menu.tsx` | The one account menu, shared by the sidebar and the mobile top bar |
-| `components/ui/topbar-control.ts` | `TOPBAR_CONTROL` — the white square tile the bar's four owners (the bar itself, the focus timer, the bell, the account menu) draw their control with |
-| `features/notifications/components/notification-bell.tsx` | The bell and its disclosure; a feature component the top bar owns, exactly as it owns the focus timer |
+| `components/ui/topbar-control.ts` | `TOPBAR_CONTROL` — the white square tile the bar's three owners (the bar itself, the bell, the account menu) draw their control with |
+| `features/notifications/components/notification-bell.tsx` | The bell and its disclosure; a feature component the top bar owns |
 | `components/layout/shell-user.ts` | `server-only`; maps `getViewer()` onto what the shell may show |
 
 `app/(platform)/layout.tsx` is a thin wrapper around `<AppShell>`. The shell does
@@ -1148,15 +1151,17 @@ rendering a one-item strip.
 The rail still carries **navigation and the member, and nothing else**. It used to
 open with a *New post* button and a second focus-timer trigger, and both were
 removed: a rail that also tries to be a toolbar makes the one thing it is for —
-where am I, and where can I go — harder to read. The timer opens from the top bar
-at every width (`features/focus/`), and the composer lives at the top of the feed
-(`COMPOSER_HREF` is `/feed#composer`), which the feed's own write links point at.
-Below `md` the bar's control before the account menu is a **Messages** shortcut,
-not a compose button: Messages is one of the three rail destinations the phone's
-bottom bar leaves out (with Discovery and Communities), and the shortcut keeps the
-inbox a tap away. The composer needs no door of its own because the feed — the
-bottom bar's first destination — opens on it. So writing a post is the feed at
-every width; there is only one posting flow.
+where am I, and where can I go — harder to read. The focus timer is not chrome at
+all: it lives in the action row of the member's own profile, beside *Edit
+profile* (`features/focus/`), so starting a session is something you do to
+yourself rather than a global switch in the frame. The composer lives at the top
+of the feed (`COMPOSER_HREF` is `/feed#composer`), which the feed's own write
+links point at. Below `md` the bar's control before the account menu is a
+**Messages** shortcut, not a compose button: Messages is one of the three rail
+destinations the phone's bottom bar leaves out (with Discovery and Communities),
+and the shortcut keeps the inbox a tap away. The composer needs no door of its
+own because the feed — the bottom bar's first destination — opens on it. So
+writing a post is the feed at every width; there is only one posting flow.
 
 The rail is one continuous list, not a set of headings: the six rows above, then
 the Account row, a hairline, the member's actual communities (up to four, from

@@ -25,43 +25,31 @@ import {
   useFocusPanelOpen,
   useFocusTimer,
 } from "@/features/focus/store";
-import { Button } from "@/components/ui/button";
-import { PANEL_SURFACE, RAIL_PANEL, TOPBAR_PANEL } from "@/components/ui/panel";
-import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
+import { Button, TOUCH_HEIGHT, buttonClasses } from "@/components/ui/button";
+import { PANEL_SURFACE, PROFILE_PANEL } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 /**
  * The focus timer.
  *
- * A disclosure, not an ARIA menu: a trigger plus a small panel. The *state*
- * lives in `@/features/focus/store`, so this component can be mounted twice —
- * once in the top bar, once in the rail — without creating a second timer, and
- * closing the panel never stops the session.
+ * A disclosure, not an ARIA menu: a trigger plus a small panel. The trigger
+ * lives in the member's own profile action row, beside *Edit profile*, rather
+ * than in the chrome.
  *
- * The countdown is painted from the store's clock snapshot, never from a local
- * `setInterval` counter, so backgrounding the tab cannot make it drift.
- */
-
-type TimerVariant = "navbar" | "rail";
-
-/**
- * The two places the panel can be opened from.
+ * The *state* lives in `@/features/focus/store`, so closing the panel never
+ * stops the session: the timer keeps running while the member browses and is
+ * still there when they come back to their profile. The countdown is painted
+ * from the store's clock snapshot, never from a local `setInterval` counter, so
+ * backgrounding the tab cannot make it drift.
  *
- * Both come from `@/components/ui/panel` so the timer and the notification bell
- * — the two panels side by side in the top bar — cannot disagree about where a
- * panel under the bar goes. The timer's own panel is 18rem wide, which is more
- * than a 320px phone has to the left of its trigger, which is why `TOPBAR_PANEL`
- * pins it to the viewport's gutters below `sm` instead.
+ * The panel is 18rem wide, which is more than a 320px phone has to the left of
+ * its trigger, which is why `PROFILE_PANEL` turns it into a sheet above the
+ * bottom navigation below `sm` instead of anchoring it to the button.
  */
-const PANEL_POSITION: Record<TimerVariant, string> = {
-  navbar: TOPBAR_PANEL,
-  rail: RAIL_PANEL,
-};
-
-export function FocusTimerControl({ variant }: { variant: TimerVariant }) {
+export function FocusTimerControl() {
   const timer = useFocusTimer();
   const now = useFocusNow();
-  const open = useFocusPanelOpen(variant);
+  const open = useFocusPanelOpen();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -97,12 +85,17 @@ export function FocusTimerControl({ variant }: { variant: TimerVariant }) {
     };
   }, [open]);
 
+  // The trigger is the panel's only anchor now that it is not persistent chrome:
+  // leaving the profile while the panel is open must not bring it back open on
+  // the next visit. The session itself is untouched.
+  useEffect(() => closeFocusPanel, []);
+
   return (
     <div ref={containerRef} className="relative">
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => (open ? closeFocusPanel() : openFocusPanel(variant))}
+        onClick={() => (open ? closeFocusPanel() : openFocusPanel())}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={
@@ -114,40 +107,28 @@ export function FocusTimerControl({ variant }: { variant: TimerVariant }) {
         }
         title="Focus timer"
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-lg text-xs font-medium transition-colors",
-          variant === "navbar"
-            ? // The bar's own tile, widened: it is the one control up there that
-              // carries a word (or a countdown), so it keeps the tile's material
-              // and drops its square shape rather than inventing a third one.
-              cn(TOPBAR_CONTROL, "h-10 w-auto gap-1.5 px-3")
-            : "h-10 w-full justify-center px-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-          (running || paused) && "bg-brand-50 text-brand-800",
+          buttonClasses("outline", "sm", TOUCH_HEIGHT),
+          "gap-1.5",
+          (running || paused) &&
+            "border-brand-300 bg-brand-50 text-brand-800 hover:border-brand-300 hover:bg-brand-50",
         )}
       >
         {running ? (
-          <Pause aria-hidden="true" className="size-[18px] shrink-0" />
+          <Pause aria-hidden="true" className="size-4 shrink-0" />
         ) : (
-          <Timer aria-hidden="true" className="size-[18px] shrink-0" />
+          <Timer aria-hidden="true" className="size-4 shrink-0" />
         )}
         <span className="tabular-nums">
           {running ? formatClock(left) : paused ? "Paused" : "Focus"}
         </span>
       </button>
 
-      {open ? <FocusPanel id={panelId} variant={variant} onClose={closeFocusPanel} /> : null}
+      {open ? <FocusPanel id={panelId} onClose={closeFocusPanel} /> : null}
     </div>
   );
 }
 
-function FocusPanel({
-  id,
-  variant,
-  onClose,
-}: {
-  id: string;
-  variant: TimerVariant;
-  onClose: () => void;
-}) {
+function FocusPanel({ id, onClose }: { id: string; onClose: () => void }) {
   const timer = useFocusTimer();
   const now = useFocusNow();
   const [customMinutes, setCustomMinutes] = useState(() =>
@@ -169,7 +150,7 @@ function FocusPanel({
       aria-label="Focus timer"
       className={cn(
         PANEL_SURFACE,
-        PANEL_POSITION[variant],
+        PROFILE_PANEL,
         // Scrolls rather than clips when the cap bites on a short screen: every
         // preset and the custom field stay reachable.
         "overflow-y-auto overscroll-contain rounded-xl p-3 shadow-xl sm:w-72",
@@ -316,25 +297,5 @@ function FocusPanel({
         The timer keeps running while you browse, and is not shared with anyone else.
       </p>
     </div>
-  );
-}
-
-/**
- * The composer's shortcut. It opens the single panel the top bar owns rather than
- * mounting a second timer, so there is never more than one session.
- */
-export function FocusTimerShortcut({ onOpen }: { onOpen?: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        onOpen?.();
-        openFocusPanel("navbar");
-      }}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-    >
-      <Timer aria-hidden="true" className="size-4" />
-      Focus
-    </button>
   );
 }

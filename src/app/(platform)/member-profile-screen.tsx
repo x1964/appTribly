@@ -16,6 +16,7 @@ import { AssessmentProfileSection } from "@/features/assessment/components/asses
 import { getAssessmentOverview } from "@/features/assessment/queries";
 import { AuthorPosts } from "@/features/feed/components/author-posts";
 import { countAuthorPosts } from "@/features/feed/queries";
+import { FocusTimerControl } from "@/features/focus/components/focus-timer";
 import { FollowControl } from "@/features/follows/components/follow-control";
 import { FriendControl } from "@/features/friends/components/friend-control";
 import { AboutTab } from "@/features/profiles/components/about-tab";
@@ -237,6 +238,13 @@ export async function MemberProfileScreen({
                 <Pencil aria-hidden="true" className="size-4" />
                 Edit profile
               </ButtonLink>
+              {/*
+                The focus timer used to be a tile in the top bar. It lives here
+                instead: a session belongs to the member and survives leaving
+                this page, and their own profile is where they go to look after
+                themselves.
+              */}
+              <FocusTimerControl />
               {!viewer.profile?.onboarding_completed_at ? (
                 <ButtonLink href="/onboarding" size="sm" className={TOUCH_HEIGHT}>
                   Finish setup

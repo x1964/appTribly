@@ -57,12 +57,12 @@ function loadState(): TimerState {
 
 let state: TimerState = loadState();
 let interval: ReturnType<typeof setInterval> | null = null;
-type FocusPanelOwner = "navbar" | "rail";
 
-// The timer state is shared, but its popover is not. Rendering one global
-// "open" panel in both the navbar and sidebar made each copy treat clicks in
-// the other copy as an outside click and immediately close it.
-let panelOwner: FocusPanelOwner | null = null;
+// The timer state is shared; the popover only exists where its trigger does.
+// One boolean is enough because there is exactly one trigger — the focus control
+// on the member's own profile — and closing the panel here can never stop the
+// session itself.
+let panelOpen = false;
 
 /**
  * The clock reading the last repaint used.
@@ -246,9 +246,8 @@ export function setFocusMode(mode: FocusMode) {
 /* ---------------------------------------------------------------------------
  * The panel's open/closed state
  *
- * Shared through the same store because two different triggers (the header and
- * the rail) open the one panel, and a panel rendered by a third component must
- * not be a second timer.
+ * One boolean is enough now that the control has a single home. The timer state
+ * above is independent: moving this flag never starts or stops a session.
  * ------------------------------------------------------------------------ */
 
 const panelSubscribers = new Set<() => void>();
@@ -258,24 +257,24 @@ function subscribePanel(subscriber: () => void): () => void {
   return () => panelSubscribers.delete(subscriber);
 }
 
-function setPanel(owner: FocusPanelOwner | null) {
-  if (panelOwner === owner) return;
-  panelOwner = owner;
+function setPanel(open: boolean) {
+  if (panelOpen === open) return;
+  panelOpen = open;
   for (const subscriber of panelSubscribers) subscriber();
 }
 
-export function openFocusPanel(owner: FocusPanelOwner) {
-  setPanel(owner);
+export function openFocusPanel() {
+  setPanel(true);
 }
 
 export function closeFocusPanel() {
-  setPanel(null);
+  setPanel(false);
 }
 
-export function useFocusPanelOpen(owner: FocusPanelOwner): boolean {
+export function useFocusPanelOpen(): boolean {
   return useSyncExternalStore(
     subscribePanel,
-    () => panelOwner === owner,
+    () => panelOpen,
     () => false,
   );
 }

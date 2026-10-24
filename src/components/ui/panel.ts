@@ -1,16 +1,16 @@
 /**
  * Where the shell's anchored panels sit.
  *
- * Every panel in the chrome hangs off a trigger: the notification bell, the
- * focus timer and the account menu all draw a box under their own button. Until
- * this module existed each one positioned itself *only* against that trigger —
- * `absolute end-0 top-full` plus a fixed width — which is wrong on a phone for a
- * reason that is easy to miss: the navbar's right cluster is **not** at the
- * right edge of the screen. Below `md` the messages button and the account menu
- * sit to the right of the bell and the focus timer, so a panel anchored to the
- * bell's right edge and 22rem wide runs off the *left* of a 320px viewport, and
- * a 18rem timer panel runs off it on any phone. The trigger simply does not have
- * the room its panel needs.
+ * Every panel hangs off a trigger: the notification bell and the account menu
+ * draw a box under their own button in the top bar, and the focus timer draws one
+ * under its trigger in the member's own profile action row. Until this module
+ * existed each one positioned itself *only* against that trigger — `absolute
+ * end-0 top-full` plus a fixed width — which is wrong on a phone for a reason
+ * that is easy to miss: the navbar's right cluster is **not** at the right edge
+ * of the screen. Below `md` the messages button and the account menu sit to the
+ * right of the bell, so a panel anchored to the bell's right edge and 22rem wide
+ * runs off the *left* of a 320px viewport, and a 18rem timer panel runs off it on
+ * any phone. The trigger simply does not have the room its panel needs.
  *
  * So the placement is decided by the anchor, not by the trigger:
  *
@@ -19,8 +19,11 @@
  *     whatever the trigger's offset happens to be, and it is capped so it can
  *     never grow past the bottom bar. From `sm` up there is room beside the
  *     cluster again and it becomes a real dropdown anchored to its trigger.
- *   * `RAIL_PANEL` — the focus timer opens from the fixed rail, where the room
- *     exists, so it stays anchored.
+ *   * `PROFILE_PANEL` — for a trigger that lives inside the page rather than in
+ *     the bar. On a phone it rises from the bottom as a sheet above the bottom
+ *     navigation: the profile's action row sits far below the top bar, so
+ *     pinning the panel under the bar would detach it from the button and cover
+ *     the header it belongs to. From `sm` up it is an ordinary dropdown again.
  *
  * The account menu is the one panel that is not placed here: its row lives inside
  * the sidebar's scrolling column, which would clip an absolutely positioned
@@ -67,8 +70,23 @@ export const TOPBAR_PANEL = [
   "md:max-h-[calc(100dvh-var(--shell-topbar-height)-3rem)]",
 ].join(" ");
 
-/** The focus timer, opened from the account rail. `md` and up only. */
-export const RAIL_PANEL = "absolute bottom-0 start-full ms-2";
+/**
+ * A panel opened from a control inside the page, not in the bar.
+ *
+ * On a phone it is a sheet resting above the bottom navigation, spanning the
+ * viewport's gutters like `TOPBAR_PANEL`; from `sm` up it anchors under its
+ * trigger like any dropdown. The height cap leaves the top bar, the bottom
+ * navigation and the panel's own gutters on screen, so the preset list and the
+ * custom field scroll inside the panel instead of pushing it off the display.
+ */
+export const PROFILE_PANEL = [
+  "fixed inset-x-3",
+  "bottom-[calc(var(--shell-bottom-nav-height)+var(--shell-safe-bottom)+0.75rem)]",
+  TOPBAR_PANEL_MAX_HEIGHT,
+  "sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:bottom-auto sm:mt-2",
+  "sm:max-h-[calc(100dvh-var(--shell-topbar-height)-var(--shell-bottom-nav-height)-3rem)]",
+  "md:max-h-[calc(100dvh-var(--shell-topbar-height)-3rem)]",
+].join(" ");
 
 /**
  * The scrolling body of a panel: rows inside a capped panel scroll, and the
