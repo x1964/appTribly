@@ -23,12 +23,16 @@ export function ForgotPasswordForm() {
         type="email"
         label="Email"
         autoComplete="email"
+        inputMode="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        autoFocus
         required
         placeholder="you@example.com"
         error={state.fieldErrors?.email}
       />
 
-      <SubmitButton pendingLabel="Sending…" className="w-full">
+      <SubmitButton pendingLabel="Sending…" size="lg" className="mt-1 w-full">
         Send reset link
       </SubmitButton>
     </form>

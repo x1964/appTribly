@@ -56,11 +56,14 @@ export function Logo({
   href = "/",
   size = "md",
   wordmarkClassName,
+  accentClassName = "text-brand-700",
   className,
 }: {
   href?: string;
   size?: "sm" | "md" | "lg";
   wordmarkClassName?: string;
+  /** The full stop after the name. Override it on a dark surface. */
+  accentClassName?: string;
   className?: string;
 }) {
   const { mark, sizes, text } = LOGO_SIZES[size];
@@ -83,7 +86,7 @@ export function Logo({
       />
       <span className={cn(text, wordmarkClassName)}>
         {APP_NAME}
-        <span className="text-brand-700">.</span>
+        <span className={accentClassName}>.</span>
       </span>
     </Link>
   );

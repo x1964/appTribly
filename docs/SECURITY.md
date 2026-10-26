@@ -929,6 +929,22 @@ reworded at any time.
   the returned code for a session and only accepts same-origin relative
   destinations (see `loginPathFor` / `safeNextPath`), which closes the usual open
   redirect hole.
+* **A refused sign-in does not describe the account.** Supabase distinguishes a
+  wrong password ("Invalid login credentials") from an address that exists but was
+  never confirmed ("Email not confirmed"), and rendering that distinction would
+  turn the form into an account-existence oracle. `signInFailureMessage()` collapses
+  both into one sentence that still tells an unconfirmed member what to do. The
+  form keeps the typed address and never the password.
+* **Password attempts are throttled before they reach Supabase.** `signInAction`
+  counts two best-effort windows in `src/lib/rate-limit.ts` — per caller (20 in 10
+  minutes, which blunts credential stuffing from one host) and per caller +
+  address (8 in 5 minutes) — and a successful sign-in clears the latter. The
+  password reset request is limited as well (5 per caller in 10 minutes, 3 per
+  address in 15), because it spends the project's mail quota. These counters are
+  per server instance and reset with the process, so they are friction, not a
+  boundary: Supabase Auth applies its own limits underneath, and an edge/WAF limit
+  is the real control on a multi-instance deployment. The page never says how many
+  attempts remain, because that would be a promise this code cannot keep.
 * **Google sign-in is the same session, reached a different way.** The flow is
   PKCE and server-side: `signInWithGoogleAction` asks Supabase for the authorize
   URL (`skipBrowserRedirect`), the code verifier is written into the cookie jar by

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/features/auth/components/auth-card";
@@ -10,6 +11,11 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { isSafeInternalPath } from "@/lib/redirects";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to Tribly to reach people and communities who share your interests.",
+};
 
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -39,7 +45,7 @@ async function LoginScreen({ searchParams }: { searchParams: SearchParams }) {
       footer={
         <>
           New to Tribly?{" "}
-          <Link href="/sign-up" className="font-medium text-brand-800 underline">
+          <Link href="/sign-up" className="font-medium text-brand-800 underline underline-offset-2">
             Create an account
           </Link>
         </>

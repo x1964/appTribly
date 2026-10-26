@@ -567,6 +567,14 @@ export type ActionState = {
   message?: string;
   /** Field-level errors keyed by the form field name. */
   fieldErrors?: Record<string, string>;
+  /**
+   * Values the form should keep after a failed submission, keyed by field name.
+   *
+   * React resets an uncontrolled form once its action resolves, so a rejected
+   * sign-in would otherwise clear the address the member just typed. Only
+   * non-secret input belongs here — never a password.
+   */
+  values?: Record<string, string>;
 };
 
 export const IDLE_ACTION_STATE: ActionState = { status: "idle" };

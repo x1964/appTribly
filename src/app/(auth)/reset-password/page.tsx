@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { AuthFormFallback } from "@/features/auth/components/auth-form-fallback";
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
 import { getViewerUserId } from "@/features/auth/queries";
+
+export const metadata: Metadata = {
+  title: "Choose a new password",
+  description: "Set a new password for your Tribly account.",
+};
 
 export default function ResetPasswordPage() {
   return (

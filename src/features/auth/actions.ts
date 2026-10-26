@@ -11,7 +11,7 @@ import {
   successState,
   toUserMessage,
 } from "@/lib/errors";
-import { allowAttempt } from "@/lib/rate-limit";
+import { allowAttempt, clearAttempts } from "@/lib/rate-limit";
 import { safeRedirectPath, isSafeInternalPath } from "@/lib/redirects";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -25,7 +25,15 @@ import {
   signUpSchema,
 } from "@/features/auth/schemas";
 import { askUsernameAvailability } from "@/features/auth/queries";
-import { authErrorMessage, oauthErrorMessage, GOOGLE_START_FAILED, type UsernameAvailability } from "@/features/auth/rules";
+import {
+  authErrorMessage,
+  oauthErrorMessage,
+  GOOGLE_START_FAILED,
+  RESET_THROTTLED,
+  SIGN_IN_THROTTLED,
+  signInFailureMessage,
+  type UsernameAvailability,
+} from "@/features/auth/rules";
 
 /**
  * Authentication Server Actions.
@@ -187,6 +195,32 @@ export type UsernameCheckState = Exclude<UsernameAvailability, { status: "idle" 
  */
 const USERNAME_CHECK_RULE = { limit: 30, windowMs: 60_000 };
 
+/**
+ * Two counters guard the password form, because they stop different things.
+ *
+ *  * **Per caller** slow down one host trying many addresses (credential
+ *    stuffing). One address cannot exhaust another member's budget, because the
+ *    account counter is keyed by caller too.
+ *  * **Per caller + address** slows a single account being guessed at, which is
+ *    the case a member actually feels.
+ *
+ * Both are best-effort and per instance (see `@/lib/rate-limit`); Supabase Auth
+ * applies its own limits underneath, and this is friction in front of them, not a
+ * replacement. The window is short enough that a member who forgot which of three
+ * passwords they used is only annoyed for a moment, and a successful sign-in
+ * clears it.
+ */
+const SIGN_IN_PER_CALLER_RULE = { limit: 20, windowMs: 10 * 60_000 };
+const SIGN_IN_PER_ACCOUNT_RULE = { limit: 8, windowMs: 5 * 60_000 };
+
+/**
+ * The reset form sends mail, so its budget is tighter than sign-in's and keyed by
+ * address as well as caller: the address limit protects the project's SMTP quota
+ * from being spent on one inbox, the caller limit protects it from one host.
+ */
+const RESET_PER_CALLER_RULE = { limit: 5, windowMs: 10 * 60_000 };
+const RESET_PER_ADDRESS_RULE = { limit: 3, windowMs: 15 * 60_000 };
+
 /** Best effort caller identity; `x-forwarded-for` is a hint, not a proof. */
 async function callerKey(): Promise<string> {
   const store = await headers();
@@ -299,33 +333,61 @@ export async function signInAction(
 ): Promise<ActionState> {
   if (!isSupabaseConfigured()) return notConfigured(_previous);
 
+  // The address exactly as typed, so a rejected attempt does not clear the field
+  // (React resets an uncontrolled form when its action resolves).
+  const typedEmail = formValue(formData, "email");
+
+  /**
+   * Every failure keeps the address and nothing else: React resets the form, and
+   * a member should not have to retype their email after a typo in the password.
+   * The password is deliberately not echoed back.
+   */
+  const failure = (state: ActionState): ActionState => ({
+    ...state,
+    values: { email: typedEmail },
+  });
+
   const parsed = signInSchema.safeParse({
-    email: formValue(formData, "email"),
+    email: typedEmail,
     password: formValue(formData, "password"),
   });
 
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) return failure(invalid(parsed.error));
+
+  const { email, password } = parsed.data;
+
+  // Counted after validation, so a malformed submission cannot spend a real
+  // member's budget, and before Supabase, so a wrong password costs an attempt.
+  const caller = await callerKey();
+  const accountKey = `sign-in:${caller}:${email}`;
+
+  if (
+    !allowAttempt(`sign-in-caller:${caller}`, SIGN_IN_PER_CALLER_RULE) ||
+    !allowAttempt(accountKey, SIGN_IN_PER_ACCOUNT_RULE)
+  ) {
+    return failure(errorState(SIGN_IN_THROTTLED));
+  }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     logAuthFailure("sign-in", error);
 
-    if (/invalid login credentials/i.test(error.message)) {
-      return errorState("Email or password is incorrect.");
-    }
-    if (/email not confirmed/i.test(error.message)) {
-      return errorState(
-        "Your email address has not been confirmed yet. Open the confirmation link we emailed you.",
-      );
-    }
+    // A wrong password and an unconfirmed address get the same sentence: telling
+    // them apart would let anyone check which addresses have accounts.
+    const rejected = signInFailureMessage(error);
+    if (rejected) return failure(errorState(rejected));
 
     const explained = authErrorMessage(error);
-    if (explained) return errorState(explained);
+    if (explained) return failure(errorState(explained));
 
-    return errorState(toUserMessage(error, "We could not sign you in."));
+    return failure(errorState(toUserMessage(error, "We could not sign you in.")));
   }
+
+  // Getting in proves the password was right; the failures before it should not
+  // linger for the rest of the window.
+  clearAttempts(accountKey);
 
   revalidatePath("/", "layout");
   redirect(safeRedirectPath(formValue(formData, "next")));
@@ -342,6 +404,14 @@ export async function forgotPasswordAction(
   });
 
   if (!parsed.success) return invalid(parsed.error);
+
+  const caller = await callerKey();
+  if (
+    !allowAttempt(`reset-caller:${caller}`, RESET_PER_CALLER_RULE) ||
+    !allowAttempt(`reset-address:${parsed.data.email}`, RESET_PER_ADDRESS_RULE)
+  ) {
+    return errorState(RESET_THROTTLED);
+  }
 
   const origin = await getRequestOrigin();
   const supabase = await createSupabaseServerClient();

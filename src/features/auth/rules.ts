@@ -157,6 +157,56 @@ export function authErrorMessage(
 }
 
 /* ---------------------------------------------------------------------------
+ * Sign-in rejections
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The one sentence a refused sign-in gets, whatever the reason was.
+ *
+ * Supabase distinguishes "no such password" from "this address has not been
+ * confirmed yet", and repeating that distinction tells an anonymous visitor
+ * which addresses have accounts. So both collapse into this message: it is true
+ * either way, and it names the fix a member with an unconfirmed address needs
+ * without confirming that the address is registered.
+ */
+export const SIGN_IN_REJECTED =
+  "Email or password is incorrect. If you have not opened the confirmation email yet, open it first — or use “Forgot your password?” to get a new link.";
+
+/**
+ * Said when this deployment has seen too many attempts for a caller or an
+ * account. Deliberately says "wait" rather than how many attempts remain: the
+ * counter is best-effort and per instance, so a precise number would be a
+ * promise this code cannot keep.
+ */
+export const SIGN_IN_THROTTLED =
+  "Too many sign-in attempts just now. Wait a few minutes, then try again.";
+
+/** The same, for the password reset form (it sends mail, so the limit is tighter). */
+export const RESET_THROTTLED =
+  "Too many reset requests just now. Wait a few minutes, then try again.";
+
+/**
+ * Turns a credential-shaped Supabase failure into {@link SIGN_IN_REJECTED}, and
+ * returns null for everything else so the caller can use a more specific
+ * message (an expired project key, a project-level rate limit).
+ *
+ * Matching is on the service's prose because Supabase reports these two cases
+ * with the same generic wording and no distinct code in older API versions; the
+ * stored `code` is checked first where it exists.
+ */
+export function signInFailureMessage(error: AuthFailure): string | null {
+  if (error.code === "invalid_credentials" || error.code === "email_not_confirmed") {
+    return SIGN_IN_REJECTED;
+  }
+
+  if (/invalid login credentials|email not confirmed|invalid_grant/i.test(error.message ?? "")) {
+    return SIGN_IN_REJECTED;
+  }
+
+  return null;
+}
+
+/* ---------------------------------------------------------------------------
  * Google sign-in (OAuth)
  * ------------------------------------------------------------------------ */
 

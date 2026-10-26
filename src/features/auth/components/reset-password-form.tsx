@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { resetPasswordAction } from "@/features/auth/actions";
 import { Alert } from "@/components/ui/alert";
-import { TextField } from "@/components/ui/form";
+import { PasswordField } from "@/features/auth/components/password-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { IDLE_ACTION_STATE } from "@/types/domain";
 
@@ -14,10 +14,9 @@ export function ResetPasswordForm() {
     <form action={formAction} className="flex flex-col gap-4">
       {state.status === "error" && state.message ? <Alert tone="error">{state.message}</Alert> : null}
 
-      <TextField
+      <PasswordField
         id="password"
         name="password"
-        type="password"
         label="New password"
         autoComplete="new-password"
         required
@@ -25,17 +24,16 @@ export function ResetPasswordForm() {
         error={state.fieldErrors?.password}
       />
 
-      <TextField
+      <PasswordField
         id="confirmPassword"
         name="confirmPassword"
-        type="password"
         label="Confirm new password"
         autoComplete="new-password"
         required
         error={state.fieldErrors?.confirmPassword}
       />
 
-      <SubmitButton pendingLabel="Updating…" className="w-full">
+      <SubmitButton pendingLabel="Updating…" size="lg" className="mt-1 w-full">
         Update password
       </SubmitButton>
     </form>

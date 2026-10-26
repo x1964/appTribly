@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { allowAttempt, resetRateLimits } from "@/lib/rate-limit";
+import { allowAttempt, clearAttempts, resetRateLimits } from "@/lib/rate-limit";
 
 const RULE = { limit: 3, windowMs: 1_000 };
 
@@ -38,5 +38,29 @@ describe("allowAttempt", () => {
     allowAttempt("caller-e", RULE, 0);
     resetRateLimits();
     expect(allowAttempt("caller-e", RULE, 0)).toBe(true);
+  });
+});
+
+describe("clearAttempts", () => {
+  it("frees one key without touching the others", () => {
+    allowAttempt("account-a", RULE, 0);
+    allowAttempt("account-a", RULE, 0);
+    allowAttempt("account-a", RULE, 0);
+    allowAttempt("account-b", RULE, 0);
+    allowAttempt("account-b", RULE, 0);
+    allowAttempt("account-b", RULE, 0);
+
+    expect(allowAttempt("account-a", RULE, 0)).toBe(false);
+
+    // A correct password clears that account's failures only.
+    clearAttempts("account-a");
+
+    expect(allowAttempt("account-a", RULE, 0)).toBe(true);
+    expect(allowAttempt("account-b", RULE, 0)).toBe(false);
+  });
+
+  it("is safe to call for a key that was never used", () => {
+    expect(() => clearAttempts("never-seen")).not.toThrow();
+    expect(allowAttempt("never-seen", RULE, 0)).toBe(true);
   });
 });

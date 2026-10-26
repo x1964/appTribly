@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { signUpAction } from "@/features/auth/actions";
 import { UsernameField } from "@/features/auth/components/username-field";
 import { Alert } from "@/components/ui/alert";
+import { PasswordField } from "@/features/auth/components/password-field";
 import { TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { IDLE_ACTION_STATE } from "@/types/domain";
@@ -58,10 +59,9 @@ export function SignUpForm() {
         error={state.fieldErrors?.email}
       />
 
-      <TextField
+      <PasswordField
         id="password"
         name="password"
-        type="password"
         label="Password"
         autoComplete="new-password"
         required
@@ -69,17 +69,16 @@ export function SignUpForm() {
         error={state.fieldErrors?.password}
       />
 
-      <TextField
+      <PasswordField
         id="confirmPassword"
         name="confirmPassword"
-        type="password"
         label="Confirm password"
         autoComplete="new-password"
         required
         error={state.fieldErrors?.confirmPassword}
       />
 
-      <SubmitButton pendingLabel="Creating your account…" className="w-full">
+      <SubmitButton pendingLabel="Creating your account…" size="lg" className="mt-1 w-full">
         Create account
       </SubmitButton>
 

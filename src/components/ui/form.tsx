@@ -28,6 +28,7 @@ export function Field({
   hint,
   error,
   required,
+  action,
   children,
   className,
 }: {
@@ -36,6 +37,8 @@ export function Field({
   hint?: ReactNode;
   error?: string;
   required?: boolean;
+  /** A quiet control beside the label, such as “Forgot your password?”. */
+  action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -44,15 +47,18 @@ export function Field({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={htmlFor} className="text-sm font-medium text-slate-800">
-        {label}
-        {required ? (
-          <span className="ml-1 text-brand-700" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-        {required ? <span className="sr-only"> (required)</span> : null}
-      </label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={htmlFor} className="text-sm font-medium text-slate-800">
+          {label}
+          {required ? (
+            <span className="ml-1 text-brand-700" aria-hidden="true">
+              *
+            </span>
+          ) : null}
+          {required ? <span className="sr-only"> (required)</span> : null}
+        </label>
+        {action ? <span className="shrink-0 text-xs">{action}</span> : null}
+      </div>
 
       {children}
 
