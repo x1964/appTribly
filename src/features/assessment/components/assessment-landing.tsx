@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -143,10 +144,10 @@ function StartCard() {
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <form action={startAssessmentAction}>
-            <Button type="submit">
+            <SubmitButton pendingLabel="Starting…">
               Start the assessment
               <ArrowRight aria-hidden="true" className="size-4" />
-            </Button>
+            </SubmitButton>
           </form>
           <ButtonLink href="/feed" variant="ghost">
             Not now
@@ -214,10 +215,10 @@ function DraftCard({
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <form action={startAssessmentAction}>
-            <Button type="submit">
+            <SubmitButton pendingLabel="Opening…">
               Continue assessment
               <ArrowRight aria-hidden="true" className="size-4" />
-            </Button>
+            </SubmitButton>
           </form>
           <ButtonLink href="/feed" variant="ghost">
             Not now
@@ -267,10 +268,10 @@ function CompletedCard({ attempt }: { attempt: AssessmentAttemptView }) {
           </ButtonLink>
 
           <form action={editAssessmentAnswersAction}>
-            <Button type="submit" variant="outline">
+            <SubmitButton variant="outline" pendingLabel="Opening…">
               <Pencil aria-hidden="true" className="size-4" />
               Edit answers
-            </Button>
+            </SubmitButton>
           </form>
 
           <ConfirmDialog

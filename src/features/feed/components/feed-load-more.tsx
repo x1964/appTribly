@@ -1,7 +1,7 @@
 "use client";
 
 import { buttonClasses } from "@/components/ui/button";
-import { LoadingToast } from "@/components/ui/loading-toast";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import type { FeedLoadMorePhase } from "@/features/feed/pagination";
 import type { FeedTab } from "@/types/domain";
 
@@ -72,7 +72,6 @@ export function FeedLoadMore({
               onLoadMore();
             }}
           >
-            {phase === "loading" ? <LoadingToast /> : null}
             {fallback.tab !== "global" ? (
               <input type="hidden" name="tab" value={fallback.tab} />
             ) : null}
@@ -89,7 +88,10 @@ export function FeedLoadMore({
               )}
             >
               {phase === "loading" ? (
-                <>Loading...</>
+                <>
+                  <TriblySpinner size="sm" />
+                  Loading…
+                </>
               ) : (
                 <span className="cursor-pointer">
                   {phase === "error" ? "Try again" : "Load more"}

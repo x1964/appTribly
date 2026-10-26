@@ -3,7 +3,7 @@
 import { useActionState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
-import { LoadingToast } from "@/components/ui/loading-toast";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 
 /**
@@ -56,7 +56,7 @@ export function GameActionButton({
       >
         {pending ? (
           <>
-            <LoadingToast />
+            <TriblySpinner size="sm" />
             {pendingLabel ?? "Working…"}
           </>
         ) : (

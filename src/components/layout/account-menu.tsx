@@ -5,7 +5,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Handshake,
-  LogOut,
   MessageCircle,
   MessageSquarePlus,
   ShieldCheck,
@@ -16,6 +15,8 @@ import {
 import { signOutAction } from "@/features/auth/actions";
 import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import { Avatar } from "@/components/ui/avatar";
+import { InstallAppButton } from "@/components/layout/install-app-button";
+import { SignOutButton } from "@/components/layout/sign-out-button";
 import { PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
 import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { useSidebar } from "@/components/layout/sidebar-provider";
@@ -210,11 +211,14 @@ export function AccountMenu({
         </>
       ) : null}
 
+      {/*
+        Rendered only when the browser has actually offered an install prompt
+        (see `install-app-button.tsx`), so there is no row to press twice.
+      */}
+      <InstallAppButton className={ITEM_CLASS} />
+
       <form action={signOutAction} className="mt-1 border-t border-slate-100 pt-1">
-        <button type="submit" className={ITEM_CLASS}>
-          <LogOut aria-hidden="true" className="size-4 shrink-0" />
-          Sign out
-        </button>
+        <SignOutButton className={ITEM_CLASS} />
       </form>
     </>
   );

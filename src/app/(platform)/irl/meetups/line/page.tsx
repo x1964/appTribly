@@ -22,6 +22,7 @@ import { IRL_LINE_REFRESH_SECONDS } from "@/lib/constants";
 import { Avatar } from "@/components/ui/avatar";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Skeleton } from "@/components/ui/feedback";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { profileHref } from "@/lib/username";
 
 /**
@@ -83,12 +84,14 @@ async function IrlLineScreen() {
       backLabel="Back to meetups"
       action={
         <form action={leaveIrlLineAction}>
-          <button
-            type="submit"
-            className="rounded-full px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+          <SubmitButton
+            variant="ghost"
+            size="sm"
+            pendingLabel="Leaving…"
+            className="text-red-600 hover:bg-red-50"
           >
             Leave the line
-          </button>
+          </SubmitButton>
         </form>
       }
       title="You're in line"

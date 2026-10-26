@@ -10,6 +10,7 @@ import {
 } from "@/features/irl/actions";
 import { irlCityHref, irlCityStepHref } from "@/features/irl/filters";
 import { buttonClasses, Button } from "@/components/ui/button";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { DIALOG_PANEL, DIALOG_SHEET, DialogCloseButton } from "@/components/ui/dialog";
 import { PRODUCT_ERRORS } from "@/lib/notices";
 import { cn } from "@/lib/utils";
@@ -223,9 +224,14 @@ export function IrlLocationPrompt({
           type="button"
           onClick={locate}
           disabled={pending}
+          aria-busy={pending}
           className={buttonClasses("primary", "md", "h-11 w-full rounded-full")}
         >
-          <LocateFixed aria-hidden="true" className="size-4" />
+          {pending ? (
+            <TriblySpinner size="sm" />
+          ) : (
+            <LocateFixed aria-hidden="true" className="size-4" />
+          )}
           {pending ? "Finding your location…" : "Use my current location"}
         </button>
 
@@ -269,9 +275,14 @@ export function UseMyLocationButton() {
         variant="outline"
         onClick={locate}
         disabled={pending}
+        aria-busy={pending}
         className="h-11 w-full rounded-full"
       >
-        <LocateFixed aria-hidden="true" className="size-4" />
+        {pending ? (
+          <TriblySpinner size="sm" />
+        ) : (
+          <LocateFixed aria-hidden="true" className="size-4" />
+        )}
         {pending ? "Finding your location…" : "Use my current location"}
       </Button>
       <p className="mt-2 text-center text-xs leading-relaxed text-slate-500">
@@ -315,9 +326,14 @@ export function IrlLocationChooser() {
           type="button"
           onClick={locate}
           disabled={pending}
+          aria-busy={pending}
           className={buttonClasses("primary", "md", "h-11 w-full rounded-full")}
         >
-          <LocateFixed aria-hidden="true" className="size-4" />
+          {pending ? (
+            <TriblySpinner size="sm" />
+          ) : (
+            <LocateFixed aria-hidden="true" className="size-4" />
+          )}
           {pending ? "Finding your location…" : "Use my current location"}
         </button>
 

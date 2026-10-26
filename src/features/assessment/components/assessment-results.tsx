@@ -11,7 +11,8 @@ import {
   Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import {
   Card,
   CardContent,
@@ -327,10 +328,10 @@ export function AssessmentResults({
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <form action={editAssessmentAnswersAction}>
-              <Button type="submit" variant="outline">
+              <SubmitButton variant="outline" pendingLabel="Opening…">
                 <Pencil aria-hidden="true" className="size-4" />
                 Edit answers
-              </Button>
+              </SubmitButton>
             </form>
 
             <ConfirmDialog

@@ -6,7 +6,8 @@ import { AssessmentWizard } from "@/features/assessment/components/assessment-wi
 import { firstIncompleteStepIndex } from "@/features/assessment/rules";
 import { startAssessmentAction } from "@/features/assessment/actions";
 import { Alert } from "@/components/ui/alert";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
 
@@ -54,7 +55,7 @@ async function QuestionsScreen() {
               <ButtonLink href="/assessment">Open your assessment</ButtonLink>
             ) : (
               <form action={startAssessmentAction}>
-                <Button type="submit">Start the assessment</Button>
+                <SubmitButton pendingLabel="Starting…">Start the assessment</SubmitButton>
               </form>
             )
           }

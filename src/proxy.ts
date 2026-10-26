@@ -126,7 +126,13 @@ export const config = {
     /*
      * Everything except Next.js internals, the image optimizer and static
      * metadata/asset files.
+     *
+     * `webmanifest` and `html` matter beyond speed: `isProductPath()` treats
+     * every single-segment address as a member profile, so an unsigned
+     * browser asking for `/manifest.webmanifest` (or a static HTML file such as
+     * the Google site-verification page) would have been answered with a login
+     * redirect instead of the file.
      */
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?|webmanifest|html)$).*)",
   ],
 };

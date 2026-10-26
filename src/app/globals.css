@@ -236,3 +236,20 @@ body {
 .prose-tribly p:last-child {
   margin-bottom: 0;
 }
+
+/*
+ * Installed-app presentation.
+ *
+ * A standalone window has no address bar, so the page owns the whole viewport:
+ * a downward drag on Android would otherwise pull the browser's refresh gesture
+ * into a screen that is meant to feel native, and the grey tap flash belongs to
+ * a document, not an app. The mobile bottom bar already folds in
+ * `env(safe-area-inset-bottom)`, so the home indicator never covers it.
+ */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}

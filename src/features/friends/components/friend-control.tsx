@@ -13,6 +13,7 @@ import {
 } from "@/features/friends/rules";
 import { Alert } from "@/components/ui/alert";
 import { buttonClasses, TOUCH_HEIGHT } from "@/components/ui/button";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 import type { FriendshipIntent, FriendshipStatus } from "@/lib/constants";
 
@@ -65,6 +66,10 @@ export function FriendControl({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Which button in the row is waiting. One row can offer two intents (accept
+  // and decline), so the ring belongs on the one that was pressed rather than
+  // on both.
+  const [pendingIntent, setPendingIntent] = useState<FriendshipIntent | null>(null);
 
   const actions = friendActions(current, displayName, isSelf);
   const note = variant === "full" ? relationshipNote(current, displayName) : null;
@@ -73,26 +78,28 @@ export function FriendControl({
   function run(intent: FriendshipIntent) {
     setError(null);
     setNotice(null);
+    setPendingIntent(intent);
 
     startTransition(async () => {
-      const result = await setFriendshipAction({ userId, intent });
+      try {
+        const result = await setFriendshipAction({ userId, intent });
 
-      // Adopt whatever the database says, on success *and* on failure: a refused
-      // action can still have left the relationship exactly as it was, and a
-      // screen that guessed otherwise would be showing a state that is not true.
-      if (result.friendshipStatus) setCurrent(result.friendshipStatus);
-      if (typeof result.friendCount === "number") setCount(result.friendCount);
+        // Adopt whatever the database says, on success *and* on failure: a refused
+        // action can still have left the relationship exactly as it was, and a
+        // screen that guessed otherwise would be showing a state that is not true.
+        if (result.friendshipStatus) setCurrent(result.friendshipStatus);
+        if (typeof result.friendCount === "number") setCount(result.friendCount);
 
-      if (result.status === "error") {
-        setError(result.message ?? "We could not do that. Please try again.");
-        return;
+        if (result.status === "error") {
+          setError(result.message ?? "We could not do that. Please try again.");
+        } else if (result.friendshipStatus) {
+          setNotice(friendActionResultMessage(intent, result.friendshipStatus, displayName));
+        }
+
+        if (refreshAfterChange) router.refresh();
+      } finally {
+        setPendingIntent(null);
       }
-
-      if (result.friendshipStatus) {
-        setNotice(friendActionResultMessage(intent, result.friendshipStatus, displayName));
-      }
-
-      if (refreshAfterChange) router.refresh();
     });
   }
 
@@ -129,19 +136,26 @@ export function FriendControl({
               type="button"
               onClick={() => run(action.intent)}
               disabled={pending}
+              aria-busy={pendingIntent === action.intent}
               aria-describedby={`${hintId}-${action.intent}`}
               className={cn(
                 buttonClasses(action.tone, "sm", TOUCH_HEIGHT),
                 variant === "full" && "w-full sm:w-auto",
               )}
             >
-              {action.intent === "request" ? (
-                <UserRoundPlus aria-hidden="true" className="size-4" />
-              ) : null}
-              {action.intent === "accept" ? <Check aria-hidden="true" className="size-4" /> : null}
-              {action.intent === "decline" ? <X aria-hidden="true" className="size-4" /> : null}
-              {action.intent === "cancel" ? <Undo2 aria-hidden="true" className="size-4" /> : null}
-              {action.intent === "remove" ? <UserMinus aria-hidden="true" className="size-4" /> : null}
+              {pendingIntent === action.intent ? (
+                <TriblySpinner size="sm" />
+              ) : (
+                <>
+                  {action.intent === "request" ? (
+                    <UserRoundPlus aria-hidden="true" className="size-4" />
+                  ) : null}
+                  {action.intent === "accept" ? <Check aria-hidden="true" className="size-4" /> : null}
+                  {action.intent === "decline" ? <X aria-hidden="true" className="size-4" /> : null}
+                  {action.intent === "cancel" ? <Undo2 aria-hidden="true" className="size-4" /> : null}
+                  {action.intent === "remove" ? <UserMinus aria-hidden="true" className="size-4" /> : null}
+                </>
+              )}
               {action.label}
             </button>
             {/*

@@ -10,7 +10,8 @@ import {
 import { ProfileSection } from "@/components/shared/profile-section";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   editAssessmentAnswersAction,
@@ -136,10 +137,10 @@ function DraftAssessment({ overview }: { overview: AssessmentOverview }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <form action={startAssessmentAction}>
-          <Button type="submit" size="sm">
+          <SubmitButton size="sm" pendingLabel="Opening…">
             Continue assessment
             <ArrowRight aria-hidden="true" className="size-4" />
-          </Button>
+          </SubmitButton>
         </form>
       </div>
     </div>
@@ -221,10 +222,10 @@ function CompletedAssessment({ overview }: { overview: AssessmentOverview }) {
         </ButtonLink>
 
         <form action={editAssessmentAnswersAction}>
-          <Button type="submit" variant="outline" size="sm">
+          <SubmitButton variant="outline" size="sm" pendingLabel="Opening…">
             <Pencil aria-hidden="true" className="size-3.5" />
             Edit answers
-          </Button>
+          </SubmitButton>
         </form>
 
         <ConfirmDialog

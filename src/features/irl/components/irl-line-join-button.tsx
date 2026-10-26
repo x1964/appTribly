@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { UserRoundPlus, Check, Hourglass } from "lucide-react";
 import { setFriendshipAction } from "@/features/friends/actions";
 import { buttonClasses } from "@/components/ui/button";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import type { FriendshipStatus } from "@/lib/constants";
 
 export function IrlLineJoinButton({
@@ -37,11 +38,16 @@ export function IrlLineJoinButton({
     <button
       type="button"
       disabled={pending}
+      aria-busy={pending}
       onClick={join}
       aria-label={`Connect with ${displayName} to join the plan`}
       className={buttonClasses("primary", "sm", "shrink-0 px-3 text-[0.6875rem]")}
     >
-      <UserRoundPlus aria-hidden="true" className="size-3.5" />
+      {pending ? (
+        <TriblySpinner size="xs" />
+      ) : (
+        <UserRoundPlus aria-hidden="true" className="size-3.5" />
+      )}
       {pending ? "Joining…" : current === "pending_incoming" ? "Join back" : "Join plan"}
     </button>
   );

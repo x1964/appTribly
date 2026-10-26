@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { LocalDateTime } from "@/components/shared/local-date-time";
-import { LoadingToast } from "@/components/ui/loading-toast";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { PANEL_SCROLL, PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
 import {
   notificationAction,
@@ -85,7 +85,6 @@ export function NotificationPanel({
 
   return (
     <>
-      {loading || markingAll ? <LoadingToast /> : null}
       <div
         id={id}
         ref={panelRef}
@@ -118,8 +117,10 @@ export function NotificationPanel({
                 type="button"
                 onClick={onMarkAll}
                 disabled={markingAll}
-                className="rounded-md px-1.5 py-1 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800 disabled:cursor-wait disabled:opacity-60"
+                aria-busy={markingAll}
+                className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800 disabled:cursor-wait disabled:opacity-60"
               >
+                {markingAll ? <TriblySpinner size="xs" /> : null}
                 {markingAll ? "Marking…" : "Mark all as read"}
               </button>
             ) : null}

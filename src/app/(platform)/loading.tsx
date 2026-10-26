@@ -3,10 +3,10 @@ import { TriblyLoader } from "@/components/ui/tribly-loader";
 /**
  * Route-level fallback for every product screen.
  *
- * The page's own `<Suspense>` boundary draws the matching skeleton as soon as
- * its payload arrives; this fills the shell while that payload is still in
- * flight. It is deliberately a calm section state rather than a guessed card
- * grid, so a slow departure does not flash a layout the destination never had.
+ * A page's own `<Suspense>` boundary draws its matching skeleton as soon as its
+ * payload arrives; this fills the shell while that payload is still in flight.
+ * It is deliberately a calm section state rather than a guessed card grid, so a
+ * slow departure does not flash a layout the destination never had.
  */
 export default function PlatformLoading() {
   return (

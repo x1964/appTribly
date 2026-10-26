@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "sonner";
@@ -27,7 +27,28 @@ const manrope = Manrope({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // Only code (a migration name in a notice, an ICS snippet) uses the mono
+  // family. Preloading it would put a second font file ahead of the first paint
+  // on every page for something most screens never show, so it is fetched on
+  // the first element that asks for it instead.
+  preload: false,
 });
+
+/**
+ * The viewport of the installed experience.
+ *
+ * `viewportFit: "cover"` is what lets a standalone window paint under the
+ * device notch and home indicator; `globals.css` then pads the shell with
+ * `env(safe-area-inset-*)` so nothing important sits there. `themeColor` is the
+ * chrome green, matching the manifest, so Android's status bar and the app's
+ * top bar read as one surface.
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#00c950",
+};
 
 export const metadata: Metadata = {
   // Every page carries the product name and nothing else. There is no title
@@ -42,6 +63,25 @@ export const metadata: Metadata = {
   // English/LTR only in this version; Arabic and RTL are an explicitly deferred
   // feature rather than a half-finished one (see docs/PRODUCT_SPEC.md).
   other: { "content-language": "en" },
+  /*
+   * The home-screen experience on iOS. `capable` makes "Add to Home Screen"
+   * open the site without Safari's chrome; the title under the icon is the
+   * product name, and the status bar keeps the default readable treatment
+   * rather than the translucent one, which would put white text over a white
+   * marketing header.
+   */
+  appleWebApp: {
+    capable: true,
+    title: APP_NAME,
+    statusBarStyle: "default",
+  },
+  // Phone numbers, addresses and email addresses in member-written text are
+  // content, not controls; iOS should not turn them into tappable links.
+  formatDetection: {
+    telephone: false,
+    address: false,
+    email: false,
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -59,7 +99,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
-        <Toaster position="bottom-right" theme="light" />
+        {/*
+          * Toasts sit above the phone's bottom navigation instead of under it.
+          * `mobileOffset` is the phone gutter: the bar is 60px plus the device
+          * safe area, so 84px clears both. On a pointer device the default
+          * 24px corner gutter is already right.
+          */}
+        <Toaster
+          position="bottom-right"
+          theme="light"
+          offset={{ bottom: 24, right: 24 }}
+          mobileOffset={{ bottom: 84, right: 12 }}
+          toastOptions={{
+            className: "rounded-xl border border-slate-200 shadow-lg",
+          }}
+        />
         {/*
           * Vercel Web Analytics, once for the whole application.
           *

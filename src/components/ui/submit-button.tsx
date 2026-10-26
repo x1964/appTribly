@@ -21,6 +21,7 @@ export function SubmitButton({
   disabled,
   name,
   value,
+  ariaPressed,
 }: {
   children: React.ReactNode;
   pendingLabel?: string;
@@ -32,6 +33,8 @@ export function SubmitButton({
   /** Enables forms with more than one deliberate submit outcome. */
   name?: string;
   value?: string;
+  /** For a submit control that toggles a state, such as Interested. */
+  ariaPressed?: boolean;
 }) {
   const { pending } = useFormStatus();
 
@@ -41,9 +44,11 @@ export function SubmitButton({
       variant={variant}
       size={size}
       disabled={pending || disabled}
+      aria-busy={pending}
       className={className}
       name={name}
       value={value}
+      aria-pressed={ariaPressed}
     >
       {pending ? (
         <>
@@ -78,6 +83,7 @@ export function SubmitIconButton({
       variant={variant}
       size={size}
       disabled={pending}
+      aria-busy={pending}
       className={className}
       aria-label={label}
     >

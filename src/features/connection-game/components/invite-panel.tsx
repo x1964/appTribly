@@ -12,7 +12,7 @@ import { CONNECTION_GAME_SEARCH_MIN } from "@/lib/constants";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { LoadingToast } from "@/components/ui/loading-toast";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
 
 /**
  * Host-only member search, drawn inside the waiting room.
@@ -110,7 +110,6 @@ export function ConnectionGameInvitePanel({
 
   return (
     <section className="rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_32px_-26px_rgba(15,23,42,0.4)] ring-1 ring-slate-900/5">
-      {searching || invitingId ? <LoadingToast /> : null}
       <div className="flex items-start gap-3">
         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-800">
           <UserPlus aria-hidden="true" className="size-5" />
@@ -145,8 +144,15 @@ export function ConnectionGameInvitePanel({
               onChange={(event) => changeQuery(event.currentTarget.value)}
               placeholder="Search by name or @username"
               autoComplete="off"
-              className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pe-3 ps-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:text-sm"
+              aria-busy={searching}
+              className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pe-9 ps-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:text-sm"
             />
+            {searching ? (
+              <TriblySpinner
+                size="sm"
+                className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-brand-700"
+              />
+            ) : null}
           </div>
 
           <p aria-live="polite" className="mt-2 min-h-4 text-xs text-slate-500">
@@ -205,10 +211,13 @@ export function ConnectionGameInvitePanel({
                         size="sm"
                         variant="outline"
                         disabled={busy || invitingId !== null}
+                        aria-busy={busy}
                         onClick={() => void invite(candidate)}
                         aria-label={`Invite ${candidate.displayName}`}
                       >
-                        {busy ? null : (
+                        {busy ? (
+                          <TriblySpinner size="xs" />
+                        ) : (
                           <UserPlus aria-hidden="true" className="size-3.5" />
                         )}
                         {busy ? "Inviting…" : "Invite"}
