@@ -1,10 +1,10 @@
 import {
   CalendarDays,
   Compass,
+  Handshake,
   House,
   MapPin,
   MessageCircle,
-  Share2,
   UserRound,
   Users,
   type LucideIcon,
@@ -210,7 +210,10 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       id: "friends",
       label: "Connections",
       href: CONNECTIONS_HREF,
-      icon: Share2,
+      // One icon for one destination: the account menu row and the Connections
+      // page header already use the handshake, so the rail and the phone's bar
+      // show the same mark rather than a share arrow that read as "send".
+      icon: Handshake,
       group: "personal",
       match: "prefix",
     });
