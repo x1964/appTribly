@@ -1112,6 +1112,19 @@ as true for the current session. The admin page and its database functions
 enforce authorization independently. The top bar has no site-wide search box;
 searches scoped to a specific feature remain with that feature.
 
+The console is one route with six URL-driven tabs — Overview, Safety, Members,
+Feedback, Warnings and Audit (`features/admin/filters.ts`). The tab, the report
+filter, the feedback filter and the member search live in the query string, so
+every panel is linkable. Reads come from `security definer` functions only:
+`admin_overview_metrics()`, `admin_report_queue()`, `admin_directory()`,
+`admin_warning_log()`, `admin_feedback_inbox()` and `admin_action_log()` (0041).
+Every write — resolving a report, verifying a profile, warning a member,
+closing a feedback note — appends a row to `admin_actions` in the same
+transaction, and `admin_actions` has no member policies: the trail is written
+and read by definer functions alone. A deployment that has not applied 0041
+still gets a working console from the 0026/0027 read models; counts it cannot
+measure stay absent rather than becoming zero.
+
 The desktop rail is the design reference's full list, in this order:
 
 | id | Label | Route | What it really is |

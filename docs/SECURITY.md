@@ -108,6 +108,13 @@ Four deliberate omissions are worth calling out:
   profile view exposes only a boolean derived from that timestamp; the
   timestamp is not editable profile data. Platform-admin membership itself
   remains operator-granted by `0026`.
+* **The admin audit trail is write-once.** Migration `0041` adds
+  `admin_actions`, enabled with RLS and with every privilege revoked from `anon`
+  and `authenticated`: there is no member policy at all, so only the definer
+  functions (`admin_set_report_status`, `admin_issue_member_warning`,
+  `admin_set_profile_verification`, `admin_set_feedback_reviewed`) can append an
+  entry, and only `admin_action_log()` can read one back. There is no update or
+  delete path in the application, so history cannot be edited from the console.
 * **No UPDATE policy on `tribe_memberships`.** Role and status changes cannot be
   written directly, so a member can never promote themselves to moderator. They go
   through `set_tribe_member_role()` / `approve_tribe_membership()` /

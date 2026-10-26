@@ -25,6 +25,36 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      admin_actions: {
+        Row: {
+          id: string;
+          actor_id: string;
+          action: string;
+          target_type: string;
+          target_label: string | null;
+          detail: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_id: string;
+          action: string;
+          target_type: string;
+          target_label?: string | null;
+          detail?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          actor_id?: string;
+          action?: string;
+          target_type?: string;
+          target_label?: string | null;
+          detail?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       assessment_attempts: {
         Row: {
           id: string;
@@ -721,18 +751,24 @@ export type Database = {
           author_id: string;
           body: string;
           created_at: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
         };
         Insert: {
           id?: string;
           author_id: string;
           body: string;
           created_at?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
         };
         Update: {
           id?: string;
           author_id?: string;
           body?: string;
           created_at?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
         };
         Relationships: [];
       };
@@ -1571,6 +1607,106 @@ export type Database = {
       };
       admin_set_report_status: {
         Args: { p_report: string; p_status: string };
+        Returns: undefined;
+      };
+      admin_overview_metrics: {
+        Args: Record<string, never>;
+        Returns: {
+          member_count: number;
+          new_member_count_7d: number;
+          new_member_count_30d: number;
+          community_count: number;
+          upcoming_event_count: number;
+          upcoming_event_count_7d: number;
+          post_count_7d: number;
+          open_report_count: number;
+          oldest_open_report_at: string | null;
+          feedback_count: number;
+          unreviewed_feedback_count: number;
+          unacknowledged_warning_count: number;
+          verified_profile_count: number;
+        }[];
+      };
+      admin_report_status_counts: {
+        Args: Record<string, never>;
+        Returns: {
+          open_count: number;
+          reviewed_count: number;
+          dismissed_count: number;
+        }[];
+      };
+      admin_report_queue: {
+        Args: { p_status?: string | null };
+        Returns: {
+          id: string;
+          reporter_username: string;
+          reporter_display_name: string;
+          subject_type: string;
+          subject_id: string;
+          subject_label: string | null;
+          subject_username: string | null;
+          subject_slug: string | null;
+          reason: string;
+          details: string | null;
+          status: string;
+          created_at: string;
+          reviewed_at: string | null;
+        }[];
+      };
+      admin_directory: {
+        Args: { p_query: string };
+        Returns: {
+          profile_id: string;
+          username: string;
+          display_name: string;
+          is_verified: boolean;
+          is_admin: boolean;
+          city: string | null;
+          joined_at: string;
+          post_count: number;
+          warning_count: number;
+          open_report_count: number;
+        }[];
+      };
+      admin_warning_log: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          recipient_username: string;
+          recipient_display_name: string;
+          issued_by_username: string;
+          issued_by_display_name: string;
+          message: string;
+          created_at: string;
+          acknowledged_at: string | null;
+        }[];
+      };
+      admin_action_log: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          actor_username: string;
+          actor_display_name: string;
+          action: string;
+          target_type: string;
+          target_label: string | null;
+          detail: string | null;
+          created_at: string;
+        }[];
+      };
+      admin_feedback_inbox: {
+        Args: { p_filter?: string };
+        Returns: {
+          id: string;
+          author_username: string;
+          author_display_name: string;
+          body: string;
+          created_at: string;
+          reviewed_at: string | null;
+        }[];
+      };
+      admin_set_feedback_reviewed: {
+        Args: { p_feedback: string; p_reviewed: boolean };
         Returns: undefined;
       };
       advance_connection_game: {

@@ -20,6 +20,10 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   PROFILE_VERIFICATION_INVALID: "Choose whether to approve or remove verification.",
   PROFILE_VERIFICATION_ADMIN_ONLY: "Only a platform administrator can change verification.",
   PROFILE_SEARCH_INVALID: "Search with 2 to 80 characters.",
+  // Admin console (0041)
+  FEEDBACK_NOT_FOUND: "That feedback note is no longer available.",
+  FEEDBACK_REVIEW_INVALID: "Choose whether to close or reopen the note.",
+  FEEDBACK_FILTER_INVALID: "That is not a valid feedback filter. Refresh and try again.",
   // Profile favourites (0013)
   FAVORITE_KIND_UNKNOWN: "That is not one of the lists Tribly has. Refresh and try again.",
   FAVORITES_INVALID: "One of those entries is empty. Give every one a title.",

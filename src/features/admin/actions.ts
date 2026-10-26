@@ -93,3 +93,38 @@ export async function setAdminProfileVerificationAction(
   revalidatePath("/admin");
   return successState(verified === "true" ? "Profile verified." : "Verification removed.");
 }
+
+/**
+ * Closes or reopens one feedback note.
+ *
+ * The review timestamp and the reviewer are written by the definer function from
+ * `auth.uid()`, never sent by the browser; the audit entry is appended in the
+ * same transaction.
+ */
+export async function setAdminFeedbackReviewedAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+
+  const feedbackId = formData.get("feedbackId");
+  const reviewed = formData.get("reviewed");
+  if (typeof feedbackId !== "string" || !/^[0-9a-f-]{36}$/i.test(feedbackId)) {
+    return errorState("That feedback note is no longer available.");
+  }
+  if (reviewed !== "true" && reviewed !== "false") {
+    return errorState("Choose whether to close or reopen the note.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_set_feedback_reviewed", {
+    p_feedback: feedbackId,
+    p_reviewed: reviewed === "true",
+  });
+  if (error) return errorState(toUserMessage(error, "We could not update that feedback note."));
+
+  revalidatePath("/admin");
+  return successState(reviewed === "true" ? "Feedback closed." : "Feedback reopened.");
+}

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { requireViewer } from "@/features/auth/queries";
 import { AdminConsole, AdminUnavailable } from "@/features/admin/components/admin-console";
+import { parseAdminFilters } from "@/features/admin/filters";
 import { getAdminConsole } from "@/features/admin/queries";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Skeleton } from "@/components/ui/feedback";
@@ -28,22 +29,32 @@ async function AdminScreen({
   if (viewer.status === "setup-required") return <SetupNotice area="Admin console" />;
 
   const params = await searchParams;
-  const rawMember = Array.isArray(params.member) ? params.member[0] : params.member;
-  const memberQuery = typeof rawMember === "string" ? rawMember.trim().slice(0, 81) : "";
+  const filters = parseAdminFilters(params);
 
-  const consoleData = await getAdminConsole(memberQuery);
+  const consoleData = await getAdminConsole(
+    filters.status,
+    filters.feedback,
+    filters.memberQuery,
+  );
   if (consoleData.status !== "authorized") return <AdminUnavailable reason={consoleData.status} />;
-  return <AdminConsole {...consoleData} memberQuery={memberQuery} />;
+  return <AdminConsole {...consoleData} filters={filters} />;
 }
 
 function AdminFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <Skeleton className="h-40 w-full rounded-2xl" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-24 w-full rounded-xl" />)}
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
+      <Skeleton className="h-36 w-full rounded-2xl" />
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="h-10 w-24 rounded-lg" />
+        ))}
       </div>
-      <Skeleton className="h-96 w-full rounded-xl" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 8 }, (_, index) => (
+          <Skeleton key={index} className="h-24 w-full rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-80 w-full rounded-xl" />
     </div>
   );
 }
