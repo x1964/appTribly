@@ -62,11 +62,12 @@ export function AdminFeedbackInbox({
   filters,
   feedback,
   metrics,
-  upgradeRequired,
+  compatibility,
 }: AdminData & { filters: AdminFilters }) {
   const unreviewed =
     metrics.unreviewedFeedbackCount ?? feedback.filter((item) => item.reviewedAt === null).length;
   const reviewed = Math.max(metrics.feedbackCount - unreviewed, 0);
+  const limited = compatibility !== null;
 
   return (
     <Card>
@@ -87,10 +88,11 @@ export function AdminFeedbackInbox({
           </span>
         </div>
 
-        {upgradeRequired ? (
+        {limited ? (
           <Alert tone="info">
-            Apply 0041 to close and reopen feedback notes. The notes below are
-            readable now; their review state does not exist on this database yet.
+            Closing and reopening a note needs the upgraded console. The notes
+            below are readable now; their review state is not available on this
+            database yet.
           </Alert>
         ) : (
           <ul aria-label="Filter feedback" className="flex flex-wrap items-center gap-1.5">
@@ -162,7 +164,7 @@ export function AdminFeedbackInbox({
                 <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.body}</p>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  {!upgradeRequired ? (
+                  {!limited ? (
                     <FeedbackActions feedbackId={item.id} reviewed={item.reviewedAt !== null} />
                   ) : null}
                   {item.reviewedAt ? (

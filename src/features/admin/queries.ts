@@ -4,7 +4,11 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
-import type { AdminFeedbackFilter, AdminReportFilter } from "@/features/admin/rules";
+import {
+  classifyAdminRpcError,
+  type AdminFeedbackFilter,
+  type AdminReportFilter,
+} from "@/features/admin/rules";
 
 /**
  * Platform-admin reads.
@@ -17,11 +21,15 @@ import type { AdminFeedbackFilter, AdminReportFilter } from "@/features/admin/ru
  * log, a feedback inbox and an audit trail. A deployment that has not applied
  * 0041 yet must still have a working console, so this module reads the new
  * functions first and falls back to the 0026/0027 read models when they are
- * missing — with `upgradeRequired: true` and the unavailable numbers left as
- * `null`, never invented as zero.
+ * missing — with `compatibility` naming the reason and the unavailable numbers
+ * left as `null`, never invented as zero.
+ *
+ * The fallback covers two different deployment states (see
+ * `classifyAdminRpcError`): 0041 absent, and 0041 present but missing a table it
+ * reads because an earlier migration was skipped. Treating the second as "not
+ * installed" is what produced the misleading "apply 0026" page on a database
+ * that had every function.
  */
-
-const MISSING_FUNCTION = "PGRST202";
 
 export type AdminMetrics = {
   memberCount: number;
@@ -110,8 +118,16 @@ export type AdminAction = {
 export type AdminConsole =
   | {
       status: "authorized";
-      /** True when 0041 is missing: richer sections show a migration notice. */
-      upgradeRequired: boolean;
+      /**
+       * Set when the full 0041 read models could not be used.
+       *
+       * `migration-missing` means 0041 is not applied. `dependency-missing`
+       * means 0041 *is* applied but a table, column or helper it reads is not —
+       * an earlier migration was skipped, and the console is running on the
+       * 0026 read models until that is repaired. Both are deployment states, not
+       * permission states; every number still on screen is real.
+       */
+      compatibility: AdminCompatibility | null;
       metrics: AdminMetrics;
       reportCounts: AdminReportCounts;
       reports: AdminReport[];
@@ -123,16 +139,24 @@ export type AdminConsole =
   | { status: "not-authorized" }
   | { status: "unavailable" };
 
+export type AdminCompatibility = "migration-missing" | "dependency-missing";
+
 type RpcError = { code?: string; message?: string } | null;
 
-function isDenied(error: RpcError): boolean {
-  return Boolean(
-    error && (error.code === "42501" || (error.message ?? "").includes("NOT_AUTHORIZED")),
+/**
+ * Logs *why* the console had to downgrade, with the service's own text. The
+ * screen gets a migration-level explanation; the exact object name belongs in
+ * the server log, not on a page any signed-in member can open.
+ */
+function logCompatibility(failure: AdminCompatibility, error: RpcError): void {
+  if (failure === "migration-missing") {
+    console.error("[admin] 0041 read models are not installed:", error?.message);
+    return;
+  }
+  console.error(
+    "[admin] a 0041 read model needs a migration that is not applied:",
+    error?.message,
   );
-}
-
-function isMissingFunction(error: RpcError): boolean {
-  return error?.code === MISSING_FUNCTION;
 }
 
 /** Reads only the caller's admin flag; sensitive console reads stay separate. */
@@ -160,9 +184,21 @@ export const getAdminConsole = cache(
   ): Promise<AdminConsole> => {
     const supabase = await createSupabaseServerClient();
     const overview = await supabase.rpc("admin_overview_metrics");
+    const overviewFailure = classifyAdminRpcError(overview.error);
 
-    if (isDenied(overview.error)) return { status: "not-authorized" };
-    if (isMissingFunction(overview.error)) return readClassicConsole(supabase, reportFilter, memberQuery);
+    if (overviewFailure === "denied") return { status: "not-authorized" };
+    if (overviewFailure === "missing-function" || overviewFailure === "missing-dependency") {
+      logCompatibility(
+        overviewFailure === "missing-function" ? "migration-missing" : "dependency-missing",
+        overview.error,
+      );
+      return readClassicConsole(
+        supabase,
+        reportFilter,
+        memberQuery,
+        overviewFailure === "missing-function" ? "migration-missing" : "dependency-missing",
+      );
+    }
     if (overview.error) {
       console.error("[admin] overview metrics failed:", overview.error.message);
       return { status: "unavailable" };
@@ -190,12 +226,21 @@ export const getAdminConsole = cache(
       actionLog.error,
       inbox.error,
     ];
+    const failures = errors.map(classifyAdminRpcError);
 
-    if (errors.some(isDenied)) return { status: "not-authorized" };
-    if (errors.some(isMissingFunction)) {
-      // A partially applied upgrade is possible; the classic console is still
-      // truthful, and the notice names the migration.
-      return readClassicConsole(supabase, reportFilter, memberQuery);
+    if (failures.some((failure) => failure === "denied")) return { status: "not-authorized" };
+
+    // A dependency failure on any read means the same thing it means on the
+    // overview: the schema is older than the code, so the classic read models
+    // are the truthful source. A partially applied migration is possible.
+    const downgradeIndex = failures.findIndex(
+      (failure) => failure === "missing-function" || failure === "missing-dependency",
+    );
+    if (downgradeIndex !== -1) {
+      const compatibility: AdminCompatibility =
+        failures[downgradeIndex] === "missing-dependency" ? "dependency-missing" : "migration-missing";
+      logCompatibility(compatibility, errors[downgradeIndex] ?? null);
+      return readClassicConsole(supabase, reportFilter, memberQuery, compatibility);
     }
     const failure = errors.find((error) => error !== null);
     if (failure) {
@@ -207,7 +252,7 @@ export const getAdminConsole = cache(
 
     return {
       status: "authorized",
-      upgradeRequired: false,
+      compatibility: null,
       metrics: {
         memberCount: Number(metric.member_count),
         newMembers7d: Number(metric.new_member_count_7d),
@@ -301,6 +346,7 @@ async function readClassicConsole(
   supabase: SupabaseClient<Database>,
   reportFilter: AdminReportFilter,
   memberQuery: string,
+  compatibility: AdminCompatibility,
 ): Promise<AdminConsole> {
   const [metricsResult, reportsResult, feedbackResult, verificationResult, warningsResult] =
     await Promise.all([
@@ -312,25 +358,32 @@ async function readClassicConsole(
     ]);
 
   const core = [metricsResult.error, reportsResult.error, feedbackResult.error];
-  if (core.some(isDenied)) return { status: "not-authorized" };
+  const coreFailures = core.map(classifyAdminRpcError);
+  if (coreFailures.includes("denied")) return { status: "not-authorized" };
 
   const failure = core.find((error) => error !== null);
   const metric = metricsResult.data?.[0];
   if (failure || !metric) {
-    if (failure) console.error("[admin] console read failed:", failure.message);
+    if (failure) console.error("[admin] compatibility console read failed:", failure.message);
     return { status: "unavailable" };
   }
 
-  if (verificationResult.error && !isMissingFunction(verificationResult.error)) {
-    console.error("[admin] profile verification search failed:", verificationResult.error.message);
-  }
-  if (warningsResult.error) {
-    console.error("[admin] member warning log failed:", warningsResult.error.message);
+  // Both of these are optional: 0037 for verification, 0027 for warnings. A
+  // missing *function* is the expected state on an old deployment, so it is not
+  // logged as a fault; a missing dependency is a skipped migration and is.
+  for (const [area, error] of [
+    ["profile verification search", verificationResult.error],
+    ["member warning log", warningsResult.error],
+  ] as const) {
+    const kind = classifyAdminRpcError(error);
+    if (kind && kind !== "missing-function") {
+      console.error(`[admin] ${area} failed:`, error?.message);
+    }
   }
 
   return {
     status: "authorized",
-    upgradeRequired: true,
+    compatibility,
     metrics: {
       memberCount: Number(metric.member_count),
       newMembers7d: null,

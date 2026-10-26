@@ -65,12 +65,12 @@ function ProfileVerificationAction({
 export function AdminMembers({
   filters,
   members,
-  upgradeRequired,
+  compatibility,
 }: AdminData & { filters: AdminFilters }) {
   const query = filters.memberQuery;
   const tooShort = query.length === 1;
   const searching = query.length >= 2;
-  const hasFullDirectory = !upgradeRequired;
+  const hasFullDirectory = compatibility === null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -111,8 +111,8 @@ export function AdminMembers({
 
           {!hasFullDirectory ? (
             <Alert tone="info">
-              Apply 0041 to see joined dates, post and warning counts and open
-              reports per member. Verification below already works.
+              Joined dates, post and warning counts and open reports per member
+              need the upgraded console. Verification below already works.
             </Alert>
           ) : null}
 
@@ -122,7 +122,7 @@ export function AdminMembers({
             <p className="rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-600">
               {searching
                 ? "No matching members were found."
-                : upgradeRequired
+                : compatibility !== null
                   ? "Search for a member to see their verification state."
                   : "No members have joined yet."}
             </p>

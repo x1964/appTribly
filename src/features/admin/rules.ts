@@ -153,6 +153,46 @@ export function openReportAgeLabel(oldestAt: string | null, now: Date = new Date
 }
 
 /**
+ * How a failed admin RPC should be read.
+ *
+ * The four cases need different answers, and the console used to give one for
+ * all of them ("apply 0026"), which is why a database that had every function
+ * was told it had none:
+ *
+ *  * `denied` — the function exists and refused the caller (`42501` /
+ *    `NOT_AUTHORIZED`). The caller is not a platform admin.
+ *  * `missing-function` — PostgREST has no such function (`PGRST202`). The
+ *    migration that creates it has not been applied.
+ *  * `missing-dependency` — the function exists but the table, column or helper
+ *    it reads does not (`42P01`, `42703`, `42883`). An *earlier* migration was
+ *    skipped; the function itself is deployed.
+ *  * `failed` — anything else: a real runtime error, a network failure, a
+ *    project problem. It is logged and surfaced without guessing.
+ *
+ * `42P01` is `undefined_table`, `42703` `undefined_column`, `42883`
+ * `undefined_function` — all three mean "the schema is older than the code".
+ */
+export type AdminRpcFailure =
+  | "denied"
+  | "missing-function"
+  | "missing-dependency"
+  | "failed";
+
+const MISSING_DEPENDENCY_CODES = new Set(["42P01", "42703", "42883"]);
+
+export function classifyAdminRpcError(
+  error: { code?: string; message?: string } | null,
+): AdminRpcFailure | null {
+  if (!error) return null;
+
+  const code = error.code ?? "";
+  if (code === "42501" || (error.message ?? "").includes("NOT_AUTHORIZED")) return "denied";
+  if (code === "PGRST202") return "missing-function";
+  if (MISSING_DEPENDENCY_CODES.has(code)) return "missing-dependency";
+  return "failed";
+}
+
+/**
  * Whether the console needs a second look before the operator can relax.
  *
  * Only counts that are actually known are considered; an unavailable metric

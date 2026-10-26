@@ -51,8 +51,9 @@ export function AdminSafetyQueue({
   filters,
   reports,
   reportCounts,
-  upgradeRequired,
+  compatibility,
 }: AdminData & { filters: AdminFilters }) {
+  const limited = compatibility !== null;
   const counts: Record<string, number | null> = reportCounts
     ? {
         all: reportCounts.open + reportCounts.reviewed + reportCounts.dismissed,
@@ -80,11 +81,11 @@ export function AdminSafetyQueue({
             </span>
           </div>
 
-          {upgradeRequired ? (
+          {limited ? (
             <Alert tone="info">
-              Apply 0041 to filter the queue, resolve each report to the member,
-              community or event it points at, and record who resolved it. The
-              queue below is complete.
+              Filtering the queue, resolving each report to the member, community
+              or event it points at, and recording who resolved it all need the
+              upgraded console. The queue below is complete.
             </Alert>
           ) : (
             <ul aria-label="Filter reports" className="flex flex-wrap items-center gap-1.5">

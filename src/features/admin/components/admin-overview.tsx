@@ -66,8 +66,11 @@ export function AdminOverview({
   reports,
   members,
   feedback,
-  upgradeRequired,
+  compatibility,
 }: AdminData & { filters: AdminFilters }) {
+  // Any compatibility mode means the 0041 overview numbers are missing; the
+  // cause is explained once by the banner above, not repeated in every card.
+  const limited = compatibility !== null;
   const needsAttention = adminNeedsAttention(metrics);
   const oldest = openReportAgeLabel(metrics.oldestOpenReportAt);
   const openReports = reports.filter((report) => report.status === "open").slice(0, 4);
@@ -75,7 +78,7 @@ export function AdminOverview({
   return (
     <div className="flex flex-col gap-5">
       <section aria-label="Platform overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {upgradeRequired ? (
+        {limited ? (
           <StatCard label="Members" value={metrics.memberCount} icon={Users} />
         ) : (
           <StatCard
@@ -185,11 +188,11 @@ export function AdminOverview({
               <div className="rounded-lg border border-dashed border-brand-300 bg-brand-50/60 px-4 py-6 text-center">
                 <ShieldCheck aria-hidden="true" className="mx-auto size-6 text-brand-700" />
                 <p className="mt-2 text-sm font-medium text-brand-900">
-                  {upgradeRequired ? "No open reports." : "The queues are clear."}
+                  {limited ? "No open reports." : "The queues are clear."}
                 </p>
                 <p className="mt-1 text-sm text-brand-800">
-                  {upgradeRequired
-                    ? "Feedback review and warning acknowledgement are measured once 0041 is applied."
+                  {limited
+                    ? "Feedback triage and warning acknowledgement are measured by the upgraded console."
                     : "No open reports, feedback notes or unacknowledged warnings."}
                 </p>
               </div>
@@ -210,8 +213,8 @@ export function AdminOverview({
           <CardContent>
             {members.length === 0 ? (
               <p className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-600">
-                {upgradeRequired
-                  ? "Newest members need the 0041 directory. Search the member list instead."
+                {limited
+                  ? "Newest members need the upgraded member directory. Search the member list instead."
                   : "No members have joined yet."}
               </p>
             ) : (

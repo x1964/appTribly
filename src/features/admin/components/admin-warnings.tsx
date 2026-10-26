@@ -67,9 +67,10 @@ function WarningForm({ defaultUsername }: { defaultUsername: string }) {
 export function AdminWarnings({
   filters,
   warnings,
-  upgradeRequired,
+  compatibility,
 }: AdminData & { filters: AdminFilters }) {
   const waiting = warnings.filter((warning) => warning.acknowledgedAt === null).length;
+  const limited = compatibility !== null;
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,1fr)]">
@@ -88,10 +89,10 @@ export function AdminWarnings({
               {waiting} waiting
             </span>
           </div>
-          {upgradeRequired ? (
+          {limited ? (
             <Alert tone="info">
-              Apply 0041 to record who sent each warning. The recipient list below
-              is complete.
+              Recording who sent each warning needs the upgraded console. The
+              recipient list below is complete.
             </Alert>
           ) : null}
         </CardHeader>

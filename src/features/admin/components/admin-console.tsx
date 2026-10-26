@@ -14,7 +14,10 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { adminHref, type AdminFilters } from "@/features/admin/filters";
 import { ADMIN_TABS, type AdminTab } from "@/features/admin/rules";
-import type { AdminConsole as AdminConsoleData } from "@/features/admin/queries";
+import type {
+  AdminCompatibility,
+  AdminConsole as AdminConsoleData,
+} from "@/features/admin/queries";
 import { AdminOverview } from "@/features/admin/components/admin-overview";
 import { AdminSafetyQueue } from "@/features/admin/components/admin-safety-queue";
 import { AdminMembers } from "@/features/admin/components/admin-members";
@@ -116,7 +119,7 @@ export function AdminConsole({
         </ul>
       </nav>
 
-      {data.upgradeRequired ? <AdminUpgradeNotice /> : null}
+      {data.compatibility ? <AdminUpgradeNotice cause={data.compatibility} /> : null}
 
       {filters.tab === "overview" ? <AdminOverview filters={filters} {...data} /> : null}
       {filters.tab === "safety" ? <AdminSafetyQueue filters={filters} {...data} /> : null}
@@ -129,13 +132,31 @@ export function AdminConsole({
 }
 
 /**
- * Shown when the database still has the 0026 console.
+ * Shown when the console could not use its 0041 read models.
  *
  * The console deliberately does not hide the sections it cannot fill: it says
- * which migration unlocks them and keeps showing the data the deployment can
- * actually produce.
+ * what unlocks them and keeps showing the data the deployment can actually
+ * produce. The two causes are different jobs for the operator — one is "apply
+ * 0041", the other is "0041 is applied and an older migration was skipped" —
+ * and the copy used to conflate them.
  */
-function AdminUpgradeNotice() {
+function AdminUpgradeNotice({ cause }: { cause: AdminCompatibility }) {
+  if (cause === "dependency-missing") {
+    return (
+      <Alert tone="warning" title="This console is running in compatibility mode">
+        <p>
+          The database has the 0041 console functions, but it is missing an object one of them
+          reads, so the richer sections are switched off. An earlier migration was skipped; the
+          server log names the exact object.{" "}
+          <code className="break-all font-mono text-xs">
+            supabase/migrations/0043_admin_console_dependencies.sql
+          </code>{" "}
+          repairs the known gap. Every number still visible below is real.
+        </p>
+      </Alert>
+    );
+  }
+
   return (
     <Alert tone="warning" title="This console is running on the original database">
       <p>
@@ -154,12 +175,12 @@ export function AdminUnavailable({ reason }: { reason: "not-authorized" | "unava
     <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
       <Alert
         tone={isDenied ? "warning" : "error"}
-        title={isDenied ? "Admin access required" : "Admin console is not ready"}
+        title={isDenied ? "Admin access required" : "The admin console could not read its data"}
       >
         <p>
           {isDenied
             ? "Your account does not have platform-admin access. An existing database operator must grant it before this console can reveal any operational data."
-            : "This deployment does not have the admin-console database functions yet. Apply supabase/migrations/0026_platform_admin_console.sql, then grant access to the intended operator."}
+            : "This is a deployment problem, not a permissions problem: a database read the console needs failed for a reason it could not recover from. The server log records the exact error. Check the Supabase project, then re-run the migrations the log points at."}
         </p>
       </Alert>
     </div>

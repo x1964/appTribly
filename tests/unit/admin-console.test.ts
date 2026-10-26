@@ -3,6 +3,7 @@ import { adminHref, parseAdminFilters, DEFAULT_ADMIN_FILTERS } from "@/features/
 import {
   adminActionLabel,
   adminNeedsAttention,
+  classifyAdminRpcError,
   isAdminFeedbackFilter,
   isAdminReportFilter,
   isAdminTab,
@@ -194,5 +195,27 @@ describe("filter guards", () => {
     expect(isAdminReportFilter(null)).toBe(false);
     expect(isAdminFeedbackFilter("unreviewed")).toBe(true);
     expect(isAdminFeedbackFilter("closed")).toBe(false);
+  });
+});
+
+describe("classifyAdminRpcError", () => {
+  it("treats a refusal as a permission answer, not a deployment one", () => {
+    expect(classifyAdminRpcError({ code: "42501", message: "permission denied" })).toBe("denied");
+    expect(classifyAdminRpcError({ message: "NOT_AUTHORIZED" })).toBe("denied");
+  });
+
+  it("separates an absent function from a present one with a missing dependency", () => {
+    expect(classifyAdminRpcError({ code: "PGRST202" })).toBe("missing-function");
+    expect(classifyAdminRpcError({ code: "42P01", message: "undefined_table" })).toBe(
+      "missing-dependency",
+    );
+    expect(classifyAdminRpcError({ code: "42703" })).toBe("missing-dependency");
+    expect(classifyAdminRpcError({ code: "42883" })).toBe("missing-dependency");
+  });
+
+  it("does not hide an unexplained failure behind a migration hint", () => {
+    expect(classifyAdminRpcError({ code: "57014", message: "canceling statement" })).toBe("failed");
+    expect(classifyAdminRpcError({ message: "fetch failed" })).toBe("failed");
+    expect(classifyAdminRpcError(null)).toBeNull();
   });
 });

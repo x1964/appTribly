@@ -15,7 +15,8 @@ type AdminData = Extract<AdminConsole, { status: "authorized" }>;
  * change, so an action cannot exist without its entry. Read-only by design: no
  * control here edits or removes history.
  */
-export function AdminAuditTrail({ actions, upgradeRequired }: AdminData) {
+export function AdminAuditTrail({ actions, compatibility }: AdminData) {
+  const limited = compatibility !== null;
   return (
     <Card>
       <CardHeader>
@@ -27,11 +28,11 @@ export function AdminAuditTrail({ actions, upgradeRequired }: AdminData) {
         </p>
       </CardHeader>
       <CardContent>
-        {upgradeRequired ? (
+        {limited ? (
           <Alert tone="info">
-            Apply 0041 to start recording administrative actions. Nothing is
-            backfilled: the trail begins with the first action after the
-            migration.
+            Administrative actions are recorded by the upgraded console. Nothing
+            is backfilled: the trail begins with the first action after that is
+            available.
           </Alert>
         ) : actions.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center">

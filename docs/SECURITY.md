@@ -115,6 +115,16 @@ Four deliberate omissions are worth calling out:
   `admin_set_profile_verification`, `admin_set_feedback_reviewed`) can append an
   entry, and only `admin_action_log()` can read one back. There is no update or
   delete path in the application, so history cannot be edited from the console.
+* **A missing migration never becomes a permission error.** `classifyAdminRpcError()`
+  separates four outcomes of an admin read: `42501`/`NOT_AUTHORIZED` (the caller
+  is not an admin), `PGRST202` (the function is absent), `42P01`/`42703`/`42883`
+  (the function exists, but a table, column or helper it reads does not) and a
+  genuine failure. The last two only ever fall back to the 0026 read models and
+  log the real cause; neither widens access. `0043` repairs the one gap that
+  produced `42P01` in the field (`public.member_warnings`, created by 0027, which
+  a hosted database can skip) and is idempotent. The console's fallback keeps
+  unavailable numbers `null` rather than printing zero, and the notice names the
+  cause instead of blaming a migration that is already applied.
 * **No UPDATE policy on `tribe_memberships`.** Role and status changes cannot be
   written directly, so a member can never promote themselves to moderator. They go
   through `set_tribe_member_role()` / `approve_tribe_membership()` /
