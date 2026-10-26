@@ -49,17 +49,19 @@ const geistMono = Geist_Mono({
  * fixed bottom bar stay in view rather than being covered by the keyboard — the
  * behaviour an installed app has.
  *
- * `maximumScale: 1` and `userScalable: false` hold the page at its designed
- * size. The product is already laid out for the device width, so a pinch that
- * leaves the page magnified and half off-screen reads as a broken screen rather
- * than a bigger one. This is a product decision, not an accessibility one: it
- * does remove the browser's own zoom, so text stays readable at its stated size
- * instead of relying on the visitor magnifying it. Safari ignores the meta tag,
- * which is why `ZoomGuard` also exists.
+ * `minimumScale` / `maximumScale` / `userScalable` pin the page to one scale.
+ * The product is already laid out for the device width, so a pinch that leaves
+ * the page magnified and half off-screen reads as a broken screen rather than a
+ * bigger one. This is a product decision, not an accessibility one: it does
+ * remove the browser's own zoom, so text stays readable at its stated size
+ * instead of relying on the visitor magnifying it. The tag is the declaration
+ * only — Safari ignores it since iOS 10 and a desktop browser answers Ctrl+wheel
+ * and Ctrl+plus before the page sees them, which is what `ZoomGuard` covers.
  */
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  minimumScale: 1,
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",

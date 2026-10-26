@@ -224,9 +224,10 @@ body {
  * The product is laid out for the device width, so a pinch that leaves the page
  * magnified and half off-screen reads as a broken screen, not a bigger one.
  * `pan-x pan-y` keeps ordinary scrolling and removes the pinch and double-tap
- * gestures at the root, which Chrome on Android honours and which composes with
- * the `manipulation` below rather than replacing it. iOS needs the extra
- * `ZoomGuard` listener, because there the meta tag is ignored.
+ * gestures at the root, which the touch browsers honour and which composes with
+ * the `manipulation` below rather than replacing it. It is the CSS half of the
+ * lock: the meta tag in the root layout and `ZoomGuard` cover the paths a
+ * gesture cannot reach (Safari's pinch events, Ctrl+wheel and Ctrl+plus).
  */
 html,
 body {
