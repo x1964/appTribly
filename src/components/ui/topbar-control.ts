@@ -20,4 +20,4 @@
  * own padding, the messages shortcut its breakpoint.
  */
 export const TOPBAR_CONTROL =
-  "inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-100 hover:text-slate-900";
+  "inline-flex size-10 shrink-0 select-none items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm transition-[background-color,transform] duration-150 hover:bg-slate-100 hover:text-slate-900 active:scale-95";

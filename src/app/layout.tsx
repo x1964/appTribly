@@ -42,11 +42,17 @@ const geistMono = Geist_Mono({
  * `env(safe-area-inset-*)` so nothing important sits there. `themeColor` is the
  * chrome green, matching the manifest, so Android's status bar and the app's
  * top bar read as one surface.
+ *
+ * `interactiveWidget: "resizes-content"` makes the on-screen keyboard resize the
+ * layout instead of only the visual viewport, so a focused composer and the
+ * fixed bottom bar stay in view rather than being covered by the keyboard — the
+ * behaviour an installed app has.
  */
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: "#00c950",
 };
 

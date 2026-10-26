@@ -113,6 +113,14 @@
   --shell-bottom-nav-height: 3.75rem;
   --shell-safe-bottom: env(safe-area-inset-bottom, 0px);
   /*
+   * The top inset only exists in an installed/standalone window (and on a
+   * notched phone in landscape). The top bar pads itself by this much so the
+   * green chrome continues under the status bar instead of starting below a
+   * white strip, and the workspace height subtracts it so a full-height screen
+   * still ends above the bottom navigation.
+   */
+  --shell-safe-top: env(safe-area-inset-top, 0px);
+  /*
    * A full-height workspace inside the shell — Messages, and one circle's
    * Chat tab. The workspace fills the space between the top navbar and the
    * shell's bottom gutter, then scrolls internally, so the page itself never
@@ -121,8 +129,8 @@
    * here rather than left to produce a page-level scrollbar behind the bar.
    */
   --workspace-viewport-height: calc(
-    100dvh - var(--shell-topbar-height) - var(--shell-bottom-nav-height) -
-      var(--shell-safe-bottom) - 1rem
+    100dvh - var(--shell-topbar-height) - var(--shell-safe-top) -
+      var(--shell-bottom-nav-height) - var(--shell-safe-bottom) - 1rem
   );
   /* The readable width of a Feed column, from the design reference. */
   --shell-feed-width: 44rem;
@@ -195,6 +203,60 @@ body {
  */
 .app-topbar :focus-visible {
   outline-color: var(--color-chrome-ink);
+}
+
+/*
+ * Installed-app top edge.
+ *
+ * In a standalone window the page paints under the status bar. Padding the bar
+ * by the device's top inset makes the chrome itself continue behind it — the
+ * bar reads as the app's title bar rather than as a green rectangle floating
+ * below a white notch. The inset is `0px` in an ordinary browser tab, so
+ * nothing changes there.
+ */
+.app-topbar {
+  padding-top: var(--shell-safe-top);
+}
+
+/*
+ * Touch behaviour.
+ *
+ * A tap is an action, not the start of a double-tap zoom: `touch-action:
+ * manipulation` removes the browser's 300 ms wait on links, buttons and form
+ * controls, and the tap highlight is suppressed because every control already
+ * has its own pressed state. This applies in the browser too, so a phone that
+ * has not installed Tribly gets the same immediate response.
+ */
+a,
+button,
+[role="button"],
+summary,
+label,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+a,
+button,
+[role="button"],
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * iOS zooms the whole page when a focused field's text is smaller than 16px,
+ * which looks like the layout suddenly breaking in the middle of typing. The
+ * product's dense form type is fine on a desktop; on a phone the fields keep
+ * their own size but never below the threshold.
+ */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 
 /*

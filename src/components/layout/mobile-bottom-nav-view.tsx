@@ -37,7 +37,7 @@ export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 pb-[var(--shell-safe-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 select-none border-t border-slate-200 bg-white/95 pb-[var(--shell-safe-bottom)] shadow-[0_-8px_24px_-18px_rgb(15_23_42_/_0.45)] backdrop-blur md:hidden"
     >
       <ul className="mx-auto flex w-full max-w-6xl items-stretch">
         {destinations.map((item) => {
@@ -49,17 +49,20 @@ export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-[var(--shell-bottom-nav-height)] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors sm:gap-1 sm:text-[11px]",
+                  "group relative flex h-[var(--shell-bottom-nav-height)] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors sm:gap-1 sm:text-[11px]",
                   active ? "text-brand-800" : "text-slate-500 hover:text-slate-900",
                 )}
               >
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 top-0 mx-auto h-0.5 w-8 rounded-full bg-brand-600"
+                    className="absolute inset-x-0 top-0 mx-auto h-0.5 w-10 rounded-full bg-brand-600"
                   />
                 ) : null}
-                <item.icon aria-hidden="true" className="size-5 shrink-0" />
+                <item.icon
+                  aria-hidden="true"
+                  className="size-5 shrink-0 transition-transform duration-150 group-active:scale-90"
+                />
                 <span className={cn("max-w-full truncate", active && "font-semibold")}>
                   {item.label}
                 </span>

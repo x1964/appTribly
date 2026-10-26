@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopNavbar } from "@/components/layout/app-top-navbar";
+import { InstallPromptListener } from "@/components/layout/install-prompt-listener";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
 import { MemberWarningBanner } from "@/features/admin/components/member-warning-banner";
@@ -38,6 +39,7 @@ import { MemberWarningBanner } from "@/features/admin/components/member-warning-
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
+      <InstallPromptListener />
       <div className="flex min-h-full w-full flex-1">
         <Suspense fallback={<AppSidebarFallback />}>
           <AppSidebar />
