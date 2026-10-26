@@ -3,6 +3,7 @@ import { Logo } from "@/components/layout/logo";
 
 const NAV_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/#matching", label: "Matching" },
   { href: "/#features", label: "Features" },
   { href: "/#scope", label: "What's included" },
 ];

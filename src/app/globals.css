@@ -67,6 +67,20 @@
    * appearing on top of it. Same duration as the reference's 200ms.
    */
   --animate-sheet-in: sheet-in 0.2s ease-out;
+  /*
+   * The marketing page's motion. It describes the product's one idea — two
+   * people's interests intersect — rather than decorating the page: the hero
+   * panel draws the connection, the marquee moves the catalogue, and the
+   * community weights fill in. Every one of them is switched off by the
+   * reduced-motion block further down, and none of them hides content: the
+   * static state of each element is the finished state.
+   */
+  --animate-fade-up: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-float-slow: float-slow 7s ease-in-out infinite;
+  --animate-marquee-left: marquee-left 52s linear infinite;
+  --animate-marquee-right: marquee-right 52s linear infinite;
+  --animate-bar-grow: bar-grow 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-glow: glow 5s ease-in-out infinite;
 }
 
 @keyframes reveal {
@@ -88,6 +102,76 @@
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.4rem);
+  }
+}
+
+/* A dashed line that reads as a signal travelling in one direction. */
+@keyframes dash-move {
+  to {
+    background-position-x: 0.5rem;
+  }
+}
+
+/*
+ * The marquee moves by exactly one copy of its content. Each copy is a
+ * `shrink-0` group carrying its own trailing gap, so `-50%` lands on the second
+ * copy's first chip and the loop has no visible seam.
+ */
+@keyframes marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
@@ -291,6 +375,23 @@ summary {
   .circle-workspace-viewport {
     height: calc(100dvh - var(--shell-topbar-height));
   }
+}
+
+/*
+ * The connector between two people on the marketing hero: a dashed signal that
+ * travels from left to right, declared once here because the gradient stop
+ * positions are easier to read as plain CSS than as an arbitrary Tailwind
+ * value. The element carries its own height.
+ */
+.dash-line {
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-brand-300) 0 4px,
+    transparent 4px 8px
+  );
+  background-size: 8px 2px;
+  animation: dash-move 1s linear infinite;
 }
 
 /* Respect people who ask for less motion. */

@@ -65,6 +65,16 @@ straight to `/feed`.
 
 *Claims no fabricated metrics, testimonials or member counts.*
 
+The page explains the mechanism rather than asserting quality. Its one
+illustration is an **example discovery card** built from the live interest
+catalogue: it names the shared interests the way `sharedInterestExplanation()`
+does, is captioned as an example, and contains no member, photograph, count or
+testimonial. The community section prints the matcher's real weights by
+importing `COMMUNITY_MATCH_WEIGHTS`, so the page cannot claim a scoring rule the
+product does not use. Motion is CSS-only, decorative and reversible: every
+element's static state is its finished state, and the reduced-motion block in
+`globals.css` switches all of it off.
+
 ### 4.2 Authentication
 
 | Capability | Criteria |

@@ -1,17 +1,24 @@
 import type { Metadata } from "next";
 import {
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   Compass,
+  Gamepad2,
   HandHeart,
   Heart,
   Lock,
   MapPin,
   MessagesSquare,
+  ShieldCheck,
   Sparkles,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
+import { CommunityWeights } from "@/components/marketing/community-weights";
+import { InterestMarquee } from "@/components/marketing/interest-marquee";
+import { MatchPanel } from "@/components/marketing/match-panel";
 import {
   APP_DESCRIPTION,
   APP_NAME,
@@ -65,6 +72,24 @@ const STEPS = [
   },
 ];
 
+const TRUST = [
+  {
+    icon: ShieldCheck,
+    title: "No engagement scoring",
+    body: "Nothing is ranked by follower counts or time spent.",
+  },
+  {
+    icon: Lock,
+    title: "You control visibility",
+    body: "Appear in discovery, stay unlisted, or keep your profile private.",
+  },
+  {
+    icon: Sparkles,
+    title: "Every match explained",
+    body: "A suggestion names the interests it was built from.",
+  },
+];
+
 const FEATURES = [
   {
     icon: Compass,
@@ -106,6 +131,26 @@ const FEATURES = [
       "Choose whether you appear in discovery at all",
     ],
   },
+  {
+    icon: UsersRound,
+    title: "A questionnaire that actually matches",
+    body: "Answer a short set of questions about how you like to spend time and Tribly scores communities against your answers — with the reasons shown next to every score.",
+    points: [
+      "Interests, activities and group size — three signals, in the open",
+      "Skipping an optional question removes its weight, not your chances",
+      "Nothing is inferred about you beyond what you chose",
+    ],
+  },
+  {
+    icon: Gamepad2,
+    title: "The Connection Game",
+    body: "A live room of conversation prompts: invite people, answer one round at a time, and reveal the answers together. A short game is often the easiest way to meet somebody properly.",
+    points: [
+      "A room code you can read out loud or scan",
+      "Answers stay hidden until everyone has written one",
+      "Restart the same table with the same people",
+    ],
+  },
 ];
 
 const INCLUDED = [
@@ -113,57 +158,54 @@ const INCLUDED = [
   "An onboarding that starts with what you love, not your job title",
   "Interest-based people discovery with explainable matches",
   "Interest-based communities with ownership, moderation and join requests",
+  "Direct messages, a conversation at a time",
   "Group working sessions with honest capacity limits",
   "Following, connections and notifications",
+  "Cover, poster and channel artwork on your favourite lists",
   "Reporting and blocking",
 ];
 
 const DEFERRED = [
-  "Direct messages between members",
   "Email digests and push notifications",
   "Payments and paid memberships",
-  "Book cover and poster artwork on profiles",
   "Calendar sync and reminders",
   "Native mobile applications",
   "Arabic and right-to-left layouts",
 ];
 
 export default function LandingPage() {
-  const previewInterests = INTEREST_OPTIONS.filter((option) =>
-    [
-      "photography",
-      "reading",
-      "music",
-      "cooking",
-      "hiking",
-      "travel",
-      "gaming",
-      "dancing",
-      "yoga",
-      "painting",
-      "volunteering",
-      "coffee_roasting",
-    ].includes(option.value),
-  );
-
   return (
     <div className="flex flex-col">
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
+      <section className="relative isolate overflow-hidden border-b border-slate-200 bg-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-10rem,rgba(16,185,129,0.12),transparent)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_20%_-10rem,rgba(0,201,80,0.14),transparent)]"
         />
-        <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.35] [mask-image:radial-gradient(45rem_28rem_at_50%_0%,black,transparent)] bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:56px_56px]"
+        />
+
+        <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:py-24">
           <div className="flex flex-col items-start gap-6">
-            <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-5xl">
+            <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-900">
+              <Sparkles aria-hidden="true" className="size-3.5" />
+              Interest-first, not follower-first
+            </p>
+
+            <h1 className="animate-fade-up max-w-2xl text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 [animation-delay:80ms] sm:text-5xl lg:text-6xl">
               {APP_TAGLINE}
             </h1>
-            <p className="max-w-xl text-lg leading-relaxed text-slate-600">{APP_DESCRIPTION}</p>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <p className="animate-fade-up max-w-xl text-lg leading-relaxed text-slate-600 [animation-delay:160ms]">
+              {APP_DESCRIPTION}
+            </p>
+
+            <div className="animate-fade-up flex flex-wrap items-center gap-3 [animation-delay:240ms]">
               <ButtonLink href="/sign-up" size="lg">
                 Create your account
+                <ArrowRight aria-hidden="true" className="size-4" />
               </ButtonLink>
               <ButtonLink href="/login" size="lg" variant="outline">
                 Sign in
@@ -174,36 +216,36 @@ export default function LandingPage() {
               <Lock aria-hidden="true" className="size-4 text-brand-700" />
               Your profile is private until you choose to appear in discovery.
             </p>
-          </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              What people are into
-            </h2>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {previewInterests.map((interest) => (
+            <ul className="mt-2 grid w-full gap-3 sm:grid-cols-3">
+              {TRUST.map((item, index) => (
                 <li
-                  key={interest.value}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700"
+                  key={item.title}
+                  className="animate-fade-up rounded-xl border border-slate-200 bg-white/70 p-3"
+                  style={{ animationDelay: `${320 + index * 90}ms` }}
                 >
-                  <span aria-hidden="true">{interest.emoji}</span>
-                  {interest.label}
+                  <item.icon aria-hidden="true" className="size-4 text-brand-700" />
+                  <p className="mt-1.5 text-xs font-semibold text-slate-900">{item.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{item.body}</p>
                 </li>
               ))}
-              <li className="inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-500">
-                and {INTEREST_OPTIONS.length - previewInterests.length} more
-              </li>
             </ul>
-            <div className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
-              <p className="flex items-start gap-2 text-sm text-slate-600">
-                <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />
-                <span>
-                  {APP_NAME} is built around what people love, not around job titles. There is no
-                  engagement scoring and no ranking of people you cannot check.
-                </span>
-              </p>
-            </div>
           </div>
+
+          <div className="animate-fade-up [animation-delay:200ms]">
+            <MatchPanel />
+          </div>
+        </div>
+      </section>
+
+      {/* The catalogue */}
+      <section aria-label="Interests on Tribly" className="border-b border-slate-200 bg-slate-50/80 py-7">
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+          <p className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {INTEREST_GROUPS.length} groups, {INTEREST_OPTIONS.length} interests — from photography
+            and cooking to chess and volunteering
+          </p>
+          <InterestMarquee />
         </div>
       </section>
 
@@ -218,9 +260,12 @@ export default function LandingPage() {
           {INTEREST_GROUPS.map((group) => (
             <div
               key={group.value}
-              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"
+              className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand-300 hover:bg-brand-50/40"
             >
-              <span aria-hidden="true" className="text-xl">
+              <span
+                aria-hidden="true"
+                className="grid size-10 shrink-0 place-items-center rounded-lg bg-slate-50 text-xl transition-transform duration-150 group-hover:scale-110"
+              >
                 {group.emoji}
               </span>
               <span className="text-sm font-medium text-slate-800">{group.label}</span>
@@ -230,9 +275,10 @@ export default function LandingPage() {
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="border-y border-slate-200 bg-white">
+      <section id="how-it-works" className="scroll-mt-24 border-y border-slate-200 bg-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-800">The path</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
             How {APP_NAME} works
           </h2>
           <p className="mt-2 max-w-2xl text-slate-600">
@@ -241,20 +287,81 @@ export default function LandingPage() {
 
           <ol className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, index) => (
-              <li key={step.title} className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+              <li
+                key={step.title}
+                className="relative rounded-xl border border-slate-200 bg-slate-50 p-5 transition-colors hover:border-brand-200 hover:bg-brand-50/30"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute right-4 top-4 text-3xl font-semibold tabular-nums text-slate-200"
+                >
+                  {index + 1}
+                </span>
                 <div className="flex items-center gap-3">
                   <span className="inline-flex size-9 items-center justify-center rounded-lg bg-brand-500 text-brand-950">
                     <step.icon aria-hidden="true" className="size-5" />
                   </span>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Step {index + 1}
-                  </span>
                 </div>
-                <h3 className="mt-3 text-base font-semibold text-slate-900">{step.title}</h3>
+                <h3 className="mt-3 pr-8 text-base font-semibold text-slate-900">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.body}</p>
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* How the matching works */}
+      <section id="matching" className="mx-auto scroll-mt-24 w-full max-w-6xl px-4 py-16 sm:px-6">
+        <div className="grid gap-10 lg:grid-cols-[1fr_minmax(20rem,0.8fr)] lg:items-start">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-800">
+              Under the hood
+            </p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              The matching is real. So is the reason.
+            </h2>
+            <p className="mt-3 max-w-xl text-slate-600">
+              People are ordered by how many interests they share with you, then by shared goals,
+              then by how recently they joined. That ordering is computed in the database and
+              travels with the card, so the sentence you read is a fact about the two of you — not
+              a claim written by a marketing team.
+            </p>
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Users aria-hidden="true" className="size-4 text-brand-700" />
+                  For people
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  The two interest lists are intersected in the database. Whatever is left is what
+                  the card names.
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <UsersRound aria-hidden="true" className="size-4 text-brand-700" />
+                  For communities
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  A short questionnaire scores each community on three fixed signals, then shows
+                  the reasons it earned.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-xl border border-brand-200 bg-brand-50 p-4">
+              <p className="flex items-start gap-2 text-sm leading-relaxed text-brand-900">
+                <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  There is no hidden model, no personality inference and no popularity ranking.
+                  Anything a member cannot check does not belong in a suggestion.
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <CommunityWeights />
         </div>
       </section>
 
@@ -300,7 +407,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features */}
-      <section id="features" className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
+      <section id="features" className="mx-auto scroll-mt-24 w-full max-w-6xl px-4 py-16 sm:px-6">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
           What you can actually do today
         </h2>
@@ -311,7 +418,10 @@ export default function LandingPage() {
 
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
           {FEATURES.map((feature) => (
-            <article key={feature.title} className="rounded-xl border border-slate-200 bg-white p-5">
+            <article
+              key={feature.title}
+              className="rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-brand-200"
+            >
               <div className="flex items-center gap-3">
                 <span className="inline-flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-800 ring-1 ring-brand-200">
                   <feature.icon aria-hidden="true" className="size-5" />
@@ -336,7 +446,7 @@ export default function LandingPage() {
       </section>
 
       {/* Scope transparency */}
-      <section id="scope" className="border-y border-slate-200 bg-white">
+      <section id="scope" className="scroll-mt-24 border-y border-slate-200 bg-white">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-16 sm:px-6 lg:grid-cols-2">
           <div className="rounded-xl border border-brand-200 bg-brand-50 p-6">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-brand-900">
@@ -374,19 +484,27 @@ export default function LandingPage() {
 
       {/* Closing call to action */}
       <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {APP_TAGLINE}
-          </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-slate-600">
+        <div className="relative isolate overflow-hidden rounded-2xl bg-slate-950 p-8 text-center text-white sm:p-12">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 animate-glow bg-[radial-gradient(40rem_20rem_at_50%_-6rem,rgba(0,201,80,0.35),transparent)]"
+          />
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{APP_TAGLINE}</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-slate-300">
             Choose what you love, discover the people and communities who love it too, and start
             something together.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <ButtonLink href="/sign-up" size="lg">
               Create your account
+              <ArrowRight aria-hidden="true" className="size-4" />
             </ButtonLink>
-            <ButtonLink href="/discover" size="lg" variant="outline">
+            <ButtonLink
+              href="/discover"
+              size="lg"
+              variant="outline"
+              className="border-white/25 bg-transparent text-white hover:border-white/40 hover:bg-white/10"
+            >
               Look around
             </ButtonLink>
           </div>
