@@ -219,6 +219,21 @@ body {
 }
 
 /*
+ * Zoom is off for the whole document.
+ *
+ * The product is laid out for the device width, so a pinch that leaves the page
+ * magnified and half off-screen reads as a broken screen, not a bigger one.
+ * `pan-x pan-y` keeps ordinary scrolling and removes the pinch and double-tap
+ * gestures at the root, which Chrome on Android honours and which composes with
+ * the `manipulation` below rather than replacing it. iOS needs the extra
+ * `ZoomGuard` listener, because there the meta tag is ignored.
+ */
+html,
+body {
+  touch-action: pan-x pan-y;
+}
+
+/*
  * Touch behaviour.
  *
  * A tap is an action, not the start of a double-tap zoom: `touch-action:

@@ -3,6 +3,7 @@ import { Geist_Mono, Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
+import { ZoomGuard } from "@/components/layout/zoom-guard";
 import "./globals.css";
 
 const PRODUCTION_ORIGIN = "https://triblly.vercel.app";
@@ -47,10 +48,20 @@ const geistMono = Geist_Mono({
  * layout instead of only the visual viewport, so a focused composer and the
  * fixed bottom bar stay in view rather than being covered by the keyboard — the
  * behaviour an installed app has.
+ *
+ * `maximumScale: 1` and `userScalable: false` hold the page at its designed
+ * size. The product is already laid out for the device width, so a pinch that
+ * leaves the page magnified and half off-screen reads as a broken screen rather
+ * than a bigger one. This is a product decision, not an accessibility one: it
+ * does remove the browser's own zoom, so text stays readable at its stated size
+ * instead of relying on the visitor magnifying it. Safari ignores the meta tag,
+ * which is why `ZoomGuard` also exists.
  */
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: "#00c950",
@@ -105,6 +116,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        {/*
+          * Safari has ignored `user-scalable=no` since iOS 10, so the viewport
+          * meta tag alone cannot stop a pinch there. The guard owns no markup;
+          * it only refuses Safari's gesture events.
+          */}
+        <ZoomGuard />
         {/*
           * Toasts sit above the phone's bottom navigation instead of under it.
           * `mobileOffset` is the phone gutter: the bar is 60px plus the device
