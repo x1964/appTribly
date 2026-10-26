@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Bookmark, MessageCircle, ThumbsUp } from "lucide-react";
 import { setPostBookmarkAction, setPostLikeAction } from "@/features/feed/actions";
 import { PostCommentThread } from "@/features/feed/components/post-comment-thread";
 import type { PostCommentsResult } from "@/features/feed/queries";
 import { Alert } from "@/components/ui/alert";
+import { TOUCH_HEIGHT } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -58,6 +59,37 @@ export function PostEngagement({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const threadId = `comments-${postId}`;
+  const serverValues = useRef({ isLiked, likeCount, isBookmarked, commentCount });
+
+  // A server revalidation (a new first page after a comment, or the sync after a
+  // route refresh) hands this card fresh values. Local state starts as the
+  // server's answer, so it has to adopt later answers too — otherwise a card
+  // that stayed mounted through `FeedStream`'s merge keeps an older like or
+  // comment count than the post beside it.
+  //
+  // The comparison is against the *previous server props*, not the current
+  // local state: a like or bookmark succeeds without revalidating the feed, so
+  // the props stay at their old values while the action's authoritative answer
+  // is already on screen. Syncing on every render would undo that answer.
+  useEffect(() => {
+    if (pending) return;
+
+    const previous = serverValues.current;
+    if (
+      previous.isLiked === isLiked &&
+      previous.likeCount === likeCount &&
+      previous.isBookmarked === isBookmarked &&
+      previous.commentCount === commentCount
+    ) {
+      return;
+    }
+
+    serverValues.current = { isLiked, likeCount, isBookmarked, commentCount };
+    setLiked(isLiked);
+    setCount(likeCount);
+    setBookmarked(isBookmarked);
+    setCommentTotal(commentCount);
+  }, [pending, isLiked, likeCount, isBookmarked, commentCount]);
 
   function toggleLike() {
     const next = !liked;
@@ -103,10 +135,10 @@ export function PostEngagement({
   // icon-only control at the far end so the two reference pills stay the row's
   // subject while the existing bookmark feature keeps its place.
   const actionClass =
-    "inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60";
+    `inline-flex ${TOUCH_HEIGHT} items-center gap-1.5 rounded-lg bg-slate-100 px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60`;
   const activeClass = "bg-brand-100 text-brand-800 hover:bg-brand-200 hover:text-brand-900";
   const saveClass =
-    "ms-auto inline-flex size-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60";
+    "ms-auto inline-flex size-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60 sm:size-9";
 
   return (
     <div className="flex flex-col gap-2">

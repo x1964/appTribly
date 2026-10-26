@@ -70,14 +70,17 @@ function writeHidden(next: boolean): void {
 export function MeetupSectionShell({
   count,
   children,
+  collapsible = true,
 }: {
   /** Real total of eligible meetups, or null when the read failed. */
   count: number | null;
   children: ReactNode;
+  /** False for a failed read, which must stay visible even if meetups are hidden. */
+  collapsible?: boolean;
 }) {
   const hidden = useSyncExternalStore(subscribe, readHidden, () => false);
 
-  if (hidden) {
+  if (hidden && collapsible) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-white/60 px-4 py-3">
         <p className="flex items-center gap-2 text-xs text-slate-500">
@@ -89,7 +92,7 @@ export function MeetupSectionShell({
           variant="outline"
           size="sm"
           onClick={() => writeHidden(false)}
-          className={TOUCH_HEIGHT}
+          className={cn(TOUCH_HEIGHT, "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600")}
         >
           <Eye aria-hidden="true" className="size-4" />
           Show meetups
@@ -106,10 +109,10 @@ export function MeetupSectionShell({
           className="flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-900"
         >
           Meetups
-          {count !== null ? (
+          {count !== null && count > 0 ? (
             <span
               aria-label={`${count} ${count === 1 ? "meetup" : "meetups"}`}
-              className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-200"
+              className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-800 ring-1 ring-brand-200"
             >
               {count}
             </span>
@@ -119,24 +122,35 @@ export function MeetupSectionShell({
         <div className="ml-auto flex items-center gap-1">
           <Link
             href="/events?format=in_person"
+            aria-label={
+              count !== null && count > 0
+                ? `See all ${count} upcoming ${count === 1 ? "meetup" : "meetups"}`
+                : "See all upcoming meetups"
+            }
             className={cn(
-              "inline-flex items-center gap-1 rounded-md px-2 text-xs font-semibold text-brand-800 hover:bg-brand-50 hover:text-brand-900",
+              "inline-flex items-center gap-1 rounded-md px-2 text-xs font-semibold text-brand-800 hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
               TOUCH_HEIGHT,
             )}
           >
             See all
             <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => writeHidden(true)}
-            className={cn("text-slate-500", TOUCH_HEIGHT)}
-          >
-            <EyeOff aria-hidden="true" className="size-4" />
-            Hide
-          </Button>
+          {collapsible ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => writeHidden(true)}
+              aria-label="Hide meetups"
+              className={cn(
+                "text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+                TOUCH_HEIGHT,
+              )}
+            >
+              <EyeOff aria-hidden="true" className="size-4" />
+              Hide
+            </Button>
+          ) : null}
         </div>
       </div>
 

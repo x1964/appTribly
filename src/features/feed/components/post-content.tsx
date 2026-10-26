@@ -33,7 +33,7 @@ export function PostContent({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <p className="whitespace-pre-line text-[15px] leading-relaxed break-words text-slate-700">
+      <p className="whitespace-pre-line text-[15px] leading-relaxed break-words [overflow-wrap:anywhere] text-slate-700">
         {segments.map((segment, index) =>
           segment.type === "link" ? (
             <a

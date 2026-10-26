@@ -28,8 +28,8 @@ export function PostActionsMenu({ post }: { post: FeedPost }) {
   const canManage = canManagePost(post.isAuthor);
 
   return (
-    <details className="relative">
-      <summary className="flex size-8 cursor-pointer list-none items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+    <details className="relative shrink-0">
+      <summary className="flex size-8 cursor-pointer list-none items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
         <Ellipsis aria-hidden="true" className="size-4" />
         <span className="sr-only">Post actions</span>
       </summary>
@@ -45,7 +45,7 @@ export function PostActionsMenu({ post }: { post: FeedPost }) {
           <>
             <Link
               href={`${postPath(post.id)}?edit=1`}
-              className="inline-flex h-9 w-full items-center gap-2 rounded-md px-2.5 text-sm font-normal text-slate-700 hover:bg-slate-100"
+              className="inline-flex h-9 w-full items-center gap-2 rounded-md px-2.5 text-sm font-normal text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               <Pencil aria-hidden="true" className="size-4" />
               Edit post

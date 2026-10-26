@@ -73,59 +73,106 @@ export function MeetupCard({
     return (
       <article
         className={cn(
-          "group flex min-h-[13.25rem] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_8px_24px_-18px_rgba(15,23,42,0.45)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(15,23,42,0.5)]",
+          "group flex h-full min-h-[15.5rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition duration-300 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md",
           className,
         )}
       >
-        <Link
-          href={`/events/${meetup.id}`}
-          aria-label={`View ${meetup.title}`}
-          className="flex min-w-0 flex-1 gap-3.5 p-4"
-        >
-          <span className="relative size-[4.25rem] shrink-0 overflow-hidden rounded-xl bg-amber-50 text-slate-900 ring-1 ring-amber-100">
+        <div className="flex flex-1 gap-3.5 p-4">
+          <Link
+            href={`/events/${meetup.id}`}
+            aria-label={`View ${meetup.title}`}
+            className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-amber-50 ring-1 ring-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          >
             <MeetupCover
               coverKey={meetup.coverKey}
               category={meetup.activityCategory}
-              sizes="4.25rem"
+              sizes="5rem"
               className="absolute inset-0"
             />
-          </span>
-          <span className="min-w-0 pt-0.5">
-            <span className="block truncate text-base font-semibold leading-tight text-slate-900" dir="auto">
-              {meetup.title}
-            </span>
-            <span className="mt-1 block text-sm font-medium text-slate-700">
+          </Link>
+
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-brand-800">
+              <SessionCategoryIcon
+                category={meetup.activityCategory}
+                className="size-3.5 shrink-0"
+              />
+              {sessionCategoryLabel(meetup.activityCategory)}
+            </p>
+
+            <h3 className="mt-1 line-clamp-2 break-words text-[0.9375rem] font-semibold leading-snug text-slate-900">
+              <Link
+                href={`/events/${meetup.id}`}
+                className="underline-offset-2 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                dir="auto"
+              >
+                {meetup.title}
+              </Link>
+            </h3>
+
+            <p className="mt-1.5 text-xs font-medium text-slate-700">
               <MeetupDateTime value={meetup.startsAt} />
-            </span>
-            <span className="mt-0.5 block text-xs text-slate-400">
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
               {countdown ?? "Scheduled meetup"}
-            </span>
+            </p>
+
             {meetup.city || meetup.locationText ? (
-              <span className="mt-2 flex items-start gap-1.5 text-xs text-slate-500">
+              <p className="mt-1.5 flex items-start gap-1.5 text-xs text-slate-500">
                 <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
                 <span className="truncate" dir="auto">
                   {[meetup.city, meetup.locationText].filter(Boolean).join(", ")}
                 </span>
-              </span>
+              </p>
             ) : null}
-          </span>
-        </Link>
-        <div className="flex items-center gap-3 border-t border-slate-100 px-4 py-3">
-          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-slate-500">
-            <Users aria-hidden="true" className="size-4 text-slate-400" />
-            {meetup.joinedCount} going
-          </span>
-          <ShareMeetupButton title={meetup.title} path={`/events/${meetup.id}`} />
-          <div className="w-[5.5rem] shrink-0">
-            <MeetupParticipation
-              sessionId={meetup.id}
-              state={displayState}
-              isInterested={meetup.isInterested}
-              showInterest={false}
-              compact
-              label="RSVP"
-            />
+
+            {hostName ? (
+              <p className="mt-1 truncate text-xs text-slate-500">
+                Hosted by{" "}
+                {meetup.hostUsername ? (
+                  <Link
+                    href={profileHref(meetup.hostUsername)}
+                    className="font-medium text-slate-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                    dir="auto"
+                  >
+                    {hostName}
+                  </Link>
+                ) : (
+                  <span dir="auto">{hostName}</span>
+                )}
+              </p>
+            ) : null}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+            <span className="flex items-center gap-1.5">
+              <Users aria-hidden="true" className="size-3.5 text-slate-400" />
+              {meetup.joinedCount} going
+            </span>
+            {meetup.interestedCount !== null ? (
+              <>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span>{meetup.interestedCount} interested</span>
+              </>
+            ) : null}
+            {meetup.status === "cancelled" ? <Badge tone="danger">Cancelled</Badge> : null}
+            <span className="ml-auto shrink-0">
+              <ShareMeetupButton title={meetup.title} path={`/events/${meetup.id}`} />
+            </span>
+          </div>
+
+          <MeetupParticipation
+            sessionId={meetup.id}
+            state={displayState}
+            isInterested={meetup.isInterested}
+            showInterest={showInterest}
+            compact
+            label="RSVP"
+          />
         </div>
       </article>
     );
@@ -141,7 +188,7 @@ export function MeetupCard({
       <Link
         href={`/events/${meetup.id}`}
         aria-label={`View ${meetup.title}`}
-        className="relative block aspect-[16/10] shrink-0 overflow-hidden bg-slate-50"
+        className="relative block aspect-[16/10] shrink-0 overflow-hidden bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
       >
         <MeetupCover
           coverKey={meetup.coverKey}
@@ -165,7 +212,7 @@ export function MeetupCard({
           <h3 className="mt-1.5 break-words text-[0.9375rem] font-semibold leading-snug text-slate-900">
             <Link
               href={`/events/${meetup.id}`}
-              className="underline-offset-2 hover:text-brand-800 hover:underline"
+              className="underline-offset-2 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
               dir="auto"
             >
               {meetup.title}

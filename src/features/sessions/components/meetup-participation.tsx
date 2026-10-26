@@ -13,6 +13,9 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { IDLE_ACTION_STATE } from "@/types/domain";
 import { cn } from "@/lib/utils";
 
+const FOCUS_RING =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+
 /**
  * The two real Meetups actions: Interested and Going.
  *
@@ -87,7 +90,7 @@ export function MeetupParticipation({
             size="sm"
             variant="outline"
             pendingLabel="Leaving…"
-            className={cn("w-full", TOUCH_HEIGHT)}
+            className={cn("w-full", TOUCH_HEIGHT, FOCUS_RING)}
           >
             <Check aria-hidden="true" className="size-4 text-brand-700" />
             {label}
@@ -124,7 +127,8 @@ export function MeetupParticipation({
               size="sm"
               variant={isInterested ? "secondary" : "outline"}
               pendingLabel="Saving…"
-              className={cn("w-full", TOUCH_HEIGHT)}
+              ariaPressed={isInterested}
+              className={cn("w-full", TOUCH_HEIGHT, FOCUS_RING)}
             >
               <Heart
                 aria-hidden="true"
@@ -146,7 +150,7 @@ export function MeetupParticipation({
             <SubmitButton
               size="sm"
               pendingLabel="Joining…"
-              className={cn("w-full", TOUCH_HEIGHT)}
+              className={cn("w-full", TOUCH_HEIGHT, FOCUS_RING)}
             >
               <LogIn aria-hidden="true" className="size-4" />
               {label}

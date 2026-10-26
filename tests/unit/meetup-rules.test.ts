@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { MEETUP_CATEGORY_COVERS, MEETUP_COVERS } from "@/lib/constants";
 import { resolveMeetupCover } from "@/features/sessions/covers";
-import { canExpressInterest, meetupCountdownLabel } from "@/features/sessions/rules";
+import {
+  canExpressInterest,
+  meetupCountdownLabel,
+  meetupSectionCount,
+} from "@/features/sessions/rules";
 
 /**
  * The Meetups card's pure decisions: the time badge, who may show interest, and
@@ -29,6 +33,21 @@ describe("meetupCountdownLabel", () => {
     expect(meetupCountdownLabel("2026-05-01T12:00:00.000Z", NOW)).toBe("Starts in 2 h");
     expect(meetupCountdownLabel("2026-05-02T11:00:00.000Z", NOW)).toBe("Tomorrow");
     expect(meetupCountdownLabel("2026-05-04T10:00:00.000Z", NOW)).toBe("Starts in 3 days");
+  });
+});
+
+describe("meetupSectionCount", () => {
+  it("hides the section when a successful read has no eligible meetups", () => {
+    expect(meetupSectionCount({ items: [], total: 0 })).toBeNull();
+  });
+
+  it("never prints a zero that contradicts the cards on screen", () => {
+    expect(meetupSectionCount({ items: [{ id: "a" }, { id: "b" }], total: 0 })).toBe(2);
+    expect(meetupSectionCount({ items: [{ id: "a" }], total: 1 })).toBe(1);
+  });
+
+  it("keeps the exact total when it is larger than the page", () => {
+    expect(meetupSectionCount({ items: [{ id: "a" }], total: 12 })).toBe(12);
   });
 });
 

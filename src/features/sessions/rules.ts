@@ -126,6 +126,28 @@ export function meetupCountdownLabel(startsAt: string, now: Date = new Date()): 
 }
 
 /**
+ * The number the Meetups section header may print, or null when the section
+ * should not be drawn at all.
+ *
+ * A successful read with no eligible rows is a real product statement: there is
+ * nothing to show, so the section (heading, count, "See all" and "Hide"
+ * included) is removed rather than left behind as a "0". The count is also
+ * never allowed to fall below the number of cards on screen: if the exact count
+ * and the page ever disagree, the header follows the cards it can see instead of
+ * printing a number that contradicts them.
+ *
+ * The failure case is deliberately not handled here — a failed read is reported
+ * as a failure by the section, never folded into "no meetups".
+ */
+export function meetupSectionCount(input: {
+  items: readonly unknown[];
+  total: number;
+}): number | null {
+  if (input.items.length === 0) return null;
+  return Math.max(input.total, input.items.length);
+}
+
+/**
  * Whether the viewer may mark interest at all.
  *
  * Hosts already hold a place, joined members already said yes, and a finished or

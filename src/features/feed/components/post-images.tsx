@@ -11,9 +11,11 @@ import type { FeedPostImage } from "@/types/domain";
  * the server for this member. A picture whose URL could not be minted says so
  * rather than drawing a broken image.
  *
- * One picture is drawn wide, several are drawn as a grid — the layout a reader
+ * One picture is drawn wide, two sit side by side, three lead with a wide
+ * picture and pair underneath, and four make a square grid — the layout a reader
  * expects, and the one that keeps a post with four pictures from becoming a
- * wall.
+ * wall. Each tile owns its aspect ratio, so a portrait or panorama cannot push
+ * the card out of shape.
  *
  * The alternative text says what the picture *is*, not what it shows: nothing
  * here knows what is in the picture, and inventing a description would be
@@ -23,15 +25,13 @@ export function PostImages({ images }: { images: FeedPostImage[] }) {
   if (images.length === 0) return null;
 
   return (
-    <ul
-      className={cn("mt-3 grid gap-2", images.length === 1 ? "grid-cols-1" : "grid-cols-2")}
-    >
-      {images.map((image) => (
+    <ul className={cn("mt-3 grid gap-2", images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
+      {images.map((image, index) => (
         <li
           key={image.id}
           className={cn(
-            "relative overflow-hidden rounded-xl bg-slate-100",
-            images.length === 1 ? "aspect-[4/3]" : "aspect-square",
+            "relative overflow-hidden rounded-xl border border-slate-100 bg-slate-100",
+            imageTileClass(index, images.length),
           )}
         >
           {image.url ? (
@@ -40,11 +40,11 @@ export function PostImages({ images }: { images: FeedPostImage[] }) {
             // bytes on screen.
             <Image
               src={image.url}
-              alt="A picture attached to this post"
+              alt={`Picture ${index + 1} of ${images.length} attached to this post`}
               fill
               unoptimized
-              sizes="(max-width: 640px) 100vw, 42rem"
-              className="object-cover"
+              sizes={imageSizes(index, images.length)}
+              className="object-cover transition-transform duration-300 hover:scale-[1.015]"
             />
           ) : (
             <span className="flex h-full items-center justify-center gap-2 px-3 text-center text-xs text-slate-500">
@@ -56,4 +56,25 @@ export function PostImages({ images }: { images: FeedPostImage[] }) {
       ))}
     </ul>
   );
+}
+
+/**
+ * A tile's shape inside the grid.
+ *
+ * Three pictures are the one case that needs a lead: the first takes the full
+ * width and the other two sit beneath it, instead of leaving an awkward empty
+ * half-row. Everything else is either a single wide picture or an even grid.
+ */
+function imageTileClass(index: number, total: number): string {
+  if (total === 1) return "aspect-[4/3]";
+  if (total === 3 && index === 0) return "col-span-2 aspect-[16/9]";
+  return total === 2 ? "aspect-[4/3]" : "aspect-square";
+}
+
+/** Matches `imageTileClass`: the wide tiles ask for the full column width. */
+function imageSizes(index: number, total: number): string {
+  if (total === 1 || (total === 3 && index === 0)) {
+    return "(max-width: 640px) 100vw, 42rem";
+  }
+  return "(max-width: 640px) 50vw, 21rem";
 }

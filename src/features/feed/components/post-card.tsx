@@ -63,6 +63,7 @@ export function PostCard({
   const authorName = post.authorDisplayName ?? post.authorUsername ?? "A member";
   const authorHref = post.authorUsername ? profileHref(post.authorUsername) : null;
   const Heading = detail ? "h1" : "h2";
+  const headingId = `post-${post.id}-heading`;
   const audienceIcon = post.tribeId
     ? Building2
     : post.audience === "friends"
@@ -77,7 +78,7 @@ export function PostCard({
 
   return (
     <Card className="rounded-2xl transition-colors hover:border-slate-300">
-      <article className="flex flex-col p-4">
+      <article aria-labelledby={headingId} className="flex min-w-0 flex-col p-4">
         <header className="flex items-start gap-3">
           <Avatar
             name={authorName}
@@ -87,11 +88,11 @@ export function PostCard({
           />
 
           <div className="min-w-0 flex-1">
-            <Heading className="break-words text-[15px] font-semibold text-slate-900">
+            <Heading id={headingId} className="break-words text-[15px] font-semibold text-slate-900">
               {authorHref ? (
                 <Link
                   href={authorHref}
-                  className="decoration-slate-300 underline-offset-2 hover:text-brand-800 hover:underline"
+                  className="decoration-slate-300 underline-offset-2 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                 >
                   {authorName}
                 </Link>
@@ -129,7 +130,7 @@ export function PostCard({
                 <Link
                   href={postPath(post.id)}
                   aria-label="Open this post on its own page"
-                  className="hover:text-brand-800 hover:underline"
+                  className="rounded hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                 >
                   <PostTimestamp value={post.createdAt} renderedAt={renderedAt} />
                 </Link>
@@ -149,7 +150,7 @@ export function PostCard({
                 than the reference's green, which measures 3.6:1 on brand-50 and
                 would fail WCAG AA at this size; brand-700 is 5.3:1.
               */}
-              <Badge tone="brand" className="ms-1.5 ring-0 text-brand-700">
+              <Badge tone="brand" className="ring-0 text-brand-700">
                 <AudienceIcon aria-hidden="true" className="size-3" />
                 {audienceLabel}
               </Badge>
@@ -159,7 +160,7 @@ export function PostCard({
           <PostActionsMenu post={post} />
         </header>
 
-        <div className="mt-3">
+        <div className="mt-3 min-w-0">
           <PostContent content={post.content} collapsible={!detail} />
         </div>
 

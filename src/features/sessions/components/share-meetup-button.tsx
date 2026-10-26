@@ -28,7 +28,7 @@ export function ShareMeetupButton({ title, path }: { title: string; path: string
       type="button"
       aria-label={shared ? "Meetup link shared" : `Share ${title}`}
       onClick={() => void share()}
-      className="flex size-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-50 hover:text-slate-700"
+      className="flex size-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
     >
       {shared ? <Check aria-hidden="true" className="size-4 text-brand-700" /> : <Share2 aria-hidden="true" className="size-4" />}
     </button>

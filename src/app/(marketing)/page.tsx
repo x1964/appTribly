@@ -22,7 +22,7 @@ import {
 } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "Tribly | Find your people through what you love",
+  title: "Tribly",
   description: APP_DESCRIPTION,
   alternates: {
     canonical: "/",
