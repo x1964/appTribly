@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 
 /**
  * The installed-app manifest.
@@ -15,6 +15,12 @@ import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/lib/constants";
  *  - **`theme_color` is the chrome green**, the same `--color-chrome` the top
  *    navbar uses, so the Android status bar continues the bar instead of
  *    framing it in white.
+ *  - **`background_color` is the brand ink, not the page grey.** It is the
+ *    window's paint before the first frame — and in a standalone launch that is
+ *    exactly where the splash screen sits — so a dark green behind the mark
+ *    reads as the app opening rather than as a white flash. The launch screen in
+ *    `app/loading.tsx` is white, so the two are deliberately different surfaces:
+ *    one is the window, the other is the content.
  *  - **The maskable icon is full-bleed.** Android crops launcher icons to its
  *    own shape; `maskable-512.png` carries the brand ink to the edge and keeps
  *    the mark inside the 80% safe zone, while `icon-*.png` is the plain mark
@@ -30,13 +36,13 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: APP_NAME,
     short_name: APP_NAME,
-    description: `${APP_TAGLINE} ${APP_DESCRIPTION}`,
+    description: "The social network for people who want to connect with others in real life.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     orientation: "portrait",
-    background_color: "#f8fafc",
+    background_color: "#003B24",
     theme_color: "#00c950",
     lang: "en",
     dir: "ltr",
