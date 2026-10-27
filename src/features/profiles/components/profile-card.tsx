@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { zodiacFor } from "@/features/profiles/rules";
-import { countryLabel } from "@/lib/countries";
+import { profileLocation } from "@/lib/location";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -85,8 +85,7 @@ export function ProfileCard({
   activeTab,
 }: ProfileCardProps) {
   const zodiac = zodiacFor(profile.birthDate);
-  const country = countryLabel(profile.country);
-  const place = [profile.city, country].filter(Boolean).join(", ");
+  const place = profileLocation(profile.country, profile.city);
 
   return (
     <Card className="overflow-hidden">

@@ -40,6 +40,7 @@ function mapFriendRow(row: Tables<"v_friend_list">): FriendRow {
     username: row.username,
     displayName: row.display_name,
     avatarUrl: avatarPublicUrl(row.avatar_path),
+    country: row.country ?? null,
     city: row.city,
     bio: row.bio,
     isOutgoing: row.is_outgoing,

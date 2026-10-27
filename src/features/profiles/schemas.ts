@@ -103,6 +103,22 @@ export function profileSchema(currentUsername?: string | null) {
     collaborationGoals: z
       .array(z.enum(GOAL_VALUES as [string, ...string[]]))
       .max(6, "Pick at most 6 collaboration goals."),
+    /**
+     * Optional on onboarding, where the member may not want to say yet. When
+     * the field is present it must still be a real ISO code: a city is never
+     * paired with a free-text country name. A database without 0014 omits the
+     * field entirely, and the action then leaves `profiles.country` untouched.
+     */
+    country: z
+      .string()
+      .trim()
+      // Absent from the legacy settings fallback, which has no country field.
+      .default("")
+      .refine(
+        (value) => value === "" || (COUNTRY_CODES as readonly string[]).includes(value),
+        "Choose your country from the list.",
+      )
+      .transform((value) => (value === "" ? null : value)),
     city: optionalText(80, "Keep the city or area under 80 characters.").refine(
       (value) => value === null || value.length >= 2,
       { message: "Enter a city or general area, or leave it empty." },
@@ -287,6 +303,7 @@ export function profileFormValues(formData: FormData) {
     username: text("username"),
     bio: text("bio"),
     collaborationGoals: list("collaborationGoals"),
+    country: text("country"),
     city: text("city"),
     profileVisibility: text("profileVisibility") || "public",
   };

@@ -12,19 +12,18 @@ import {
 } from "@/features/profiles/rules";
 import { AccountAvatarCard } from "@/features/profiles/components/account-avatar-card";
 import { InterestPickerDialog } from "@/features/profiles/components/interest-picker-dialog";
+import { LocationFields } from "@/features/profiles/components/location-fields";
 import {
   ACCOUNT_GENDERS,
   COLLABORATION_GOALS,
   PROFILE_VISIBILITY_OPTIONS,
 } from "@/lib/constants";
-import { COUNTRIES } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 import { USERNAME_MAX_LENGTH, USERNAME_MESSAGES } from "@/lib/username";
 import { Alert } from "@/components/ui/alert";
 import {
   CheckboxGroup,
   Field,
-  SelectField,
   TextField,
   controlClass,
   fieldAria,
@@ -35,15 +34,9 @@ import { IDLE_ACTION_STATE } from "@/types/domain";
 
 const FORM_ID = "account-profile-form";
 
-const COUNTRY_OPTIONS = COUNTRIES.map((country) => ({
-  value: country.code,
-  label: country.name,
-}));
-
 const BIO_HINT = "A line or two about yourself and what you would love to find here.";
 const BIRTH_DATE_HINT = "Used to show your zodiac sign. Your date of birth is never shown.";
 const OCCUPATION_HINT = "What you do, shown beside your name on your profile.";
-const CITY_HINT = "A city or general area only — never a full private address.";
 
 /**
  * The account editor at /account/edit.
@@ -264,26 +257,13 @@ export function AccountEditForm({
           </Card>
 
           <Card title="Location">
-            <SelectField
-              id="country"
-              name="country"
-              label="Country"
-              options={COUNTRY_OPTIONS}
-              placeholder="Select your country"
-              defaultValue={defaults.country}
-              required
-              error={state.fieldErrors?.country}
-            />
-
-            <TextField
-              id="city"
-              name="city"
-              label="City"
-              defaultValue={defaults.city}
-              required
-              maxLength={80}
-              error={state.fieldErrors?.city}
-              hint={CITY_HINT}
+            <LocationFields
+              defaultCountry={defaults.country}
+              defaultCity={defaults.city}
+              countryRequired
+              cityRequired
+              countryError={state.fieldErrors?.country}
+              cityError={state.fieldErrors?.city}
             />
           </Card>
 

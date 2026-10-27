@@ -27,6 +27,9 @@ export type ProfileSummary = {
   /** Public Storage URL, or null when the member has no picture. */
   avatarUrl: string | null;
   bio: string | null;
+  /** ISO 3166-1 alpha-2 code from the member's own profile (0042). */
+  country: string | null;
+  /** Free-text city from the member's own profile. */
   city: string | null;
   interests: string[];
   collaborationGoals: string[];
@@ -118,6 +121,21 @@ export type TribeSummary = {
   messageCount: number;
   /** Timestamp of the newest message, or null when nobody has written yet. */
   lastMessageAt: string | null;
+  /** The one-line introduction, or null when the owner has not written one. */
+  shortDescription: string | null;
+  /** Public Storage URL for the cover, or null. */
+  coverUrl: string | null;
+  /** Public Storage URL for the avatar, or null. */
+  avatarUrl: string | null;
+  country: string | null;
+  city: string | null;
+  websiteUrl: string | null;
+  /** Social links chosen by the owner, as label => https URL. */
+  socialLinks: Record<string, string>;
+  /** True when joining needs the community password. Never the hash. */
+  requiresPassword: boolean;
+  /** True when the viewer may edit details and manage events. */
+  isManager: boolean;
   /**
    * Why a community was recommended, when the directory was ordered by the
    * member's assessment. Absent for every other ordering: a card only draws a
@@ -151,6 +169,7 @@ export type TribeMember = {
   avatarUrl: string | null;
   role: string;
   status: string;
+  country: string | null;
   city: string | null;
   joinedAt: string;
 };
@@ -353,6 +372,39 @@ export type CoworkSessionSummary = {
   /** Public Storage URL for the host's picture, or null. */
   hostAvatarUrl: string | null;
   hostId: string;
+  /** The community that owns the event, or null for a directory event. */
+  communityId: string | null;
+  communitySlug: string | null;
+  communityName: string | null;
+};
+
+/** One picture in a community gallery (read through the signed-URL read model). */
+export type CommunityGalleryItem = {
+  id: string;
+  tribeId: string;
+  authorId: string;
+  objectPath: string;
+  caption: string | null;
+  createdAt: string;
+  authorUsername: string | null;
+  authorDisplayName: string | null;
+  authorAvatarUrl: string | null;
+  isAuthor: boolean;
+  /** Signed URL minted for this viewer, or null when it could not be minted. */
+  url: string | null;
+};
+
+/** One affiliated community on the Tribes tab. */
+export type CommunityAffiliation = {
+  tribeId: string;
+  affiliatedTribeId: string;
+  slug: string;
+  name: string;
+  category: string;
+  shortDescription: string | null;
+  avatarUrl: string | null;
+  memberCount: number;
+  createdAt: string;
 };
 
 export type SessionParticipant = {
@@ -432,6 +484,14 @@ export type FeedPostImage = {
 };
 
 /**
+ * Where a post may be read from (0045).
+ *
+ * `global` is either a standalone post or a community post an owner/admin
+ * explicitly published. `community_only` is every community post until then.
+ */
+export type PostDistribution = "global" | "community_only";
+
+/**
  * One post in the community feed (read through `v_post_feed`).
  *
  * The author fields are nullable because the view left-joins `profiles`: RLS
@@ -462,6 +522,15 @@ export type FeedPost = {
   audience: PostAudience;
   /** True when the author has turned comments off. */
   commentsDisabled: boolean;
+  /** Where this post may be read from (0045). */
+  distributionScope: PostDistribution;
+  /** When a manager approved a community post for the global feed. */
+  globalPublishedAt: string | null;
+  /**
+   * True when the viewer is an owner/admin of a public community and may
+   * therefore publish or revoke this post's global distribution.
+   */
+  canManagePublication: boolean;
   /** How many interests the viewer shares with the author (0015). */
   authorSharedInterests?: number;
   inViewerTribe: boolean;
@@ -502,8 +571,10 @@ export type FeedComment = {
  */
 export type FeedTab =
   | "global"
-  | "egypt"
-  | "alexandria"
+  /** Authors in the viewer's own saved country. */
+  | "country"
+  /** Authors in the viewer's own saved city. */
+  | "city"
   | "communities"
   | "friends"
   | "just-you";

@@ -99,6 +99,7 @@ export const membershipRoleLabel = (value: string | null | undefined) =>
   findLabel(
     [
       { value: "owner", label: "Owner" },
+      { value: "admin", label: "Admin" },
       { value: "moderator", label: "Moderator" },
       { value: "member", label: "Member" },
     ],

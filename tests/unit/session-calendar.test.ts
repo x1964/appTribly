@@ -44,6 +44,9 @@ function event(
     hostDisplayName: "Host",
     hostAvatarUrl: null,
     hostId: "host-id",
+    communityId: null,
+    communitySlug: null,
+    communityName: null,
     ...overrides,
   };
 }

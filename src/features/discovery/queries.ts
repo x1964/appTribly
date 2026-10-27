@@ -28,6 +28,10 @@ function mapSummary(row: Tables<"v_profile_discovery">): ProfileSummary {
     displayName: row.display_name,
     avatarUrl: avatarPublicUrl(row.avatar_path),
     bio: row.bio,
+    // 0042 appends the country code to the discovery view. On an older database
+    // the property is absent at runtime and falls back to null; the card then
+    // shows the city alone exactly as it did before.
+    country: row.country ?? null,
     city: row.city,
     interests: row.interests,
     collaborationGoals: row.collaboration_goals,

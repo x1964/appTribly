@@ -431,6 +431,11 @@ export const TRIBE_VISIBILITY_OPTIONS = [
     label: "Invite only",
     hint: "Only members see the community. Nobody can ask to join: a moderator invites them.",
   },
+  {
+    value: "password",
+    label: "Password protected",
+    hint: "Anyone can find the community, but joining needs the password. Only members see its posts, events and gallery.",
+  },
 ] as const;
 
 export type TribeVisibility = (typeof TRIBE_VISIBILITY_OPTIONS)[number]["value"];
@@ -1038,7 +1043,7 @@ export const POST_VISIBILITY_OPTIONS = [
   {
     value: "specific_communities",
     label: "Specific Communities",
-    description: "Only members of selected communities can see",
+    description: "Only members of a community you belong to. Its managers can share it to the global feed",
   },
   {
     value: "only_me",
@@ -1129,6 +1134,94 @@ export const RESERVED_TRIBE_SLUGS = new Set(["new"]);
  * the other.
  */
 export const TRIBE_MESSAGE_LENGTH = { min: 1, max: 2000 } as const;
+
+/**
+ * Community profile limits.
+ *
+ * Mirror the CHECK constraints in supabase/migrations/0044_communities.sql.
+ * The short line is what the directory card draws; the long description is
+ * still the "About" text.
+ */
+export const COMMUNITY_SHORT_DESCRIPTION_LENGTH = { max: 160 } as const;
+export const COMMUNITY_CITY_LENGTH = { min: 2, max: 80 } as const;
+export const COMMUNITY_WEBSITE_MAX_LENGTH = 300;
+export const COMMUNITY_PASSWORD_LENGTH = { min: 8, max: 128 } as const;
+export const COMMUNITY_GALLERY_CAPTION_LENGTH = { max: 280 } as const;
+
+/**
+ * The membership roles a community understands.
+ *
+ * Mirrors `tribe_memberships_role_valid` in 0044. This list is what the role
+ * picker draws; the database re-checks the value and who may assign it.
+ */
+export const TRIBE_ROLES = [
+  { value: "owner", label: "Owner", hint: "Everything, including ownership transfer." },
+  {
+    value: "admin",
+    label: "Admin",
+    hint: "Community details, events and members.",
+  },
+  {
+    value: "moderator",
+    label: "Moderator",
+    hint: "Approve members and moderate posts, events and the gallery.",
+  },
+  { value: "member", label: "Member", hint: "Take part in the community." },
+] as const;
+
+export type TribeRoleValue = (typeof TRIBE_ROLES)[number]["value"];
+
+/** The role values a role control may assign. The owner is transferred, not assigned. */
+export const TRIBE_ASSIGNABLE_ROLE_VALUES = ["admin", "moderator", "member"] as const;
+
+/**
+ * The links a community may put on its page.
+ *
+ * Keys are stored in `tribes.social_links`; values are always https URLs. The
+ * list is presentation, so adding a platform is a change here and no migration.
+ */
+export const COMMUNITY_SOCIAL_PLATFORMS = [
+  { value: "website", label: "Website" },
+  { value: "instagram", label: "Instagram" },
+  { value: "facebook", label: "Facebook" },
+  { value: "x", label: "X" },
+  { value: "linkedin", label: "LinkedIn" },
+  { value: "youtube", label: "YouTube" },
+  { value: "telegram", label: "Telegram" },
+] as const;
+
+/** Community pictures: an avatar and cover are public; the gallery is private. */
+export const COMMUNITY_ASSET_BUCKET = "community-assets";
+export const COMMUNITY_ASSET_MAX_BYTES = 2 * 1024 * 1024;
+export const COMMUNITY_ASSET_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const COMMUNITY_ASSET_ACCEPT = COMMUNITY_ASSET_MIME_TYPES.join(",");
+
+export type CommunityAssetMimeType = (typeof COMMUNITY_ASSET_MIME_TYPES)[number];
+
+export const COMMUNITY_ASSET_FILE_EXTENSIONS: Record<CommunityAssetMimeType, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+/** Longest edge the browser downscales a cover or avatar to before upload. */
+export const COMMUNITY_ASSET_MAX_EDGE = 1600;
+
+export const COMMUNITY_GALLERY_BUCKET = "community-gallery";
+export const COMMUNITY_GALLERY_MAX_BYTES = 8 * 1024 * 1024;
+export const COMMUNITY_GALLERY_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const COMMUNITY_GALLERY_ACCEPT = COMMUNITY_GALLERY_MIME_TYPES.join(",");
+
+export type CommunityGalleryMimeType = (typeof COMMUNITY_GALLERY_MIME_TYPES)[number];
+
+export const COMMUNITY_GALLERY_FILE_EXTENSIONS: Record<CommunityGalleryMimeType, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+/** How long a minted gallery URL stays valid. */
+export const COMMUNITY_GALLERY_URL_TTL_SECONDS = 60 * 60;
 
 /** Messages the chat loads first, and per "load older" step. */
 export const TRIBE_MESSAGE_PAGE_SIZE = 30;

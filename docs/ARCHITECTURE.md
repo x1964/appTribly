@@ -878,15 +878,21 @@ disjoint sets of columns:
 
 | Screen | Owns | Does not touch |
 | --- | --- | --- |
-| `/settings/profile` (`ProfileForm` → `saveProfileAction`) | display name, username, bio, collaboration goals, city, visibility | occupation, birth date, gender, country, interests |
+| `/settings/profile` (`ProfileForm` → `saveProfileAction`) | display name, username, bio, collaboration goals, country, city, visibility | occupation, birth date, gender, interests |
 | `/account/edit` (`AccountEditForm` → `saveAccountProfileAction`) | display name, username, bio, occupation, birth date, gender, country, city | goals, visibility, interests |
+
+`/settings/profile` now redirects to `/account/edit`; the form it used to draw
+survives as onboarding's step 2, where `showCountry` is true once the database
+has the 0014 columns. When the column is absent the legacy form submits no
+`country` key at all, and `saveProfileAction` then leaves the stored value
+untouched rather than writing `null` over it.
 
 Each action writes only the fields its screen shows. That is the whole reason
 `saveAccountProfileAction` exists beside `saveProfileAction`: an update that
 omitted the columns the other screen owns would write `null` over a member's
 goals, so a form that cannot express them must not submit them. The two overlap on
-name, username, bio and city on purpose — those are fields both screens are
-allowed to change.
+name, username, bio, country and city on purpose — those are fields both screens
+are allowed to change.
 
 **Interests are written by neither form.** `saveInterestsAction` owns
 `profiles.interests` and is the only writer: onboarding's interest step, and the
@@ -914,6 +920,22 @@ to be careful about.
   card call it, so a boundary day cannot read two ways. `ACCOUNT_INTERESTS_MIN`
   (three) is the account editor's own rule and deliberately not a database
   constraint, so a profile saved before it still loads.
+
+**Location is one value read from one place.** `profiles.country` and
+`profiles.city` are the only stored location a member has; nothing derives it
+from IP, browser geolocation or a default. `profileLocation()` in
+`src/lib/location.ts` is the single formatter — **Egypt · Alexandria** — and it
+degrades honestly: country only, legacy city only, or `null` so the caller hides
+the row. `0042_profile_location_display.sql` appends `country` to
+`v_profile_discovery`, `v_friend_list` and `v_tribe_member_list` (and to the
+admin `admin_directory` RPC) so the profile card, discovery, connections, tribe
+rosters and the admin directory all read the same pair. Those views stay
+`security_invoker`; the migration changes no policy or grant beyond restoring the
+recreated function's `EXECUTE`.
+
+The editor's pair is `LocationFields`: a searchable ISO country listbox plus the
+free-text city. Changing the country clears a city saved for the previous one
+(and says so), while returning to the original country restores it.
 
 ---
 
@@ -1253,11 +1275,73 @@ same rule as the shell: one list, read by one component.
 Adding a tab is one entry in `tribeTabs()` plus a route under
 `app/(platform)/tribes/[slug]/` — never a second list inside a page.
 
-The tab strip is built from the *viewer's* membership, so a pending requester sees
-none of it, and only the owner sees **Settings**. That is presentation: each page
-re-checks membership before it reads anything, and every row it reads is filtered
-by the policies again. `activeTribeTab(pathname, slug)` owns the active state, so
-`…/projects/new` highlights **Projects** without the page knowing the strip exists.
+The tab strip has two layers. **All, Posts, Events, Gallery, Tribes, Experiences** and
+**Members** are shown to everybody who can see the community, because a public or
+password community's page is how somebody decides whether to join; each of those
+pages checks active membership before it reads member-only content, and RLS makes
+the same decision again. **Chat, Projects** and **Tasks** appear for active members
+only, and **Settings** for the owner and admins. A pending requester therefore sees
+the community but none of the workspace. `activeTribeTab(pathname, slug)` owns the
+active state, so `…/events/new` highlights **Events** without the page knowing the
+strip exists.
+
+### Communities: profile, privacy and the six community tabs (0044)
+
+`0044_communities.sql` extends `tribes` rather than adding a second entity:
+
+* **Roles.** `owner` → all; `admin` → details, privacy, pictures, events and roles;
+  `moderator` → members and content; `member` → participation. Ownership is
+  transferred, never assigned. The database re-checks every decision through
+  `can_manage_tribe()` / `can_moderate_tribe()`; `features/tribes/rules.ts` only
+  decides what to draw.
+* **Privacy.** `password` is a fourth visibility. The community stays findable, but
+  its content and members are members-only. The hash lives in
+  `community_join_passwords` (RLS on, no policy, no table grants) and is written and
+  checked only by definer functions with `extensions.crypt` /
+  `gen_salt('bf', 12)`. Failed attempts are rate-limited in
+  `community_password_attempts` (five per fifteen minutes).
+* **Content reuse.** Posts are still `posts.tribe_id` read through `v_post_feed`;
+  events are still `cowork_sessions`, with a nullable `community_id`; Experiences
+  are the community's past events; Tribes is `community_affiliations`; the gallery
+  is a private `community-gallery` bucket with rows in `community_gallery_items`
+  and short-lived signed URLs. Covers and avatars use `community-assets`.
+* **New community.** `create_community()` inserts the row, hashes an optional
+  password and leaves `handle_new_tribe()` to create the owner membership in the
+  same statement. The unique index on `slug` is what refuses a duplicate address.
+
+Each community-facing tab has its own route under `tribes/[slug]/` and renders an
+empty state that says what is missing, never a placeholder row.
+
+### Community posts and the global feed are separate scopes (0045)
+
+`0045_post_distribution.sql` records an explicit distribution decision on every
+post instead of letting `posts.tribe_id` imply one:
+
+* **Default.** `posts.distribution_scope` is `community_only` for every post
+  created inside a community, whatever the community's privacy or the author's
+  role. Standalone posts remain `global`. A BEFORE trigger derives this on
+  INSERT and resets it when a post moves between a community and the global
+  feed, so a crafted insert cannot publish itself.
+* **Who publishes.** Only the community's owner or an admin, and only while the
+  community is public. `publish_post_to_global()` re-derives the caller from
+  `auth.uid()` and stores `global_published_at` / `global_published_by`;
+  `remove_post_from_global()` clears them without touching the post, its
+  comments or its likes. A moderator does not publish.
+* **The lock.** `authenticated` loses UPDATE on the three distribution columns,
+  and the trigger refuses a scope change that did not come from one of the two
+  definer functions. Hiding the menu is presentation only.
+* **Private communities.** Publishing raises `COMMUNITY_NOT_PUBLIC` for
+  `private`, `invite_only` and `password`, and changing a community's visibility
+  away from `public` revokes every approval it had.
+* **Read models.** `v_post_feed` gains the scope, the approval instant and a
+  `show_in_global_feed` boolean; `v_global_feed` is that view narrowed to
+  `show_in_global_feed`. The global feed's first page, its load-more action and
+  the author profile all read `v_global_feed`, while community pages keep
+  reading `v_post_feed`. One view is the boundary, not one component.
+
+The community composer is pinned to its community and says so; the global
+composer keeps the existing audience choices, but choosing a community now
+produces a community-only post that its managers can publish later.
 
 ### Responsive behaviour
 

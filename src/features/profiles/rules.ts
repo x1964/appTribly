@@ -152,6 +152,8 @@ export type ProfileFormDefaults = {
   bio: string;
   interests: string[];
   collaborationGoals: string[];
+  /** ISO 3166-1 alpha-2, or "" when the member has not answered. */
+  country: string;
   city: string;
   profileVisibility: string;
 };
@@ -163,6 +165,7 @@ export function profileFormDefaults(profile: ProfileDetail): ProfileFormDefaults
     bio: profile.bio ?? "",
     interests: profile.interests,
     collaborationGoals: profile.collaborationGoals,
+    country: profile.country ?? "",
     city: profile.city ?? "",
     profileVisibility: profile.visibility,
   };
@@ -175,6 +178,7 @@ export const EMPTY_PROFILE_FORM: ProfileFormDefaults = {
   bio: "",
   interests: [],
   collaborationGoals: [],
+  country: "",
   city: "",
   profileVisibility: "public",
 };

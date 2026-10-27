@@ -31,6 +31,9 @@ function event(overrides: Partial<CoworkSessionSummary> = {}): CoworkSessionSumm
     hostDisplayName: "Host",
     hostAvatarUrl: null,
     hostId: "host-id",
+    communityId: null,
+    communitySlug: null,
+    communityName: null,
     ...overrides,
   };
 }

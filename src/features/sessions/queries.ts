@@ -52,6 +52,9 @@ function mapSession(row: Tables<"v_cowork_session_listing">): CoworkSessionSumma
     hostDisplayName: row.host_display_name,
     hostAvatarUrl: avatarPublicUrl(row.host_avatar_path),
     hostId: row.host_id,
+    communityId: row.community_id ?? null,
+    communitySlug: row.community_slug ?? null,
+    communityName: row.community_name ?? null,
   };
 }
 
@@ -538,6 +541,45 @@ export const getMyIrlMeetups = cache(async (): Promise<MyIrlMeetups> => {
     failed: false,
   };
 });
+
+/**
+ * The events that belong to one community.
+ *
+ * `when` is `upcoming`, `past` or `all`. RLS on `cowork_sessions` follows the
+ * community's visibility, so a private or password community's events never
+ * reach somebody who is not a member. `past` is what the Experiences tab reads.
+ */
+export const getCommunitySessions = cache(
+  async (
+    tribeId: string,
+    when: "upcoming" | "past" | "all" = "all",
+    limit = 40,
+  ): Promise<{ items: CoworkSessionSummary[]; failed: boolean }> => {
+    const supabase = await createSupabaseServerClient();
+    const now = new Date().toISOString();
+    let query = supabase
+      .from("v_cowork_session_listing")
+      .select("*")
+      .eq("community_id", tribeId);
+
+    if (when === "upcoming") {
+      query = query.eq("status", "scheduled").gt("starts_at", now).order("starts_at", { ascending: true });
+    } else if (when === "past") {
+      query = query.lt("starts_at", now).order("starts_at", { ascending: false });
+    } else {
+      query = query.order("starts_at", { ascending: false });
+    }
+
+    const { data, error } = await query.order("id", { ascending: true }).limit(limit);
+
+    if (error) {
+      console.error("[sessions] community events failed:", error.message);
+      return { items: [], failed: true };
+    }
+
+    return { items: (data ?? []).map(mapSession), failed: false };
+  },
+);
 
 export const getSessionById = cache(
   async (id: string): Promise<CoworkSessionSummary | null> => {

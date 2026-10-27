@@ -340,12 +340,13 @@ again. See "When `db push` says a table already exists" below.
 >
 > `0018_feed_author_country.sql` **appends** `author_country` (from
 > `profiles.country`, added by 0014) to `v_post_feed`, keeping every existing
-> column in place. It is what lets the **Egypt** view narrow the feed by the
-> author's profile country; **Global** stays every post and the other views do
+> column in place. It is what lets the **Country** view narrow the feed to the
+> viewer's own saved country; **Global** stays every post and the other views do
 > not read the new column. Replacing the view keeps its grants, so it is safe on
 > a live project and safe to re-run. Apply it after 0014 and 0016; until it is
-> applied, the Egypt view reports that it could not load its posts rather than
-> showing an empty list.
+> applied, the Country view reports that it could not load its posts rather than
+> showing an empty list. The City view reads `author_city`, which the view has
+> carried since 0001.
 >
 > `0019_product_feedback.sql` **adds** `public.product_feedback`, the table behind
 > the rail's private Feedback page. It is a new table only: no existing column,

@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { FriendControl } from "@/features/friends/components/friend-control";
 import type { FriendRow } from "@/features/friends/types";
+import { profileLocationOr } from "@/lib/location";
 import { profileHref } from "@/lib/username";
 
 /**
@@ -64,7 +65,7 @@ export function FriendList({
                 </Link>
                 <p className="truncate text-sm text-slate-500">@{row.username}</p>
                 <p className="break-words text-sm text-slate-600">
-                  {row.city ?? "Location not set"}
+                  {profileLocationOr(row.country, row.city, "Location not set")}
                 </p>
                 <p className="text-xs text-slate-500">
                   {verb} <LocalDateTime value={row.at} mode="relative" />

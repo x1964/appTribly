@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { Building2, ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PostAudienceSelector } from "@/features/feed/components/post-audience-selector";
 import { PostForm } from "@/features/feed/components/post-form";
@@ -34,9 +34,16 @@ const PLACEHOLDER = "Share something interesting with the tribe";
 export function PostComposer({
   viewer,
   tribeOptions,
+  community,
 }: {
   viewer: { displayName: string; username: string; avatarUrl: string | null };
   tribeOptions: Array<{ value: string; label: string }>;
+  /**
+   * When the composer sits on a community's own page, it writes into that
+   * community and offers no other destination. The post is community-only until
+   * an owner/admin publishes it.
+   */
+  community?: { id: string; name: string };
 }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
@@ -46,13 +53,14 @@ export function PostComposer({
   const [draft, setDraft] = useState("");
   const [hasAttachments, setHasAttachments] = useState(false);
   const [audience, setAudience] = useState<PostAudience>("everyone");
-  const [tribeId, setTribeId] = useState("");
+  const [tribeId, setTribeId] = useState(community?.id ?? "");
   const [commentsDisabled, setCommentsDisabled] = useState(false);
   const [focusSignal, setFocusSignal] = useState(0);
   const [photoSignal, setPhotoSignal] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const hasContent = draft.trim().length > 0 || hasAttachments;
+  const placeholder = community ? `Write something for ${community.name}` : PLACEHOLDER;
 
   function open(focus = true) {
     setMounted(true);
@@ -70,7 +78,7 @@ export function PostComposer({
     setDraft("");
     setHasAttachments(false);
     setAudience("everyone");
-    setTribeId("");
+    setTribeId(community?.id ?? "");
     setCommentsDisabled(false);
     // The Server Action already revalidates `/feed`; this also refreshes the
     // client cache immediately, so the new post is visible without a reload.
@@ -138,17 +146,23 @@ export function PostComposer({
             />
           </button>
 
-          <PostAudienceSelector
-            audience={audience}
-            tribeId={tribeId}
-            tribeOptions={tribeOptions}
-            onChange={(next) => {
-              setAudience(next.audience);
-              setTribeId(next.tribeId);
-            }}
-            collapsed
-          />
-
+          {community ? (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800">
+              <Building2 aria-hidden="true" className="size-3.5" />
+              {community.name}
+            </span>
+          ) : (
+            <PostAudienceSelector
+              audience={audience}
+              tribeId={tribeId}
+              tribeOptions={tribeOptions}
+              onChange={(next) => {
+                setAudience(next.audience);
+                setTribeId(next.tribeId);
+              }}
+              collapsed
+            />
+          )}
           <button
             type="button"
             onClick={() => open()}
@@ -160,7 +174,7 @@ export function PostComposer({
                 {draftText}
               </>
             ) : (
-              PLACEHOLDER
+              placeholder
             )}
           </button>
 
@@ -184,6 +198,7 @@ export function PostComposer({
             defaults={{ ...emptyPostForm(), content: draft }}
             tribeOptions={tribeOptions}
             author={viewer}
+            lockedCommunity={community}
             feed={{
               audience,
               tribeId,

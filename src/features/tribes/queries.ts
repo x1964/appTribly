@@ -1,9 +1,13 @@
 import "server-only";
 
 import { cache } from "react";
-import { PAGINATION } from "@/lib/constants";
+import {
+  COMMUNITY_GALLERY_BUCKET,
+  COMMUNITY_GALLERY_URL_TTL_SECONDS,
+  PAGINATION,
+} from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { avatarPublicUrl } from "@/lib/supabase/storage";
+import { avatarPublicUrl, communityAssetPublicUrl } from "@/lib/supabase/storage";
 import { likePattern, paginationRange, totalPages } from "@/lib/utils";
 import {
   canRecommendCommunities,
@@ -11,8 +15,11 @@ import {
   type CommunityMatchProfile,
 } from "@/lib/community-match";
 import { memberSortWeight } from "@/features/tribes/rules";
-import type { Tables } from "@/types/database.types";
+import type { Database, Tables } from "@/types/database.types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  CommunityAffiliation,
+  CommunityGalleryItem,
   Paginated,
   SidebarCommunity,
   TribeFilters,
@@ -44,6 +51,14 @@ export type TribeSearchOptions = {
   matchProfile?: CommunityMatchProfile | null;
 };
 
+/** Keeps only string-valued social links, because the JSON column is untrusted. */
+function socialLinks(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+  );
+}
+
 function mapTribe(row: Tables<"v_tribe_listing">): TribeSummary {
   return {
     id: row.id,
@@ -62,6 +77,15 @@ function mapTribe(row: Tables<"v_tribe_listing">): TribeSummary {
     createdAt: row.created_at,
     messageCount: row.message_count,
     lastMessageAt: row.last_message_at,
+    shortDescription: row.short_description,
+    coverUrl: communityAssetPublicUrl(row.cover_path),
+    avatarUrl: communityAssetPublicUrl(row.avatar_path),
+    country: row.country,
+    city: row.city,
+    websiteUrl: row.website_url,
+    socialLinks: socialLinks(row.social_links),
+    requiresPassword: row.requires_password,
+    isManager: row.is_manager,
   };
 }
 
@@ -416,6 +440,7 @@ export const getTribeMembers = cache(async (tribeId: string): Promise<TribeMembe
       avatarUrl: avatarPublicUrl(row.avatar_path),
       role: row.role,
       status: row.status,
+      country: row.country ?? null,
       city: row.city,
       joinedAt: row.joined_at,
     }),
@@ -464,3 +489,109 @@ export const getMyTribeInvitations = cache(async (): Promise<TribeInvitation[]> 
     invitedByDisplayName: row.invited_by_display_name,
   }));
 });
+
+// ---------------------------------------------------------------------------
+// Community page: gallery, affiliations, posts and events
+// ---------------------------------------------------------------------------
+
+/**
+ * The pictures in one community's gallery, newest first.
+ *
+ * The bucket is private, so the rows are signed together for this viewer. A
+ * signature that cannot be minted leaves `url` null and the card says the
+ * picture is unavailable instead of drawing a broken image.
+ */
+export const getCommunityGallery = cache(
+  async (
+    tribeId: string,
+    limit = 60,
+  ): Promise<{ items: CommunityGalleryItem[]; failed: boolean }> => {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("v_community_gallery_item_list")
+      .select("*")
+      .eq("tribe_id", tribeId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      console.error("[tribes] community gallery failed:", error.message);
+      return { items: [], failed: true };
+    }
+
+    const rows = data ?? [];
+    const urls = await signGalleryPaths(
+      supabase,
+      rows.map((row) => row.object_path),
+    );
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        tribeId: row.tribe_id,
+        authorId: row.author_id,
+        objectPath: row.object_path,
+        caption: row.caption,
+        createdAt: row.created_at,
+        authorUsername: row.author_username,
+        authorDisplayName: row.author_display_name,
+        authorAvatarUrl: avatarPublicUrl(row.author_avatar_path),
+        isAuthor: row.is_author,
+        url: urls.get(row.object_path) ?? null,
+      })),
+      failed: false,
+    };
+  },
+);
+
+async function signGalleryPaths(
+  supabase: SupabaseClient<Database>,
+  paths: string[],
+): Promise<Map<string, string>> {
+  const unique = [...new Set(paths)];
+  if (unique.length === 0) return new Map();
+
+  const { data, error } = await supabase.storage
+    .from(COMMUNITY_GALLERY_BUCKET)
+    .createSignedUrls(unique, COMMUNITY_GALLERY_URL_TTL_SECONDS);
+
+  if (error) {
+    console.error("[tribes] failed to sign gallery pictures:", error.message);
+    return new Map();
+  }
+
+  const signed: Array<[string, string]> = [];
+  for (const entry of data ?? []) {
+    if (entry.path && entry.signedUrl) signed.push([entry.path, entry.signedUrl]);
+  }
+  return new Map(signed);
+}
+
+/** The communities this community has linked on its Tribes tab. */
+export const getCommunityAffiliations = cache(
+  async (tribeId: string): Promise<CommunityAffiliation[]> => {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("v_community_affiliation_list")
+      .select("*")
+      .eq("tribe_id", tribeId)
+      .order("name", { ascending: true });
+
+    if (error) {
+      console.error("[tribes] community affiliations failed:", error.message);
+      return [];
+    }
+
+    return (data ?? []).map((row) => ({
+      tribeId: row.tribe_id,
+      affiliatedTribeId: row.affiliated_tribe_id,
+      slug: row.slug,
+      name: row.name,
+      category: row.category,
+      shortDescription: row.short_description,
+      avatarUrl: communityAssetPublicUrl(row.avatar_path),
+      memberCount: row.member_count,
+      createdAt: row.created_at,
+    }));
+  },
+);

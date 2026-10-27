@@ -24,6 +24,13 @@ describe("parseFeedFilters", () => {
     expect(parseFeedFilters({ tab: "trending" }).tab).toBe(DEFAULT_FEED_TAB);
   });
 
+  it("does not honour the old fixed-place URLs", () => {
+    // `egypt` and `alexandria` were product defaults, not the viewer's place.
+    // They now fall back to Global rather than silently meaning "your country".
+    expect(parseFeedFilters({ tab: "egypt" }).tab).toBe(DEFAULT_FEED_TAB);
+    expect(parseFeedFilters({ tab: "alexandria" }).tab).toBe(DEFAULT_FEED_TAB);
+  });
+
   it("parses the page defensively", () => {
     expect(parseFeedFilters({ page: "3" }).page).toBe(3);
     expect(parseFeedFilters({ page: "0" }).page).toBe(1);
@@ -44,7 +51,7 @@ describe("feedQueryString", () => {
   it("round-trips through parseFeedFilters", () => {
     for (const filters of [
       { tab: "global", page: 1 },
-      { tab: "egypt", page: 1 },
+      { tab: "country", page: 1 },
       { tab: "communities", page: 2 },
       { tab: "just-you", page: 3 },
     ] as const) {
@@ -89,8 +96,8 @@ describe("feedPaginationKey", () => {
   });
 
   it("is stable for the same query", () => {
-    expect(feedPaginationKey({ tab: "egypt", page: 3 })).toBe(
-      feedPaginationKey({ tab: "egypt", page: 3 }),
+    expect(feedPaginationKey({ tab: "country", page: 3 })).toBe(
+      feedPaginationKey({ tab: "country", page: 3 }),
     );
   });
 });

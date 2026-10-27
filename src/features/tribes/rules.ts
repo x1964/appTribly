@@ -9,11 +9,11 @@ import type { TribeSummary } from "@/types/domain";
  * these helpers decide what to *show*, never what is *allowed*.
  */
 
-export type TribeRole = "owner" | "moderator" | "member";
+export type TribeRole = "owner" | "admin" | "moderator" | "member";
 export type MembershipStatus = "active" | "pending" | "invited";
 
 export function isTribeRole(value: string | null | undefined): value is TribeRole {
-  return value === "owner" || value === "moderator" || value === "member";
+  return value === "owner" || value === "admin" || value === "moderator" || value === "member";
 }
 
 export function isActiveMember(role: string | null, status: string | null): boolean {
@@ -24,19 +24,40 @@ export function isPendingRequest(role: string | null, status: string | null): bo
   return status === "pending" && role === "member";
 }
 
-/** Owner and moderators decide who gets in. */
+/** Owner, admins and moderators decide who gets in. */
 export function canModerate(role: string | null | undefined): boolean {
-  return role === "owner" || role === "moderator";
+  return role === "owner" || role === "admin" || role === "moderator";
 }
 
-/** Only the owner changes roles or hands the tribe over. */
+/** The owner and admins edit the community and manage its events. */
+export function canManageCommunity(role: string | null | undefined): boolean {
+  return role === "owner" || role === "admin";
+}
+
+/** The owner and admins change roles; only the owner may create an admin. */
 export function canManageRoles(role: string | null | undefined): boolean {
+  return role === "owner" || role === "admin";
+}
+
+export function canAssignAdmin(role: string | null | undefined): boolean {
   return role === "owner";
 }
 
 /**
- * A moderator can remove members; only the owner can remove a moderator, and
- * nobody can remove the owner (ownership must be transferred first).
+ * What roles this viewer may hand out. An admin may appoint moderators and
+ * members; only the owner may appoint another admin. Nobody may assign the
+ * owner role: ownership is transferred.
+ */
+export function assignableRoles(role: string | null | undefined): TribeRole[] {
+  if (role === "owner") return ["admin", "moderator", "member"];
+  if (role === "admin") return ["moderator", "member"];
+  return [];
+}
+
+/**
+ * A moderator can remove members; an admin can remove moderators and members;
+ * only the owner can remove an admin, and nobody can remove the owner
+ * (ownership must be transferred first).
  */
 export function canRemoveMember(
   viewerRole: string | null | undefined,
@@ -45,6 +66,7 @@ export function canRemoveMember(
   if (!isTribeRole(viewerRole) || !isTribeRole(targetRole)) return false;
   if (targetRole === "owner") return false;
   if (viewerRole === "owner") return true;
+  if (viewerRole === "admin") return targetRole !== "admin";
   return viewerRole === "moderator" && targetRole === "member";
 }
 
@@ -53,13 +75,15 @@ export function canLeaveTribe(role: string | null | undefined): boolean {
   return role !== "owner";
 }
 
+/** The owner and admins may edit the community's details and manage its events. */
 export function canEditTribe(role: string | null | undefined): boolean {
-  return role === "owner";
+  return canManageCommunity(role);
 }
 
-/** Active members first (owner, moderators, members), then pending requests. */
+/** Active members first (owner, admins, moderators, members), then pending requests. */
 export function memberSortWeight(role: string, status: string): number {
-  const roleWeight = role === "owner" ? 0 : role === "moderator" ? 1 : 2;
+  const roleWeight =
+    role === "owner" ? 0 : role === "admin" ? 1 : role === "moderator" ? 2 : 3;
   return (status === "active" ? 0 : 10) + roleWeight;
 }
 
@@ -69,7 +93,12 @@ export function memberSortWeight(role: string, status: string): number {
 
 /** Visibility values the product knows. Mirrors `tribes_visibility_valid`. */
 export function isTribeVisibility(value: string | null | undefined): boolean {
-  return value === "public" || value === "private" || value === "invite_only";
+  return (
+    value === "public" ||
+    value === "private" ||
+    value === "invite_only" ||
+    value === "password"
+  );
 }
 
 /** A tribe that only a moderator can let somebody into. */
@@ -82,12 +111,14 @@ export function isInvitedMember(role: string | null, status: string | null): boo
 }
 
 /**
- * A tribe has four ways in, and the difference is what the *member* does: they
- * are already in, they join, they ask, or a moderator invites them.
+ * A tribe has five ways in, and the difference is what the *member* does: they
+ * are already in, they join, they ask, they enter the community password, or a
+ * moderator invites them.
  */
 export type JoinOutcome =
   | "join"
   | "request"
+  | "enter_password"
   | "already_active"
   | "already_pending"
   | "invited"
@@ -97,7 +128,8 @@ export type JoinOutcome =
  * What pressing "Join" does for this viewer, given the tribe's visibility and
  * their current membership row (if any). This mirrors
  * `tribe_memberships_insert_self`, which accepts a self-service row for a public
- * tribe only, and a request for a private one.
+ * tribe only, a request for a private one, and deliberately has no `password`
+ * arm: a password join goes through `join_community_with_password()`.
  */
 export function joinOutcome(
   visibility: string,
@@ -109,6 +141,7 @@ export function joinOutcome(
   if (isInvitedMember(role, status)) return "invited";
   if (visibility === "public") return "join";
   if (visibility === "invite_only") return "invitation_required";
+  if (visibility === "password") return "enter_password";
   return "request";
 }
 
@@ -121,30 +154,53 @@ export function canInvite(role: string | null | undefined): boolean {
 // Workspace tabs
 // ---------------------------------------------------------------------------
 
-export type TribeTabId = "overview" | "chat" | "members" | "projects" | "tasks" | "settings";
+export type TribeTabId =
+  | "overview"
+  | "posts"
+  | "events"
+  | "gallery"
+  | "tribes"
+  | "experiences"
+  | "members"
+  | "chat"
+  | "projects"
+  | "tasks"
+  | "settings";
 
 export type TribeTab = { id: TribeTabId; label: string; href: string };
 
 /**
- * The tabs a viewer may use, in order. Members get the workspace; the owner gets
- * the settings tab. The database decides what each of those pages may read — this
- * only decides what is worth showing.
+ * The tabs a viewer may use, in order.
+ *
+ * The community-facing tabs are always offered because a public or password
+ * community's page is how somebody decides whether to join; each page still
+ * checks membership before reading member-only content. The workspace tabs are
+ * for active members, and settings is for the owner and admins. The database
+ * decides what each page may read — this only decides what is worth showing.
  */
 export function tribeTabs(
   slug: string,
   viewerRole: string | null,
   viewerStatus: string | null,
 ): TribeTab[] {
-  if (!isActiveMember(viewerRole, viewerStatus)) return [];
-
   const base = `/tribes/${slug}`;
   const tabs: TribeTab[] = [
-    { id: "overview", label: "Overview", href: base },
-    { id: "chat", label: "Chat", href: `${base}/chat` },
+    { id: "overview", label: "All", href: base },
+    { id: "posts", label: "Posts", href: `${base}/posts` },
+    { id: "events", label: "Events", href: `${base}/events` },
+    { id: "gallery", label: "Gallery", href: `${base}/gallery` },
+    { id: "tribes", label: "Tribes", href: `${base}/tribes` },
+    { id: "experiences", label: "Experiences", href: `${base}/experiences` },
     { id: "members", label: "Members", href: `${base}/members` },
-    { id: "projects", label: "Projects", href: `${base}/projects` },
-    { id: "tasks", label: "Tasks", href: `${base}/tasks` },
   ];
+
+  if (isActiveMember(viewerRole, viewerStatus)) {
+    tabs.push(
+      { id: "chat", label: "Chat", href: `${base}/chat` },
+      { id: "projects", label: "Projects", href: `${base}/projects` },
+      { id: "tasks", label: "Tasks", href: `${base}/tasks` },
+    );
+  }
 
   if (canEditTribe(viewerRole)) {
     tabs.push({ id: "settings", label: "Settings", href: `${base}/settings` });
@@ -152,6 +208,19 @@ export function tribeTabs(
 
   return tabs;
 }
+
+const TRIBE_TAB_SEGMENTS: Record<string, TribeTabId> = {
+  posts: "posts",
+  events: "events",
+  gallery: "gallery",
+  tribes: "tribes",
+  experiences: "experiences",
+  members: "members",
+  chat: "chat",
+  projects: "projects",
+  tasks: "tasks",
+  settings: "settings",
+};
 
 /** Which tab a pathname belongs to. Nested paths (`…/chat`) belong to their tab. */
 export function activeTribeTab(pathname: string, slug: string): TribeTabId {
@@ -161,10 +230,7 @@ export function activeTribeTab(pathname: string, slug: string): TribeTabId {
   const rest = pathname.slice(base.length).replace(/^\//, "");
   const segment = rest.split("/")[0];
 
-  if (segment === "chat" || segment === "members" || segment === "projects" || segment === "tasks") {
-    return segment;
-  }
-  if (segment === "settings") return "settings";
+  if (segment in TRIBE_TAB_SEGMENTS) return TRIBE_TAB_SEGMENTS[segment];
   return "overview";
 }
 

@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  availableFeedTabs,
   canManagePost,
   charactersLeft,
+  feedTabAvailable,
+  feedTabHelp,
+  feedTabLabel,
   focusClock,
   focusEndsAt,
   focusTimeLeft,
-  feedTabLabel,
   isMissingAuthorCountryError,
   isOverLimit,
   POST_COLLAPSE_THRESHOLD,
@@ -113,13 +116,54 @@ describe("character accounting", () => {
 });
 
 describe("feed vocabulary", () => {
-  it("labels every tab", () => {
-    expect(feedTabLabel("global")).toBe("Global");
-    expect(feedTabLabel("egypt")).toBe("Egypt");
-    expect(feedTabLabel("alexandria")).toBe("Alexandria");
-    expect(feedTabLabel("communities")).toBe("Communities");
-    expect(feedTabLabel("friends")).toBe("Connections");
-    expect(feedTabLabel("just-you")).toBe("Just You");
+  const place = { country: "EG", city: "Alexandria" };
+
+  it("labels every tab, naming the place views after the viewer", () => {
+    expect(feedTabLabel("global", place)).toBe("Global");
+    expect(feedTabLabel("country", place)).toBe("Egypt");
+    expect(feedTabLabel("city", place)).toBe("Alexandria");
+    expect(feedTabLabel("communities", place)).toBe("Communities");
+    expect(feedTabLabel("friends", place)).toBe("Connections");
+    expect(feedTabLabel("just-you", place)).toBe("Just You");
+  });
+
+  it("uses the member's own country, never a product default", () => {
+    expect(feedTabLabel("country", { country: "PT", city: "Lisbon" })).toBe("Portugal");
+    expect(feedTabLabel("city", { country: "PT", city: "Lisbon" })).toBe("Lisbon");
+    // No saved value: the fallback is a neutral word, never "Egypt".
+    expect(feedTabLabel("country", { country: null, city: null })).toBe("Country");
+    expect(feedTabLabel("city", { country: null, city: null })).toBe("City");
+  });
+
+  it("hides a place view the profile cannot scope", () => {
+    expect(feedTabAvailable("country", { country: null, city: "Alexandria" })).toBe(false);
+    expect(feedTabAvailable("city", { country: "EG", city: "  " })).toBe(false);
+    expect(feedTabAvailable("global", { country: null, city: null })).toBe(true);
+
+    expect(availableFeedTabs({ country: null, city: null })).toEqual([
+      "global",
+      "communities",
+      "friends",
+      "just-you",
+    ]);
+    expect(availableFeedTabs(place)).toEqual([
+      "global",
+      "country",
+      "city",
+      "communities",
+      "friends",
+      "just-you",
+    ]);
+  });
+
+  it("explains a place view with the viewer's own place names", () => {
+    expect(feedTabHelp("country", place)).toBe(
+      "Posts by members whose profile country is Egypt.",
+    );
+    expect(feedTabHelp("city", place)).toBe(
+      "Posts by members whose profile city is Alexandria.",
+    );
+    expect(feedTabHelp("global", place)).toBe("Every post on Tribly, newest first.");
   });
 
   it("builds the canonical post path", () => {

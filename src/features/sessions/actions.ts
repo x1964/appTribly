@@ -84,6 +84,7 @@ export async function createSessionAction(
       location_text: input.format === "in_person" ? input.locationText : null,
       capacity: input.capacity,
       cover_key: input.format === "in_person" ? input.coverKey : null,
+      community_id: input.communityId,
     })
     .select("id")
     .maybeSingle();
@@ -158,6 +159,7 @@ export async function updateSessionAction(
       location_text: input.format === "in_person" ? input.locationText : null,
       capacity: input.capacity,
       cover_key: input.format === "in_person" ? input.coverKey : null,
+      community_id: input.communityId,
     })
     .eq("id", sessionId.data)
     .eq("host_id", userId)

@@ -6,7 +6,12 @@ import {
 } from "@/features/auth/schemas";
 import { profileSchema, usernameSchema } from "@/features/profiles/schemas";
 import { sessionSchema, meetingLinkSchema } from "@/features/sessions/schemas";
-import { tribeSchema } from "@/features/tribes/schemas";
+import {
+  joinPasswordSchema,
+  tribeDetailsSchema,
+  tribePrivacySchema,
+  tribeSchema,
+} from "@/features/tribes/schemas";
 import { reportSchema } from "@/features/safety/schemas";
 
 const UUID = "11111111-2222-4333-8444-555555555555";
@@ -164,12 +169,23 @@ describe("tribeSchema", () => {
     name: "Cairo Coffee Club",
     slug: "cairo-coffee-club",
     description: "A relaxed community for people who want to try the city's coffee together.",
+    shortDescription: "Slow coffee, every Sunday.",
     category: "food",
     visibility: "public",
+    country: "EG",
+    city: "Cairo",
+    websiteUrl: "",
+    socialLinks: {},
+    password: "",
   };
 
-  it("accepts a valid tribe", () => {
-    expect(tribeSchema.safeParse(valid).success).toBe(true);
+  it("accepts a valid tribe and normalises empty optionals to null", () => {
+    const parsed = tribeSchema.safeParse(valid);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.websiteUrl).toBeNull();
+      expect(parsed.data.shortDescription).toBe("Slow coffee, every Sunday.");
+    }
   });
 
   it("rejects a reserved slug", () => {
@@ -179,6 +195,54 @@ describe("tribeSchema", () => {
   it("rejects a short description and an unknown category", () => {
     expect(tribeSchema.safeParse({ ...valid, description: "too short" }).success).toBe(false);
     expect(tribeSchema.safeParse({ ...valid, category: "astrology" }).success).toBe(false);
+  });
+
+  it("requires a password of at least 8 characters when visibility is password", () => {
+    expect(tribeSchema.safeParse({ ...valid, visibility: "password", password: "" }).success).toBe(
+      false,
+    );
+    expect(
+      tribeSchema.safeParse({ ...valid, visibility: "password", password: "short" }).success,
+    ).toBe(false);
+    expect(
+      tribeSchema.safeParse({ ...valid, visibility: "password", password: "long-enough" }).success,
+    ).toBe(true);
+  });
+
+  it("does not read the password field for a non-password community", () => {
+    expect(tribeSchema.safeParse({ ...valid, password: "short" }).success).toBe(true);
+  });
+
+  it("edits details of a password community without re-supplying the password", () => {
+    const parsed = tribeDetailsSchema.safeParse({
+      ...valid,
+      visibility: "password",
+      password: "",
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("rejects a website that is not https and a malformed country", () => {
+    expect(tribeSchema.safeParse({ ...valid, websiteUrl: "http://example.com" }).success).toBe(false);
+    expect(tribeSchema.safeParse({ ...valid, country: "Egypt" }).success).toBe(false);
+  });
+});
+
+describe("community privacy and password schemas", () => {
+  it("validates a join password without imposing the owner's minimum", () => {
+    expect(joinPasswordSchema.safeParse("").success).toBe(false);
+    expect(joinPasswordSchema.safeParse("x").success).toBe(true);
+    expect(joinPasswordSchema.safeParse("x".repeat(129)).success).toBe(false);
+  });
+
+  it("requires a new password when privacy changes to password", () => {
+    expect(
+      tribePrivacySchema.safeParse({ visibility: "password", password: "" }).success,
+    ).toBe(false);
+    expect(
+      tribePrivacySchema.safeParse({ visibility: "password", password: "long-enough" }).success,
+    ).toBe(true);
+    expect(tribePrivacySchema.safeParse({ visibility: "private", password: "" }).success).toBe(true);
   });
 });
 

@@ -1,11 +1,14 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { Users } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
+import { CommunitySectionHeading } from "@/features/tribes/components/community-section-heading";
 import { TribeInvitePanel } from "@/features/tribes/components/tribe-invite-panel";
 import { TribeMembersPanel } from "@/features/tribes/components/tribe-members-panel";
 import { getTribeBySlug, getTribeMembers } from "@/features/tribes/queries";
 import { canInvite, isActiveMember } from "@/features/tribes/rules";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/feedback";
 import { Card, CardContent } from "@/components/ui/card";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -54,6 +57,17 @@ async function TribeMembersScreen({ params }: { params: Params }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <CommunitySectionHeading
+        icon={Users}
+        title="Members"
+        description="The people in this community, with the role each one holds."
+        action={
+          <Badge tone="neutral">
+            {members.active.length} {members.active.length === 1 ? "member" : "members"}
+          </Badge>
+        }
+      />
+
       {canInvite(tribe.viewerRole) ? <TribeInvitePanel tribeId={tribe.id} /> : null}
 
       <TribeMembersPanel

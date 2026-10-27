@@ -62,6 +62,11 @@ async function OnboardingScreen() {
   });
   const alreadyFinished = Boolean(viewer.profile?.onboarding_completed_at);
   const hasInterests = defaults.interests.length >= ACCOUNT_INTERESTS_MIN;
+  // The identity columns arrived in 0014. On a database without them the form
+  // keeps its older, city-only shape rather than offering a country it cannot
+  // save. A member whose profile row is missing gets the field, as the
+  // account editor does.
+  const countryAvailable = !viewer.profile || "country" in viewer.profile;
   // Only a member whose profile row already exists can use the interest step,
   // since it writes one column of that row. A missing row is handled by step 2,
   // which can create it.
@@ -158,6 +163,7 @@ async function OnboardingScreen() {
           submitLabel="Save and start exploring"
           pendingLabel="Saving your profile…"
           intent="onboarding"
+          showCountry={countryAvailable}
           footerNote="Everything here can be changed later in Settings."
         />
       </div>

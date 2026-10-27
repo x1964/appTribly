@@ -1,6 +1,10 @@
 import Link from "next/link";
-import { Ellipsis, Pencil, Trash } from "lucide-react";
-import { deletePostAction } from "@/features/feed/actions";
+import { Ellipsis, Globe2, Pencil, Trash } from "lucide-react";
+import {
+  deletePostAction,
+  publishPostToGlobalAction,
+  removePostFromGlobalAction,
+} from "@/features/feed/actions";
 import { canManagePost, postPath } from "@/features/feed/rules";
 import { CopyLinkButton } from "@/features/feed/components/copy-link-button";
 import { FriendControl } from "@/features/friends/components/friend-control";
@@ -23,9 +27,17 @@ import type { FeedPost } from "@/types/domain";
  * profile already calls a friend. Following is not repeated here: it is the one
  * relationship with a dedicated view of its own in the feed, and the author's
  * name in the card is already a link to the profile where it lives.
+ *
+ * The last row is the community distribution control (0045). It is drawn only
+ * when `v_post_feed.can_manage_publication` is true — the database has already
+ * decided the viewer owns or administers a public community — and the action
+ * behind it re-checks that decision. `returnTo` is where the member was when
+ * they acted, so the notice appears on the page they were reading.
  */
-export function PostActionsMenu({ post }: { post: FeedPost }) {
+export function PostActionsMenu({ post, returnTo }: { post: FeedPost; returnTo?: string }) {
   const canManage = canManagePost(post.isAuthor);
+  const destination = returnTo ?? postPath(post.id);
+  const canPublish = post.tribeId !== null && post.canManagePublication;
 
   return (
     <details className="relative shrink-0">
@@ -40,6 +52,39 @@ export function PostActionsMenu({ post }: { post: FeedPost }) {
           label="Copy link to post"
           className="w-full justify-start font-normal"
         />
+
+        {canPublish ? (
+          <div className="mt-0.5 flex flex-col gap-0.5 border-t border-slate-100 pt-1.5">
+            {post.distributionScope === "global" ? (
+              <ConfirmDialog
+                trigger="Remove from Global Feed"
+                triggerVariant="ghost"
+                triggerClassName="w-full justify-start font-normal"
+                icon={<Globe2 aria-hidden="true" className="size-4" />}
+                title="Remove this post from the global feed?"
+                description="The post leaves Tribly's global feed immediately. It stays in this community, with its comments and likes, and members can still read it here."
+                confirmLabel="Remove from global feed"
+                pendingLabel="Removing…"
+                variant="outline"
+                action={removePostFromGlobalAction}
+                hiddenFields={{ postId: post.id, returnTo: destination }}
+              />
+            ) : (
+              <ConfirmDialog
+                trigger="Publish to Global Feed"
+                triggerVariant="ghost"
+                triggerClassName="w-full justify-start font-normal"
+                icon={<Globe2 aria-hidden="true" className="size-4" />}
+                title="Publish this post to the global feed?"
+                description="This community is public, so publishing makes the post eligible for Tribly's global feed, where every member can read it. It stays in the community, and you can remove it from the global feed at any time. Comments and likes are unaffected."
+                confirmLabel="Publish to global feed"
+                pendingLabel="Publishing…"
+                action={publishPostToGlobalAction}
+                hiddenFields={{ postId: post.id, returnTo: destination }}
+              />
+            )}
+          </div>
+        ) : null}
 
         {canManage ? (
           <>

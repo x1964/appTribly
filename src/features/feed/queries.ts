@@ -2,13 +2,21 @@ import "server-only";
 
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { POST_COMMENT_PAGE_SIZE, POST_IMAGE_BUCKET, POST_IMAGE_URL_TTL_SECONDS } from "@/lib/constants";
+import {
+  PAGINATION,
+  POST_COMMENT_PAGE_SIZE,
+  POST_IMAGE_BUCKET,
+  POST_IMAGE_URL_TTL_SECONDS,
+} from "@/lib/constants";
 import { isFriendshipStatus } from "@/features/friends/rules";
 import {
   FEED_AUTHOR_COUNTRY_MIGRATION,
+  feedTabAvailable,
   isMissingAuthorCountryError,
   isPostAudience,
+  type FeedPlace,
 } from "@/features/feed/rules";
+import { getViewer } from "@/features/auth/queries";
 import {
   FEED_PAGE_SIZE,
   feedCursorFor,
@@ -17,7 +25,7 @@ import {
 } from "@/features/feed/pagination";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
-import { paginationRange, totalPages } from "@/lib/utils";
+import { likePattern, paginationRange, totalPages } from "@/lib/utils";
 import type { Database, Tables } from "@/types/database.types";
 import type {
   FeedComment,
@@ -83,6 +91,13 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     // old "Everyone" audience instead of inventing a private one.
     audience: isPostAudience(row.audience) ? row.audience : "everyone",
     commentsDisabled: row.comments_disabled ?? false,
+    // 0045. A database without the migration has no scope to report; treating
+    // the absence as `global` matches the old behaviour, and no community post
+    // could have been published explicitly anyway.
+    distributionScope:
+      row.distribution_scope === "community_only" ? "community_only" : "global",
+    globalPublishedAt: row.global_published_at ?? null,
+    canManagePublication: row.can_manage_publication ?? false,
     // 0015. Absent on a database without the migration, where the feed simply
     // falls back to the columns it did have.
     authorSharedInterests: row.author_shared_interests ?? undefined,
@@ -150,22 +165,46 @@ export type FeedSearchResult = Paginated<FeedPost> & {
 };
 
 /**
+ * The viewer's own saved place.
+ *
+ * The two place views are **not** parameterised by the URL: the tab says "my
+ * country" / "my city", and the values come from the caller's own profile
+ * through the RLS-scoped client. A crafted `?tab=country` can therefore only
+ * ever show posts from the place the member actually saved, and a member with no
+ * saved place gets an empty result rather than a guess.
+ */
+async function viewerFeedPlace(): Promise<FeedPlace> {
+  const viewer = await getViewer();
+  return {
+    country: viewer.profile?.country ?? null,
+    city: viewer.profile?.city ?? null,
+  };
+}
+
+/**
  * The one place the six feed views are defined.
  *
  * Both the first page and every "load more" batch read through this function, so
  * a batch can never belong to a subtly different query than the list it extends.
  * The ordering is the feed's published one: newest first, with `id` as a stable
  * tie-breaker so a keyset cursor names exactly one position.
+ *
+ * Every tab reads `v_global_feed`, not `v_post_feed`. That view is the database's
+ * own statement of the product rule: a community post is in the global feed only
+ * after an owner/admin published it from a community that is still public. No
+ * tab can widen that by accident; the community pages keep reading `v_post_feed`
+ * and therefore still see community-only posts.
  */
-function scopedFeedQuery(supabase: SupabaseClient<Database>, tab: FeedTab) {
-  let query = supabase.from("v_post_feed").select("*", { count: "exact" });
+function scopedFeedQuery(supabase: SupabaseClient<Database>, tab: FeedTab, place: FeedPlace) {
+  let query = supabase.from("v_global_feed").select("*", { count: "exact" });
 
-  if (tab === "egypt") {
-    query = query.eq("author_country", "EG");
-  } else if (tab === "alexandria") {
-    // `city` is free text on the profile; match the name case-insensitively so
-    // "Alexandria", "alexandria" and "Alexandria, Egypt" all land together.
-    query = query.ilike("author_city", "%alexandria%");
+  if (tab === "country") {
+    // `place` is the caller's own saved ISO code, never a product default.
+    query = query.eq("author_country", place.country ?? "");
+  } else if (tab === "city") {
+    // `city` is free text on the profile, so match the saved name
+    // case-insensitively; "Alexandria" and "Alexandria, Egypt" land together.
+    query = query.ilike("author_city", likePattern(place.city?.trim() ?? ""));
   } else if (tab === "communities") {
     query = query.not("tribe_id", "is", null);
   } else if (tab === "friends") {
@@ -186,9 +225,10 @@ function scopedFeedQuery(supabase: SupabaseClient<Database>, tab: FeedTab) {
  *
  * * `global`      — every post the viewer may read, newest first. This is the
  *   complete site feed, not a recommendation that can hide a post.
- * * `egypt`       — the same feed narrowed to authors whose profile country is
- *   Egypt (`author_country = 'EG'`).
- * * `alexandria`  — narrowed to authors whose profile city is Alexandria.
+ * * `country`     — the same feed narrowed to authors whose profile country is
+ *   the viewer's **own saved country** (`author_country = profiles.country`).
+ * * `city`        — narrowed to authors whose profile city is the viewer's own
+ *   saved city, compared case-insensitively because the field is free text.
  * * `communities` — posts shared inside a tribe, newest first.
  * * `friends`     — posts by the viewer's friends, read through
  *   `author_friendship_status`, which the view derives from `auth.uid()`.
@@ -196,26 +236,42 @@ function scopedFeedQuery(supabase: SupabaseClient<Database>, tab: FeedTab) {
  *
  * The six views return genuinely different rows because each one is a different
  * query, not a relabelled list. Every scope the database can derive from
- * `auth.uid()` stays in the database; only the place names are sent from here.
+ * `auth.uid()` stays in the database; a place view reads the member's own
+ * profile, so no location is ever taken from the URL or hardcoded here.
  */
 export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchResult> {
   const pageSize = FEED_PAGE_SIZE;
   const { to } = paginationRange(filters.page, pageSize);
   const supabase = await createSupabaseServerClient();
+  const place = await viewerFeedPlace();
+
+  // The pill is hidden when the member has no saved place. Reaching this branch
+  // with a hand-written URL answers honestly — no posts — instead of widening
+  // the feed or substituting a default country.
+  if (!feedTabAvailable(filters.tab, place)) {
+    return {
+      items: [],
+      total: 0,
+      page: filters.page,
+      pageSize,
+      totalPages: 0,
+      failed: false,
+    };
+  }
 
   // The feed grows in place: `page=2` returns the first two batches rather
   // than replacing the first batch with a second, disconnected screen. The
   // URL is still the progressive-enhancement boundary, so the control works
   // without browser-side data access and the database evaluates RLS on every
   // request.
-  const { data, error, count } = await scopedFeedQuery(supabase, filters.tab).range(0, to);
+  const { data, error, count } = await scopedFeedQuery(supabase, filters.tab, place).range(0, to);
 
   if (error) {
     if (isMissingAuthorCountryError(error)) {
       if (!warnedAuthorCountryMissing) {
         warnedAuthorCountryMissing = true;
         console.warn(
-          `[feed] ${FEED_AUTHOR_COUNTRY_MIGRATION} has not been applied; the Egypt view is unavailable until it is.`,
+          `[feed] ${FEED_AUTHOR_COUNTRY_MIGRATION} has not been applied; the country view is unavailable until it is.`,
         );
       }
       return {
@@ -284,8 +340,13 @@ export async function searchFeedPageAfter(
   after: FeedCursor,
 ): Promise<FeedBatchResult> {
   const supabase = await createSupabaseServerClient();
+  const place = await viewerFeedPlace();
 
-  const { data, error, count } = await scopedFeedQuery(supabase, tab)
+  if (!feedTabAvailable(tab, place)) {
+    return { items: [], nextCursor: null, hasMore: false, remaining: null, failed: false };
+  }
+
+  const { data, error, count } = await scopedFeedQuery(supabase, tab, place)
     .or(feedCursorFilter(after))
     .limit(FEED_PAGE_SIZE + 1);
 
@@ -316,16 +377,56 @@ export async function searchFeedPageAfter(
 }
 
 /**
+ * One page of posts shared inside one community, newest first.
+ *
+ * The community page asks the same `v_post_feed` question the feed's
+ * "Communities" tab asks, narrowed to one tribe. RLS still decides everything:
+ * a viewer who is not a member of a private or password community gets an empty
+ * list, and the page gates the composer separately.
+ */
+export async function searchTribePosts(
+  tribeId: string,
+  page: number,
+): Promise<FeedSearchResult> {
+  const pageSize = PAGINATION.defaultPageSize;
+  const { from, to } = paginationRange(page, pageSize);
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error, count } = await supabase
+    .from("v_post_feed")
+    .select("*", { count: "exact" })
+    .eq("tribe_id", tribeId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    console.error("[feed] tribe post search failed:", error.message);
+    return { items: [], total: 0, page, pageSize, totalPages: 0, failed: true };
+  }
+
+  const total = count ?? 0;
+  const items = (data ?? []).map(mapPost);
+  await signPostImages(supabase, items);
+
+  return {
+    items,
+    total,
+    page,
+    pageSize,
+    totalPages: totalPages(total, pageSize),
+    failed: false,
+  };
+}
+
+/**
  * One page of a single member's posts, newest first.
  *
- * Backs the posts section of a public profile. It reads the same `v_post_feed`
- * the feed itself does, narrowed to one author, so the policies of `posts` —
- * and of the `profiles` and `tribes` behind them — still decide what comes back.
- * There is deliberately no visibility logic in this function: a post shared into
- * a tribe the viewer cannot see is left out by the database, and a post whose
- * author has since gone private is left out for the same reason. The `total` is
- * therefore the number of posts this particular viewer may read, which is the
- * only number that would be honest to put next to the list.
+ * Backs the posts section of a public profile. It reads `v_global_feed`, the same
+ * read model the feed reads, narrowed to one author: a post the member wrote
+ * inside a community stays on the community page until a manager publishes it,
+ * so a profile cannot become a side door around that decision. The policies of
+ * `posts`, `profiles` and `tribes` still decide what comes back.
  */
 export async function searchAuthorPosts(
   authorId: string,
@@ -336,7 +437,7 @@ export async function searchAuthorPosts(
   const supabase = await createSupabaseServerClient();
 
   const { data, error, count } = await supabase
-    .from("v_post_feed")
+    .from("v_global_feed")
     .select("*", { count: "exact" })
     .eq("author_id", authorId)
     .order("created_at", { ascending: false })
@@ -374,7 +475,7 @@ export async function searchAuthorPosts(
 export const countAuthorPosts = cache(async (authorId: string): Promise<number | null> => {
   const supabase = await createSupabaseServerClient();
   const { count, error } = await supabase
-    .from("v_post_feed")
+    .from("v_global_feed")
     .select("id", { count: "exact", head: true })
     .eq("author_id", authorId);
 

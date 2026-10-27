@@ -412,6 +412,7 @@ export type Database = {
           capacity: number;
           status: string;
           cover_key: string | null;
+          community_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -429,6 +430,7 @@ export type Database = {
           capacity: number;
           status?: string;
           cover_key?: string | null;
+          community_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -446,8 +448,99 @@ export type Database = {
           capacity?: number;
           status?: string;
           cover_key?: string | null;
+          community_id?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      community_affiliations: {
+        Row: {
+          tribe_id: string;
+          affiliated_tribe_id: string;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          tribe_id: string;
+          affiliated_tribe_id: string;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: {
+          tribe_id?: string;
+          affiliated_tribe_id?: string;
+          created_by?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      community_gallery_items: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          author_id: string;
+          object_path: string;
+          caption: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          tribe_id: string;
+          author_id: string;
+          object_path: string;
+          caption?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          tribe_id?: string;
+          author_id?: string;
+          object_path?: string;
+          caption?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      community_join_passwords: {
+        Row: {
+          tribe_id: string;
+          password_hash: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          tribe_id: string;
+          password_hash: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          tribe_id?: string;
+          password_hash?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      community_password_attempts: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          user_id: string;
+          attempted_at: string;
+        };
+        Insert: {
+          id?: string;
+          tribe_id: string;
+          user_id: string;
+          attempted_at?: string;
+        };
+        Update: {
+          id?: string;
+          tribe_id?: string;
+          user_id?: string;
+          attempted_at?: string;
         };
         Relationships: [];
       };
@@ -718,6 +811,9 @@ export type Database = {
           focus_duration_minutes: number | null;
           audience: string;
           comments_disabled: boolean;
+          distribution_scope: string;
+          global_published_at: string | null;
+          global_published_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -729,6 +825,9 @@ export type Database = {
           focus_duration_minutes?: number | null;
           audience?: string;
           comments_disabled?: boolean;
+          distribution_scope?: string;
+          global_published_at?: string | null;
+          global_published_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -740,6 +839,9 @@ export type Database = {
           focus_duration_minutes?: number | null;
           audience?: string;
           comments_disabled?: boolean;
+          distribution_scope?: string;
+          global_published_at?: string | null;
+          global_published_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1081,6 +1183,13 @@ export type Database = {
           category: string;
           visibility: string;
           owner_id: string;
+          short_description: string | null;
+          cover_path: string | null;
+          avatar_path: string | null;
+          country: string | null;
+          city: string | null;
+          website_url: string | null;
+          social_links: Json;
           created_at: string;
           updated_at: string;
         };
@@ -1092,6 +1201,13 @@ export type Database = {
           category: string;
           visibility?: string;
           owner_id: string;
+          short_description?: string | null;
+          cover_path?: string | null;
+          avatar_path?: string | null;
+          country?: string | null;
+          city?: string | null;
+          website_url?: string | null;
+          social_links?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -1103,6 +1219,13 @@ export type Database = {
           category?: string;
           visibility?: string;
           owner_id?: string;
+          short_description?: string | null;
+          cover_path?: string | null;
+          avatar_path?: string | null;
+          country?: string | null;
+          city?: string | null;
+          website_url?: string | null;
+          social_links?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -1221,6 +1344,35 @@ export type Database = {
         };
         Relationships: [];
       };
+      v_community_affiliation_list: {
+        Row: {
+          tribe_id: string;
+          affiliated_tribe_id: string;
+          slug: string;
+          name: string;
+          category: string;
+          short_description: string | null;
+          avatar_path: string | null;
+          member_count: number;
+          created_at: string;
+        };
+        Relationships: [];
+      };
+      v_community_gallery_item_list: {
+        Row: {
+          id: string;
+          tribe_id: string;
+          author_id: string;
+          object_path: string;
+          caption: string | null;
+          created_at: string;
+          author_username: string | null;
+          author_display_name: string | null;
+          author_avatar_path: string | null;
+          is_author: boolean;
+        };
+        Relationships: [];
+      };
       v_cowork_session_listing: {
         Row: {
           id: string;
@@ -1247,6 +1399,9 @@ export type Database = {
           cover_key: string | null;
           interested_count: number;
           is_interested: boolean;
+          community_id: string | null;
+          community_slug: string | null;
+          community_name: string | null;
         };
         Relationships: [];
       };
@@ -1298,6 +1453,7 @@ export type Database = {
           avatar_path: string | null;
           friendship_status: string;
           friend_count: number;
+          country: string | null;
         };
         Relationships: [];
       };
@@ -1364,6 +1520,49 @@ export type Database = {
           image_paths: string[];
           audience: string;
           comments_disabled: boolean;
+          distribution_scope: string;
+          global_published_at: string | null;
+          global_published_by: string | null;
+          show_in_global_feed: boolean;
+          can_manage_publication: boolean;
+        };
+        Relationships: [];
+      };
+      v_global_feed: {
+        Row: {
+          id: string;
+          author_id: string;
+          tribe_id: string | null;
+          content: string;
+          created_at: string;
+          updated_at: string;
+          is_edited: boolean;
+          author_username: string | null;
+          author_display_name: string | null;
+          author_avatar_path: string | null;
+          author_city: string | null;
+          tribe_slug: string | null;
+          tribe_name: string | null;
+          like_count: number;
+          comment_count: number;
+          is_liked: boolean;
+          is_bookmarked: boolean;
+          is_author: boolean;
+          in_viewer_tribe: boolean;
+          focus_duration_minutes: number | null;
+          is_followed_author: boolean;
+          author_friendship_status: string;
+          author_shared_interests: number;
+          author_country: string | null;
+          image_ids: string[];
+          image_paths: string[];
+          audience: string;
+          comments_disabled: boolean;
+          distribution_scope: string;
+          global_published_at: string | null;
+          global_published_by: string | null;
+          show_in_global_feed: boolean;
+          can_manage_publication: boolean;
         };
         Relationships: [];
       };
@@ -1409,6 +1608,7 @@ export type Database = {
           friendship_status: string;
           shared_interests: number;
           shared_interest_values: string[];
+          country: string | null;
         };
         Relationships: [];
       };
@@ -1457,6 +1657,15 @@ export type Database = {
           owner_display_name: string | null;
           message_count: number;
           last_message_at: string | null;
+          short_description: string | null;
+          cover_path: string | null;
+          avatar_path: string | null;
+          country: string | null;
+          city: string | null;
+          website_url: string | null;
+          social_links: Json;
+          requires_password: boolean;
+          is_manager: boolean;
         };
         Relationships: [];
       };
@@ -1471,6 +1680,7 @@ export type Database = {
           display_name: string;
           avatar_path: string | null;
           city: string | null;
+          country: string | null;
         };
         Relationships: [];
       };
@@ -1531,6 +1741,81 @@ export type Database = {
       };
     };
     Functions: {
+      can_manage_tribe: {
+        Args: { tribe: string; member: string };
+        Returns: boolean;
+      };
+      community_asset_manageable: {
+        Args: { p_name: string };
+        Returns: boolean;
+      };
+      community_gallery_object_tribe: {
+        Args: { p_name: string };
+        Returns: string | null;
+      };
+      community_gallery_object_visible: {
+        Args: { p_name: string };
+        Returns: boolean;
+      };
+      community_gallery_uploadable: {
+        Args: { p_name: string };
+        Returns: boolean;
+      };
+      community_requires_password: {
+        Args: { tribe: string };
+        Returns: boolean;
+      };
+      create_community: {
+        Args: {
+          p_name: string;
+          p_slug: string;
+          p_description: string;
+          p_short_description: string;
+          p_category: string;
+          p_visibility: string;
+          p_country: string;
+          p_city: string;
+          p_website_url: string;
+          p_social_links: Json;
+          p_password: string;
+        };
+        Returns: string;
+      };
+      join_community_with_password: {
+        Args: { p_tribe_id: string; p_password: string };
+        Returns: undefined;
+      };
+      publish_post_to_global: {
+        Args: { p_post_id: string };
+        Returns: undefined;
+      };
+      remove_post_from_global: {
+        Args: { p_post_id: string };
+        Returns: undefined;
+      };
+      set_community_asset: {
+        Args: { p_tribe_id: string; p_kind: string; p_path: string };
+        Returns: undefined;
+      };
+      set_community_privacy: {
+        Args: { p_tribe_id: string; p_visibility: string; p_password: string };
+        Returns: undefined;
+      };
+      update_community_details: {
+        Args: {
+          p_tribe_id: string;
+          p_name: string;
+          p_slug: string;
+          p_description: string;
+          p_short_description: string;
+          p_category: string;
+          p_country: string;
+          p_city: string;
+          p_website_url: string;
+          p_social_links: Json;
+        };
+        Returns: string;
+      };
       complete_assessment_attempt: {
         Args: { p_attempt_id: string; p_responses: Json };
         Returns: undefined;
@@ -1662,6 +1947,7 @@ export type Database = {
           is_verified: boolean;
           is_admin: boolean;
           city: string | null;
+          country: string | null;
           joined_at: string;
           post_count: number;
           warning_count: number;

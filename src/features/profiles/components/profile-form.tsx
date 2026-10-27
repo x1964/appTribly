@@ -14,6 +14,7 @@ import { Alert } from "@/components/ui/alert";
 import { CheckboxGroup, TextAreaField, TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { InterestPickerDialog } from "@/features/profiles/components/interest-picker-dialog";
+import { LocationFields } from "@/features/profiles/components/location-fields";
 import { IDLE_ACTION_STATE } from "@/types/domain";
 
 /**
@@ -62,6 +63,7 @@ export function ProfileForm({
   pendingLabel,
   intent = "save",
   showVisibility = true,
+  showCountry = false,
   footerNote,
 }: {
   defaults: ProfileFormDefaults;
@@ -69,6 +71,12 @@ export function ProfileForm({
   pendingLabel?: string;
   intent?: "save" | "onboarding";
   showVisibility?: boolean;
+  /**
+   * True when the database has the identity columns (0014). The settings
+   * fallback predates that migration and must not post a country it cannot
+   * store; onboarding on a current database does.
+   */
+  showCountry?: boolean;
   footerNote?: ReactNode;
 }) {
   const [state, formAction] = useActionState(saveProfileAction, IDLE_ACTION_STATE);
@@ -151,16 +159,14 @@ export function ProfileForm({
 
         <FormSection
           title="Where you are"
-          description="Optional. A city or general area helps members nearby find you and suggest plans."
+          description="Optional. Your country and city help members nearby find you and suggest plans."
         >
-          <TextField
-            id="city"
-            name="city"
-            label="City or area"
-            defaultValue={defaults.city}
-            maxLength={80}
-            error={state.fieldErrors?.city}
-            hint="A city or general area only — never a full private address."
+          <LocationFields
+            defaultCountry={defaults.country}
+            defaultCity={defaults.city}
+            showCountry={showCountry}
+            countryError={state.fieldErrors?.country}
+            cityError={state.fieldErrors?.city}
           />
         </FormSection>
 

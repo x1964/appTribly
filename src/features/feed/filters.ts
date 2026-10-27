@@ -11,8 +11,8 @@ import type { FeedFilters, FeedTab } from "@/types/domain";
 
 export const FEED_TAB_VALUES = [
   "global",
-  "egypt",
-  "alexandria",
+  "country",
+  "city",
   "communities",
   "friends",
   "just-you",

@@ -107,6 +107,11 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
                     value: tribe.id,
                     label: tribe.name,
                   }))}
+                  lockedCommunity={
+                    post.tribeId
+                      ? { id: post.tribeId, name: post.tribeName ?? "Community" }
+                      : undefined
+                  }
                   compact
                 />
               </div>

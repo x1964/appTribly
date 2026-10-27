@@ -27,6 +27,16 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
     message: "Community created. You are its owner — invite the right people.",
   },
   "tribe-updated": { tone: "success", message: "Community details updated." },
+  "community-privacy-updated": {
+    tone: "success",
+    message: "Privacy updated. Members keep their access.",
+  },
+  "community-asset-updated": { tone: "success", message: "Community picture updated." },
+  "community-gallery-added": { tone: "success", message: "Picture added to the gallery." },
+  "community-gallery-removed": { tone: "info", message: "Picture removed from the gallery." },
+  "community-affiliation-added": { tone: "success", message: "Community linked." },
+  "community-affiliation-removed": { tone: "info", message: "Community unlinked." },
+  "community-event-created": { tone: "success", message: "Event added to the community." },
   "tribe-joined": { tone: "success", message: "You joined the community." },
   "tribe-request-sent": {
     tone: "info",
@@ -70,6 +80,14 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   "post-deleted": {
     tone: "info",
     message: "Your post is gone, together with its comments and likes.",
+  },
+  "post-published-to-global": {
+    tone: "success",
+    message: "Published to the global feed. Everyone in Tribly can now see this post.",
+  },
+  "post-removed-from-global": {
+    tone: "info",
+    message: "Removed from the global feed. The post is still in its community.",
   },
   "member-blocked": { tone: "info", message: "Member blocked. You will not see each other." },
   "member-unblocked": { tone: "info", message: "Member unblocked." },
@@ -120,6 +138,22 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
 /** Product-specific error codes (database errors are handled by name). */
 export const PRODUCT_ERRORS: Record<string, Notice> = {
   "tribe-not-found": { tone: "error", message: "That community is no longer available." },
+  "community-gallery-failed": {
+    tone: "error",
+    message: "We could not load this gallery. Refresh the page to try again.",
+  },
+  "community-gallery-upload-failed": {
+    tone: "error",
+    message: "We could not add that picture. Please try again.",
+  },
+  "community-affiliation-failed": {
+    tone: "error",
+    message: "We could not link that community. Check the address and try again.",
+  },
+  "community-event-failed": {
+    tone: "error",
+    message: "We could not add that event. Please try again.",
+  },
   "session-not-found": { tone: "error", message: "That event is no longer available." },
   "profile-not-found": { tone: "error", message: "That member is no longer available." },
   "assessment-profile-required": {

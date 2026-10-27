@@ -8,7 +8,13 @@ import {
   transferTribeOwnershipAction,
   withdrawTribeInvitationAction,
 } from "@/features/tribes/actions";
-import { canManageRoles, canModerate, canRemoveMember } from "@/features/tribes/rules";
+import {
+  assignableRoles,
+  canAssignAdmin,
+  canManageRoles,
+  canModerate,
+  canRemoveMember,
+} from "@/features/tribes/rules";
 import type { TribeMemberLists } from "@/features/tribes/queries";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +23,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { membershipRoleLabel } from "@/lib/labels";
+import { profileLocation } from "@/lib/location";
 import { profileHref } from "@/lib/username";
 
 /**
@@ -143,71 +150,83 @@ export function TribeMembersPanel({
             <p className="text-sm text-slate-500">No active members yet.</p>
           ) : null}
 
-          {members.active.map((member) => (
-            <div
-              key={member.userId}
-              className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 p-3"
-            >
-              <Avatar name={member.displayName} src={member.avatarUrl} size="sm" />
+          {members.active.map((member) => {
+            const place = profileLocation(member.country, member.city);
+            return (
+              <div
+                key={member.userId}
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 p-3"
+              >
+                <Avatar name={member.displayName} src={member.avatarUrl} size="sm" />
 
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
-                  <Link href={profileHref(member.username)} className="hover:text-brand-800">
-                    {member.displayName}
-                  </Link>
-                  <Badge tone={member.role === "owner" ? "brand" : "neutral"}>
-                    {member.role === "owner" ? (
-                      <Crown aria-hidden="true" className="size-3" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
+                    <Link href={profileHref(member.username)} className="hover:text-brand-800">
+                      {member.displayName}
+                    </Link>
+                    <Badge tone={member.role === "owner" ? "brand" : "neutral"}>
+                      {member.role === "owner" ? (
+                        <Crown aria-hidden="true" className="size-3" />
+                      ) : null}
+                      {membershipRoleLabel(member.role)}
+                    </Badge>
+                    {member.userId === viewerId ? (
+                      <span className="text-xs text-slate-400">you</span>
                     ) : null}
-                    {membershipRoleLabel(member.role)}
-                  </Badge>
-                  {member.userId === viewerId ? <span className="text-xs text-slate-400">you</span> : null}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {member.city ? `From ${member.city}` : ""}
-                </p>
+                  </p>
+                  {place ? <p className="text-xs text-slate-500">{place}</p> : null}
+                </div>
+
+                {canManageRoles(viewerRole) &&
+                member.role !== "owner" &&
+                (viewerRole === "owner" || member.role !== "admin") ? (
+                  <form action={setTribeMemberRoleAction} className="flex items-center gap-2">
+                    <input type="hidden" name="tribeId" value={tribeId} />
+                    <input type="hidden" name="userId" value={member.userId} />
+                    <label htmlFor={`role-${member.userId}`} className="sr-only">
+                      Role for {member.displayName}
+                    </label>
+                    <select
+                      id={`role-${member.userId}`}
+                      name="role"
+                      defaultValue={member.role}
+                      className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-800"
+                    >
+                      {assignableRoles(viewerRole).map((role) => (
+                        <option key={role} value={role}>
+                          {role === "admin"
+                            ? "Admin"
+                            : role === "moderator"
+                              ? "Moderator"
+                              : "Member"}
+                        </option>
+                      ))}
+                    </select>
+                    <SubmitButton variant="outline" size="sm" pendingLabel="Saving…">
+                      Set role
+                    </SubmitButton>
+                  </form>
+                ) : null}
+
+                {canRemoveMember(viewerRole, member.role) && member.userId !== viewerId ? (
+                  <ConfirmDialog
+                    trigger="Remove"
+                    icon={<UserMinus aria-hidden="true" className="size-4" />}
+                    title={`Remove ${member.displayName}?`}
+                    description="They lose access to the tribe immediately. Their profile and other tribes are not affected."
+                    confirmLabel="Remove member"
+                    pendingLabel="Removing…"
+                    action={removeTribeMemberAction}
+                    hiddenFields={{ tribeId, userId: member.userId }}
+                  />
+                ) : null}
               </div>
-
-              {canManageRoles(viewerRole) && member.role !== "owner" ? (
-                <form action={setTribeMemberRoleAction} className="flex items-center gap-2">
-                  <input type="hidden" name="tribeId" value={tribeId} />
-                  <input type="hidden" name="userId" value={member.userId} />
-                  <label htmlFor={`role-${member.userId}`} className="sr-only">
-                    Role for {member.displayName}
-                  </label>
-                  <select
-                    id={`role-${member.userId}`}
-                    name="role"
-                    defaultValue={member.role}
-                    className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-800"
-                  >
-                    <option value="member">Member</option>
-                    <option value="moderator">Moderator</option>
-                  </select>
-                  <SubmitButton variant="outline" size="sm" pendingLabel="Saving…">
-                    Set role
-                  </SubmitButton>
-                </form>
-              ) : null}
-
-              {canRemoveMember(viewerRole, member.role) && member.userId !== viewerId ? (
-                <ConfirmDialog
-                  trigger="Remove"
-                  icon={<UserMinus aria-hidden="true" className="size-4" />}
-                  title={`Remove ${member.displayName}?`}
-                  description="They lose access to the tribe immediately. Their profile and other tribes are not affected."
-                  confirmLabel="Remove member"
-                  pendingLabel="Removing…"
-                  action={removeTribeMemberAction}
-                  hiddenFields={{ tribeId, userId: member.userId }}
-                />
-              ) : null}
-            </div>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
 
-      {canManageRoles(viewerRole) ? (
+      {canAssignAdmin(viewerRole) ? (
         <Card>
           <CardHeader>
             <CardTitle>Ownership</CardTitle>

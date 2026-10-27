@@ -54,7 +54,7 @@ async function TribeShell({
   if (!tribe) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <TribeHeader tribe={tribe} />
       <TribeTabs
         slug={tribe.slug}
@@ -67,7 +67,7 @@ async function TribeShell({
 
 function TribeShellFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
         <Skeleton className="h-7 w-64" />
         <Skeleton className="h-4 w-full max-w-80" />

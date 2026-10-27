@@ -25,9 +25,11 @@ import {
   collectFieldErrors,
   errorState,
   fieldErrorState,
+  matchNamedErrorName,
   successState,
   toUserMessage,
 } from "@/lib/errors";
+import { safeRedirectPath } from "@/lib/redirects";
 import {
   POST_IMAGE_BUCKET,
   POST_IMAGE_MAX_COUNT,
@@ -304,14 +306,19 @@ export async function createPostAction(
     }
   }
 
-  // Re-rendering the feed here is what keeps it current for everyone else: the
-  // new post shows in Global, which carries every post including the author's
-  // own, and on the author's profile — which is why the success message says
-  // where it is.
+  // Re-rendering the feed here is what keeps it current for everyone else. A
+  // community post does not appear in Global — the database holds it inside its
+  // community until a manager publishes it — so the community's own pages are
+  // revalidated as well.
   revalidatePath("/feed");
   revalidatePath(`/feed/${data.id}`);
+  if (input.tribeId) revalidatePath("/tribes", "layout");
 
-  return successState("Your post is live. You will find it in Global and on your profile.");
+  return successState(
+    input.tribeId
+      ? "Your post is live in this community. Its managers can share it to the global feed."
+      : "Your post is live. You will find it in Global and on your profile.",
+  );
 }
 
 export async function updatePostAction(
@@ -410,6 +417,7 @@ export async function updatePostAction(
 
   revalidatePath("/feed");
   revalidatePath(`/feed/${postId.data}`);
+  if (input.tribeId) revalidatePath("/tribes", "layout");
 
   return successState("Your post is updated.");
 }
@@ -453,6 +461,101 @@ export async function deletePostAction(formData: FormData): Promise<void> {
   // that card from the pages it has already appended before the fresh server
   // render arrives.
   redirect(`/feed?notice=post-deleted&removed=${postId.data}`);
+}
+
+// ---------------------------------------------------------------------------
+// Publishing a community post to the global feed
+// ---------------------------------------------------------------------------
+
+/**
+ * Adds a machine code to a safe internal destination without losing the query
+ * string the page was already on (a community's paging, for example).
+ */
+function feedbackPath(path: string, params: { notice?: string; error?: string }): string {
+  const separator = path.includes("?") ? "&" : "?";
+  const search = new URLSearchParams();
+  if (params.notice) search.set("notice", params.notice);
+  if (params.error) search.set("error", params.error);
+  return `${path}${separator}${search.toString()}`;
+}
+
+function returnDestination(formData: FormData): string {
+  const raw = formData.get("returnTo");
+  return safeRedirectPath(typeof raw === "string" ? raw : null, "/feed");
+}
+
+/**
+ * Approves one community post for the global feed.
+ *
+ * The action only *asks*: `publish_post_to_global()` re-derives the caller from
+ * `auth.uid()`, checks that they own or administer a still-public community and
+ * writes the approval. A member or a moderator who submits this form directly is
+ * refused by the database, and no message from the interface changes that.
+ */
+export async function publishPostToGlobalAction(formData: FormData): Promise<void> {
+  const destination = returnDestination(formData);
+  const postId = postIdSchema.safeParse(formData.get("postId"));
+  if (!postId.success) {
+    redirect(feedbackPath(destination, { error: "POST_NOT_FOUND" }));
+  }
+
+  const userId = await requireViewerId();
+  if (!userId) redirect("/login");
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("publish_post_to_global", {
+    p_post_id: postId.data,
+  });
+
+  if (error) {
+    console.error("[feed] publishing a post to the global feed failed:", error.message);
+    redirect(
+      feedbackPath(destination, {
+        error: matchNamedErrorName(error.message) ?? "NOT_AUTHORIZED",
+      }),
+    );
+  }
+
+  revalidatePath("/feed");
+  revalidatePath(`/feed/${postId.data}`);
+  revalidatePath("/tribes", "layout");
+
+  redirect(feedbackPath(destination, { notice: "post-published-to-global" }));
+}
+
+/**
+ * Revokes a community post's global-feed approval. The post, its comments and
+ * its likes stay exactly where they were; only distribution changes.
+ */
+export async function removePostFromGlobalAction(formData: FormData): Promise<void> {
+  const destination = returnDestination(formData);
+  const postId = postIdSchema.safeParse(formData.get("postId"));
+  if (!postId.success) {
+    redirect(feedbackPath(destination, { error: "POST_NOT_FOUND" }));
+  }
+
+  const userId = await requireViewerId();
+  if (!userId) redirect("/login");
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("remove_post_from_global", {
+    p_post_id: postId.data,
+  });
+
+  if (error) {
+    console.error("[feed] removing a post from the global feed failed:", error.message);
+    redirect(
+      feedbackPath(destination, {
+        error: matchNamedErrorName(error.message) ?? "NOT_AUTHORIZED",
+      }),
+    );
+  }
+
+  revalidatePath("/feed");
+  revalidatePath(`/feed/${postId.data}`);
+  revalidatePath("/tribes", "layout");
+
+  redirect(feedbackPath(destination, { notice: "post-removed-from-global" }));
 }
 
 // ---------------------------------------------------------------------------
@@ -677,6 +780,7 @@ export async function createCommentAction(
 
   revalidatePath(`/feed/${postId.data}`);
   revalidatePath("/feed");
+  revalidatePath("/tribes", "layout");
 
   return successState("Comment added.");
 }

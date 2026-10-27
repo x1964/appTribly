@@ -5,15 +5,23 @@ import { redirect } from "next/navigation";
 import type { ZodError } from "zod";
 import { getViewer } from "@/features/auth/queries";
 import {
+  affiliationSchema,
+  communityAssetSchema,
+  galleryCaptionSchema,
+  galleryImageSchema,
   inviteUsernameSchema,
+  joinPasswordSchema,
   memberIdSchema,
+  tribeDetailsSchema,
   tribeFormValues,
   tribeIdSchema,
   tribeMemberFormValues,
   tribeMemberRoleSchema,
+  tribePrivacyFormValues,
+  tribePrivacySchema,
   tribeSchema,
 } from "@/features/tribes/schemas";
-import { isInviteOnly } from "@/features/tribes/rules";
+import { isInviteOnly, isTribeVisibility } from "@/features/tribes/rules";
 import {
   collectFieldErrors,
   errorState,
@@ -22,6 +30,14 @@ import {
   successState,
   toUserMessage,
 } from "@/lib/errors";
+import {
+  COMMUNITY_ASSET_BUCKET,
+  COMMUNITY_GALLERY_BUCKET,
+  COMMUNITY_GALLERY_FILE_EXTENSIONS,
+  COMMUNITY_ASSET_FILE_EXTENSIONS,
+  type CommunityAssetMimeType,
+  type CommunityGalleryMimeType,
+} from "@/lib/constants";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/types/domain";
@@ -101,13 +117,18 @@ export async function createTribeAction(
   if (!parsed.success) return invalid(parsed.error);
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("tribes").insert({
-    name: parsed.data.name,
-    slug: parsed.data.slug,
-    description: parsed.data.description,
-    category: parsed.data.category,
-    visibility: parsed.data.visibility,
-    owner_id: userId,
+  const { data: slug, error } = await supabase.rpc("create_community", {
+    p_name: parsed.data.name,
+    p_slug: parsed.data.slug,
+    p_description: parsed.data.description,
+    p_short_description: parsed.data.shortDescription ?? "",
+    p_category: parsed.data.category,
+    p_visibility: parsed.data.visibility,
+    p_country: parsed.data.country ?? "",
+    p_city: parsed.data.city ?? "",
+    p_website_url: parsed.data.websiteUrl ?? "",
+    p_social_links: parsed.data.socialLinks,
+    p_password: parsed.data.visibility === "password" ? parsed.data.password : "",
   });
 
   if (error) {
@@ -116,11 +137,12 @@ export async function createTribeAction(
         slug: "That address is already taken. Try a different one.",
       });
     }
-    return errorState(toUserMessage(error, "We could not create the tribe. Please try again."));
+    return errorState(toUserMessage(error, "We could not create the community. Please try again."));
   }
 
-  revalidateTribe(parsed.data.slug);
-  redirect(`/tribes/${parsed.data.slug}?notice=tribe-created`);
+  const createdSlug = slug || parsed.data.slug;
+  revalidateTribe(createdSlug);
+  redirect(`/tribes/${createdSlug}?notice=tribe-created`);
 }
 
 export async function updateTribeAction(
@@ -135,35 +157,280 @@ export async function updateTribeAction(
   const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
   if (!tribeId.success) return errorState("That tribe reference is not valid.");
 
-  const parsed = tribeSchema.safeParse(tribeFormValues(formData));
+  const parsed = tribeDetailsSchema.safeParse(tribeFormValues(formData));
   if (!parsed.success) return invalid(parsed.error);
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("tribes")
-    .update({
-      name: parsed.data.name,
-      slug: parsed.data.slug,
-      description: parsed.data.description,
-      category: parsed.data.category,
-      visibility: parsed.data.visibility,
-    })
-    .eq("id", tribeId.data)
-    .eq("owner_id", userId)
-    .select("slug")
-    .maybeSingle();
+  const { data: slug, error } = await supabase.rpc("update_community_details", {
+    p_tribe_id: tribeId.data,
+    p_name: parsed.data.name,
+    p_slug: parsed.data.slug,
+    p_description: parsed.data.description,
+    p_short_description: parsed.data.shortDescription ?? "",
+    p_category: parsed.data.category,
+    p_country: parsed.data.country ?? "",
+    p_city: parsed.data.city ?? "",
+    p_website_url: parsed.data.websiteUrl ?? "",
+    p_social_links: parsed.data.socialLinks,
+  });
 
   if (error) {
     if (error.code === "23505") {
       return fieldErrorState({ slug: "That address is already taken. Try a different one." });
     }
-    return errorState(toUserMessage(error, "We could not update the tribe. Please try again."));
+    return errorState(toUserMessage(error, "We could not update the community. Please try again."));
   }
 
-  if (!data) return errorState("Only the community owner can change its details.");
+  if (!slug) return errorState("We could not update the community. Please try again.");
 
-  revalidateTribe(data.slug);
-  redirect(`/tribes/${data.slug}?notice=tribe-updated`);
+  revalidateTribe(slug);
+  redirect(`/tribes/${slug}?notice=tribe-updated`);
+}
+
+/** Owner/admin: visibility and, when needed, the join password. */
+export async function updateTribePrivacyAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await requireViewerId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
+  if (!tribeId.success) return errorState("That community reference is not valid.");
+
+  const parsed = tribePrivacySchema.safeParse(tribePrivacyFormValues(formData));
+  if (!parsed.success) return invalid(parsed.error);
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("set_community_privacy", {
+    p_tribe_id: tribeId.data,
+    p_visibility: parsed.data.visibility,
+    p_password: parsed.data.visibility === "password" ? parsed.data.password : "",
+  });
+
+  if (error) {
+    return errorState(toUserMessage(error, "We could not update the privacy setting."));
+  }
+
+  const slug = await tribeSlugFor(tribeId.data);
+  revalidateTribe(slug ?? undefined);
+  return successState("Privacy updated. Existing members keep their access.");
+}
+
+/**
+ * Owner/admin: store the object key of a picture the browser has already
+ * uploaded. The key must begin with the community id, which the database checks
+ * again, so this cannot point at another community's object.
+ */
+export async function setCommunityAssetAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await requireViewerId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
+  if (!tribeId.success) return errorState("That community reference is not valid.");
+
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) {
+    return fieldErrorState({ image: "Choose a picture first." });
+  }
+
+  const kind = communityAssetSchema.shape.kind.safeParse(formData.get("kind"));
+  if (!kind.success) return errorState("That picture kind is not valid.");
+
+  const image = communityAssetSchema.safeParse({ kind: kind.data, size: file.size, type: file.type });
+  if (!image.success) return invalid(image.error);
+
+  const extension =
+    COMMUNITY_ASSET_FILE_EXTENSIONS[file.type as CommunityAssetMimeType] ?? "jpg";
+  const token = crypto.randomUUID().replaceAll("-", "").slice(0, 24);
+  const path = `${tribeId.data}/${token}.${extension}`;
+
+  const supabase = await createSupabaseServerClient();
+  const { error: uploadError } = await supabase.storage
+    .from(COMMUNITY_ASSET_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false });
+
+  if (uploadError) {
+    return errorState(toUserMessage(uploadError, "We could not upload that picture. Please try again."));
+  }
+
+  const { error } = await supabase.rpc("set_community_asset", {
+    p_tribe_id: tribeId.data,
+    p_kind: image.data.kind,
+    p_path: path,
+  });
+
+  if (error) {
+    await supabase.storage.from(COMMUNITY_ASSET_BUCKET).remove([path]);
+    return errorState(toUserMessage(error, "We could not save that picture."));
+  }
+
+  const slug = await tribeSlugFor(tribeId.data);
+  revalidateTribe(slug ?? undefined);
+  return successState("Community picture updated.");
+}
+
+/** Any active member: add a picture to the private community gallery. */
+export async function addCommunityGalleryImageAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await requireViewerId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
+  if (!tribeId.success) return errorState("That community reference is not valid.");
+
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) {
+    return fieldErrorState({ image: "Choose a picture first." });
+  }
+
+  const image = galleryImageSchema.safeParse({ size: file.size, type: file.type });
+  if (!image.success) return invalid(image.error);
+
+  const caption = galleryCaptionSchema.safeParse(formData.get("caption") ?? "");
+  if (!caption.success) return invalid(caption.error);
+
+  const extension =
+    COMMUNITY_GALLERY_FILE_EXTENSIONS[file.type as CommunityGalleryMimeType] ?? "jpg";
+  const token = crypto.randomUUID().replaceAll("-", "").slice(0, 24);
+  const path = `${tribeId.data}/${userId}/${token}.${extension}`;
+
+  const supabase = await createSupabaseServerClient();
+  const { error: uploadError } = await supabase.storage
+    .from(COMMUNITY_GALLERY_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false });
+
+  if (uploadError) {
+    return errorState(toUserMessage(uploadError, "We could not upload that picture. Please try again."));
+  }
+
+  const { error } = await supabase.from("community_gallery_items").insert({
+    tribe_id: tribeId.data,
+    author_id: userId,
+    object_path: path,
+    caption: caption.data.trim().length > 0 ? caption.data.trim() : null,
+  });
+
+  if (error) {
+    await supabase.storage.from(COMMUNITY_GALLERY_BUCKET).remove([path]);
+    return errorState(toUserMessage(error, "We could not add that picture. Please try again."));
+  }
+
+  const slug = await tribeSlugFor(tribeId.data);
+  revalidateTribe(slug ?? undefined);
+  return successState("Picture added to the gallery.");
+}
+
+/** Author or moderator: remove a gallery picture and its object. */
+export async function removeCommunityGalleryImageAction(formData: FormData): Promise<void> {
+  const userId = await requireViewerId();
+  if (!userId) redirect("/login");
+
+  const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
+  const itemId = tribeIdSchema.safeParse(formData.get("itemId"));
+  if (!tribeId.success || !itemId.success) redirect("/tribes?error=NOT_AUTHORIZED");
+
+  const slug = await tribeSlugFor(tribeId.data);
+  const path = slug ? `/tribes/${slug}` : "/tribes";
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("community_gallery_items")
+    .delete()
+    .eq("id", itemId.data)
+    .eq("tribe_id", tribeId.data)
+    .select("object_path")
+    .maybeSingle();
+
+  if (error || !data) {
+    revalidateTribe(slug ?? undefined);
+    redirect(`${path}?error=${error ? "community-gallery-upload-failed" : "NOT_AUTHORIZED"}`);
+  }
+
+  await supabase.storage.from(COMMUNITY_GALLERY_BUCKET).remove([data.object_path]);
+  revalidateTribe(slug ?? undefined);
+  redirect(`${path}/gallery?notice=community-gallery-removed`);
+}
+
+/** Manager: link another visible community on the Tribes tab. */
+export async function addCommunityAffiliationAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await requireViewerId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const parsed = affiliationSchema.safeParse({
+    tribeId: formData.get("tribeId"),
+    affiliateSlug: formData.get("affiliateSlug"),
+  });
+  if (!parsed.success) return invalid(parsed.error);
+
+  const supabase = await createSupabaseServerClient();
+  const { data: affiliate, error: lookupError } = await supabase
+    .from("tribes")
+    .select("id, name")
+    .eq("slug", parsed.data.affiliateSlug)
+    .maybeSingle();
+
+  if (lookupError) {
+    return errorState(toUserMessage(lookupError, "We could not look up that community."));
+  }
+  if (!affiliate) return errorState("No community with that address is visible to you.");
+
+  const { error } = await supabase.from("community_affiliations").insert({
+    tribe_id: parsed.data.tribeId,
+    affiliated_tribe_id: affiliate.id,
+    created_by: userId,
+  });
+
+  if (error) {
+    if (error.code === "23505") return errorState("Those communities are already linked.");
+    if (error.code === "23514") return errorState("A community cannot link to itself.");
+    return errorState(toUserMessage(error, "We could not link that community."));
+  }
+
+  const slug = await tribeSlugFor(parsed.data.tribeId);
+  revalidateTribe(slug ?? undefined);
+  return successState(`${affiliate.name} is now linked on the Tribes tab.`);
+}
+
+/** Manager: remove a community link. */
+export async function removeCommunityAffiliationAction(formData: FormData): Promise<void> {
+  const userId = await requireViewerId();
+  if (!userId) redirect("/login");
+
+  const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
+  const affiliateId = tribeIdSchema.safeParse(formData.get("affiliateId"));
+  if (!tribeId.success || !affiliateId.success) redirect("/tribes?error=NOT_AUTHORIZED");
+
+  const slug = await tribeSlugFor(tribeId.data);
+  const path = slug ? `/tribes/${slug}/tribes` : "/tribes";
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("community_affiliations")
+    .delete()
+    .eq("tribe_id", tribeId.data)
+    .eq("affiliated_tribe_id", affiliateId.data);
+
+  revalidateTribe(slug ?? undefined);
+  redirect(
+    error
+      ? `${path}?error=${matchNamedErrorName(error.message) ?? "community-affiliation-failed"}`
+      : `${path}?notice=community-affiliation-removed`,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -199,8 +466,31 @@ export async function joinTribeAction(
   // readable answer instead of the permission error the policy would raise.
   if (isInviteOnly(tribe.visibility)) {
     return errorState(
-      "This tribe is invite only. A moderator has to invite you before you can join.",
+      "This community is invite only. A moderator has to invite you before you can join.",
     );
+  }
+
+  if (!isTribeVisibility(tribe.visibility)) {
+    return errorState("That community has an invalid privacy setting. Ask the owner to fix it.");
+  }
+
+  if (tribe.visibility === "password") {
+    const password = joinPasswordSchema.safeParse(formData.get("password"));
+    if (!password.success) return invalid(password.error);
+
+    const { error: passwordError } = await supabase.rpc("join_community_with_password", {
+      p_tribe_id: tribeId.data,
+      p_password: password.data,
+    });
+
+    if (passwordError) {
+      return errorState(
+        toUserMessage(passwordError, "We could not join that community. Please try again."),
+      );
+    }
+
+    revalidateTribe(tribe.slug);
+    return successState("You joined the community.");
   }
 
   const { error } = await supabase.from("tribe_memberships").insert({

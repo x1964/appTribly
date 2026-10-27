@@ -8,6 +8,8 @@ import {
   type PostAudience,
   type PostImageMimeType,
 } from "@/lib/constants";
+import { countryLabel } from "@/lib/countries";
+import { FEED_TAB_VALUES } from "@/features/feed/filters";
 import type { FeedTab, TribeSummary } from "@/types/domain";
 
 /**
@@ -22,6 +24,46 @@ import type { FeedTab, TribeSummary } from "@/types/domain";
 
 /** A post longer than this is shown collapsed with an explicit expand control. */
 export const POST_COLLAPSE_THRESHOLD = 600;
+
+/**
+ * Community post distribution (0045).
+ *
+ * These predicates decide what the interface offers. The database enforces the
+ * same matrix: `posts_enforce_distribution`, the column privileges on `posts`,
+ * and `publish_post_to_global()` / `remove_post_from_global()`.
+ */
+export type CommunityPublicationRole = "owner" | "admin" | "moderator" | "member";
+
+/**
+ * Only the community owner or an admin can approve a post for the global feed,
+ * and only while the community itself is public. A moderator moderates content
+ * but does not distribute it.
+ */
+export function canPublishCommunityPostToGlobal(input: {
+  role: string | null | undefined;
+  visibility: string | null | undefined;
+}): boolean {
+  return (
+    (input.role === "owner" || input.role === "admin") && input.visibility === "public"
+  );
+}
+
+/**
+ * The distribution a post starts with. A standalone post is global; a community
+ * post is held inside its community regardless of the author or the community's
+ * privacy.
+ */
+export function initialDistributionScope(tribeId: string | null): "global" | "community_only" {
+  return tribeId ? "community_only" : "global";
+}
+
+/** A community post that a manager approved for the global feed. */
+export function isPublishedToGlobal(post: {
+  tribeId: string | null;
+  distributionScope: "global" | "community_only";
+}): boolean {
+  return post.tribeId !== null && post.distributionScope === "global";
+}
 
 export type PostContentSegment = { type: "text" | "link"; value: string };
 
@@ -134,23 +176,78 @@ export function isMissingPostImagesError(
   return error?.code === "PGRST205" || error?.code === "42P01";
 }
 
-export const FEED_TAB_LABELS: Record<FeedTab, string> = {
+/** The viewer's own saved location, which scopes the two place views. */
+export type FeedPlace = {
+  country: string | null;
+  city: string | null;
+};
+
+export const EMPTY_FEED_PLACE: FeedPlace = { country: null, city: null };
+
+const STATIC_TAB_LABELS: Record<Exclude<FeedTab, "country" | "city">, string> = {
   global: "Global",
-  egypt: "Egypt",
-  alexandria: "Alexandria",
   communities: "Communities",
   friends: "Connections",
   "just-you": "Just You",
 };
 
-export function feedTabLabel(tab: FeedTab): string {
-  return FEED_TAB_LABELS[tab];
+/**
+ * The label of a feed view.
+ *
+ * The place views are named after **the viewer's own saved profile**, never
+ * after a product default: a member in Egypt sees "Egypt", a member in Portugal
+ * sees "Portugal", and a member who has not set one does not see the pill at all
+ * ({@link availableFeedTabs}). "Country" and "City" are fallbacks for a caller
+ * that has no profile yet, not locations.
+ */
+export function feedTabLabel(tab: FeedTab, place: FeedPlace = EMPTY_FEED_PLACE): string {
+  if (tab === "country") return countryLabel(place.country) ?? "Country";
+  if (tab === "city") return place.city?.trim() || "City";
+  return STATIC_TAB_LABELS[tab];
+}
+
+/** Whether the viewer has the saved value a place view needs. */
+export function feedTabAvailable(tab: FeedTab, place: FeedPlace): boolean {
+  if (tab === "country") return countryLabel(place.country) !== null;
+  if (tab === "city") return Boolean(place.city?.trim());
+  return true;
+}
+
+/**
+ * The pills the feed may draw, in the product's fixed order.
+ *
+ * A place view is omitted — not disabled and not filled with a default — when
+ * the viewer has not saved that part of their profile. Offering "Egypt" to
+ * everybody would be a hardcoded location; offering an empty "Country" pill
+ * would be a control that cannot do what it says.
+ */
+export function availableFeedTabs(place: FeedPlace): FeedTab[] {
+  return FEED_TAB_VALUES.filter((tab) => feedTabAvailable(tab, place));
+}
+
+/** The sentence under/inside a view pill, in the member's own place names. */
+export function feedTabHelp(tab: FeedTab, place: FeedPlace = EMPTY_FEED_PLACE): string {
+  if (tab === "country") {
+    return `Posts by members whose profile country is ${feedTabLabel("country", place)}.`;
+  }
+
+  if (tab === "city") {
+    return `Posts by members whose profile city is ${feedTabLabel("city", place)}.`;
+  }
+
+  const help: Record<Exclude<FeedTab, "country" | "city">, string> = {
+    global: "Every post on Tribly, newest first.",
+    communities: "Only posts that were shared inside a community you can see.",
+    friends: "Posts from members you are connected with.",
+    "just-you": "Only the posts you wrote.",
+  };
+  return help[tab];
 }
 
 /**
  * The migration that adds `author_country` to `v_post_feed`.
  *
- * Named in the feed when the hosted project has not applied it: the Egypt view
+ * Named in the feed when the hosted project has not applied it: the country view
  * is the only query that touches the column, so the rest of the feed keeps
  * working, but pretending the filter worked would be worse than saying so.
  */
@@ -288,31 +385,6 @@ export function postImageObjectPath(
 export function fitsPostImageBudget(sizes: readonly number[]): boolean {
   const total = sizes.reduce((sum, size) => sum + size, 0);
   return total <= POST_IMAGE_MAX_TOTAL_BYTES;
-}
-
-export const TRIBE_COVER_TONES = [
-  "from-brand-500 via-teal-500 to-cyan-600",
-  "from-amber-400 via-orange-500 to-rose-500",
-  "from-sky-500 via-indigo-500 to-violet-600",
-  "from-brand-300 via-brand-600 to-teal-600",
-  "from-fuchsia-500 via-purple-500 to-indigo-600",
-  "from-rose-400 via-pink-500 to-fuchsia-600",
-] as const;
-
-/**
- * A stable cover colour for a community that has no cover image.
- *
- * Tribes store no artwork, and inventing a photograph would be inventing
- * content. A deterministic gradient derived from the slug is decoration only:
- * it carries no claim about the community, and the same tribe always gets the
- * same tone, so the feed does not shimmer between renders.
- */
-export function tribeCoverTone(slug: string): (typeof TRIBE_COVER_TONES)[number] {
-  let hash = 0;
-  for (let index = 0; index < slug.length; index += 1) {
-    hash = (hash * 31 + slug.charCodeAt(index)) % 1_000_003;
-  }
-  return TRIBE_COVER_TONES[hash % TRIBE_COVER_TONES.length];
 }
 
 /**

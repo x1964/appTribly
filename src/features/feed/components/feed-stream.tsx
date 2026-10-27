@@ -141,7 +141,11 @@ export function FeedStream({
           return (
             <Fragment key={post.id}>
               <li>
-                <PostCard post={post} renderedAt={renderedAt} />
+                <PostCard
+                  post={post}
+                  renderedAt={renderedAt}
+                  returnTo={state.tab === "global" ? "/feed" : `/feed?tab=${state.tab}`}
+                />
               </li>
               {recommendation !== undefined ? (
                 <li>

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { sharedInterestExplanation } from "@/features/discovery/rules";
 import { FriendControl } from "@/features/friends/components/friend-control";
 import { goalLabel, interestLabel } from "@/lib/labels";
+import { profileLocation } from "@/lib/location";
 import { excerpt } from "@/lib/utils";
 import type { ProfileSummary } from "@/types/domain";
 import { profileHref } from "@/lib/username";
@@ -36,6 +37,7 @@ export function MemberCard({
   const sharedExplanation = sharedInterestExplanation(profile.sharedInterestValues);
   const hasSomethingShared =
     Boolean(sharedExplanation) || (profile.sharedGoals ?? 0) > 0;
+  const place = profileLocation(profile.country, profile.city);
 
   return (
     <Card className="flex h-full flex-col gap-3 p-5">
@@ -65,10 +67,10 @@ export function MemberCard({
         </div>
       ) : null}
 
-      {profile.city ? (
+      {place ? (
         <p className="flex items-center gap-1.5 text-xs text-slate-500">
           <MapPin aria-hidden="true" className="size-3.5" />
-          {profile.city}
+          {place}
         </p>
       ) : null}
 

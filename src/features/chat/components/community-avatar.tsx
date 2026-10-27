@@ -1,18 +1,12 @@
-import { tribeCoverTone } from "@/features/feed/rules";
-import { cn } from "@/lib/utils";
-
-const SIZES = {
-  sm: "size-9 text-sm",
-  md: "size-12 text-lg",
-  lg: "size-14 text-xl",
-} as const;
+import { CommunityAvatar as CommunityAvatarMark } from "@/components/shared/community-avatar";
 
 /**
- * A community's conversation avatar.
+ * The chat list's community mark.
  *
- * Tribes store no artwork, so this is the same deterministic gradient the feed
- * and Connections use, with the community's initial. It is decoration: the name
- * is always beside it, and the whole mark is hidden from assistive technology.
+ * It now delegates to the shared `CommunityAvatar`, which draws the uploaded
+ * logo when the community has one (0044) and the deterministic gradient with the
+ * community's initial when it does not. Keeping this thin wrapper means the
+ * conversation list and the rest of the product cannot drift apart.
  */
 export function CommunityAvatar({
   name,
@@ -22,20 +16,10 @@ export function CommunityAvatar({
 }: {
   name: string;
   slug: string;
-  size?: keyof typeof SIZES;
+  size?: "sm" | "md" | "lg";
   className?: string;
 }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-sm ring-1 ring-black/5",
-        tribeCoverTone(slug),
-        SIZES[size],
-        className,
-      )}
-    >
-      {name.trim().charAt(0).toUpperCase() || "?"}
-    </span>
+    <CommunityAvatarMark name={name} slug={slug} size={size} className={className} />
   );
 }

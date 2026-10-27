@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Building2,
   Camera,
   Check,
   ImagePlus,
@@ -152,6 +153,7 @@ export function PostForm({
   onPosted,
   variant = "default",
   feed,
+  lockedCommunity,
 }: {
   mode: "create" | "edit";
   postId?: string;
@@ -184,6 +186,12 @@ export function PostForm({
   /** `feed` is the reference-shaped composer; `default` is the edit form. */
   variant?: "default" | "feed";
   feed?: PostFormFeedProps;
+  /**
+   * Set by the community page's composer. The post is written into this
+   * community and nowhere else, so the audience control is replaced by a plain
+   * statement of context instead of offering a choice the page does not have.
+   */
+  lockedCommunity?: { id: string; name: string };
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const isFeed = variant === "feed";
@@ -218,8 +226,8 @@ export function PostForm({
   const contentErrorId = `${contentId}-error`;
   const communityPanelId = `${fieldId}-community`;
 
-  const audience = feed?.audience ?? localAudience;
-  const tribeId = feed?.tribeId ?? localTribeId;
+  const audience = lockedCommunity ? "everyone" : (feed?.audience ?? localAudience);
+  const tribeId = lockedCommunity?.id ?? feed?.tribeId ?? localTribeId;
   const commentsDisabled = feed?.commentsDisabled ?? localCommentsDisabled;
 
   // The object URLs of the previews belong to this component: they are released
@@ -447,7 +455,7 @@ export function PostForm({
     removedImageIds.length > 0 ||
     audience !== defaults.audience ||
     commentsDisabled !== defaults.commentsDisabled;
-  const showAudience = isFeed || compact;
+  const showAudience = (isFeed || compact) && !lockedCommunity;
   const showCounterInEditor = compact && !isFeed;
 
   return (
@@ -504,6 +512,13 @@ export function PostForm({
                 onChange={chooseAudience}
                 disabled={pending}
               />
+            </div>
+          ) : lockedCommunity ? (
+            <div className="mb-1.5 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800">
+                <Building2 aria-hidden="true" className="size-3.5" />
+                Posting in {lockedCommunity.name} · Community only
+              </span>
             </div>
           ) : null}
 
@@ -1007,9 +1022,10 @@ export function PostForm({
         name="commentsDisabled"
         value={commentsDisabled ? "true" : "false"}
       />
-      {/* The selector owns the community choice when it is on screen; the
-          non-compact create form still uses the select in the panel. */}
-      {isFeed || compact ? (
+      {/* The selector owns the community choice when it is on screen; a locked
+          community always travels as a hidden field so the form cannot lose its
+          context. */}
+      {isFeed || compact || lockedCommunity ? (
         <input type="hidden" name="tribeId" value={tribeId} />
       ) : null}
 
@@ -1052,7 +1068,7 @@ export function PostForm({
         />
       ) : null}
 
-      {!isFeed && !compact && tribeOptions.length > 0 ? (
+      {!isFeed && !compact && !lockedCommunity && tribeOptions.length > 0 ? (
         <div
           id={communityPanelId}
           hidden={openPanel !== "community"}

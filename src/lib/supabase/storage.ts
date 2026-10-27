@@ -1,4 +1,4 @@
-import { AVATAR_BUCKET } from "@/lib/constants";
+import { AVATAR_BUCKET, COMMUNITY_ASSET_BUCKET } from "@/lib/constants";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 
 /**
@@ -19,4 +19,20 @@ export function avatarPublicUrl(path: string | null | undefined): string | null 
 
   const { url } = getSupabaseEnv();
   return `${url}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`;
+}
+
+/**
+ * Public URL for a community avatar or cover.
+ *
+ * Both live in the public `community-assets` bucket, under a folder named after
+ * the community, so the URL is stable and can be cached. A missing path or an
+ * unconfigured project returns null, and the header falls back to its
+ * typographic treatment rather than inventing a picture.
+ */
+export function communityAssetPublicUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (!isSupabaseConfigured()) return null;
+
+  const { url } = getSupabaseEnv();
+  return `${url}/storage/v1/object/public/${COMMUNITY_ASSET_BUCKET}/${path}`;
 }

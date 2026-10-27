@@ -76,13 +76,34 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   TASK_NOT_FOUND: "That task no longer exists.",
   TASK_ASSIGNEE_NOT_MEMBER: "Assign a task only to an active member of the community.",
   TASK_PROJECT_MISMATCH: "That project belongs to a different community.",
-  MODERATORS_CANNOT_REMOVE_MODERATORS: "Only the owner can remove a moderator.",
+  MODERATORS_CANNOT_REMOVE_MODERATORS: "Only the owner or an admin can remove a moderator.",
+  ADMINS_CANNOT_REMOVE_ADMINS: "Only the owner can remove an admin.",
+  // Communities: privacy and password joins (0044)
+  INVALID_VISIBILITY: "That is not a valid privacy setting. Refresh and try again.",
+  COMMUNITY_PASSWORD_TOO_SHORT: "Choose a password of at least 8 characters.",
+  COMMUNITY_PASSWORD_TOO_LONG: "Keep the community password under 128 characters.",
+  COMMUNITY_PASSWORD_REQUIRED: "Enter this community's password to join.",
+  COMMUNITY_PASSWORD_INVALID:
+    "That password is not correct. Check it with the community owner and try again.",
+  COMMUNITY_PASSWORD_RATE_LIMITED:
+    "Too many wrong attempts. Wait fifteen minutes before trying again.",
+  COMMUNITY_NOT_PASSWORD_PROTECTED: "This community is not password protected.",
+  INVALID_ASSET_KIND: "That picture kind is not valid.",
+  INVALID_ASSET_PATH: "That picture does not belong to this community.",
   CANNOT_CHANGE_OWNER_ROLE: "Transfer ownership instead of changing the owner's role.",
   ALREADY_OWNER: "You already own this community.",
   NEW_OWNER_MUST_BE_ACTIVE_MEMBER: "Choose an active member of this community.",
   INVALID_ROLE: "That role is not valid.",
   POST_RATE_LIMITED:
     "You have posted a lot in the last hour. Give it a few minutes, then post again.",
+  POST_NOT_FOUND: "That post no longer exists.",
+  POST_NOT_IN_COMMUNITY: "Only a post written inside a community can be published this way.",
+  COMMUNITY_NOT_PUBLIC:
+    "Only a public community can publish to the global feed. Change the community's privacy first.",
+  PUBLICATION_STATE_MANAGED:
+    "Global-feed publication is decided by the community's owner or an admin.",
+  COMMUNITY_POST_MUST_STAY_IN_COMMUNITY:
+    "A community post stays in its community. Publish it to the global feed instead of removing it.",
   POST_IMAGE_LIMIT: "A post can carry up to four pictures.",
   POST_IMAGE_MIGRATION_MISSING:
     "Post pictures need a database update. Apply 0028_post_images.sql to the project first.",

@@ -126,6 +126,7 @@ export function TribeMembershipButton({
   }
 
   const isRequest = outcome === "request";
+  const needsPassword = outcome === "enter_password";
 
   return (
     <div className="flex flex-col gap-3">
@@ -133,15 +134,34 @@ export function TribeMembershipButton({
       {joinState.status === "success" ? (
         <Alert tone="success">{joinState.message}</Alert>
       ) : null}
-      <form action={join} className="flex flex-wrap items-center gap-3">
+      <form action={join} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="tribeId" value={tribeId} />
-        <SubmitButton pendingLabel={isRequest ? "Sending…" : "Joining…"} disabled={joining}>
-          {isRequest ? (
+        {needsPassword ? (
+          <label className="flex min-w-56 flex-col gap-1.5">
+            <span className="text-sm font-medium text-slate-800">Community password</span>
+            <input
+              type="password"
+              name="password"
+              required
+              autoComplete="off"
+              maxLength={128}
+              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+            />
+            <span className="text-xs text-slate-500">
+              Ask the community owner if you do not have it.
+            </span>
+          </label>
+        ) : null}
+        <SubmitButton
+          pendingLabel={isRequest ? "Sending…" : needsPassword ? "Checking…" : "Joining…"}
+          disabled={joining}
+        >
+          {isRequest || needsPassword ? (
             <UserPlus aria-hidden="true" className="size-4" />
           ) : (
             <LogIn aria-hidden="true" className="size-4" />
           )}
-          {isRequest ? "Ask to join" : "Join community"}
+          {isRequest ? "Ask to join" : needsPassword ? "Enter community" : "Join community"}
         </SubmitButton>
         {isRequest ? (
           <span className="text-sm text-slate-500">

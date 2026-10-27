@@ -58,8 +58,13 @@ async function NewTribeScreen() {
               name: "",
               slug: "",
               description: "",
+              shortDescription: "",
               category: "lifestyle",
               visibility: "public",
+              country: "",
+              city: "",
+              websiteUrl: "",
+              socialLinks: {},
             }}
           />
         </CardContent>

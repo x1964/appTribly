@@ -77,6 +77,7 @@ export type AdminMember = {
   displayName: string;
   isVerified: boolean;
   isAdmin: boolean;
+  country: string | null;
   city: string | null;
   joinedAt: string | null;
   postCount: number | null;
@@ -297,6 +298,7 @@ export const getAdminConsole = cache(
         displayName: row.display_name,
         isVerified: row.is_verified,
         isAdmin: row.is_admin,
+        country: row.country ?? null,
         city: row.city,
         joinedAt: row.joined_at,
         postCount: Number(row.post_count),
@@ -424,6 +426,7 @@ async function readClassicConsole(
       displayName: row.display_name,
       isVerified: row.is_verified,
       isAdmin: false,
+      country: null,
       city: null,
       joinedAt: null,
       postCount: null,

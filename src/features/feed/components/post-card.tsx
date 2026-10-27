@@ -45,6 +45,7 @@ export function PostCard({
   renderedAt,
   detail = false,
   comments,
+  returnTo,
 }: {
   post: FeedPost;
   /**
@@ -59,6 +60,8 @@ export function PostCard({
   detail?: boolean;
   /** Comments already read by the page. Omit on a feed, where they are not. */
   comments?: PostCommentsResult;
+  /** Where a publication action should return to. Defaults to the post page. */
+  returnTo?: string;
 }) {
   const authorName = post.authorDisplayName ?? post.authorUsername ?? "A member";
   const authorHref = post.authorUsername ? profileHref(post.authorUsername) : null;
@@ -154,10 +157,28 @@ export function PostCard({
                 <AudienceIcon aria-hidden="true" className="size-3" />
                 {audienceLabel}
               </Badge>
+
+              {/*
+                Distribution is a second, separate fact from the audience. A
+                community post is community-only by default; this pill appears
+                once an owner or admin approved it for the global feed, and is
+                the state the manager can revoke from the actions menu.
+              */}
+              {post.tribeId && post.distributionScope === "global" ? (
+                <Badge tone="neutral">
+                  <Globe aria-hidden="true" className="size-3" />
+                  Published to Global Feed
+                </Badge>
+              ) : post.tribeId && post.canManagePublication ? (
+                <Badge tone="outline">
+                  <Lock aria-hidden="true" className="size-3" />
+                  Community only
+                </Badge>
+              ) : null}
             </div>
           </div>
 
-          <PostActionsMenu post={post} />
+          <PostActionsMenu post={post} returnTo={returnTo} />
         </header>
 
         <div className="mt-3 min-w-0">

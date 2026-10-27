@@ -1,6 +1,11 @@
 import Link from "next/link";
-import { FEED_TAB_VALUES, feedQueryString } from "@/features/feed/filters";
-import { FEED_TAB_LABELS } from "@/features/feed/rules";
+import { feedQueryString } from "@/features/feed/filters";
+import {
+  availableFeedTabs,
+  feedTabHelp,
+  feedTabLabel,
+  type FeedPlace,
+} from "@/features/feed/rules";
 import { cn } from "@/lib/utils";
 import type { FeedFilters, FeedTab } from "@/types/domain";
 
@@ -16,23 +21,14 @@ import type { FeedFilters, FeedTab } from "@/types/domain";
  * It is kept in step with `FeedTab` rather than left to fail the type check;
  * removing it is a separate decision.
  */
-const TAB_HELP: Record<FeedTab, string> = {
-  global: "Every post on Tribly, newest first.",
-  egypt: "Posts by members whose profile country is Egypt.",
-  alexandria: "Posts by members whose profile city is Alexandria.",
-  communities: "Only posts that were shared inside a community you can see.",
-  friends: "Posts from members you are connected with.",
-  "just-you": "Only the posts you wrote.",
-};
-
-export function FeedTabs({ filters }: { filters: FeedFilters }) {
+export function FeedTabs({ filters, place }: { filters: FeedFilters; place: FeedPlace }) {
   return (
     <div className="flex flex-col gap-2">
       <nav
         aria-label="Feed views"
         className="inline-flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
       >
-        {FEED_TAB_VALUES.map((tab) => {
+        {availableFeedTabs(place).map((tab: FeedTab) => {
           const active = filters.tab === tab;
           return (
             <Link
@@ -46,13 +42,13 @@ export function FeedTabs({ filters }: { filters: FeedFilters }) {
                   : "text-slate-600 hover:bg-white/70 hover:text-slate-900",
               )}
             >
-              {FEED_TAB_LABELS[tab]}
+              {feedTabLabel(tab, place)}
             </Link>
           );
         })}
       </nav>
 
-      <p className="px-1 text-xs text-slate-500">{TAB_HELP[filters.tab]}</p>
+      <p className="px-1 text-xs text-slate-500">{feedTabHelp(filters.tab, place)}</p>
     </div>
   );
 }

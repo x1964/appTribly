@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus, Users } from "lucide-react";
-import { tribeCoverTone } from "@/features/feed/rules";
+import { CommunityAvatar } from "@/components/shared/community-avatar";
 import { BarSectionHeading } from "@/components/shared/bar-section-heading";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
@@ -9,10 +9,10 @@ import type { TribeSummary } from "@/types/domain";
 /**
  * The member's own communities, drawn as the first band of Connections.
  *
- * Every disc is a real active membership from `v_tribe_listing`. There is no
- * community artwork in the schema, so the tone is a deterministic gradient from
- * the slug and the mark is the community's own first letter — decoration that
- * makes no claim, rather than a borrowed logo.
+ * Every disc is a real active membership from `v_tribe_listing`. The disc is the
+ * community's uploaded logo when it has one (0044); without it the shared
+ * `CommunityAvatar` draws the deterministic gradient and the initial, so the
+ * band keeps one identity per community without borrowing artwork.
  */
 export function ConnectionsCommunities({
   items,
@@ -83,14 +83,13 @@ export function ConnectionsCommunities({
                   href={`/tribes/${community.slug}`}
                   className="group flex flex-col items-center gap-2 text-center"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-16 items-center justify-center rounded-full bg-gradient-to-br ${tribeCoverTone(
-                      community.slug,
-                    )} text-xl font-bold text-white shadow-sm ring-2 ring-white transition-transform group-hover:scale-105`}
-                  >
-                    {community.name.slice(0, 1).toUpperCase()}
-                  </span>
+                  <CommunityAvatar
+                    name={community.name}
+                    slug={community.slug}
+                    src={community.avatarUrl}
+                    size="lg"
+                    className="size-16 ring-2 ring-white transition-transform group-hover:scale-105"
+                  />
                   <span className="line-clamp-2 max-w-full break-words text-xs font-medium leading-tight text-slate-700 group-hover:text-slate-950">
                     {community.name}
                   </span>

@@ -15,7 +15,12 @@ import {
 } from "@/features/feed/filters";
 import { searchFeedPosts } from "@/features/feed/queries";
 import { feedCursorFor } from "@/features/feed/pagination";
-import { rankTribeRecommendations } from "@/features/feed/rules";
+import {
+  feedTabAvailable,
+  feedTabLabel,
+  rankTribeRecommendations,
+  type FeedPlace,
+} from "@/features/feed/rules";
 import { postIdSchema } from "@/features/feed/schemas";
 import { getUpcomingMeetups } from "@/features/sessions/queries";
 import { searchTribes } from "@/features/tribes/queries";
@@ -56,14 +61,25 @@ type SearchParams = Promise<
   RawSearchParams & { notice?: string; error?: string; removed?: string }
 >;
 
-const EMPTY_TITLE: Record<FeedTab, string> = {
+const EMPTY_TITLE: Record<Exclude<FeedTab, "country" | "city">, string> = {
   global: "No posts yet",
-  egypt: "No posts from Egypt yet",
-  alexandria: "No posts from Alexandria yet",
   communities: "No community posts yet",
   friends: "None of your connections have posted yet",
   "just-you": "You have not posted yet",
 };
+
+function emptyTitle(tab: FeedTab, place: FeedPlace, isFiltered: boolean): string {
+  // A place view is always a filter, even when the viewer is new: "No posts
+  // from Egypt yet" is more useful than the generic sentence. Without a saved
+  // place the pill is not drawn at all; a hand-written URL still deserves a
+  // sentence that does not call the fallback word a location.
+  if (tab === "country" || tab === "city") {
+    return feedTabAvailable(tab, place)
+      ? `No posts from ${feedTabLabel(tab, place)} yet`
+      : `No posts from your ${tab} yet`;
+  }
+  return isFiltered ? "No posts match this filter" : EMPTY_TITLE[tab];
+}
 
 export default function FeedPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -79,6 +95,12 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.status === "setup-required") return <SetupNotice area="The feed" />;
 
   const filters = parseFeedFilters(params);
+  // The place pills describe the member reading the page, not the product's
+  // first market. Both values come from their own profile row.
+  const place: FeedPlace = {
+    country: viewer.profile?.country ?? null,
+    city: viewer.profile?.city ?? null,
+  };
   const [result, myTribes, meetups, myLine, feedLines, allTribes] = await Promise.all([
     searchFeedPosts(filters),
     searchTribes({
@@ -141,7 +163,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
         </Alert>
       )}
 
-      <FeedFilters filters={filters} />
+      <FeedFilters filters={filters} place={place} />
 
       <MeetupSection
           result={meetups}
@@ -151,9 +173,9 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
 
       {result.failed ? (
         result.missingMigration ? (
-          <Alert tone="warning" title="The Egypt view needs a database update">
+          <Alert tone="warning" title="The country view needs a database update">
             <p>
-              This build can filter posts by country, but the project has not applied{" "}
+              This build can filter posts by your saved country, but the project has not applied{" "}
               <code className="font-mono text-[0.9em]">{result.missingMigration}</code> yet.
               Every other feed view still works; apply that migration to turn this one on.
             </p>
@@ -170,8 +192,8 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
               <Newspaper aria-hidden="true" className="size-5" />
             </span>
           }
-          title={isFiltered ? "No posts match this filter" : EMPTY_TITLE[filters.tab]}
-          description={emptyDescription(filters.tab)}
+          title={emptyTitle(filters.tab, place, isFiltered)}
+          description={emptyDescription(filters.tab, place)}
           action={emptyAction(filters)}
         />
       ) : (
@@ -207,7 +229,7 @@ function emptyAction(filters: FeedFilterState): React.ReactNode {
 
   // A place view is about other members; writing a post only fills it when the
   // viewer's own profile already carries that place, so it offers no button.
-  if (filters.tab === "egypt" || filters.tab === "alexandria") return undefined;
+  if (filters.tab === "country" || filters.tab === "city") return undefined;
 
   return (
     <a href="#composer" className={buttonClasses("primary", "md")}>
@@ -216,11 +238,24 @@ function emptyAction(filters: FeedFilterState): React.ReactNode {
   );
 }
 
-function emptyDescription(tab: FeedTab): React.ReactNode {
-  if (tab === "egypt") {
+function emptyDescription(tab: FeedTab, place: FeedPlace): React.ReactNode {
+  if (tab === "country") {
+    if (place.country === null) {
+      return (
+        <>
+          Set your country in the{" "}
+          <Link href="/account/edit" className="font-medium text-brand-800 underline">
+            account editor
+          </Link>{" "}
+          to see posts from members in the same country.
+        </>
+      );
+    }
+
     return (
       <>
-        Posts by members whose profile country is Egypt show up here. You can set yours in the{" "}
+        Posts by members whose profile country is {feedTabLabel("country", place)} show up here.
+        You can change yours in the{" "}
         <Link href="/account/edit" className="font-medium text-brand-800 underline">
           account editor
         </Link>
@@ -229,10 +264,23 @@ function emptyDescription(tab: FeedTab): React.ReactNode {
     );
   }
 
-  if (tab === "alexandria") {
+  if (tab === "city") {
+    if (place.city === null) {
+      return (
+        <>
+          Set your city in the{" "}
+          <Link href="/account/edit" className="font-medium text-brand-800 underline">
+            account editor
+          </Link>{" "}
+          to see posts from members in the same city.
+        </>
+      );
+    }
+
     return (
       <>
-        Posts by members whose profile city is Alexandria show up here. You can set yours in the{" "}
+        Posts by members whose profile city is {feedTabLabel("city", place)} show up here. You can
+        change yours in the{" "}
         <Link href="/account/edit" className="font-medium text-brand-800 underline">
           account editor
         </Link>

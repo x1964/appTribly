@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Sparkles, Users } from "lucide-react";
-import { tribeCoverTone } from "@/features/feed/rules";
+import { CommunityAvatar } from "@/components/shared/community-avatar";
+import { tribeCoverTone } from "@/lib/community-artwork";
 import { ButtonLink } from "@/components/ui/button";
 import { tribeCategoryLabel } from "@/lib/labels";
 import { excerpt, pluralize } from "@/lib/utils";
@@ -9,10 +11,10 @@ import type { TribeSummary } from "@/types/domain";
 /**
  * A community suggestion woven between two posts.
  *
- * Everything on it is a real field of the tribe row: its name, its category, its
- * stored member count. There is no cover photograph because tribes have none; the
- * band is a deterministic gradient, pure decoration, and it is labelled as
- * decorative.
+ * Everything on it is a real field of the tribe row: its uploaded cover and
+ * avatar when the owner added them (0044), otherwise the deterministic gradient
+ * and initial that stand in for artwork that does not exist. The member count is
+ * the stored one.
  *
  * The label sits above the cover so a reader can never mistake a suggestion for
  * a post: it is marked as a recommendation before it is read, not after.
@@ -31,21 +33,37 @@ export function TribeRecommendationCard({ tribe }: { tribe: TribeSummary }) {
         </span>
       </p>
 
-      <div
-        aria-hidden="true"
-        className={`h-24 w-full bg-gradient-to-br ${tribeCoverTone(tribe.slug)}`}
-      />
+      <div className="relative h-24 w-full overflow-hidden bg-slate-100">
+        {tribe.coverUrl ? (
+          <Image
+            src={tribe.coverUrl}
+            alt=""
+            fill
+            unoptimized
+            sizes="(min-width: 640px) 40rem, 100vw"
+            className="object-cover"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className={`h-full w-full bg-gradient-to-br ${tribeCoverTone(tribe.slug)}`}
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-slate-950/25 to-transparent"
+        />
+      </div>
 
       <div className="px-4 pb-4">
         <div className="-mt-7 flex items-end justify-between gap-3">
-          <span
-            aria-hidden="true"
-            className={`flex size-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${tribeCoverTone(
-              tribe.slug,
-            )} text-lg font-bold text-white ring-4 ring-white`}
-          >
-            {tribe.name.slice(0, 1).toUpperCase()}
-          </span>
+          <CommunityAvatar
+            name={tribe.name}
+            slug={tribe.slug}
+            src={tribe.avatarUrl}
+            size="lg"
+            className="size-14 border-4 border-white ring-1 ring-slate-900/5"
+          />
 
           <ButtonLink href={`/tribes/${tribe.slug}`} size="sm" variant="outline">
             Explore

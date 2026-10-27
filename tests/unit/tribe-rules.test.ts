@@ -5,6 +5,8 @@ import {
   canManageRoles,
   canModerate,
   canRemoveMember,
+  canAssignAdmin,
+  assignableRoles,
   isActiveMember,
   isPendingRequest,
   joinOutcome,
@@ -31,19 +33,34 @@ describe("membership predicates", () => {
 });
 
 describe("permission helpers", () => {
-  it("owners and moderators moderate; only owners manage roles", () => {
+  it("owners, admins and moderators moderate; owners and admins manage roles", () => {
     expect(canModerate("owner")).toBe(true);
+    expect(canModerate("admin")).toBe(true);
     expect(canModerate("moderator")).toBe(true);
     expect(canModerate("member")).toBe(false);
     expect(canManageRoles("owner")).toBe(true);
+    expect(canManageRoles("admin")).toBe(true);
     expect(canManageRoles("moderator")).toBe(false);
     expect(canEditTribe("owner")).toBe(true);
+    expect(canEditTribe("admin")).toBe(true);
     expect(canEditTribe("moderator")).toBe(false);
+  });
+
+  it("only the owner may appoint another admin", () => {
+    expect(canAssignAdmin("owner")).toBe(true);
+    expect(canAssignAdmin("admin")).toBe(false);
+    expect(assignableRoles("owner")).toEqual(["admin", "moderator", "member"]);
+    expect(assignableRoles("admin")).toEqual(["moderator", "member"]);
+    expect(assignableRoles("moderator")).toEqual([]);
   });
 
   it("canRemoveMember encodes the ownership rules", () => {
     expect(canRemoveMember("owner", "member")).toBe(true);
+    expect(canRemoveMember("owner", "admin")).toBe(true);
     expect(canRemoveMember("owner", "moderator")).toBe(true);
+    expect(canRemoveMember("admin", "moderator")).toBe(true);
+    expect(canRemoveMember("admin", "member")).toBe(true);
+    expect(canRemoveMember("admin", "admin")).toBe(false);
     expect(canRemoveMember("moderator", "member")).toBe(true);
     expect(canRemoveMember("moderator", "moderator")).toBe(false);
     expect(canRemoveMember("moderator", "owner")).toBe(false);
@@ -59,23 +76,26 @@ describe("permission helpers", () => {
 });
 
 describe("joinOutcome", () => {
-  it("mirrors the insert policy for public and private tribes", () => {
+  it("mirrors the insert policy for public, private and password tribes", () => {
     expect(joinOutcome("public", null, null)).toBe("join");
     expect(joinOutcome("private", null, null)).toBe("request");
+    expect(joinOutcome("password", null, null)).toBe("enter_password");
   });
 
   it("reports existing membership states first", () => {
     expect(joinOutcome("public", "member", "active")).toBe("already_active");
     expect(joinOutcome("private", "member", "pending")).toBe("already_pending");
+    expect(joinOutcome("password", "member", "active")).toBe("already_active");
   });
 });
 
 describe("memberSortWeight", () => {
-  it("orders owner, then moderators, then members, pending last", () => {
+  it("orders owner, then admins, moderators and members, pending last", () => {
     const rows = [
       { role: "member", status: "pending" },
       { role: "member", status: "active" },
       { role: "owner", status: "active" },
+      { role: "admin", status: "active" },
       { role: "moderator", status: "active" },
     ];
     const ordered = [...rows].sort(
@@ -83,6 +103,7 @@ describe("memberSortWeight", () => {
     );
     expect(ordered.map((row) => `${row.role}:${row.status}`)).toEqual([
       "owner:active",
+      "admin:active",
       "moderator:active",
       "member:active",
       "member:pending",
@@ -125,6 +146,15 @@ describe("rankCommunitySuggestions", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       messageCount: 0,
       lastMessageAt: null,
+      shortDescription: null,
+      coverUrl: null,
+      avatarUrl: null,
+      country: null,
+      city: null,
+      websiteUrl: null,
+      socialLinks: {},
+      requiresPassword: false,
+      isManager: false,
       ...overrides,
     };
   }

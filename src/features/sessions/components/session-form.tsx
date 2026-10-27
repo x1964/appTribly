@@ -45,11 +45,14 @@ const FORMATS = [
 export function SessionForm({
   mode,
   sessionId,
+  communityId,
   defaults,
   submitLabel,
 }: {
   mode: "create" | "edit";
   sessionId?: string;
+  /** Set when this event belongs to a community. */
+  communityId?: string | null;
   defaults: SessionFormDefaults;
   submitLabel: string;
 }) {
@@ -61,6 +64,7 @@ export function SessionForm({
   return (
     <form action={formAction} className="flex flex-col gap-5">
       {sessionId ? <input type="hidden" name="sessionId" value={sessionId} /> : null}
+      <input type="hidden" name="communityId" value={communityId ?? ""} />
 
       {state.status === "error" && state.message ? (
         <Alert tone="error">{state.message}</Alert>

@@ -19,6 +19,7 @@ import { setAdminProfileVerificationAction } from "@/features/admin/actions";
 import { adminHref, type AdminFilters } from "@/features/admin/filters";
 import type { AdminConsole } from "@/features/admin/queries";
 import { formatLocalDateTime } from "@/lib/datetime";
+import { profileLocation } from "@/lib/location";
 import { profileHref } from "@/lib/username";
 import type { ActionState } from "@/types/domain";
 
@@ -163,7 +164,9 @@ export function AdminMembers({
                         </div>
                         <p className="mt-0.5 truncate text-sm text-slate-500">
                           @{member.username}
-                          {member.city ? ` · ${member.city}` : ""}
+                          {profileLocation(member.country, member.city)
+                            ? ` · ${profileLocation(member.country, member.city)}`
+                            : ""}
                         </p>
                         <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                           {member.joinedAt ? (

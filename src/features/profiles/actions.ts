@@ -98,11 +98,18 @@ export async function saveProfileAction(
 
   const supabase = await createSupabaseServerClient();
 
+  // The settings fallback predates 0014 and therefore has no country field. In
+  // that case the column must not be written at all — writing null would erase a
+  // value the fallback cannot show — while a form that does show the field owns
+  // the stored value (including clearing it).
+  const countrySubmitted = formData.has("country");
+
   const record = {
     display_name: input.displayName,
     username: input.username,
     bio: input.bio,
     collaboration_goals: input.collaborationGoals,
+    ...(countrySubmitted ? { country: input.country } : {}),
     city: input.city,
     profile_visibility: input.profileVisibility,
     ...(isOnboarding ? { onboarding_completed_at: new Date().toISOString() } : {}),
@@ -135,6 +142,10 @@ export async function saveProfileAction(
     }
   }
 
+  // A location appears on the profile card, discovery, connections and tribe
+  // rosters, so the whole shell is revalidated rather than a list of paths that
+  // would go stale when a new surface is added.
+  revalidatePath("/", "layout");
   revalidatePath("/dashboard");
   revalidatePath("/discover");
   revalidatePath("/onboarding");
@@ -232,6 +243,9 @@ export async function saveAccountProfileAction(
     }
   }
 
+  // Same scope as the other profile save: the canonical location is read by the
+  // profile page, discovery, connections and tribe rosters.
+  revalidatePath("/", "layout");
   revalidatePath("/account/edit");
   revalidatePath("/dashboard");
   revalidatePath("/discover");

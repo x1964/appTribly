@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAssignAdmin,
   canEditTribe,
   canManageRoles,
   canModerate,
@@ -11,9 +12,10 @@ import { parseDiscoveryFilters, discoveryQueryString } from "@/features/discover
 import { parseTribeFilters, tribeQueryString } from "@/features/tribes/filters";
 
 describe("tribe membership arc", () => {
-  it("gives a stranger join on public and request on private", () => {
+  it("gives a stranger join on public, request on private and a password prompt", () => {
     expect(joinOutcome("public", null, null)).toBe("join");
     expect(joinOutcome("private", null, null)).toBe("request");
+    expect(joinOutcome("password", null, null)).toBe("enter_password");
   });
 
   it("moves a pending requester to a moderator and back", () => {
@@ -29,6 +31,16 @@ describe("tribe membership arc", () => {
     // A moderator can remove plain members, but not the owner.
     expect(canRemoveMember("moderator", "member")).toBe(true);
     expect(canRemoveMember("moderator", "owner")).toBe(false);
+  });
+
+  it("gives an admin management without ownership", () => {
+    expect(canEditTribe("admin")).toBe(true);
+    expect(canManageRoles("admin")).toBe(true);
+    expect(canAssignAdmin("admin")).toBe(false);
+    expect(canRemoveMember("admin", "moderator")).toBe(true);
+    expect(canRemoveMember("admin", "admin")).toBe(false);
+    expect(canAssignAdmin("owner")).toBe(true);
+    expect(canRemoveMember("owner", "admin")).toBe(true);
   });
 
   it("keeps the owner in control of roles and details", () => {

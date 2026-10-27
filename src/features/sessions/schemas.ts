@@ -89,6 +89,23 @@ export const sessionSchema = z
       .transform((value) => (value && value.length > 0 ? value : null))
       .pipe(z.enum(MEETUP_COVER_VALUES).nullable()),
     meetingUrl: optionalHttpsUrl,
+    /**
+     * The community this event belongs to, when it is created from a community
+     * page. Empty means a directory event. The database checks that the caller
+     * may manage the community.
+     */
+    communityId: z
+      .string()
+      .trim()
+      .optional()
+      .default("")
+      .transform((value) => (value.length === 0 ? null : value))
+      .refine(
+        (value) =>
+          value === null ||
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value),
+        { message: "That community reference is not valid." },
+      ),
   })
   .superRefine((value, ctx) => {
     if (value.format === "in_person") {
@@ -164,6 +181,7 @@ export function sessionFormValues(formData: FormData) {
     capacity: formValue(formData, "capacity"),
     coverKey: formValue(formData, "coverKey"),
     meetingUrl: formValue(formData, "meetingUrl"),
+    communityId: formValue(formData, "communityId"),
   };
 }
 

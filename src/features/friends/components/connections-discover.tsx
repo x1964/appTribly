@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Sparkles, Users } from "lucide-react";
-import { tribeCoverTone } from "@/features/feed/rules";
+import { CommunityAvatar } from "@/components/shared/community-avatar";
 import { communityMatchesInterests } from "@/features/tribes/rules";
 import { Badge } from "@/components/ui/badge";
+import { tribeCoverTone } from "@/lib/community-artwork";
 import { tribeCategoryLabel } from "@/lib/labels";
 import { excerpt, pluralize } from "@/lib/utils";
 import type { TribeSummary } from "@/types/domain";
@@ -15,9 +17,10 @@ import type { TribeSummary } from "@/types/domain";
  * names its category and the reason for a "For you" label is the same set the
  * ordering used, so the badge is explainable.
  *
- * There is no cover photograph because communities have no artwork. The band is
- * a deterministic gradient and the tile is the community's first letter: visual
- * identity made from real fields, never a borrowed image.
+ * A community's uploaded cover and logo are used when the owner added them
+ * (0044). When they did not, the band is the deterministic gradient and the tile
+ * is the community's initial: visual identity made from real fields, never a
+ * borrowed image.
  */
 export function ConnectionsDiscover({
   communities,
@@ -61,19 +64,36 @@ export function ConnectionsDiscover({
               <Link
                 key={community.id}
                 href={`/tribes/${community.slug}`}
-                className="group flex snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-shadow hover:shadow-md"
+                className="group flex snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div
-                  aria-hidden="true"
-                  className={`relative h-24 w-full overflow-hidden bg-gradient-to-br ${tribeCoverTone(
-                    community.slug,
-                  )}`}
-                >
-                  <span className="absolute -end-6 -top-8 size-24 rounded-full bg-white/15" />
-                  <span className="absolute -bottom-8 start-10 size-20 rounded-full bg-white/10" />
-                  <span className="absolute end-4 bottom-3 text-4xl font-black leading-none text-white/80">
-                    {community.name.slice(0, 1).toUpperCase()}
-                  </span>
+                <div className="relative h-24 w-full overflow-hidden bg-slate-100">
+                  {community.coverUrl ? (
+                    <Image
+                      src={community.coverUrl}
+                      alt=""
+                      fill
+                      unoptimized
+                      sizes="(min-width: 1280px) 18rem, (min-width: 640px) 45vw, 100vw"
+                      className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className={`h-full w-full bg-gradient-to-br ${tribeCoverTone(
+                        community.slug,
+                      )}`}
+                    >
+                      <span className="absolute -end-6 -top-8 size-24 rounded-full bg-white/15" />
+                      <span className="absolute -bottom-8 start-10 size-20 rounded-full bg-white/10" />
+                      <span className="absolute end-4 bottom-3 text-4xl font-black leading-none text-white/80">
+                        {community.name.slice(0, 1).toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-slate-950/25 to-transparent"
+                  />
                   {forYou ? (
                     <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-[10px] font-semibold text-brand-900 shadow-sm">
                       <Sparkles aria-hidden="true" className="size-3" />
@@ -83,14 +103,14 @@ export function ConnectionsDiscover({
                 </div>
 
                 <div className="relative flex flex-1 flex-col px-4 pb-4">
-                  <span
-                    aria-hidden="true"
-                    className={`-mt-6 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tribeCoverTone(
-                      community.slug,
-                    )} text-lg font-bold text-white ring-4 ring-white`}
-                  >
-                    {community.name.slice(0, 1).toUpperCase()}
-                  </span>
+                  <CommunityAvatar
+                    name={community.name}
+                    slug={community.slug}
+                    src={community.avatarUrl}
+                    size="md"
+                    shape="tile"
+                    className="-mt-6 size-12 ring-4 ring-white"
+                  />
 
                   <h3 className="mt-2 line-clamp-1 text-base font-semibold text-slate-900 group-hover:text-brand-900">
                     {community.name}

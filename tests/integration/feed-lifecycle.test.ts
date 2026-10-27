@@ -77,10 +77,10 @@ describe("the feed views stay distinct", () => {
     expect(base).toEqual({ tab: "global", page: 1 });
     expect(hasActiveFeedFilters(base)).toBe(false);
 
-    const egypt = parseFeedFilters({ tab: "egypt" });
+    const place = parseFeedFilters({ tab: "country" });
     const friends = parseFeedFilters({ tab: "friends" });
 
-    const urls = [base, egypt, friends].map((filters) => `/feed${feedQueryString(filters)}`);
+    const urls = [base, place, friends].map((filters) => `/feed${feedQueryString(filters)}`);
     expect(new Set(urls).size).toBe(3);
   });
 

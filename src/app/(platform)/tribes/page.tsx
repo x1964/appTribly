@@ -50,22 +50,31 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
-            <Users aria-hidden="true" className="size-6 text-brand-700" />
-            Communities
-          </h1>
-          <p className="mt-1 max-w-2xl text-slate-600">
-            Small, focused communities for whatever you are into. Public tribes accept members
-            straight away; private tribes review requests so the room stays useful.
-          </p>
-        </div>
+      <header className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div
+          aria-hidden="true"
+          className="absolute -end-16 -top-24 size-64 rounded-full bg-gradient-to-br from-brand-100 via-teal-50 to-transparent opacity-70"
+        />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">
+              Communities
+            </p>
+            <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              <Users aria-hidden="true" className="size-7 text-brand-700" />
+              Find your circle
+            </h1>
+            <p className="mt-2 max-w-2xl text-slate-600">
+              Small, focused communities for whatever you are into. Public communities accept
+              members straight away; private ones review requests so the room stays useful.
+            </p>
+          </div>
 
-        <ButtonLink href="/tribes/new">
-          <Plus aria-hidden="true" className="size-4" />
-          Start a community
-        </ButtonLink>
+          <ButtonLink href="/tribes/new">
+            <Plus aria-hidden="true" className="size-4" />
+            Start a community
+          </ButtonLink>
+        </div>
       </header>
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
@@ -110,19 +119,19 @@ async function TribesScreen({ searchParams }: { searchParams: SearchParams }) {
                 <Link href="/tribes" className="font-medium text-brand-800 underline">
                   reset the filters
                 </Link>
-                . Private tribes only appear if you are a member.
+                . Private communities only appear if you are a member.
               </>
             ) : (
               <>Nothing here yet — the first community sets the tone for everything that follows.</>
             )
           }
-          action={<ButtonLink href="/tribes/new">Start the first tribe</ButtonLink>}
+          action={<ButtonLink href="/tribes/new">Start the first community</ButtonLink>}
         />
       ) : (
         <>
           <p className="text-sm text-slate-500">
             Showing {firstResult}–{lastResult} of {result.total}{" "}
-            {result.total === 1 ? "tribe" : "tribes"}
+            {result.total === 1 ? "community" : "communities"}
             {isFiltered ? " matching your filters" : ""}
             {result.recommended ? ", ranked by your assessment" : ""}.
           </p>

@@ -378,6 +378,7 @@ async function SessionScreen({
             <SessionForm
               mode="edit"
               sessionId={session.id}
+              communityId={session.communityId}
               submitLabel="Save changes"
               defaults={{
                 title: session.title,

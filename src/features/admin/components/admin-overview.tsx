@@ -17,6 +17,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { adminHref, type AdminFilters } from "@/features/admin/filters";
 import { adminNeedsAttention, openReportAgeLabel } from "@/features/admin/rules";
 import { formatLocalDateTime } from "@/lib/datetime";
+import { profileLocation } from "@/lib/location";
 import { profileHref } from "@/lib/username";
 import type { AdminConsole } from "@/features/admin/queries";
 
@@ -230,7 +231,9 @@ export function AdminOverview({
                       </Link>
                       <p className="truncate text-xs text-slate-500">
                         @{member.username}
-                        {member.city ? ` · ${member.city}` : ""}
+                        {profileLocation(member.country, member.city)
+                          ? ` · ${profileLocation(member.country, member.city)}`
+                          : ""}
                       </p>
                     </div>
                     {member.joinedAt ? (
