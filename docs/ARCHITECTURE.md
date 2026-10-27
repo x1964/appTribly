@@ -918,35 +918,38 @@ runs while the tab is hidden.
 
 ### The home page's IRL discovery section (migration 0051)
 
-The signed-in home page (`/feed`) puts the IRL box **inside its Meetups
+The signed-in home page (`/feed`) puts the IRL lines **inside its Meetups
 section**, after the composer and the feed filters and before the posts:
 
 ```
-PostComposer → FeedFilters → MeetupSection (IRL box + meetups) → Feed
+PostComposer → FeedFilters → MeetupSection (IRL lines + meetups) → Feed
 ```
 
-`MeetupSection` takes the box as its `lead` and renders it above the meetup
+`MeetupSection` takes the rail as its `lead` and renders it above the meetup
 cards in the same section; when there are no scheduled meetups the section still
 renders, because the queue is useful on its own. `IrlDiscovery` is the **only**
-IRL reading on the home page — one compact box, not a second page. The
-person-level rail (`LiveLinesSection`, `irl_feed_lines`) stays on `/irl` and
-`/events`, where there is room for it.
+IRL reading on the home page — one rail, not a second page. The person-level
+surface (`LiveLinesSection`, `irl_feed_lines`) stays on `/irl` and `/events`,
+where there is room for it.
 
-The box is a **horizontal rail of live queues**, one card per plan, drawn from
-the same aggregate the `/irl` hub counts. Cards are ordered by the database's
-real waiting count — the plan with the most people is the first thing the member
-sees — while the viewer's own line is pinned above that ordering so the card they
-leave is never buried under busier plans. Ties keep the grid's order, so the rail
-does not shuffle between equal counts. `LineCarousel` owns the horizontal scroll
-(snap, native swipe and keyboard scrolling) and draws a **Next**/**Previous**
-button only while there is somewhere to go, so the control is never dead. When
+The surface is a **horizontal rail of live queues**, one card per plan, drawn
+from the same aggregate the `/irl` hub counts. It has no wrapper of its own — the
+Meetups section already supplies the title and the spacing, so a second heading,
+frame or "Open IRL" button would be chrome around the same idea. Cards are
+ordered by the database's real waiting count — the plan with the most people is
+the first thing the member sees — while the viewer's own line is pinned above
+that ordering so the card they leave is never buried under busier plans. Ties
+keep the grid's order, so the rail does not shuffle between equal counts.
+`LineCarousel` owns the horizontal scroll (snap, native swipe and keyboard
+scrolling) and draws a **Next**/**Previous** button only while there is
+somewhere to go, so the control is never dead. When
 nothing is waiting at all the rail falls back to the spotlighted plan
 (`IRL_FEATURED_ACTIVITY`, `padel`) with a real zero, which keeps a way to start
 the first queue instead of hiding the section.
 
-Each card is self-contained: its plan, its real waiting count, the city in the
-section title, and the meetup vocabulary's two actions — **Interested** and
-**Going**. The `New` badge on the padel card is one product constant
+Each card is self-contained: its plan, its real waiting count, the city, and the
+meetup vocabulary's two actions - **Interested** and **Going**. The `New` badge
+on the padel card is one product constant
 (`IRL_FEATURED_BADGE`), an editorial spotlight rather than a claim that the
 category shipped recently — padel has been a real `SESSION_CATEGORIES` value
 since 0030, so nothing derives the badge from a date or an invented `created_at`.
@@ -960,10 +963,10 @@ tap — the row already shows the city, so sending the member to a city/day/area
 picker would be a form for a question the tap just answered. It calls
 `joinIrlLineQuickAction`, which writes the same `irl_queue_entries` row as the
 full form, through the same RLS policy, and revalidates instead of redirecting so
-the row flips to "You're in the queue" in place. Pressing it again leaves the
-line (`leaveIrlLineInlineAction`), so the state always has a way out. Going is a
-link to `/irl/meetups/[activity]`, the screen that lists the people in line and
-is where availability is narrowed.
+the card flips to "You're in the queue" in place. Once joined, the card shows that
+state rather than a second action: pressing Interested again can never cancel the
+place it just took. Leaving stays a deliberate step on the plan screen
+(`/irl/meetups/[activity]`), and Going links straight there.
 
 What the one tap writes is `quickJoinAvailability(city, saved)`: the member's
 existing days/times/areas when they still fit the chosen city, otherwise every

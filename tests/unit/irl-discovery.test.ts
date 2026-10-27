@@ -303,7 +303,7 @@ describe("one-tap Interested", () => {
     );
     const quickJoin = actions.slice(
       actions.indexOf("export async function joinIrlLineQuickAction"),
-      actions.indexOf("export async function leaveIrlLineInlineAction"),
+      actions.indexOf("* Leave the line and forget the plan."),
     );
 
     // A tap must not navigate to a picker: it returns a state the card draws.
@@ -327,11 +327,12 @@ describe("one-tap Interested", () => {
 
     expect(card).toContain("<IrlInterestActions");
     expect(card).not.toContain("Join queue");
-    expect(card).toContain("Open IRL");
     expect(controls).toContain("Interested");
     expect(controls).toContain("Going");
     expect(controls).toContain("joinIrlLineQuickAction");
-    expect(controls).toContain("leaveIrlLineInlineAction");
+    // Pressing Interested again must not cancel the place it just took.
+    expect(controls).not.toContain("leaveIrlLineInlineAction");
+    expect(controls).not.toContain("delete");
   });
 });
 
@@ -402,6 +403,16 @@ describe("IRL lines rail", () => {
     expect(card).toContain("w-[16.5rem] shrink-0 snap-start");
     expect(carousel).toContain("snap-x snap-mandatory");
     expect(carousel).toContain("overflow-x-auto");
+  });
+
+  it("draws no wrapper or heading around the cards", () => {
+    // The Meetups section already owns the title; a second frame here would be
+    // chrome around the same idea.
+    expect(card).not.toContain("IRL lines</");
+    expect(card).not.toContain("Most-waited plans first");
+    expect(card).not.toContain(">Open IRL<");
+    expect(card).not.toContain("<section");
+    expect(card).not.toContain("aria-labelledby");
   });
 
   it("offers a real button to move right, and back again", () => {

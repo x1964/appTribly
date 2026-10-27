@@ -191,42 +191,6 @@ export async function joinIrlLineQuickAction(
 }
 
 /**
- * The same "Interested" control, pressed again.
- *
- * Leaving from the card has to stay on the card, so it cannot reuse
- * `leaveIrlLineAction` (which redirects). The write is identical — delete the
- * caller's own row — and the cards re-render from the database's answer.
- */
-export async function leaveIrlLineInlineAction(
-  _previous: ActionState,
-  _formData: FormData,
-): Promise<ActionState> {
-  // `useActionState` always passes the previous state; leaving needs neither it
-  // nor a payload, but the action signature has to match the hook's.
-  void _previous;
-  void _formData;
-
-  if (!isSupabaseConfigured()) return notConfigured();
-
-  const userId = await getViewerUserId();
-  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
-
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("irl_queue_entries").delete().eq("user_id", userId);
-
-  if (error) {
-    return errorState(toUserMessage(error, "We could not take you out of the line. Please try again."));
-  }
-
-  revalidatePath("/irl", "layout");
-  revalidatePath("/irl/meetups", "layout");
-  revalidatePath("/events");
-  revalidatePath("/feed");
-
-  return successState(PRODUCT_NOTICES["irl-left"].message);
-}
-
-/**
  * Leave the line and forget the plan.
  *
  * Deleting rather than marking the row `left` is deliberate: there is no reason
