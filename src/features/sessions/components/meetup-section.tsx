@@ -17,29 +17,28 @@ import { Alert } from "@/components/ui/alert";
  *
  * A failed read is reported as a failure, not as an empty section: "no meetups"
  * is a real product statement and must not be the silent outcome of an error.
- * A successful read with no eligible meetups renders **nothing at all** — no
- * heading, no count, no "See all"/"Hide" and no empty state. The feed has other
- * sections to show; an empty Meetups block would only take their space. That
- * rule is why `lead` and `discovered` are only drawn once the meetup query has
- * something to show: a live line is not a meetup, and it must never be the
- * reason a "Meetups 0" header appears.
+ *
+ * `lead` is the home page's compact IRL line box. It is drawn above the meetup
+ * cards, inside this same section, because a place in a queue and a scheduled
+ * meetup are both "things to do with people" — and because the page must not show
+ * the queue twice. When the meetup read is empty but the lead exists, the section
+ * still renders: the IRL box is useful on its own. When neither exists, the
+ * section renders nothing at all.
  */
 export function MeetupSection({
   result,
   lead,
-  discovered,
 }: {
   result: MeetupRead;
-  /** An optional real viewer-owned card, such as the live IRL line. */
+  /** The IRL line box, or nothing on deployments without the queue schema. */
   lead?: ReactNode;
-  /** Real IRL lines the database marked discoverable for this viewer. */
-  discovered?: ReactNode[];
 }) {
   if (result.failed) {
     // A stored "hidden" preference must not swallow a real read failure: the
     // member is owed the error, so this branch is never collapsible.
     return (
       <MeetupSectionShell count={null} collapsible={false}>
+        {lead}
         <Alert tone="error" title="We could not load meetups">
           <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
         </Alert>
@@ -48,38 +47,33 @@ export function MeetupSection({
   }
 
   const count = meetupSectionCount(result);
-  if (count === null) return null;
-
-  const cards = [lead, ...(discovered ?? [])].filter(
-    (card): card is ReactNode => card !== undefined,
-  );
+  if (count === null && !lead) return null;
 
   return (
     <MeetupSectionShell count={count}>
-      <ul
-        role="list"
-        className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
-      >
-        {cards.map((card, index) => (
-          <li key={`irl-${index}`} className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]">
-            {card}
-          </li>
-        ))}
-        {result.items.map((meetup) => (
-          <li
-            key={meetup.id}
-            className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]"
-          >
-            <MeetupCard
-              meetup={meetup}
-              sizes="(max-width: 640px) 78vw, 19rem"
-              variant="feed"
-            />
-          </li>
-        ))}
-      </ul>
+      {lead}
 
-      {count > result.items.length ? (
+      {result.items.length > 0 ? (
+        <ul
+          role="list"
+          className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
+        >
+          {result.items.map((meetup) => (
+            <li
+              key={meetup.id}
+              className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]"
+            >
+              <MeetupCard
+                meetup={meetup}
+                sizes="(max-width: 640px) 78vw, 19rem"
+                variant="feed"
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {count !== null && count > result.items.length ? (
         <p className="text-xs text-slate-500">
           Showing the next {result.items.length} of {count} upcoming meetups.
         </p>

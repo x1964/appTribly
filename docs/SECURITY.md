@@ -560,6 +560,52 @@ hosted project this checkout talks to (the anonymous RPC returned a real count a
 runtime); a fresh deployment must apply it. Without it, the hero omits the line
 rather than printing a placeholder or a zero.
 
+### The home page's waiting counts (migration 0051)
+
+The home page's IRL card draws one "N people waiting" number for the
+spotlighted activity. A headline number that opens a list of named people is a
+privacy claim, so the count has to mean the same thing as the list. It did not: `irl_activity_waiting_counts()` and
+`irl_day_waiting_counts()` (0024) counted **every** live queue row in the city,
+including `private` profiles, members the viewer blocked (or who blocked the
+viewer) and queue rows with no profile. On the hub that was a small over-count
+under a picture; as the primary number on Home it would both be wrong and hint
+that hidden members exist.
+
+* **`irl_discoverable_waiting_counts(city)`** is `security definer`, `stable`,
+  with `search_path = ''`. It returns one aggregate per activity — never a row,
+  never an identity — and applies the eligibility of `irl_city_lines()` (0049):
+  `status = 'waiting'`, `expires_at > now()`, `user_id is distinct from
+  auth.uid()`, `profile_visibility in ('public', 'unlisted')`, no
+  `blocks_exist_between()` in either direction, and an inner join on `profiles`
+  so an orphan queue row is not a discoverable person.
+* **`auth.uid() is not null`** is defence in depth. `EXECUTE` is revoked from
+  `public` and `anon` and granted to `authenticated` only, so an anonymous caller
+  cannot ask how many people are waiting anywhere.
+* **The two older counts are re-created with the same filters**, under their
+  original names and signatures. Leaving them wider would have let the hub and
+  the activity screen print a larger number than the list they open, which is the
+  same leak in a second place.
+* **Nothing new is writable.** 0051 adds no table, column, policy or grant on
+  member data; it replaces three read-only functions. The queue table stays
+  owner-only under RLS (0024), so the browser still cannot read the queue and
+  cannot compute the count itself — the number arrives as a server-side
+  aggregate.
+* **City is a filter, not a caller-supplied scope escape.** The parameter is
+  compared to `irl_queue_entries.city` with `lower(btrim(...))`; passing another
+  city returns that city's aggregate, which the hub already shows to any
+  signed-in member. It cannot be used to read rows.
+
+Like the other SQL notes here, this started as a review of the statements; the
+filters were then checked against the hosted database in a rolled-back
+transaction. Signing in as one real queue owner: the caller's own activity was
+absent from the aggregate, the aggregate equalled `irl_city_lines()` exactly, and
+a temporarily-private profile or an inserted block row reduced both to zero
+before `ROLLBACK`. **0051's objects are present on the hosted project** (the
+anonymous probe answers `42501`), but the migration is not in
+`supabase_migrations.schema_migrations`, which still ends at `0019`. A fresh
+deployment must apply it; the history drift is recorded in
+`docs/ARCHITECTURE.md`.
+
 ### Profile favourites (migrations 0013, 0038)
 
 A favourite list is **member-written content on a profile**, which puts it on the

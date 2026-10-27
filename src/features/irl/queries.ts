@@ -107,6 +107,50 @@ export const getActivityWaitingCounts = cache(
   },
 );
 
+export type IrlDiscoveryCountsRead = {
+  /** activity -> other members the caller can discover in that city. */
+  counts: Record<string, number>;
+  failed: boolean;
+  /**
+   * True when the database has no `irl_discoverable_waiting_counts()`, which
+   * means `0051_irl_discovery_counts.sql` has not been applied. The home page
+   * then draws no numbers rather than falling back to the older, wider count.
+   */
+  unsupported: boolean;
+};
+
+/**
+ * The real per-activity queue sizes for the home page's discovery section.
+ *
+ * It reads `irl_discoverable_waiting_counts()` (0051), not the raw table: the
+ * queue is owner-readable only under RLS, and the older 0024 aggregate counted
+ * private and blocked members. This function applies the same eligibility as
+ * `irl_city_lines()`, so "N people waiting" opens a list of exactly those N
+ * people. A failure is reported, never rendered as zero.
+ */
+export const getDiscoverableWaitingCounts = cache(
+  async (city: string): Promise<IrlDiscoveryCountsRead> => {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.rpc("irl_discoverable_waiting_counts", {
+      p_city: city,
+    });
+
+    if (error) {
+      const unsupported = isMissingFunction(error);
+      if (!unsupported) {
+        console.error("[irl] failed to load discoverable waiting counts:", error.message);
+      }
+      return { counts: {}, failed: !unsupported, unsupported };
+    }
+
+    const counts: Record<string, number> = {};
+    for (const row of data ?? []) {
+      counts[row.activity_category] = row.waiting_count;
+    }
+    return { counts, failed: false, unsupported: false };
+  },
+);
+
 export const getDayWaitingCounts = cache(
   async (city: string, activity: string): Promise<IrlCountsResult> => {
     const supabase = await createSupabaseServerClient();

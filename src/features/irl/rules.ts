@@ -185,21 +185,23 @@ export function matchIrlCity(value: string | null | undefined): IrlCity | null {
 }
 
 /**
- * Which city an IRL screen should open on.
+ * The city the member's own signals name, or `null` when nothing does.
  *
- * The city is a filter, not an identity, so this never fails. The order is
- * explicit: a requested value (`?city=`) wins, then the city the member chose
- * last time (the cookie), then their live line, then the area on their profile
- * ("Alexandria, Egypt" matches Alexandria, "Giza" matches Cairo), then the first
- * supported city. Returning a city rather than `null` means a stale bookmark
- * opens the hub instead of a 404 — the filter is wrong, the page is not.
+ * The order is explicit: a requested value (`?city=`) wins, then the city the
+ * member chose last time (the cookie), then their live line, then the area on
+ * their profile ("Alexandria, Egypt" matches Alexandria, "Giza" matches Cairo).
+ *
+ * `null` is a real answer, not a failure. The hub draws a chooser when it gets
+ * one, and the home page omits the counts instead of silently claiming the first
+ * supported city is "your city". That distinction is why this exists separately
+ * from `resolveIrlCity()`, which has to return something to draw a grid.
  */
-export function resolveIrlCity(input: {
+export function resolveOptionalIrlCity(input: {
   requested?: string | null;
   cookieCity?: string | null;
   lineCity?: string | null;
   profileCity?: string | null;
-}): IrlCity {
+}): IrlCity | null {
   const requested = input.requested ? findIrlCity(input.requested) : null;
   if (requested) return requested;
 
@@ -209,10 +211,24 @@ export function resolveIrlCity(input: {
   const line = input.lineCity ? findIrlCity(input.lineCity) : null;
   if (line) return line;
 
-  const profile = matchIrlCity(input.profileCity);
-  if (profile) return profile;
+  return matchIrlCity(input.profileCity);
+}
 
-  return IRL_CITIES[0];
+/**
+ * Which city an IRL screen should open on.
+ *
+ * The city is a filter, not an identity, so this never fails: it falls back to
+ * the first supported city so a stale bookmark opens the hub instead of a 404 —
+ * the filter is wrong, the page is not. Use `resolveOptionalIrlCity()` when
+ * "no city" is an answer the surface can honestly draw.
+ */
+export function resolveIrlCity(input: {
+  requested?: string | null;
+  cookieCity?: string | null;
+  lineCity?: string | null;
+  profileCity?: string | null;
+}): IrlCity {
+  return resolveOptionalIrlCity(input) ?? IRL_CITIES[0];
 }
 
 export function isIrlActivity(value: string): value is SessionCategory {
@@ -343,6 +359,43 @@ export function waitingCopy(count: number | null): string {
 export function waitingCardCopy(count: number | null): string | null {
   if (count === null || count <= 0) return null;
   return count === 1 ? "1 person waiting" : `${count} people waiting`;
+}
+
+/**
+ * The plan the home page spotlights, as a curated product choice.
+ *
+ * It is read from `IRL_ACTIVITIES`, so this constant can never name a plan the
+ * database rejects or the grid cannot draw. The card is a stable editorial
+ * spotlight, not a recency claim about the category: padel has been a real
+ * session category since 0030. `IRL_FEATURED_BADGE` is the label that spotlight
+ * chooses to show; changing or removing it is a one-line product decision and is
+ * never derived from a date or an invented `created_at`.
+ */
+export const IRL_FEATURED_ACTIVITY = "padel";
+
+/**
+ * The badge on the spotlight card.
+ *
+ * Kept as a named constant so the wording is one product decision rather than a
+ * string buried in JSX. It does **not** mean "this category shipped recently" —
+ * see `IRL_FEATURED_ACTIVITY`.
+ */
+export const IRL_FEATURED_BADGE = "New";
+
+export function featuredIrlActivity(): IrlActivity | null {
+  return findIrlActivity(IRL_FEATURED_ACTIVITY);
+}
+
+/**
+ * The status line on a discovery card.
+ *
+ * `waiting` is the count of *other* discoverable members, or `null` when the
+ * read failed. The viewer's own line is not a count: "You're in the queue" is a
+ * true statement about them, while a number would be about somebody else.
+ */
+export function queueStatusCopy(waiting: number | null, isMine = false): string {
+  if (isMine) return "You're in the queue";
+  return waitingCopy(waiting);
 }
 
 /** One real plan with people in line, as the hub's waiting list draws it. */

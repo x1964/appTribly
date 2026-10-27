@@ -15,7 +15,7 @@ import {
   IRL_LOCATION_PROMPT_DISMISSED,
 } from "@/features/irl/location";
 import { getActivityWaitingCounts, getCityLiveLines, getMyLine } from "@/features/irl/queries";
-import { findIrlCity, matchIrlCity, resolveIrlCity } from "@/features/irl/rules";
+import { resolveOptionalIrlCity } from "@/features/irl/rules";
 import { CityMeetupsSection } from "@/features/sessions/components/city-meetups-section";
 import { MeetupsLiveRefresh } from "@/features/sessions/components/meetups-live-refresh";
 import { getCityUpcomingMeetups } from "@/features/sessions/queries";
@@ -79,24 +79,17 @@ async function IrlHubScreen({ searchParams }: PageProps) {
   // The line is read first because it is also a hint for which city to open:
   // somebody with a live place in line should land on that city.
   const line = await getMyLine();
-  const requestedCity = first(params.city);
 
   // A city is known only when something really names one. The supported list is
-  // configuration, so an unknown `?city=` is ignored rather than displayed.
-  const hasCitySignal =
-    Boolean(requestedCity && findIrlCity(requestedCity)) ||
-    Boolean(rememberedCity && findIrlCity(rememberedCity)) ||
-    Boolean(line.entry?.city && findIrlCity(line.entry.city)) ||
-    Boolean(matchIrlCity(viewer.profile?.city));
-
-  const city = hasCitySignal
-    ? resolveIrlCity({
-        requested: requestedCity,
-        cookieCity: rememberedCity,
-        lineCity: line.entry?.city ?? null,
-        profileCity: viewer.profile?.city ?? null,
-      })
-    : null;
+  // configuration, so an unknown `?city=` is ignored rather than displayed; with
+  // no signal at all the hub shows a chooser instead of assuming a city.
+  const city = resolveOptionalIrlCity({
+    requested: first(params.city),
+    cookieCity: rememberedCity,
+    lineCity: line.entry?.city ?? null,
+    profileCity: viewer.profile?.city ?? null,
+  });
+  const hasCitySignal = city !== null;
 
   const [waiting, meetups, live] = await Promise.all([
     city ? getActivityWaitingCounts(city.value) : Promise.resolve(null),

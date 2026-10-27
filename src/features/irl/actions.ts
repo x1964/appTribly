@@ -99,6 +99,10 @@ export async function joinIrlLineAction(
   revalidatePath("/irl", "layout");
   revalidatePath("/irl/meetups", "layout");
   revalidatePath("/events");
+  // The home page's discovery section counts the same queue, so joining must
+  // invalidate it too — otherwise a member who joins and navigates back to Home
+  // can be shown the queue they just left.
+  revalidatePath("/feed");
   redirect(irlLineHref());
 }
 
@@ -127,6 +131,7 @@ export async function leaveIrlLineAction(): Promise<void> {
   revalidatePath("/irl", "layout");
   revalidatePath("/irl/meetups", "layout");
   revalidatePath("/events");
+  revalidatePath("/feed");
   redirect(`${irlCityHref()}?notice=irl-left`);
 }
 
@@ -161,6 +166,8 @@ export async function selectIrlCityAction(formData: FormData): Promise<void> {
 
   revalidatePath("/irl", "layout");
   revalidatePath("/irl/meetups", "layout");
+  // The home page filters its queues by the same remembered city.
+  revalidatePath("/feed");
   redirect(irlCityHref(city.value));
 }
 
@@ -191,6 +198,7 @@ export async function rememberIrlCityAction(
 
   revalidatePath("/irl", "layout");
   revalidatePath("/irl/meetups", "layout");
+  revalidatePath("/feed");
 
   return {
     status: "found",

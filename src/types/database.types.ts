@@ -2311,6 +2311,13 @@ export type Database = {
           waiting_count: number;
         }[];
       };
+      irl_discoverable_waiting_counts: {
+        Args: { p_city: string };
+        Returns: {
+          activity_category: string;
+          waiting_count: number;
+        }[];
+      };
       irl_line_matches: {
         Args: Record<string, never>;
         Returns: {

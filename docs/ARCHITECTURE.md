@@ -916,6 +916,72 @@ runs while the tab is hidden.
 > unsupported), the community-visibility guard on joining is absent, and the
 > hosting rate trigger is absent. See `docs/SECURITY.md` §3.
 
+### The home page's IRL discovery section (migration 0051)
+
+The signed-in home page (`/feed`) puts the IRL box **inside its Meetups
+section**, after the composer and the feed filters and before the posts:
+
+```
+PostComposer → FeedFilters → MeetupSection (IRL box + meetups) → Feed
+```
+
+`MeetupSection` takes the box as its `lead` and renders it above the meetup
+cards in the same section; when there are no scheduled meetups the section still
+renders, because the queue is useful on its own. `IrlDiscovery` is the **only**
+IRL reading on the home page — one compact box, not a second page. The
+person-level rail (`LiveLinesSection`, `irl_feed_lines`) stays on `/irl` and
+`/events`, where there is room for it.
+
+The card shows one line: `IRL_FEATURED_ACTIVITY` (`padel`) read through
+`featuredIrlActivity()`, so it can only name a plan the grid and the database
+already support. The badge text is one product constant (`IRL_FEATURED_BADGE`,
+currently **New**), an editorial spotlight rather than a claim that the category
+shipped recently — padel has been a real `SESSION_CATEGORIES` value since 0030,
+so nothing derives the badge from a date or an invented `created_at`. Its state
+is the real aggregate from `getDiscoverableWaitingCounts(city)` →
+`irl_discoverable_waiting_counts(city)` (0051), and the whole card links into the
+existing activity screen (`/irl/meetups/[activity]`), which owns the real join
+flow — the home page never duplicates the join form. There is no second
+"People waiting" list on the home page: the queue is read once, on this card.
+The city-wide activity counts remain on the `/irl` hub.
+
+**What the number means.** `waiting_count` counts exactly the people the viewer
+can discover in that city and activity: `status = 'waiting'`,
+`expires_at > now()`, not the caller, a `public`/`unlisted` profile, and no block
+in either direction. It is the same eligibility as `irl_city_lines()` (0049), so
+"N people waiting" opens a list of those N people. 0051 also re-creates the older
+0024 `irl_activity_waiting_counts()` and `irl_day_waiting_counts()` with the same
+filters, so the hub, the activity screen and the home page cannot disagree.
+
+**City.** `resolveOptionalIrlCity()` resolves `?city=` → remembered cookie → the
+member's live line → the profile's city. Unlike `resolveIrlCity()`, which must
+return a city to draw the hub, it may return `null`. The box then says "Choose a
+city to see who is waiting" and prints no number, rather than presenting the
+first supported city as "yours". Changing the city is the existing `/irl` city
+step, which stores the choice; the box labels the city it is counting and never
+asks for geolocation.
+
+**Refreshing.** The page reuses `MeetupsLiveRefresh`, already rendered once on
+`/feed` just below the Meetups section: every `MEETUPS_REFRESH_SECONDS` while the tab is visible, plus
+a throttled refresh on focus. Joining, leaving, selecting a city and remembering
+a city revalidate `/feed` in `src/features/irl/actions.ts`, so a member who
+returns to Home sees the state they just created. There is no second poller and
+no Realtime subscription — see the note on 0049 below for why.
+
+**Failure.** A failed aggregate read is one honest sentence ("Queue sizes are
+unavailable right now"), never a zero. A deployment without 0051 reports the read
+as `unsupported` and the box draws no numbers. Expired rows leave the counts on
+their own, because the predicate is evaluated at read time.
+
+> **Migration state.** `0051_irl_discovery_counts.sql` passes
+> `npm run db:validate`, and the hosted project this checkout talks to **already
+> has the functions**: `irl_discoverable_waiting_counts()` answers `42501` to an
+> anonymous caller (exists, not granted) and returns the reviewed body under
+> `pg_proc`. The schema was applied out of band, so
+> `supabase_migrations.schema_migrations` still ends at `0019`; a fresh
+> deployment must apply the file, and the history needs a repair before
+> `supabase db push` can be trusted.
+
 ### The landing page's member count (migration 0050)
 
 The marketing hero prints the real size of the platform under the primary calls

@@ -11,13 +11,39 @@ import { cn } from "@/lib/utils";
  * switching is one tap, the browser's Back button works, and the choice survives
  * a refresh. On an activity screen it keeps the member on the same activity in
  * the other city, which is the comparison they are usually making.
+ *
+ * `basePath` exists for the home page: the discovery section there must stay on
+ * `/feed` when the city changes, because that is the screen the counts belong
+ * to. Everywhere else the IRL routes own the links.
  */
-export function CitySwitcher({ active, activity }: { active: string; activity?: string }) {
+export function CitySwitcher({
+  active,
+  activity,
+  basePath,
+  align = "center",
+}: {
+  /** The selected city value, or an empty string when none is chosen yet. */
+  active: string;
+  activity?: string;
+  /** Keep the switch on this route instead of the IRL hub. */
+  basePath?: string;
+  align?: "center" | "start";
+}) {
   const href = (city: string) =>
-    activity ? irlActivityHref(city, activity) : irlCityHref(city);
+    basePath
+      ? `${basePath}?city=${encodeURIComponent(city)}`
+      : activity
+        ? irlActivityHref(city, activity)
+        : irlCityHref(city);
 
   return (
-    <nav aria-label="City" className="flex flex-wrap items-center justify-center gap-1.5">
+    <nav
+      aria-label="City"
+      className={cn(
+        "flex flex-wrap items-center gap-1.5",
+        align === "center" ? "justify-center" : "justify-start",
+      )}
+    >
       {IRL_CITIES.map((city) => {
         const isActive = city.value === active;
 
@@ -27,7 +53,7 @@ export function CitySwitcher({ active, activity }: { active: string; activity?: 
             href={href(city.value)}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition sm:h-9 sm:px-3",
+              "inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:h-9 sm:px-3",
               isActive
                 ? "bg-slate-900 text-white"
                 : "bg-white text-slate-700 ring-1 ring-slate-900/5 hover:bg-slate-50",
