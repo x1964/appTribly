@@ -3,6 +3,7 @@ import {
   Compass,
   Handshake,
   House,
+  Leaf,
   MapPin,
   MessageCircle,
   UserRound,
@@ -31,16 +32,17 @@ export { MESSAGES_HREF, profileHref };
  *
  *   Home · Connections · IRL · Events · Account
  *
- * The desktop rail is the full reference: Home, Discovery, Connections, IRL,
- * Events, Messages and Account, followed by the member's own
+ * The desktop rail is the full reference: Home, Discovery, Leaf, Connections,
+ * IRL, Events, Messages and Account, followed by the member's own
  * communities and the Feedback link. IRL opens the line flow
  * (`/irl`), which is a different question
  * from the calendar: "who is free near me?" rather than "what is scheduled?".
  * Events remains the real sessions list; Messages is the community-chat inbox.
+ * Leaf is the assistant that reads the same rows the member can open.
  * The destination ids stay stable route names; the labels are the surface the
- * design reference draws. Discovery, Messages and Communities are the three rail
- * destinations the phone bar leaves out, so `mobileNavItems()` is the seam that
- * maps the bar's five onto whatever the viewer can actually open.
+ * design reference draws. Discovery, Leaf, Messages and Communities are the four
+ * rail destinations the phone bar leaves out, so `mobileNavItems()` is the seam
+ * that maps the bar's five onto whatever the viewer can actually open.
  *
  * Everything else is secondary and lives in the account menu (Settings, Trust &
  * safety, Edit profile, Your profile) or is reached from a destination itself
@@ -59,6 +61,7 @@ export { MESSAGES_HREF, profileHref };
 export type NavItemId =
   | "feed"
   | "discover"
+  | "leaf"
   | "friends"
   | "irl"
   | "events"
@@ -203,6 +206,14 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       group: "core",
       match: "prefix",
     },
+    {
+      id: "leaf",
+      label: "Leaf",
+      href: "/leaf",
+      icon: Leaf,
+      group: "core",
+      match: "prefix",
+    },
   ];
 
   if (user) {
@@ -326,6 +337,7 @@ const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean 
   { path: "/feed", title: "Post" },
   { path: "/dashboard", title: "Dashboard" },
   { path: "/discover", title: "Discovery" },
+  { path: "/leaf", title: "Leaf", exact: true },
   { path: "/messages", title: "Messages", exact: true },
   { path: "/assessment", title: "Personality & interests", exact: true },
   { path: "/assessment/questions", title: "Assessment", exact: true },

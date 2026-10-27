@@ -142,6 +142,13 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   GAME_ALREADY_MEMBER: "They are already in this room.",
   GAME_ALREADY_INVITED: "They already have an invitation to this room.",
   GAME_CANDIDATES_UNAVAILABLE: "We could not search members just now. Try again in a moment.",
+  // Leaf assistant (0047)
+  LEAF_MESSAGE_INVALID: "Write a question between 2 and 500 characters.",
+  LEAF_CONVERSATION_NOT_FOUND: "That conversation is no longer available. Start a new chat.",
+  LEAF_RATE_LIMITED:
+    "You are asking Leaf quickly. Wait a minute, then send the next question.",
+  LEAF_CONVERSATION_FULL:
+    "This conversation is full. Start a new chat and keep going there.",
   // Personality & interests assessment (0034)
   ASSESSMENT_NOT_FOUND: "That assessment is no longer available. Start a new one.",
   ASSESSMENT_START_FAILED: "We could not start the assessment. Refresh and try again.",

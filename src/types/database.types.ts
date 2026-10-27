@@ -682,6 +682,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      leaf_conversations: {
+        Row: {
+          id: string;
+          owner_id: string;
+          title: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id: string;
+          title: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string;
+          title?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      leaf_messages: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          role: string;
+          body: string;
+          intent: string | null;
+          cards: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          role: string;
+          body: string;
+          intent?: string | null;
+          cards?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          conversation_id?: string;
+          role?: string;
+          body?: string;
+          intent?: string | null;
+          cards?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       notifications: {
         Row: {
           id: string;
@@ -1741,6 +1795,16 @@ export type Database = {
       };
     };
     Functions: {
+      append_leaf_turn: {
+        Args: {
+          p_conversation_id: string | null;
+          p_user_body: string;
+          p_assistant_body: string;
+          p_intent: string | null;
+          p_cards: Json;
+        };
+        Returns: string;
+      };
       can_manage_tribe: {
         Args: { tribe: string; member: string };
         Returns: boolean;
