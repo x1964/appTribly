@@ -398,6 +398,45 @@ export function queueStatusCopy(waiting: number | null, isMine = false): string 
   return waitingCopy(waiting);
 }
 
+/** The three multi-select answers a place in line is matched on. */
+export type IrlAvailability = {
+  days: string[];
+  times: string[];
+  areas: string[];
+};
+
+/**
+ * The availability a one-tap "Interested" writes.
+ *
+ * A place in line needs at least one day and one area to be matchable (0024),
+ * and a single tap cannot ask for them. The rule is: keep what the member
+ * already told us when it still applies to the chosen city, otherwise write the
+ * broadest true answer — every day, every area in that city, no time preference
+ * (times are optional by design). Areas from another city are dropped rather
+ * than written, because the database would reject them and the member never
+ * chose them here.
+ *
+ * Nothing is invented that the screens cannot show: the plan screen
+ * (`/irl/meetups/[activity]`) prints these stored values and is where they are
+ * narrowed, and the card itself offers "Going" right next to the tap.
+ */
+export function quickJoinAvailability(
+  city: IrlCity,
+  previous?: IrlAvailability | null,
+): IrlAvailability {
+  const areaValues = cityAreaValues(city.value);
+  const known = new Set(areaValues);
+  const keptAreas = (previous?.areas ?? []).filter((area) => known.has(area));
+  const keptDays = (previous?.days ?? []).filter(isIrlDay);
+  const keptTimes = (previous?.times ?? []).filter(isIrlTime);
+
+  return {
+    days: keptDays.length > 0 ? keptDays : IRL_DAYS.map((day) => day.value),
+    times: keptTimes,
+    areas: keptAreas.length > 0 ? keptAreas : areaValues,
+  };
+}
+
 /** One real plan with people in line, as the hub's waiting list draws it. */
 export type WaitingActivity = {
   value: string;
@@ -451,6 +490,31 @@ export function waitingActivities(
     if (aIndex !== undefined) return -1;
     if (bIndex !== undefined) return 1;
     return a.label.localeCompare(b.label);
+  });
+}
+
+/**
+ * The cards the feed's IRL section draws, most-waited first.
+ *
+ * The home page is a discovery surface, so the plan with real demand should be
+ * the first thing a member sees: rows are ordered by the database's waiting
+ * count, not by the grid's editorial order. The viewer's own line is pinned
+ * above that ordering even when nobody else is waiting for it, because that row
+ * is also where they leave — hiding it below nine busier plans would strand
+ * them. Ties keep the grid's order so the section does not shuffle between two
+ * equal counts.
+ */
+export function liveLineCards(
+  counts: Readonly<Record<string, number>>,
+  myActivity: string | null = null,
+): WaitingActivity[] {
+  const rows = waitingActivities(counts, myActivity);
+  const gridOrder = new Map(rows.map((row, index) => [row.value, index]));
+
+  return [...rows].sort((a, b) => {
+    if (a.isMine !== b.isMine) return a.isMine ? -1 : 1;
+    if (a.count !== b.count) return b.count - a.count;
+    return (gridOrder.get(a.value) ?? 0) - (gridOrder.get(b.value) ?? 0);
   });
 }
 

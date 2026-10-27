@@ -14,14 +14,20 @@ import {
   nearestIrlCity,
   type IrlLocateResult,
 } from "@/features/irl/location";
-import { findIrlCity } from "@/features/irl/rules";
+import {
+  findIrlActivity,
+  findIrlCity,
+  quickJoinAvailability,
+} from "@/features/irl/rules";
 import { irlLineSchema, irlLineFormValues, uniqueValues } from "@/features/irl/schemas";
 import { IRL_LINE_TTL_HOURS } from "@/lib/constants";
 import {
   collectFieldErrors,
   errorState,
+  successState,
   toUserMessage,
 } from "@/lib/errors";
+import { PRODUCT_ERRORS, PRODUCT_NOTICES } from "@/lib/notices";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/types/domain";
@@ -104,6 +110,120 @@ export async function joinIrlLineAction(
   // can be shown the queue they just left.
   revalidatePath("/feed");
   redirect(irlLineHref());
+}
+
+/**
+ * One-tap "Interested" from the home page's card.
+ *
+ * The member has already seen the city on the card, so asking again would be a
+ * form for a question they answered by tapping it. This writes the same row
+ * `joinIrlLineAction` writes — through the same RLS policy, as the caller — but
+ * derives days/areas from `quickJoinAvailability()` instead of taking them from
+ * a form: what they already chose, or "any day, anywhere in this city".
+ *
+ * It returns a state and stays on the page instead of redirecting, so the card
+ * can flip to "You're in the queue" in place. The plan screen remains the place
+ * to narrow the availability.
+ */
+export async function joinIrlLineQuickAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await getViewerUserId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const rawCity = formData.get("city");
+  const rawActivity = formData.get("activity");
+  const city = findIrlCity(typeof rawCity === "string" ? rawCity.trim() : "");
+  const activity = findIrlActivity(
+    typeof rawActivity === "string" ? rawActivity.trim() : "",
+  );
+
+  if (!city) return errorState(PRODUCT_ERRORS["irl-city-invalid"].message);
+  if (!activity) {
+    return errorState("That plan is not one Tribly supports. Open IRL and pick another.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+
+  // Reuse the member's own answers when they still fit this city. A failed read
+  // is not fatal: the broad defaults are a valid place in line, so the tap is
+  // better completed than refused for an optimisation.
+  const { data: current, error: readError } = await supabase
+    .from("irl_queue_entries")
+    .select("days, times, areas")
+    .maybeSingle();
+
+  if (readError && (readError.code === "PGRST205" || readError.code === "42P01")) {
+    return unavailable();
+  }
+
+  const availability = quickJoinAvailability(city, current ?? null);
+  const expiresAt = new Date(Date.now() + IRL_LINE_TTL_HOURS * 60 * 60 * 1000).toISOString();
+
+  const { error } = await supabase.from("irl_queue_entries").upsert(
+    {
+      user_id: userId,
+      city: city.value,
+      activity_category: activity.value,
+      days: availability.days,
+      times: availability.times,
+      areas: availability.areas,
+      status: "waiting",
+      expires_at: expiresAt,
+    },
+    { onConflict: "user_id" },
+  );
+
+  if (error) {
+    if (error.code === "PGRST205" || error.code === "42P01") return unavailable();
+    return errorState(toUserMessage(error, "We could not put you in line. Please try again."));
+  }
+
+  revalidatePath("/irl", "layout");
+  revalidatePath("/irl/meetups", "layout");
+  revalidatePath("/events");
+  revalidatePath("/feed");
+
+  return successState(PRODUCT_NOTICES["irl-joined"].message);
+}
+
+/**
+ * The same "Interested" control, pressed again.
+ *
+ * Leaving from the card has to stay on the card, so it cannot reuse
+ * `leaveIrlLineAction` (which redirects). The write is identical — delete the
+ * caller's own row — and the cards re-render from the database's answer.
+ */
+export async function leaveIrlLineInlineAction(
+  _previous: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  // `useActionState` always passes the previous state; leaving needs neither it
+  // nor a payload, but the action signature has to match the hook's.
+  void _previous;
+  void _formData;
+
+  if (!isSupabaseConfigured()) return notConfigured();
+
+  const userId = await getViewerUserId();
+  if (!userId) return errorState("Your session has expired. Sign in again and retry.");
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("irl_queue_entries").delete().eq("user_id", userId);
+
+  if (error) {
+    return errorState(toUserMessage(error, "We could not take you out of the line. Please try again."));
+  }
+
+  revalidatePath("/irl", "layout");
+  revalidatePath("/irl/meetups", "layout");
+  revalidatePath("/events");
+  revalidatePath("/feed");
+
+  return successState(PRODUCT_NOTICES["irl-left"].message);
 }
 
 /**

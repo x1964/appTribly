@@ -932,18 +932,46 @@ IRL reading on the home page — one compact box, not a second page. The
 person-level rail (`LiveLinesSection`, `irl_feed_lines`) stays on `/irl` and
 `/events`, where there is room for it.
 
-The card shows one line: `IRL_FEATURED_ACTIVITY` (`padel`) read through
-`featuredIrlActivity()`, so it can only name a plan the grid and the database
-already support. The badge text is one product constant (`IRL_FEATURED_BADGE`,
-currently **New**), an editorial spotlight rather than a claim that the category
-shipped recently — padel has been a real `SESSION_CATEGORIES` value since 0030,
-so nothing derives the badge from a date or an invented `created_at`. Its state
-is the real aggregate from `getDiscoverableWaitingCounts(city)` →
-`irl_discoverable_waiting_counts(city)` (0051), and the whole card links into the
-existing activity screen (`/irl/meetups/[activity]`), which owns the real join
-flow — the home page never duplicates the join form. There is no second
-"People waiting" list on the home page: the queue is read once, on this card.
-The city-wide activity counts remain on the `/irl` hub.
+The box is a **horizontal rail of live queues**, one card per plan, drawn from
+the same aggregate the `/irl` hub counts. Cards are ordered by the database's
+real waiting count — the plan with the most people is the first thing the member
+sees — while the viewer's own line is pinned above that ordering so the card they
+leave is never buried under busier plans. Ties keep the grid's order, so the rail
+does not shuffle between equal counts. `LineCarousel` owns the horizontal scroll
+(snap, native swipe and keyboard scrolling) and draws a **Next**/**Previous**
+button only while there is somewhere to go, so the control is never dead. When
+nothing is waiting at all the rail falls back to the spotlighted plan
+(`IRL_FEATURED_ACTIVITY`, `padel`) with a real zero, which keeps a way to start
+the first queue instead of hiding the section.
+
+Each card is self-contained: its plan, its real waiting count, the city in the
+section title, and the meetup vocabulary's two actions — **Interested** and
+**Going**. The `New` badge on the padel card is one product constant
+(`IRL_FEATURED_BADGE`), an editorial spotlight rather than a claim that the
+category shipped recently — padel has been a real `SESSION_CATEGORIES` value
+since 0030, so nothing derives the badge from a date or an invented `created_at`.
+Going links into the existing activity screen (`/irl/meetups/[activity]`), which
+owns the full queue and the place to narrow availability. There is no second
+"People waiting" block and no person-level rail on the home page: one card per
+plan, one reading of the queue.
+
+**Joining from the box.** Interested is the place in line itself and must be one
+tap — the row already shows the city, so sending the member to a city/day/area
+picker would be a form for a question the tap just answered. It calls
+`joinIrlLineQuickAction`, which writes the same `irl_queue_entries` row as the
+full form, through the same RLS policy, and revalidates instead of redirecting so
+the row flips to "You're in the queue" in place. Pressing it again leaves the
+line (`leaveIrlLineInlineAction`), so the state always has a way out. Going is a
+link to `/irl/meetups/[activity]`, the screen that lists the people in line and
+is where availability is narrowed.
+
+What the one tap writes is `quickJoinAvailability(city, saved)`: the member's
+existing days/times/areas when they still fit the chosen city, otherwise every
+day, every area in that city and no time preference (times are optional by
+design). Areas from another city are dropped rather than written, because the
+database would reject them and the member never chose them here. The row names
+the city it joined, and the plan screen prints the stored values, so the default
+is inspectable rather than invented behind the member's back.
 
 **What the number means.** `waiting_count` counts exactly the people the viewer
 can discover in that city and activity: `status = 'waiting'`,

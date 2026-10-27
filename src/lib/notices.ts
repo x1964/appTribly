@@ -118,6 +118,11 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   },
   "circle-album-deleted": { tone: "info", message: "Picture removed from the album." },
   "irl-left": { tone: "info", message: "You left the line. Your plan was not shared with anyone." },
+  "irl-joined": {
+    tone: "success",
+    message:
+      "You're in line. Tribly will match you with people who are free at the same time in your city.",
+  },
   "game-invited": {
     tone: "success",
     message: "Invitation sent. They will see it when they open the Connection Game.",

@@ -590,6 +590,14 @@ that hidden members exist.
   owner-only under RLS (0024), so the browser still cannot read the queue and
   cannot compute the count itself — the number arrives as a server-side
   aggregate.
+* **The one-tap `Interested` writes what the full form writes.** The card's
+  action is a Server Action calling the same `irl_queue_entries` upsert as
+  `joinIrlLineAction` (`user_id` from `auth.uid()`, `onConflict: "user_id"`), so
+  the 0024 insert/update policies still decide whether it may run. The client
+  posts only the city and activity it was already showing; days, times and areas
+  are derived on the server, so a crafted request cannot ask for a row it could
+  not have created through the form. Leaving from the card is the same
+  `delete … where user_id = auth.uid()` as the full leave action.
 * **City is a filter, not a caller-supplied scope escape.** The parameter is
   compared to `irl_queue_entries.city` with `lower(btrim(...))`; passing another
   city returns that city's aggregate, which the hub already shows to any
