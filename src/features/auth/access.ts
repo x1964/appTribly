@@ -9,6 +9,8 @@
  *   - ready            verified session (the role/ownership checks happen later,
  *                      and again in every RLS policy)
  */
+import { isSafeInternalPath } from "@/lib/redirects";
+
 export type ViewerStatus = "setup-required" | "unauthenticated" | "ready";
 
 export type ViewerAccessInput = {
@@ -22,9 +24,14 @@ export function resolveViewerStatus({ configured, userId }: ViewerAccessInput): 
   return "ready";
 }
 
-/** Only these paths may be used as a post-auth destination. */
+/**
+ * Only these paths may be used as a post-auth destination.
+ *
+ * The check lives in `src/lib/redirects.ts` so the page guards and the proxy
+ * cannot drift apart: a value this function accepts must also be a value the
+ * proxy is willing to redirect to.
+ */
 export function loginPathFor(nextPath: string | null | undefined): string {
-  if (!nextPath) return "/login";
-  if (!nextPath.startsWith("/") || nextPath.startsWith("//")) return "/login";
+  if (!isSafeInternalPath(nextPath)) return "/login";
   return `/login?next=${encodeURIComponent(nextPath)}`;
 }

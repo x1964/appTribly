@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/update-session";
-import { DEFAULT_AUTH_DESTINATION } from "@/lib/redirects";
+import { DEFAULT_AUTH_DESTINATION, isSafeInternalPath } from "@/lib/redirects";
 
 /**
  * Next.js 16 request proxy (the successor of `middleware.ts`).
@@ -62,8 +62,7 @@ function isProductPath(pathname: string): boolean {
 /** Only same-origin, absolute paths are accepted as post-login destinations. */
 function safeNextPath(request: NextRequest): string | null {
   const next = request.nextUrl.searchParams.get("next");
-  if (!next) return null;
-  if (!next.startsWith("/") || next.startsWith("//")) return null;
+  if (!isSafeInternalPath(next)) return null;
   return next;
 }
 

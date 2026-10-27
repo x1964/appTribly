@@ -9,7 +9,6 @@ import {
   MapPin,
   Sparkles,
 } from "lucide-react";
-import { zodiacFor } from "@/features/profiles/rules";
 import { profileLocation } from "@/lib/location";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -84,7 +83,7 @@ export function ProfileCard({
   tabs = [],
   activeTab,
 }: ProfileCardProps) {
-  const zodiac = zodiacFor(profile.birthDate);
+  const zodiac = profile.zodiac;
   const place = profileLocation(profile.country, profile.city);
 
   return (

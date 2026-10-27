@@ -43,9 +43,14 @@ export const getCurrentProfile = cache(async (): Promise<ProfileRow | null> => {
   if (!userId) return null;
 
   const supabase = await createSupabaseServerClient();
+  // `select("*")` is deliberately not used: 0048 withholds `birth_date` from the
+  // `authenticated` role, so the column list is explicit and stays in step with
+  // the grant in supabase/migrations/0048_security_hardening.sql.
   const { data, error } = await supabase
     .from("profiles")
-    .select("*")
+    .select(
+      "id, username, display_name, avatar_path, bio, interests, collaboration_goals, city, profile_visibility, onboarding_completed_at, occupation, gender, country, verified_at, created_at, updated_at",
+    )
     .eq("id", userId)
     .maybeSingle();
 

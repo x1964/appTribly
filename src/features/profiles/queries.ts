@@ -5,6 +5,7 @@ import { getViewer, getViewerUserId } from "@/features/auth/queries";
 import {
   profileCompleteness,
   profileSetupNudge,
+  zodiacFromSign,
   type ProfileSetupNudge,
 } from "@/features/profiles/rules";
 import { isFriendshipStatus } from "@/features/friends/rules";
@@ -46,8 +47,29 @@ function mapProfileDetail(row: Tables<"v_profile_detail">, viewerId: string | nu
     // undefined rather than null and the `?? null` is what keeps the type honest.
     occupation: row.occupation ?? null,
     country: row.country ?? null,
-    birthDate: row.birth_date ?? null,
+    // 0048: the view carries the derived sign, never the date.
+    zodiac: zodiacFromSign(row.zodiac ?? null),
   };
+}
+
+/**
+ * The viewer's own birth date for the account editor.
+ *
+ * `authenticated` has no SELECT privilege on `profiles.birth_date` (0048), so
+ * this is the one read path: a definer function that returns `auth.uid()`'s own
+ * value. A database without 0048 answers with an error, which is treated as "no
+ * date stored" rather than as a failed page.
+ */
+export async function getViewerBirthDate(): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("viewer_birth_date");
+
+  if (error) {
+    console.error("[profiles] failed to read the viewer's birth date:", error.message);
+    return null;
+  }
+
+  return typeof data === "string" && data.length > 0 ? data : null;
 }
 
 /**

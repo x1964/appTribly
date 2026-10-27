@@ -231,7 +231,9 @@ export function isAccountGender(value: string | null | undefined): value is Acco
  * every column that editor shows. Interests are read here only to pre-select the
  * picker — they save through their own action rather than this form.
  */
-export function accountProfileDefaults(profile: ProfileRow): AccountProfileDefaults {
+export function accountProfileDefaults(
+  profile: ProfileRow & { birth_date?: string | null },
+): AccountProfileDefaults {
   return {
     displayName: profile.display_name,
     username: profile.username,
@@ -332,6 +334,19 @@ export function zodiacFor(birthDate: string | null | undefined): ZodiacSign | nu
   }
 
   return { sign: current.sign, glyph: current.glyph, range: current.range };
+}
+
+/**
+ * The sign object for a sign name returned by `public.profile_zodiac()` (0048).
+ *
+ * The database reduces a birth date to one of these twelve names; the glyph and
+ * the range stay in this catalogue so there is one source for both the editor's
+ * live preview and the profile card.
+ */
+export function zodiacFromSign(sign: string | null | undefined): ZodiacSign | null {
+  if (!sign) return null;
+  const entry = ZODIAC_SIGNS.find((candidate) => candidate.sign === sign);
+  return entry ? { sign: entry.sign, glyph: entry.glyph, range: entry.range } : null;
 }
 
 /** The stored date as `9 January 2009`, without using the reader's time zone. */

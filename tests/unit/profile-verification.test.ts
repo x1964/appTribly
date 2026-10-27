@@ -20,7 +20,7 @@ function renderProfile(isVerified: boolean): string {
     isVerified,
     occupation: null,
     country: null,
-    birthDate: null,
+    zodiac: null,
   };
 
   return renderToStaticMarkup(

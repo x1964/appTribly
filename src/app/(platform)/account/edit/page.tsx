@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { requireViewer } from "@/features/auth/queries";
 import { AccountEditForm } from "@/features/profiles/components/account-edit-form";
+import { getViewerBirthDate } from "@/features/profiles/queries";
 import {
   EMPTY_ACCOUNT_PROFILE,
   accountProfileDefaults,
@@ -37,11 +38,11 @@ async function AccountEditScreen() {
 
   const profile = viewer.profile;
 
-  // Migration 0014 has not been applied: `profiles` and `v_profile_detail` carry
-  // no identity columns, so a Save here could only fail. Say what the database
-  // needs instead of drawing a form that cannot land — the same honest
-  // degradation the profile page uses for its shelves.
-  const identityAvailable = !profile || "birth_date" in profile;
+  // Migration 0014 has not been applied: `profiles` carries no identity columns,
+  // so a Save here could only fail. Say what the database needs instead of
+  // drawing a form that cannot land — the same honest degradation the profile
+  // page uses for its shelves. `occupation` is one of the four columns 0014 adds.
+  const identityAvailable = !profile || "occupation" in profile;
   if (!identityAvailable) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
@@ -59,7 +60,13 @@ async function AccountEditScreen() {
     );
   }
 
-  const defaults = profile ? accountProfileDefaults(profile) : EMPTY_ACCOUNT_PROFILE;
+  // 0048 keeps `birth_date` out of every ordinary read. The editor still needs
+  // the member's own value, so it asks the one definer function that returns it.
+  const birthDate = profile ? await getViewerBirthDate() : null;
+
+  const defaults = profile
+    ? accountProfileDefaults({ ...profile, birth_date: birthDate })
+    : EMPTY_ACCOUNT_PROFILE;
   // The server's own date, so a birthday in the future is refused the same way on
   // both sides of the form (and the date field's ceiling does not flicker).
   const today = new Date(requestTime()).toISOString().slice(0, 10);

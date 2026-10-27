@@ -1641,7 +1641,7 @@ export type Database = {
           friend_count: number;
           occupation: string | null;
           country: string | null;
-          birth_date: string | null;
+          zodiac: string | null;
           is_verified: boolean;
         };
         Relationships: [];
@@ -1907,6 +1907,14 @@ export type Database = {
       is_platform_admin: {
         Args: Record<string, never>;
         Returns: boolean;
+      };
+      viewer_birth_date: {
+        Args: Record<string, never>;
+        Returns: string | null;
+      };
+      profile_zodiac: {
+        Args: { p_profile: string };
+        Returns: string | null;
       };
       admin_set_profile_verification: {
         Args: { p_profile_id: string; p_verified: boolean };

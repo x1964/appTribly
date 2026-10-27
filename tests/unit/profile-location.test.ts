@@ -35,7 +35,7 @@ function profile(overrides: Partial<ProfileDetail> = {}): ProfileDetail {
     isSelf: true,
     isVerified: false,
     occupation: null,
-    birthDate: null,
+    zodiac: null,
     ...overrides,
   };
 }

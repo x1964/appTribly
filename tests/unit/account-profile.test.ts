@@ -6,6 +6,7 @@ import {
   birthDateLabel,
   isAccountGender,
   zodiacFor,
+  zodiacFromSign,
 } from "@/features/profiles/rules";
 import {
   accountProfileFormValues,
@@ -58,6 +59,22 @@ describe("zodiacFor", () => {
   });
 });
 
+describe("zodiacFromSign", () => {
+  it("turns the database's sign name into the same object the card draws", () => {
+    expect(zodiacFromSign("Virgo")).toEqual({
+      sign: "Virgo",
+      glyph: "♍",
+      range: "Aug 23 – Sep 22",
+    });
+  });
+
+  it("returns null for a missing or unknown name", () => {
+    expect(zodiacFromSign(null)).toBeNull();
+    expect(zodiacFromSign("")).toBeNull();
+    expect(zodiacFromSign("Ophiuchus")).toBeNull();
+  });
+});
+
 describe("birthDateLabel", () => {
   it("writes a stored date in English without the reader's time zone", () => {
     expect(birthDateLabel("2009-09-01")).toBe("1 September 2009");
@@ -84,7 +101,9 @@ describe("isAccountGender", () => {
 });
 
 describe("accountProfileDefaults", () => {
-  function row(overrides: Partial<ProfileRow> = {}): ProfileRow {
+  function row(
+    overrides: Partial<ProfileRow> & { birth_date?: string | null } = {},
+  ): ProfileRow & { birth_date?: string | null } {
     return {
       id: "11111111-2222-4333-8444-555555555555",
       username: "kareem",
@@ -103,7 +122,7 @@ describe("accountProfileDefaults", () => {
       created_at: "2026-01-01T00:00:00.000Z",
       updated_at: "2026-01-01T00:00:00.000Z",
       ...overrides,
-    } as ProfileRow;
+    } as ProfileRow & { birth_date?: string | null };
   }
 
   it("maps a filled row into the editor's own shape", () => {

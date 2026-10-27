@@ -18,7 +18,14 @@ import type {
  * arrived from a view, a table or an RPC.
  */
 
-export type ProfileRow = Tables<"profiles">;
+/**
+ * The member's own profile row.
+ *
+ * `birth_date` is omitted on purpose: since 0048 the `authenticated` role has no
+ * SELECT privilege on that column, so the API never returns it. The type mirrors
+ * what a query can actually read rather than the full table.
+ */
+export type ProfileRow = Omit<Tables<"profiles">, "birth_date">;
 
 export type ProfileSummary = {
   id: string;
@@ -63,13 +70,13 @@ export type ProfileDetail = ProfileSummary & {
   /** ISO 3166-1 alpha-2 code (0014); the card renders the display name. */
   country: string | null;
   /**
-   * The member's own date of birth (0014), or null.
+   * The zodiac sign derived from the member's date of birth (0014, 0048).
    *
-   * Read by the member's account editor and reduced to a zodiac sign — through
-   * `zodiacFor` — before anything public is drawn. The raw date is never
-   * rendered on a profile.
+   * The raw date never leaves the database for anybody except its owner: the
+   * view carries the sign the card draws, and `viewer_birth_date()` is the only
+   * read of the date itself.
    */
-  birthDate: string | null;
+  zodiac: { sign: string; glyph: string; range: string } | null;
 };
 
 /**

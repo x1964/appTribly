@@ -271,7 +271,9 @@ argument:
 
 **The invite link is a bearer token, and it is treated as one.** `0022` adds
 `circle_share_links`, one row per circle, with a 32-hex token and a format
-`check`. Only the owner can select it; minting (`circle_share_token`) and
+`check`. Only the owner can select it — `0048` enabled RLS on the table, without
+which the owner-only policy existed but was inert and the `SELECT` grant exposed
+every token; minting (`circle_share_token`) and
 replacing (`rotate_circle_share_token`) are definer functions that re-check
 ownership. The join itself never goes through a policy:
 
@@ -369,7 +371,9 @@ product decision, not an oversight.
 
 **The read side is three definer helpers.** `is_following(p_follower,
 p_following)`, `follower_count(p_member)` and `following_count(p_member)` each
-answer one narrow question and return no row. `is_following` is what puts
+answer one narrow question and return no row. `is_following` refuses a
+`p_follower` that is not `auth.uid()` (`0048`), so it answers "does the caller
+follow them?" rather than "do these two follow each other?". It is what puts
 `is_followed_author` on `v_post_feed` and `is_followed_by_viewer` on
 `v_profile_detail` — both derived from `auth.uid()` inside the view, so the
 viewer's id is never sent from the application. The counts are counts of stored
@@ -557,18 +561,19 @@ authenticated and bounded before it does:
 `occupation`, `birth_date`, `gender` and `country` are **the member's own data on
 their own row**, which is the other side of the line from a follow or a
 friendship: nothing here describes a relationship or another member's consent, so
-it needs no new policy, no new privilege and no definer function. A member already
-has `select, insert, update` on `profiles` (0003) and RLS already scopes those to
-`id = auth.uid()`, so:
+it needs no new policy and no definer function. A member can write all four on
+their own row, and read three of them:
 
 * **Nobody can write anybody else's.** The update policy is the existing
   `profiles_update_own`; a crafted `PATCH` could only ever target a row the caller
   already owns. There is no identity field that is writable for another member.
-* **The raw birth date has exactly one reader.** It is read by the member's own
-  editor and by `v_profile_detail`, and the public card reduces it to a zodiac
-  sign through one pure function (`zodiacFor`). Nothing renders the date itself,
-  and no other member can ask for it: the view is `security_invoker`, so the same
-  `profiles_select_visible` predicate decides who may read the row at all.
+* **The raw birth date is not readable through the API at all.** `0048` replaces
+  the table-wide `SELECT` from `0003` with a column list that excludes
+  `birth_date`. RLS decided rows but not columns, so before that change every
+  member could `select birth_date` for any non-private profile even though the UI
+  only ever draws a zodiac sign. The column is still writable on the member's own
+  row (write and read are separate privileges), the view `v_profile_detail` no
+  longer carries it, and no application query selects it.
 * **The checks are shape, not policy.** `profiles_gender_valid` mirrors the three
   stored values, `profiles_country_valid` requires two uppercase letters, and
   `profiles_occupation_length` bounds the text. The Zod schema is the readable
@@ -938,7 +943,10 @@ reworded at any time.
 * Password recovery uses Supabase's hosted flow; `GET /auth/callback` exchanges
   the returned code for a session and only accepts same-origin relative
   destinations (see `loginPathFor` / `safeNextPath`), which closes the usual open
-  redirect hole.
+  redirect hole. Both call `isSafeInternalPath()` from `src/lib/redirects.ts`,
+  which rejects a backslash anywhere in the value — `new URL("/\\evil.com", …)`
+  parses as `https://evil.com/` — as well as control characters, `//host` and
+  absolute URLs.
 * **A refused sign-in does not describe the account.** Supabase distinguishes a
   wrong password ("Invalid login credentials") from an address that exists but was
   never confirmed ("Email not confirmed"), and rendering that distinction would
@@ -1338,14 +1346,18 @@ If you are auditing this MVP, these are the highest-value checks, in order:
       must succeed, and the same statement with `where id = '<B>'` must change
       **zero** rows — the existing `profiles_update_own` policy is the whole
       control, so a member can only ever write their own row;
+    * `select birth_date from public.profiles where id = '<A>'` must fail with
+      `42501` / "permission denied for column" (0048 withholds the column from
+      `authenticated`), and `select birth_date from public.v_profile_detail` must
+      fail with "column does not exist" — the view no longer carries it;
     * `update public.profiles set gender = 'other'` must fail with `23514` from
       `profiles_gender_valid`; `set country = 'Egypt'` and `set country = 'eg'`
       must both fail `profiles_country_valid`; `set occupation =
       repeat('x', 81)` must fail `profiles_occupation_length`;
-    * `select occupation, country, birth_date from public.v_profile_detail where
-      username = '<A>'` must return the values (the view is `security_invoker`, so
-      the same visibility that gates the profile gates these columns — check it
-      returns nothing for B while A is private);
+    * `select occupation, country, gender from public.v_profile_detail where
+      username = '<A>'` must return the values for a visible profile (the view is
+      `security_invoker`, so the same visibility that gates the profile gates
+      these columns — check it returns nothing for B while A is private);
     * on a database with the account editor open, save the form with a birth date
       in the future and confirm the Zod rule refuses it (the database has no such
       check, by design — see §3), then save a real one and confirm the profile
