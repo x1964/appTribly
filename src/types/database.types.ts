@@ -1781,6 +1781,10 @@ export type Database = {
         };
         Returns: string;
       };
+      delete_community: {
+        Args: { p_tribe_id: string };
+        Returns: undefined;
+      };
       join_community_with_password: {
         Args: { p_tribe_id: string; p_password: string };
         Returns: undefined;

@@ -94,6 +94,7 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   ALREADY_OWNER: "You already own this community.",
   NEW_OWNER_MUST_BE_ACTIVE_MEMBER: "Choose an active member of this community.",
   INVALID_ROLE: "That role is not valid.",
+  COMMUNITY_NOT_FOUND: "That community no longer exists.",
   POST_RATE_LIMITED:
     "You have posted a lot in the last hour. Give it a few minutes, then post again.",
   POST_NOT_FOUND: "That post no longer exists.",

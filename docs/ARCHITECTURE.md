@@ -1343,6 +1343,36 @@ The community composer is pinned to its community and says so; the global
 composer keeps the existing audience choices, but choosing a community now
 produces a community-only post that its managers can publish later.
 
+### Deleting a community (0046)
+
+`delete_community()` is the only way to remove a community. It is
+`security definer`, derives the caller from `auth.uid()` and raises
+`NOT_AUTHORIZED` for anybody but the owner; `NOT_AUTHENTICATED` and
+`COMMUNITY_NOT_FOUND` cover the other two refusals. The owner-only DELETE policy
+from 0001 and the DELETE privilege are removed with it, so a direct table delete
+cannot skip the function.
+
+Everything whose foreign key says `on delete cascade` goes with the row:
+memberships, chat, projects, tasks, gallery rows, join password and attempts,
+and affiliations. Two subjects get explicit treatment:
+
+* **Posts.** They are deleted with the community, so their comments, likes,
+  bookmarks and picture rows cascade too. This is deliberate: `posts.tribe_id` is
+  `on delete set null`, and a bare cascade would leave a former `community_only`
+  post with a null community, which the 0033 policy reads as a standalone post —
+  a permalink anyone could open. The settings page names posts in the
+  confirmation before anything is removed.
+* **Events.** `cowork_sessions.community_id` is `on delete set null`, so a
+  scheduled or past event keeps its own identity.
+
+Notifications are another subject with no foreign key (0010 stores a polymorphic
+`subject_id`), so the function deletes the rows that name the community. Storage
+is not SQL: the Server Action removes the recorded cover, avatar and gallery
+objects through the Storage API *before* calling the function, while the storage
+policies can still see a live community and an owner. A Storage failure is
+logged and does not block the deletion. Post pictures live under their uploader's
+folder in a private bucket and are unreachable once their rows are gone.
+
 ### Responsive behaviour
 
 | Width | Layout |

@@ -36,6 +36,11 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   "community-gallery-removed": { tone: "info", message: "Picture removed from the gallery." },
   "community-affiliation-added": { tone: "success", message: "Community linked." },
   "community-affiliation-removed": { tone: "info", message: "Community unlinked." },
+  "community-deleted": {
+    tone: "info",
+    message:
+      "Community deleted, together with its posts, memberships, chat, gallery and links. Its events were not deleted.",
+  },
   "community-event-created": { tone: "success", message: "Event added to the community." },
   "tribe-joined": { tone: "success", message: "You joined the community." },
   "tribe-request-sent": {
@@ -149,6 +154,10 @@ export const PRODUCT_ERRORS: Record<string, Notice> = {
   "community-affiliation-failed": {
     tone: "error",
     message: "We could not link that community. Check the address and try again.",
+  },
+  "community-delete-failed": {
+    tone: "error",
+    message: "We could not delete that community. Please try again.",
   },
   "community-event-failed": {
     tone: "error",

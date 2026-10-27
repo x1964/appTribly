@@ -149,6 +149,7 @@ settings tab. Everything is built on the same membership row.
 | Projects | What the tribe is organizing: a title, a description, a status (planning / active / shipped / paused), an optional https-only link, and an owner who must be a member. |
 | Board | Three columns (to do / in progress / done), an optional project, an optional assignee who must be a member, an optional due date, and an honest "Overdue" marker. Any member can move a task; only its creator or a moderator can delete it. |
 | Activity | Shown only from real data: the last message time on the directory card, and the message count on the overview. There is no invented "active" badge. |
+| Delete | Only the owner, from the settings tab, behind a confirmation step. `delete_community()` removes the community's posts (with their comments, likes and pictures), memberships, chat, projects, tasks, gallery and links; events are detached, not deleted. |
 
 ### 4.6 Sessions, IRL meetups and the line
 

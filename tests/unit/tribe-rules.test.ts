@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canDeleteTribe,
   canEditTribe,
   canLeaveTribe,
   canManageRoles,
@@ -72,6 +73,14 @@ describe("permission helpers", () => {
     expect(canLeaveTribe("owner")).toBe(false);
     expect(canLeaveTribe("member")).toBe(true);
     expect(canLeaveTribe(null)).toBe(true);
+  });
+
+  it("only the owner may delete the community", () => {
+    expect(canDeleteTribe("owner")).toBe(true);
+    expect(canDeleteTribe("admin")).toBe(false);
+    expect(canDeleteTribe("moderator")).toBe(false);
+    expect(canDeleteTribe("member")).toBe(false);
+    expect(canDeleteTribe(null)).toBe(false);
   });
 });
 

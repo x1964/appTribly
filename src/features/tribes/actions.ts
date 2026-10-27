@@ -332,6 +332,91 @@ export async function addCommunityGalleryImageAction(
   return successState("Picture added to the gallery.");
 }
 
+/**
+ * Owner only: delete the community and everything that hangs off it.
+ *
+ * The database function is the authorization boundary: it re-derives the caller
+ * from `auth.uid()`, refuses anybody but the owner, and removes the rows that
+ * cascade. This action exists for the two things SQL cannot do for us:
+ *
+ *  - it reads the community first, so the redirect on failure can still point at
+ *    a settings page that exists, and
+ *  - it removes the Storage objects through the Storage API while the community
+ *    still exists. The storage policies are written against a live community, and
+ *    a public cover URL would otherwise keep resolving after deletion.
+ *
+ * Only the objects this app records are removed: the current cover and avatar and
+ * the gallery rows. Storage failures are logged and do not block the deletion —
+ * losing the community is worse than leaving an object behind, and the database
+ * itself is already gone at that point.
+ */
+export async function deleteCommunityAction(formData: FormData): Promise<void> {
+  if (!isSupabaseConfigured()) redirect("/tribes?error=not-configured");
+
+  const userId = await requireViewerId();
+  if (!userId) redirect("/login");
+
+  const tribeId = tribeIdSchema.safeParse(formData.get("tribeId"));
+  if (!tribeId.success) redirect("/tribes?error=NOT_AUTHORIZED");
+
+  const supabase = await createSupabaseServerClient();
+  const { data: tribe } = await supabase
+    .from("tribes")
+    .select("slug, owner_id, cover_path, avatar_path")
+    .eq("id", tribeId.data)
+    .maybeSingle();
+
+  if (!tribe) redirect("/tribes?error=community-not-found");
+
+  const settingsPath = `/tribes/${tribe.slug}/settings`;
+
+  if (tribe.owner_id !== userId) redirect(`${settingsPath}?error=NOT_AUTHORIZED`);
+
+  const assetPaths = [tribe.cover_path, tribe.avatar_path].filter(
+    (path): path is string => typeof path === "string" && path.length > 0,
+  );
+
+  if (assetPaths.length > 0) {
+    const { error: assetError } = await supabase.storage
+      .from(COMMUNITY_ASSET_BUCKET)
+      .remove(assetPaths);
+
+    if (assetError) {
+      console.error("[communities] deleting cover/avatar objects failed:", assetError.message);
+    }
+  }
+
+  const { data: gallery } = await supabase
+    .from("community_gallery_items")
+    .select("object_path")
+    .eq("tribe_id", tribeId.data);
+
+  const galleryPaths = (gallery ?? []).map((item) => item.object_path);
+
+  if (galleryPaths.length > 0) {
+    const { error: galleryError } = await supabase.storage
+      .from(COMMUNITY_GALLERY_BUCKET)
+      .remove(galleryPaths);
+
+    if (galleryError) {
+      console.error("[communities] deleting gallery objects failed:", galleryError.message);
+    }
+  }
+
+  const { error } = await supabase.rpc("delete_community", { p_tribe_id: tribeId.data });
+
+  if (error) {
+    console.error("[communities] delete failed:", error.message);
+    const named = matchNamedErrorName(error.message);
+    redirect(`${settingsPath}?error=${named ?? "community-delete-failed"}`);
+  }
+
+  revalidateTribe(tribe.slug);
+  revalidatePath("/feed");
+  revalidatePath("/friends");
+  redirect("/tribes?notice=community-deleted");
+}
+
 /** Author or moderator: remove a gallery picture and its object. */
 export async function removeCommunityGalleryImageAction(formData: FormData): Promise<void> {
   const userId = await requireViewerId();

@@ -80,6 +80,17 @@ export function canEditTribe(role: string | null | undefined): boolean {
   return canManageCommunity(role);
 }
 
+/**
+ * Only the owner may delete a community.
+ *
+ * Deleting is not an edit: it removes every membership, message and task that
+ * the admins also look after, so it stays with the one person who owns the row.
+ * `delete_community()` re-checks the same rule in the database.
+ */
+export function canDeleteTribe(role: string | null | undefined): boolean {
+  return role === "owner";
+}
+
 /** Active members first (owner, admins, moderators, members), then pending requests. */
 export function memberSortWeight(role: string, status: string): number {
   const roleWeight =
