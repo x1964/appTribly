@@ -64,7 +64,7 @@ export function LineCarousel({ children, label }: { children: ReactNode; label: 
   };
 
   return (
-    <div className="relative mt-3">
+    <div className="relative">
       <ul
         ref={scroller}
         aria-label={label}
