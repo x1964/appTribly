@@ -10,8 +10,7 @@ import { CommunitySectionHeading } from "@/features/tribes/components/community-
 import { getTribeBySlug } from "@/features/tribes/queries";
 import { isActiveMember } from "@/features/tribes/rules";
 import { Alert } from "@/components/ui/alert";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/feedback";
+import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
 
 /**
@@ -68,11 +67,11 @@ async function TribeExperiencesScreen({ params }: { params: Params }) {
           We could not load these experiences. Refresh the page to try again.
         </Alert>
       ) : past.items.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <History aria-hidden="true" className="size-6 text-slate-400" />
-            <p className="text-sm font-medium text-slate-700">No experiences yet</p>
-            <p className="max-w-sm text-sm text-slate-500">
+        <EmptyState
+          icon={<History aria-hidden="true" className="size-6" />}
+          title="No experiences yet"
+          description={
+            <>
               Experiences appear here once a scheduled event has taken place.{" "}
               <Link
                 href={`/tribes/${tribe.slug}/events`}
@@ -81,9 +80,9 @@ async function TribeExperiencesScreen({ params }: { params: Params }) {
                 See upcoming events
               </Link>
               .
-            </p>
-          </CardContent>
-        </Card>
+            </>
+          }
+        />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {past.items.map((event) => (

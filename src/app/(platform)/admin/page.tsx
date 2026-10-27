@@ -42,7 +42,7 @@ async function AdminScreen({
 
 function AdminFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <Skeleton className="h-36 w-full rounded-2xl" />
       <div className="flex flex-wrap gap-2">
         {Array.from({ length: 6 }, (_, index) => (

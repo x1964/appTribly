@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ListChecks, Plus } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { getTribeProjectOptions } from "@/features/projects/queries";
 import { TaskCard } from "@/features/tasks/components/task-card";
@@ -9,9 +9,10 @@ import { canDeleteTask, groupTasksByStatus, isOverdue } from "@/features/tasks/r
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
 import { getTribeBySlug, getTribeMembers } from "@/features/tribes/queries";
 import { canModerate, isActiveMember } from "@/features/tribes/rules";
+import { CommunitySectionHeading } from "@/features/tribes/components/community-section-heading";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -93,21 +94,25 @@ async function TribeTasksScreen({
     <div className="flex flex-col gap-4">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-slate-900">Tasks</h2>
-          <p className="text-sm text-slate-600">
-            {tasks.length === 0
-              ? "Nothing on the board. Break the next piece of work into something somebody can finish."
-              : `${tasks.length} on the board`}
-          </p>
-        </div>
-
-        <ButtonLink href={`/tribes/${tribe.slug}/tasks/new`} size="sm">
-          <Plus aria-hidden="true" className="size-4" />
-          New task
-        </ButtonLink>
-      </div>
+      <CommunitySectionHeading
+        icon={ListChecks}
+        title="Tasks"
+        description={
+          tasks.length === 0
+            ? "Nothing on the board. Break the next piece of work into something somebody can finish."
+            : `${tasks.length} on the board`
+        }
+        action={
+          <ButtonLink
+            href={`/tribes/${tribe.slug}/tasks/new`}
+            size="sm"
+            className={TOUCH_HEIGHT}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            New task
+          </ButtonLink>
+        }
+      />
 
       {tasks.length === 0 ? (
         <EmptyState

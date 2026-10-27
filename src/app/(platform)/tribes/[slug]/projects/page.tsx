@@ -1,18 +1,19 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Plus } from "lucide-react";
+import { FolderKanban, Plus } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { ProjectCard } from "@/features/projects/components/project-card";
 import { countProjectsByStatus, canManageProject } from "@/features/projects/rules";
 import { getTribeProjects } from "@/features/projects/queries";
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
+import { CommunitySectionHeading } from "@/features/tribes/components/community-section-heading";
 import { getTribeBySlug, getTribeMembers } from "@/features/tribes/queries";
 import { canModerate, isActiveMember } from "@/features/tribes/rules";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { projectStatusLabel } from "@/lib/labels";
 import { Alert } from "@/components/ui/alert";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -91,23 +92,27 @@ async function TribeProjectsScreen({
     <div className="flex flex-col gap-4">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-slate-900">Projects</h2>
-          <p className="text-sm text-slate-600">
-            {projects.length === 0
-              ? "Nothing recorded yet. Add the first thing this community is building."
-              : Object.entries(counts)
-                  .map(([status, count]) => `${count} ${projectStatusLabel(status).toLowerCase()}`)
-                  .join(" · ")}
-          </p>
-        </div>
-
-        <ButtonLink href={`/tribes/${tribe.slug}/projects/new`} size="sm">
-          <Plus aria-hidden="true" className="size-4" />
-          New project
-        </ButtonLink>
-      </div>
+      <CommunitySectionHeading
+        icon={FolderKanban}
+        title="Projects"
+        description={
+          projects.length === 0
+            ? "Nothing recorded yet. Add the first thing this community is building."
+            : Object.entries(counts)
+                .map(([status, count]) => `${count} ${projectStatusLabel(status).toLowerCase()}`)
+                .join(" · ")
+        }
+        action={
+          <ButtonLink
+            href={`/tribes/${tribe.slug}/projects/new`}
+            size="sm"
+            className={TOUCH_HEIGHT}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            New project
+          </ButtonLink>
+        }
+      />
 
       {projects.length === 0 ? (
         <EmptyState

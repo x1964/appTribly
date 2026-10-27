@@ -127,7 +127,7 @@ export function NewMessageDialog({
         title="Start a new message"
         className={cn(
           trigger === "icon"
-            ? "flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-brand-950 shadow-xs transition-colors hover:bg-brand-600 focus-visible:outline-none"
+            ? "flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-brand-950 shadow-xs transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             : buttonClasses("primary", "md"),
           className,
         )}
@@ -195,7 +195,7 @@ export function NewMessageDialog({
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Clear connection search"
-                  className="absolute end-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-none"
+                  className="absolute end-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                 >
                   <X aria-hidden="true" className="size-4" />
                 </button>
@@ -290,7 +290,7 @@ export function NewMessageDialog({
                           onClick={() => void openConversation(friend)}
                           disabled={disabled}
                           aria-busy={pending}
-                          className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                          className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <Avatar
                             name={friend.displayName}

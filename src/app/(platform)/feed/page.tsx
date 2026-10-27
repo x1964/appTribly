@@ -160,6 +160,10 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
+      {/* The top bar prints the page name for sighted users; this keeps the
+          document outline correct without bringing back a visual title. */}
+      <h1 className="sr-only">Home</h1>
+
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
       {viewer.profile ? (

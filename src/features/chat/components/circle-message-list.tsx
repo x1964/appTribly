@@ -146,7 +146,7 @@ export function CircleMessageList({
                       }
                       title={reacted ? "Remove your heart" : "Heart this message"}
                       className={cn(
-                        "flex items-center gap-1 rounded-full px-2 py-1 text-[11px] transition-colors focus-visible:outline-none disabled:opacity-50",
+                        "flex items-center gap-1 rounded-full px-2 py-1 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50",
                         reacted
                           ? "bg-rose-50 text-rose-600 hover:bg-rose-100"
                           : "text-slate-400 hover:bg-slate-100 hover:text-slate-600",
@@ -174,7 +174,7 @@ export function CircleMessageList({
                           deletingId === message.id ? "Deleting message" : "Delete message"
                         }
                         title={deletingId === message.id ? "Deleting…" : "Delete message"}
-                        className="flex size-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none disabled:opacity-50"
+                        className="flex size-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50"
                       >
                         {deletingId === message.id ? (
                           <TriblySpinner size="xs" />

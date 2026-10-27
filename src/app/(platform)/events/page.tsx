@@ -168,7 +168,7 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
         </>
       ) : (
         <header className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Events</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Events</h1>
           {headerCount !== null ? (
             <span
               aria-label={`${headerCount} events`}

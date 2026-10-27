@@ -206,7 +206,7 @@ function MissingConversation() {
       <div className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-200 px-3 sm:h-[4.5rem] sm:px-5">
         <Link
           href={MESSAGES_HREF}
-          className="flex size-10 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none"
+          className="flex size-10 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
           <span className="sr-only">Back to conversations</span>

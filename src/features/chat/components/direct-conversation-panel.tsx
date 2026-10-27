@@ -37,7 +37,7 @@ export function DirectConversationPanel({
           href={MESSAGES_HREF}
           aria-label="Back to conversations"
           title="Back to conversations"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none lg:hidden"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 lg:hidden"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
         </Link>

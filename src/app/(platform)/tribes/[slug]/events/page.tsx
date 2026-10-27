@@ -10,9 +10,8 @@ import { CommunitySectionHeading } from "@/features/tribes/components/community-
 import { getTribeBySlug } from "@/features/tribes/queries";
 import { canModerate, isActiveMember } from "@/features/tribes/rules";
 import { Alert } from "@/components/ui/alert";
-import { ButtonLink } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/feedback";
+import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
+import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
 
 /**
@@ -66,7 +65,11 @@ async function TribeEventsScreen({ params }: { params: Params }) {
         description="Meetups and sessions this community has scheduled."
         action={
           canHost ? (
-            <ButtonLink href={`/tribes/${tribe.slug}/events/new`} size="sm">
+            <ButtonLink
+              href={`/tribes/${tribe.slug}/events/new`}
+              size="sm"
+              className={TOUCH_HEIGHT}
+            >
               <CalendarPlus aria-hidden="true" className="size-4" />
               New event
             </ButtonLink>
@@ -77,17 +80,15 @@ async function TribeEventsScreen({ params }: { params: Params }) {
       {events.failed ? (
         <Alert tone="error">We could not load these events. Refresh the page to try again.</Alert>
       ) : events.items.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <CalendarDays aria-hidden="true" className="size-6 text-slate-400" />
-            <p className="text-sm font-medium text-slate-700">No upcoming events</p>
-            <p className="max-w-sm text-sm text-slate-500">
-              {canHost
-                ? "Schedule a meetup or an online session for this community."
-                : "The community's moderators have not scheduled anything yet."}
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={<CalendarDays aria-hidden="true" className="size-6" />}
+          title="No upcoming events"
+          description={
+            canHost
+              ? "Schedule a meetup or an online session for this community."
+              : "The community's moderators have not scheduled anything yet."
+          }
+        />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {events.items.map((event) => (

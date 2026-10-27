@@ -65,7 +65,7 @@ async function CircleJoinScreen({
 
   if (!preview) {
     return (
-      <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 py-8 sm:px-6">
         {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
         <section className="rounded-xl border border-slate-200 bg-white p-6">
           <h1 className="text-lg font-semibold tracking-tight text-slate-900">
@@ -87,7 +87,7 @@ async function CircleJoinScreen({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 py-8 sm:px-6">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">

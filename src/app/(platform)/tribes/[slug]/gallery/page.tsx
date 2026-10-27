@@ -8,6 +8,7 @@ import { CommunitySectionHeading } from "@/features/tribes/components/community-
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
 import { getCommunityGallery, getTribeBySlug } from "@/features/tribes/queries";
 import { canModerate, isActiveMember } from "@/features/tribes/rules";
+import { PRODUCT_ERRORS } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
@@ -72,7 +73,8 @@ async function TribeGalleryScreen({ params }: { params: Params }) {
 
       {gallery.failed ? (
         <Alert tone="error">
-          We could not load this gallery. Refresh the page to try again.
+          {PRODUCT_ERRORS["community-gallery-failed"]?.message ??
+            "We could not load this gallery. Refresh the page to try again."}
         </Alert>
       ) : (
         <CommunityGallery

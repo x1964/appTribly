@@ -62,7 +62,9 @@ async function PostScreen({ params, searchParams }: { params: Params; searchPara
   const editOpen = query.edit === "1";
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <h1 className="sr-only">Post</h1>
+
       <Link
         href="/feed"
         className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"

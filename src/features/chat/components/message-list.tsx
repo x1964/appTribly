@@ -199,7 +199,7 @@ export function MessageList({
                         deletingId === message.id ? "Deleting message" : "Delete message"
                       }
                       title={deletingId === message.id ? "Deleting…" : "Delete message"}
-                      className="flex size-5 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none disabled:opacity-50"
+                      className="flex size-9 -m-2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50 sm:m-0 sm:size-5"
                     >
                       {deletingId === message.id ? (
                         <TriblySpinner size="xs" />
