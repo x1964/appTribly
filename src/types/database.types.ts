@@ -2189,6 +2189,10 @@ export type Database = {
         Args: { p_circle: string };
         Returns: undefined;
       };
+      platform_member_count: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
       remove_circle_member: {
         Args: { p_circle: string; p_member: string };
         Returns: undefined;

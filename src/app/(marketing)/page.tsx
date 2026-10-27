@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -19,6 +20,10 @@ import { ButtonLink } from "@/components/ui/button";
 import { CommunityWeights } from "@/components/marketing/community-weights";
 import { InterestMarquee } from "@/components/marketing/interest-marquee";
 import { MatchPanel } from "@/components/marketing/match-panel";
+import {
+  MemberCounter,
+  MemberCounterFallback,
+} from "@/features/marketing/components/member-counter";
 import {
   APP_DESCRIPTION,
   APP_NAME,
@@ -211,6 +216,11 @@ export default function LandingPage() {
                 Sign in
               </ButtonLink>
             </div>
+
+            {/* The real platform size, streamed in so the static hero stays static. */}
+            <Suspense fallback={<MemberCounterFallback />}>
+              <MemberCounter />
+            </Suspense>
 
             <p className="flex items-center gap-2 text-sm text-slate-500">
               <Lock aria-hidden="true" className="size-4 text-brand-700" />

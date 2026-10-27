@@ -535,6 +535,31 @@ the hosted project in this checkout**; until it is, `getCityLiveLines()` reports
 the RPC as unsupported and the Meetups surfaces draw no live-line section rather
 than an incorrect one.
 
+### Public platform size (migration 0050)
+
+The landing page prints one number: how many people have completed their profile.
+It is not a table read and not a client-computed figure.
+
+* **`platform_member_count()`** is `security definer` with `search_path = ''`,
+  `stable`, takes no arguments and returns one `bigint`. It counts
+  `public.profiles` rows with `onboarding_completed_at is not null` — the column
+  `saveProfileAction` writes only when the onboarding checklist is complete. The
+  UI copy says exactly that ("set up their profile"), not "registered accounts".
+* **It returns an aggregate, never a row.** An anonymous visitor can call it
+  (`grant execute … to anon, authenticated`; revoked from `public`) without
+  gaining any `select` privilege on `profiles`, and no policy is added or
+  widened. The count includes private and unlisted profiles because it is a
+  platform total; it is not broken down by visibility, and nothing about an
+  individual profile is derivable from it.
+* **There is no write path.** The function only selects; no table, column or
+  policy is created. A browser cannot change the number, and the page never sends
+  one.
+
+`0050` is authored and passes `npm run db:validate`. It is already present on the
+hosted project this checkout talks to (the anonymous RPC returned a real count at
+runtime); a fresh deployment must apply it. Without it, the hero omits the line
+rather than printing a placeholder or a zero.
+
 ### Profile favourites (migrations 0013, 0038)
 
 A favourite list is **member-written content on a profile**, which puts it on the
