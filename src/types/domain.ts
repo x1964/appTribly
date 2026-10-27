@@ -477,6 +477,19 @@ export type IrlFeedLine = {
 };
 
 /**
+ * One live line as the Meetups surfaces draw it (0049).
+ *
+ * The same facts as `IrlFeedLine` plus the real total of lines that matched the
+ * filter, so a section header never counts the cards it happened to receive.
+ * This is a place in line - interest, not a booked seat - and the copy that
+ * draws it has to keep saying so.
+ */
+export type IrlLiveLine = IrlFeedLine & {
+  /** Real number of live lines that matched, which may exceed the page size. */
+  total: number;
+};
+
+/**
  * One picture attached to a post.
  *
  * The path is the object key inside the private `post-images` bucket; the URL

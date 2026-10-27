@@ -494,7 +494,46 @@ been executed against Postgres in this checkout**: 0024 is unapplied and the RLS
 suite is still manual. The Vitest tests cover the pure rules and schemas, not the
 policies.
 
+### Meetups and the line (migration 0049)
 
+A line and a meetup are two different things — availability versus a scheduled
+event with a host, an instant, a public place and seats — so 0049 does **not**
+copy a line into `cowork_sessions`. It adds one deliberate cross-member read and
+closes two authorization gaps found while reviewing the same surface.
+
+* **`irl_city_lines(city, activity, limit)`** is `security definer` with
+  `search_path = ''`. The queue table is owner-only under RLS (0024), so this is
+  the only way another member's line can reach the Meetups surfaces. It returns
+  the same identity and availability fields the feed already shows and nothing
+  else: no exact location, no contact details, no seat count. It filters to
+  `status = 'waiting'` and `expires_at > now()`, excludes the caller, excludes
+  `profile_visibility = 'private'`, excludes either direction of
+  `blocks_exist_between()`, and clamps `p_limit` to 1–24 inside the function so a
+  caller cannot ask for the whole table. `count(*) over ()` supplies the real
+  total, so a header never counts what happened to fit on the page.
+* **The two seat writes now ask whether the caller may see the community.**
+  0044 restricted `select` on `cowork_sessions`, but `join_cowork_session()` and
+  `set_session_interest()` kept running as definer functions without the same
+  question. Knowing a uuid was enough to take a seat in a password community's
+  meetup and then read its participant list. Both now check
+  `tribe_viewable_by(community_id, caller)` and answer `SESSION_NOT_FOUND` — the
+  same answer as a missing row, so the response cannot confirm that the meetup
+  exists.
+* **Hosting has a database-backed abuse limit.** `cowork_sessions_host_rate`
+  runs before insert and refuses more than 3 meetups per host in 10 minutes or
+  12 in 24 hours (`HOSTING_TOO_FAST`, `HOSTING_TOO_MANY`). It counts
+  `created_at`, which the row cannot backdate, and is scoped to `new.host_id`, so
+  one member cannot consume anybody else's allowance. It lives in a trigger
+  rather than an in-memory limiter because an instance-local counter would not
+  survive a direct API call or a second deployment instance.
+* **Nothing new is writable.** 0049 adds no policy, no table and no write
+  privilege; it only re-creates two functions and adds one partial index
+  (`irl_queue_entries_live_city_idx`, live rows only).
+
+Like 0024, this is a SQL review, not an executed proof. **0049 is not applied to
+the hosted project in this checkout**; until it is, `getCityLiveLines()` reports
+the RPC as unsupported and the Meetups surfaces draw no live-line section rather
+than an incorrect one.
 
 ### Profile favourites (migrations 0013, 0038)
 
@@ -902,7 +941,7 @@ identity, so it cannot forge one.
 
 | Function | Guarantee |
 | --- | --- |
-| `join_cowork_session(session)` | `select ... for update` on the session row, then checks cancelled / already started / host / block / capacity and inserts. A race between two joiners can never oversell a seat. |
+| `join_cowork_session(session)` | `select ... for update` on the session row, then checks community visibility (0049), cancelled / already started / host / block / capacity and inserts. A race between two joiners can never oversell a seat. |
 | `leave_cowork_session(session)` | Deletes the caller's participation and returns the new seat count. |
 | `approve_tribe_membership` / `reject_tribe_membership` | Moderator only. |
 | `remove_tribe_member` | Moderator only; moderators cannot remove moderators; **the owner can never be removed**. |

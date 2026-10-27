@@ -4,8 +4,8 @@ import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { isIrlDay, isIrlTime } from "@/features/irl/rules";
-import type { IrlDay, IrlTime } from "@/lib/constants";
-import type { IrlFeedLine, IrlMatch, IrlQueueEntry } from "@/types/domain";
+import type { FriendshipStatus, IrlDay, IrlTime } from "@/lib/constants";
+import type { IrlFeedLine, IrlLiveLine, IrlMatch, IrlQueueEntry } from "@/types/domain";
 
 /**
  * IRL line reads.
@@ -46,6 +46,32 @@ export type IrlFeedLinesRead = {
   lines: IrlFeedLine[];
   failed: boolean;
 };
+
+export type IrlLiveLinesRead = {
+  lines: IrlLiveLine[];
+  /** Real total of matching live lines, which may exceed `lines.length`. */
+  total: number;
+  failed: boolean;
+  /**
+   * True when the database has no `irl_city_lines()` function, which means
+   * `0049_irl_meetups.sql` has not been applied to this project.
+   */
+  unsupported: boolean;
+};
+
+function asFriendshipStatus(value: string): FriendshipStatus {
+  return value === "friends" || value === "pending_outgoing" || value === "pending_incoming"
+    ? value
+    : "none";
+}
+
+function isMissingFunction(error: { code?: string; message?: string }): boolean {
+  return (
+    error.code === "PGRST202" ||
+    error.code === "42883" ||
+    Boolean(error.message && /could not find the function|does not exist/i.test(error.message))
+  );
+}
 
 function isMissingRelation(error: { code?: string; message?: string }): boolean {
   return (
@@ -192,16 +218,68 @@ export const getIrlFeedLines = cache(async (): Promise<IrlFeedLinesRead> => {
       times: asTimes(row.times),
       areas: row.areas,
       sharedInterests: row.shared_interests,
-      friendshipStatus:
-        row.friendship_status === "friends"
-          ? "friends"
-          : row.friendship_status === "pending_outgoing"
-            ? "pending_outgoing"
-            : row.friendship_status === "pending_incoming"
-              ? "pending_incoming"
-              : "none",
+      friendshipStatus: asFriendshipStatus(row.friendship_status),
       updatedAt: row.updated_at,
     })),
     failed: false,
   };
 });
+
+/**
+ * The live lines of one city (or of every city), for the Meetups surfaces.
+ *
+ * A line is not a meetup: this read exists so a member who got in line is
+ * discoverable under Meetups without inventing a venue, a start time or a
+ * second row. The database decides who may be named (public/unlisted, not
+ * blocked, not the caller) and returns the real total; a failed read is
+ * reported so the section can say it could not check instead of "nobody".
+ *
+ * `cache()` is keyed on the three primitives, so the hub and the directory can
+ * ask for the same city in one request without a second round trip.
+ */
+export const getCityLiveLines = cache(
+  async (
+    city: string | null = null,
+    activity: string | null = null,
+    limit = 6,
+  ): Promise<IrlLiveLinesRead> => {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.rpc("irl_city_lines", {
+      p_city: city,
+      p_activity: activity,
+      p_limit: limit,
+    });
+
+    if (error) {
+      const unsupported = isMissingFunction(error);
+      if (!unsupported) {
+        console.error("[irl] failed to load live lines for meetups:", error.message);
+      }
+      return { lines: [], total: 0, failed: !unsupported, unsupported };
+    }
+
+    const rows = data ?? [];
+
+    return {
+      lines: rows.map((row) => ({
+        memberId: row.member_id,
+        username: row.username,
+        displayName: row.display_name,
+        avatarUrl: avatarPublicUrl(row.avatar_path),
+        city: row.city,
+        activityCategory: row.activity_category,
+        days: asDays(row.days),
+        times: asTimes(row.times),
+        areas: row.areas,
+        sharedInterests: row.shared_interests,
+        friendshipStatus: asFriendshipStatus(row.friendship_status),
+        updatedAt: row.updated_at,
+        total: row.total_count,
+      })),
+      total: rows[0]?.total_count ?? 0,
+      failed: false,
+      unsupported: false,
+    };
+  },
+);
+

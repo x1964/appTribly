@@ -871,6 +871,51 @@ feed's copy stale.
 > categories (padel, movie night, reading, dance, music, trivia) are rejected by
 > Postgres even though the form offers them.
 
+### Live lines on the Meetups surfaces (migration 0049)
+
+A line is availability, a meetup is a scheduled event. The hub used to show a
+member's line through the activity grid and the waiting list, but the Meetups
+sections only ever read `cowork_sessions`, so a member who got in line saw
+"nothing under Meetups" until somebody else hosted. 0049 closes that gap by
+letting the Meetups surfaces read the line **as itself**.
+
+* `getCityLiveLines(city, activity, limit)` (in `src/features/irl/queries.ts`)
+  calls `irl_city_lines()`, a `security definer` read defined in
+  `0049_irl_meetups.sql`. It returns the same identity/availability fields as
+  `irl_feed_lines()` plus a real `total_count`.
+* `LiveLinesSection` draws those rows above the meetup cards on `/irl` and on
+  `/events?format=in_person` (upcoming card view only). It deliberately has no
+  seat counter, start time, venue or Going button, because a line has none of
+  those; the CTA is **Join the plan** (the activity screen, where the member gets
+  into line themselves) and **Host it** (the real meetup form). An empty read
+  renders nothing; a failed read says it could not check; a deployment missing
+  0049 renders nothing (`unsupported`) rather than promising a read it cannot
+  answer.
+* The directory translates the stored meetup **label** (`filters.city`) to the
+  IRL catalogue **value** with `matchIrlCity()`. A city that is not in the
+  catalogue (legacy free text) skips the section entirely instead of falling back
+  to every city's lines.
+* No row is written when a line is created beyond the existing
+  `irl_queue_entries` upsert. A cancelled or expired line leaves the section
+  because the read filters on `status = 'waiting'` and `expires_at > now()`.
+
+**Refreshing.** `MeetupsLiveRefresh` (a tiny client component) calls
+`router.refresh()` every `MEETUPS_REFRESH_SECONDS` (60) while the tab is visible,
+plus a throttled refresh on focus/visibility change. Polling, not Realtime, is
+deliberate: `irl_queue_entries` is readable only by its owner, so a
+Postgres-changes subscription could not deliver another member's line — the exact
+change these screens have to show. The project already polls for the same reason
+(`IRL_LINE_REFRESH_SECONDS`, `CONNECTION_GAME_REFRESH_SECONDS`). The refresh is a
+server render of the same tree, so React reconciles by key (a card cannot be
+duplicated); the effect clears its interval and listeners on unmount, and nothing
+runs while the tab is hidden.
+
+> **Migration state.** `0049_irl_meetups.sql` is authored and passes
+> `npm run db:validate`, but has **not** been applied to the hosted project.
+> Until it is, the live-line sections do not appear (the RPC is reported as
+> unsupported), the community-visibility guard on joining is absent, and the
+> hosting rate trigger is absent. See `docs/SECURITY.md` §3.
+
 ### Identity fields and the two editors (migration 0014)
 
 There are two profile editors, and they are two screens because they own two

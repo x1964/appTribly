@@ -2320,6 +2320,24 @@ export type Database = {
           waiting_since: string;
         }[];
       };
+      irl_city_lines: {
+        Args: { p_city?: string | null; p_activity?: string | null; p_limit?: number | null };
+        Returns: {
+          member_id: string;
+          username: string;
+          display_name: string;
+          avatar_path: string | null;
+          city: string;
+          activity_category: string;
+          days: string[];
+          times: string[];
+          areas: string[];
+          shared_interests: string[];
+          friendship_status: string;
+          updated_at: string;
+          total_count: number;
+        }[];
+      };
       irl_feed_lines: {
         Args: Record<string, never>;
         Returns: {

@@ -683,6 +683,22 @@ export const IRL_LINE_REFRESH_SECONDS = 20;
 /** The most matched people one line screen draws. Mirrors the function's limit. */
 export const IRL_MATCH_LIMIT = 24;
 
+/**
+ * How often a Meetups surface re-reads itself while it is open.
+ *
+ * The line's own screen polls every 20 s (`IRL_LINE_REFRESH_SECONDS`) because
+ * the member is actively waiting. The directory is a browsing surface, so it is
+ * slower: a minute is enough to notice a meetup that was just added, a seat
+ * that was just taken or a line that expired, and it does not re-run six server
+ * queries for a tab nobody is looking at (the client pauses while hidden).
+ *
+ * Polling rather than Realtime is deliberate: `irl_queue_entries` is readable
+ * only by its owner, so a Postgres-changes subscription could not deliver
+ * another member's line. See `MeetupsLiveRefresh`.
+ */
+export const MEETUPS_REFRESH_SECONDS = 60;
+
+
 /* ---------------------------------------------------------------------------
  * The Connection Game room (0025)
  * ------------------------------------------------------------------------ */

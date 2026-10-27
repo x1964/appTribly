@@ -33,6 +33,11 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   SESSION_CANCELLED: "This session has been cancelled by the host.",
   SESSION_ALREADY_STARTED: "This session has already started.",
   HOST_CANNOT_JOIN_OWN_SESSION: "You are hosting this session.",
+  // Meetup hosting abuse limits (0049)
+  HOSTING_TOO_FAST:
+    "You have scheduled several meetups in the last few minutes. Wait a little, then try again.",
+  HOSTING_TOO_MANY:
+    "You have scheduled the maximum number of meetups for today. Try again tomorrow.",
   ALREADY_GOING: "You are already going to this meetup, so interest does not apply.",
   BLOCKED_RELATIONSHIP: "You cannot interact with this member.",
   MEMBER_NOT_FOUND: "That member is no longer part of this community.",

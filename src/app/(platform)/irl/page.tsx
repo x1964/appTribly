@@ -6,6 +6,7 @@ import { ActivityGrid } from "@/features/irl/components/activity-grid";
 import { CityPill } from "@/features/irl/components/city-pill";
 import { ConnectionGameCard } from "@/features/irl/components/connection-game-card";
 import { IrlHubShell } from "@/features/irl/components/hub-shell";
+import { LiveLinesSection } from "@/features/irl/components/live-lines-section";
 import { IrlLocationChooser, IrlLocationPrompt } from "@/features/irl/components/location-prompt";
 import { WaitingInCitySection } from "@/features/irl/components/waiting-in-city-section";
 import {
@@ -13,9 +14,10 @@ import {
   IRL_LOCATION_PROMPT_COOKIE,
   IRL_LOCATION_PROMPT_DISMISSED,
 } from "@/features/irl/location";
-import { getActivityWaitingCounts, getMyLine } from "@/features/irl/queries";
+import { getActivityWaitingCounts, getCityLiveLines, getMyLine } from "@/features/irl/queries";
 import { findIrlCity, matchIrlCity, resolveIrlCity } from "@/features/irl/rules";
 import { CityMeetupsSection } from "@/features/sessions/components/city-meetups-section";
+import { MeetupsLiveRefresh } from "@/features/sessions/components/meetups-live-refresh";
 import { getCityUpcomingMeetups } from "@/features/sessions/queries";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/feedback";
@@ -96,9 +98,10 @@ async function IrlHubScreen({ searchParams }: PageProps) {
       })
     : null;
 
-  const [waiting, meetups] = await Promise.all([
+  const [waiting, meetups, live] = await Promise.all([
     city ? getActivityWaitingCounts(city.value) : Promise.resolve(null),
     city ? getCityUpcomingMeetups(city.label, 4) : Promise.resolve(null),
+    city ? getCityLiveLines(city.value, null, 4) : Promise.resolve(null),
   ]);
 
   const notice = productFeedbackFromSearchParams(params);
@@ -164,9 +167,20 @@ async function IrlHubScreen({ searchParams }: PageProps) {
           />
         ) : null}
 
+        {city && live ? (
+          <LiveLinesSection
+            result={live}
+            city={city.value}
+            cityLabelText={city.label}
+            className="mt-10"
+          />
+        ) : null}
+
         {city && meetups ? (
           <CityMeetupsSection cityLabel={city.label} result={meetups} />
         ) : null}
+
+        <MeetupsLiveRefresh />
 
         <section className="mt-12" aria-labelledby="irl-already-together">
           <h2

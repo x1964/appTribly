@@ -2,10 +2,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { CalendarCheck, CalendarClock, MapPin, Plus } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import { LiveLinesSection } from "@/features/irl/components/live-lines-section";
+import { getCityLiveLines } from "@/features/irl/queries";
+import { matchIrlCity } from "@/features/irl/rules";
 import { EventsCalendarSection } from "@/features/sessions/components/events-calendar-section";
 import { EventsScheduleSection } from "@/features/sessions/components/events-schedule-section";
 import { IrlHero } from "@/features/sessions/components/irl-hero";
 import { MeetupCard } from "@/features/sessions/components/meetup-card";
+import { MeetupsLiveRefresh } from "@/features/sessions/components/meetups-live-refresh";
 import { SessionCard } from "@/features/sessions/components/session-card";
 import { SessionFilterBar } from "@/features/sessions/components/session-filter-bar";
 import {
@@ -67,9 +71,24 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
 
   // Cards are paginated; Calendar and Schedule run their own bounded reads. A
   // page never fetches the card page and then throws it away.
-  const [result, cities] = await Promise.all([
+  //
+  // The in-person directory is also a Meetups surface, so it draws the live
+  // lines of the chosen city (0049) alongside the scheduled meetups. Live lines
+  // only make sense in the upcoming card view: a past/hosting/joined list is
+  // about seats, and the calendar already has its own grid.
+  const liveLinesEnabled =
+    irl && filters.when === "upcoming" && filters.view === "cards";
+  const liveCity = filters.city ? matchIrlCity(filters.city) : null;
+  // A city filter that is not in the IRL catalogue (a legacy free-text city)
+  // has no lines to show. Showing every city's lines under it would be a lie.
+  const liveScope = liveLinesEnabled && (!filters.city || liveCity !== null);
+
+  const [result, cities, live] = await Promise.all([
     filters.view === "cards" ? searchSessions(filters) : Promise.resolve(null),
     getSessionCities(),
+    liveScope
+      ? getCityLiveLines(liveCity?.value ?? null, filters.category, 4)
+      : Promise.resolve(null),
   ]);
 
   const feedback = productFeedbackFromSearchParams(params);
@@ -169,6 +188,17 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
       <SessionFilterBar filters={filters} cities={cities} irl={irl} />
+
+      {live && !result?.failed ? (
+        <LiveLinesSection
+          result={live}
+          city={liveCity?.value ?? null}
+          cityLabelText={liveCity?.label ?? null}
+          className="-mt-1"
+        />
+      ) : null}
+
+      {irl ? <MeetupsLiveRefresh /> : null}
 
       {filters.view === "calendar" ? (
         <EventsCalendarSection
