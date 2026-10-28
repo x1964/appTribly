@@ -53,7 +53,7 @@ export function CityMeetupsSection({
       <ul className="mt-3 flex flex-col gap-3">
         {result.items.map((meetup) => (
           <li key={meetup.id}>
-            <MeetupCard meetup={meetup} sizes="(max-width: 640px) 88vw, 24rem" />
+            <MeetupCard meetup={meetup} />
           </li>
         ))}
       </ul>

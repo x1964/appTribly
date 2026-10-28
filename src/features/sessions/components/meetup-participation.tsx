@@ -10,11 +10,21 @@ import {
 import type { SessionState } from "@/features/sessions/rules";
 import { TOUCH_HEIGHT } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { IDLE_ACTION_STATE } from "@/types/domain";
+import { IDLE_ACTION_STATE, type ActionState } from "@/types/domain";
 import { cn } from "@/lib/utils";
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+
+/**
+ * The card footer's controls, sized like the product reference.
+ *
+ * `h-8` on a phone keeps the primary action a comfortable thumb target; from
+ * `sm` up it returns to the reference's 28px pill and 28px ghost controls.
+ */
+const PILL =
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:h-7";
+const GHOST = "size-8 shrink-0 rounded-full p-0 sm:size-7";
 
 /**
  * The two real Meetups actions: Interested and Going.
@@ -59,127 +69,226 @@ export function MeetupParticipation({
   const [leaveState, leaveAction] = useActionState(leaveSessionAction, IDLE_ACTION_STATE);
 
   if (state === "cancelled" || state === "past") {
-    if (compact) return null;
+    if (!compact) {
+      return (
+        <p className="flex items-center gap-2 text-sm text-slate-600">
+          <CalendarClock aria-hidden="true" className="size-4" />
+          {state === "cancelled"
+            ? "This meetup was cancelled by the host."
+            : "This meetup has already finished."}
+        </p>
+      );
+    }
+
     return (
-      <p className="flex items-center gap-2 text-sm text-slate-600">
-        <CalendarClock aria-hidden="true" className="size-4" />
-        {state === "cancelled"
-          ? "This meetup was cancelled by the host."
-          : "This meetup has already finished."}
-      </p>
+      <span className={cn(PILL, "bg-slate-100 text-slate-600")}>
+        {state === "cancelled" ? "Cancelled" : "Ended"}
+      </span>
     );
   }
 
   if (state === "hosting") {
+    if (!compact) {
+      return (
+        <p className="flex items-center gap-1.5 text-xs font-medium text-brand-800">
+          <Users aria-hidden="true" className="size-3.5" />
+          You are hosting this meetup — your place is already reserved.
+        </p>
+      );
+    }
+
     return (
-      <p className="flex items-center gap-1.5 text-xs font-medium text-brand-800">
+      <span className={cn(PILL, "bg-brand-50 text-brand-800")}>
         <Users aria-hidden="true" className="size-3.5" />
-        {compact
-          ? "You are hosting"
-          : "You are hosting this meetup — your place is already reserved."}
-      </p>
+        Hosting
+      </span>
     );
   }
 
+  const messages = (
+    <CompactMessages
+      compact={compact}
+      interestState={interestState}
+      joinState={joinState}
+      leaveState={leaveState}
+    />
+  );
+
   if (state === "joined") {
-    return (
-      <div className="flex flex-col gap-1">
-        <form action={leaveAction}>
-          <input type="hidden" name="sessionId" value={sessionId} />
-          <SubmitButton
-            size="sm"
-            variant="outline"
-            pendingLabel="Leaving…"
+    if (!compact) {
+      return (
+        <div className="flex flex-col gap-1">
+          <LeaveForm
+            sessionId={sessionId}
+            leaveAction={leaveAction}
             className={cn("w-full", TOUCH_HEIGHT, FOCUS_RING)}
           >
             <Check aria-hidden="true" className="size-4 text-brand-700" />
-            {label}
+            Going
             <span className="sr-only"> — leave this meetup</span>
-          </SubmitButton>
-        </form>
-        {leaveState.status === "error" && leaveState.message ? (
-          <p role="alert" className="text-xs font-medium text-red-600">
-            {leaveState.message}
-          </p>
-        ) : null}
-        {leaveState.status === "success" && leaveState.message ? (
-          <p role="status" className="sr-only">
-            {leaveState.message}
-          </p>
-        ) : null}
-        {!compact ? (
+          </LeaveForm>
+          {messages}
           <p className="text-xs text-slate-500">
             You have a seat. Choosing “Going” again frees it for someone else.
           </p>
-        ) : null}
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <LeaveForm
+          sessionId={sessionId}
+          leaveAction={leaveAction}
+          className={cn(
+            PILL,
+            "border border-brand-200 bg-brand-50 text-brand-800 hover:bg-brand-100",
+            FOCUS_RING,
+          )}
+        >
+          <Check aria-hidden="true" className="size-3.5 text-brand-700" />
+          Going
+          <span className="sr-only"> — leave this meetup</span>
+        </LeaveForm>
+        {messages}
       </div>
     );
   }
 
+  // Open or full.
   return (
-    <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}>
-      <div className="flex flex-wrap items-center gap-2">
+    <div className={cn("flex flex-col", compact ? "items-end gap-1" : "gap-2")}>
+      <div className={cn("flex items-center", compact ? "gap-1" : "flex-wrap gap-2")}>
         {showInterest ? (
-          <form action={interestAction} className="min-w-0 flex-1">
+          <form
+            action={interestAction}
+            className={cn(compact ? "shrink-0" : "min-w-0 flex-1")}
+          >
             <input type="hidden" name="sessionId" value={sessionId} />
             <input type="hidden" name="interested" value={isInterested ? "0" : "1"} />
             <SubmitButton
               size="sm"
-              variant={isInterested ? "secondary" : "outline"}
-              pendingLabel="Saving…"
+              variant="ghost"
+              pendingLabel=""
               ariaPressed={isInterested}
-              className={cn("w-full", TOUCH_HEIGHT, FOCUS_RING)}
+              ariaLabel={isInterested ? "Interested" : "Mark interested"}
+              className={cn(
+                compact ? GHOST : cn("w-full", TOUCH_HEIGHT),
+                isInterested
+                  ? "bg-brand-50 text-brand-800 hover:bg-brand-100"
+                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-700",
+                FOCUS_RING,
+              )}
             >
               <Heart
                 aria-hidden="true"
-                className={cn("size-4", isInterested ? "fill-current" : null)}
+                className={cn("size-3.5", isInterested ? "fill-current" : null)}
               />
-              Interested
-              {isInterested ? <span className="sr-only"> — remove interest</span> : null}
+              {compact ? <span className="sr-only">Interested</span> : "Interested"}
+              {!compact && isInterested ? (
+                <span className="sr-only"> — remove interest</span>
+              ) : null}
             </SubmitButton>
           </form>
         ) : null}
 
         {state === "full" ? (
-          <span className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
-            Full
-          </span>
+          compact ? (
+            <span className={cn(PILL, "border border-amber-200 bg-amber-50 text-amber-800")}>
+              Full
+            </span>
+          ) : (
+            <span className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+              Full
+            </span>
+          )
         ) : (
-          <form action={joinAction} className="min-w-0 flex-1">
+          <form action={joinAction} className={cn(compact ? "shrink-0" : "min-w-0 flex-1")}>
             <input type="hidden" name="sessionId" value={sessionId} />
             <SubmitButton
               size="sm"
-              pendingLabel="Joining…"
-              className={cn("w-full", TOUCH_HEIGHT, FOCUS_RING)}
+              pendingLabel="Joining"
+              className={cn(
+                compact
+                  ? cn(PILL, "bg-brand-500 text-brand-950 hover:bg-brand-600", FOCUS_RING)
+                  : cn("w-full", TOUCH_HEIGHT, FOCUS_RING),
+              )}
             >
-              <LogIn aria-hidden="true" className="size-4" />
+              {compact ? null : <LogIn aria-hidden="true" className="size-4" />}
               {label}
             </SubmitButton>
           </form>
         )}
       </div>
 
-      {interestState.status === "error" && interestState.message ? (
-        <p role="alert" className="text-xs font-medium text-red-600">
-          {interestState.message}
-        </p>
-      ) : null}
-      {joinState.status === "error" && joinState.message ? (
-        <p role="alert" className="text-xs font-medium text-red-600">
-          {joinState.message}
-        </p>
-      ) : null}
-
-      {interestState.status === "success" && interestState.message ? (
-        <p role="status" className="sr-only">
-          {interestState.message}
-        </p>
-      ) : null}
-      {joinState.status === "success" && joinState.message ? (
-        <p role="status" className="sr-only">
-          {joinState.message}
-        </p>
-      ) : null}
+      {messages}
     </div>
+  );
+}
+
+function LeaveForm({
+  sessionId,
+  leaveAction,
+  className,
+  children,
+}: {
+  sessionId: string;
+  leaveAction: (payload: FormData) => void;
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <form action={leaveAction}>
+      <input type="hidden" name="sessionId" value={sessionId} />
+      <SubmitButton
+        size="sm"
+        variant="outline"
+        pendingLabel="Leaving"
+        className={className}
+      >
+        {children}
+      </SubmitButton>
+    </form>
+  );
+}
+
+function CompactMessages({
+  compact,
+  interestState,
+  joinState,
+  leaveState,
+}: {
+  compact: boolean;
+  interestState: ActionState;
+  joinState: ActionState;
+  leaveState: ActionState;
+}) {
+  const errors = [interestState, joinState, leaveState].filter(
+    (state) => state.status === "error" && state.message,
+  );
+  const successes = [interestState, joinState, leaveState].filter(
+    (state) => state.status === "success" && state.message,
+  );
+
+  return (
+    <>
+      {errors.map((state, index) => (
+        <p
+          key={`error-${index}`}
+          role="alert"
+          className={cn(
+            "font-medium text-red-600",
+            compact ? "max-w-[12rem] text-right text-[10px] leading-tight" : "text-xs",
+          )}
+        >
+          {state.message}
+        </p>
+      ))}
+      {successes.map((state, index) => (
+        <p key={`success-${index}`} role="status" className="sr-only">
+          {state.message}
+        </p>
+      ))}
+    </>
   );
 }

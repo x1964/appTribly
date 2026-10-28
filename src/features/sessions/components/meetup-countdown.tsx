@@ -5,13 +5,14 @@ import { meetupCountdownLabel } from "@/features/sessions/rules";
 import { cn } from "@/lib/utils";
 
 /**
- * "Starts in 3 days" — kept current in the browser.
+ * "2h 30m left" — kept current in the browser.
  *
  * The server renders `initialLabel` from the same pure rule and the request's
  * own instant, so hydration matches. After mount the browser takes over and
- * re-computes on a timer; the label is never allowed to go negative because
- * `meetupCountdownLabel()` returns null once the start time has passed, and the
- * badge then disappears.
+ * re-computes on a timer; the label disappears once the start time has passed
+ * because `meetupCountdownLabel()` returns null. The wording is the reference
+ * card's: a relative label inside the last day, `Today` / `Tomorrow` for the
+ * next calendar day, and nothing further out.
  *
  * A 30-second tick is enough for minute-granularity text without waking every
  * card on every second.
@@ -38,13 +39,8 @@ export function MeetupCountdown({
   if (!label) return null;
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full bg-slate-900/85 px-2.5 py-1 text-[0.6875rem] font-semibold text-white backdrop-blur-sm",
-        className,
-      )}
-    >
+    <p className={cn("text-[11px] font-semibold leading-tight text-brand-700", className)}>
       {label}
-    </span>
+    </p>
   );
 }

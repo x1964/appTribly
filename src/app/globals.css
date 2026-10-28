@@ -33,6 +33,13 @@
   --color-brand-900: #09542a;
   --color-brand-950: #032e16;
 
+  /*
+   * The activity tile behind a meetup card's picture. The product reference
+   * uses this warm off-white for the 56px mark, so the picture reads as an
+   * activity rather than as a second white panel on the card.
+   */
+  --color-meetup-tile: #fff7e8;
+
   --color-surface: #ffffff;
   --color-surface-muted: #f8fafc;
   --color-ink: #0f172a;

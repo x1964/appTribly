@@ -1,60 +1,90 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A meetup's weekday, date, local start time and zone.
+ * A meetup's local start time, its short zone and its day — on two lines.
  *
  * Sessions are stored as UTC instants. The server (and the first client render
  * during hydration) prints the UTC wall clock; the browser then swaps in the
- * reader's own zone and its short zone name, exactly like `LocalDateTime` and
- * `SessionDateBadge` already do. `useSyncExternalStore` is what makes that
- * server/client split legal without a hydration mismatch, and `title` keeps the
- * exact UTC instant for anyone who needs it.
+ * reader's own zone, exactly like `LocalDateTime` and `SessionDateBadge` already
+ * do. `useSyncExternalStore` is what makes that server/client split legal
+ * without a hydration mismatch.
+ *
+ * The split is the product reference's: a bold `6:00 PM` with a small `GMT+2`
+ * on the first line, then `Saturday, May 3` underneath. Keeping the time and
+ * the zone apart lets both stay readable at the card's 12px line height.
  */
 
 const subscribe = () => () => {};
 
-function text(value: string, utc: boolean): string {
+type MeetupDateTimeParts = {
+  time: string;
+  zone: string | null;
+  day: string;
+};
+
+function partsOf(value: string, utc: boolean): MeetupDateTimeParts | null {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date to be confirmed";
+  if (Number.isNaN(date.getTime())) return null;
 
-  const zone = utc ? "UTC" : undefined;
+  const timeZone = utc ? "UTC" : undefined;
+  const zoneOptions = timeZone ? { timeZone } : null;
 
-  const day = new Intl.DateTimeFormat(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    ...(zone ? { timeZone: zone } : null),
-  }).format(date);
-
-  const time = new Intl.DateTimeFormat(undefined, {
-    hour: "2-digit",
+  const time = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
     minute: "2-digit",
-    ...(zone ? { timeZone: zone } : null),
+    ...zoneOptions,
   }).format(date);
 
-  const zoneName = new Intl.DateTimeFormat(undefined, {
-    timeZoneName: "short",
-    ...(zone ? { timeZone: zone } : null),
-  })
-    .formatToParts(date)
-    .find((part) => part.type === "timeZoneName")?.value;
+  const day = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    ...zoneOptions,
+  }).format(date);
 
-  return zoneName ? `${day} · ${time} ${zoneName}` : `${day} · ${time}`;
+  const zone =
+    new Intl.DateTimeFormat("en-US", {
+      timeZoneName: "short",
+      ...zoneOptions,
+    })
+      .formatToParts(date)
+      .find((part) => part.type === "timeZoneName")?.value ?? null;
+
+  return { time, zone, day };
 }
 
 export function MeetupDateTime({ value, className }: { value: string; className?: string }) {
-  const label = useSyncExternalStore(
+  // `false` on the server and during hydration, then `true` in the browser.
+  // That lets `useMemo` return a plain object without a store snapshot that has
+  // to keep referential identity between calls.
+  const hydrated = useSyncExternalStore(
     subscribe,
-    () => text(value, false),
-    () => text(value, true),
+    () => true,
+    () => false,
   );
 
+  const parts = useMemo(() => partsOf(value, !hydrated), [value, hydrated]);
+
+  if (!parts) {
+    return (
+      <p className={cn("truncate text-[12px] leading-tight text-slate-500", className)}>
+        Date to be confirmed
+      </p>
+    );
+  }
+
   return (
-    <time dateTime={value} title={text(value, true)} className={cn(className)}>
-      {label}
-    </time>
+    <div className={cn("min-w-0", className)}>
+      <p className="truncate text-[12px] leading-tight text-slate-500">
+        <span className="font-semibold text-slate-900">{parts.time}</span>
+        {parts.zone ? (
+          <span className="text-[10px] font-medium text-slate-400"> {parts.zone}</span>
+        ) : null}
+      </p>
+      <p className="truncate text-[12px] leading-tight text-slate-500">{parts.day}</p>
+    </div>
   );
 }

@@ -100,29 +100,71 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
 /**
- * The card's "time remaining" badge.
+ * The card's "time remaining" line.
  *
- * Deliberately never negative: a meetup that has started (or whose timestamp is
- * unparseable) returns null, and the card simply omits the badge. The coarseness
- * matches `formatRelativeTime()` — minutes under an hour, hours under a day,
- * then days — because a countdown that claims seconds is noise on a planning
- * card. "Tomorrow" is used for the 24–48 hour band, which reads better than
- * "Starts in 1 days".
+ * This follows the product reference exactly: inside the last day the card says
+ * how much time is left, at minute granularity (`45m left`, `2h left`,
+ * `2h 30m left`); within the next calendar day it says `Today` / `Tomorrow`; and
+ * further out it draws nothing at all, because the date line already says when
+ * the meetup is. It never invents a negative or multi-day countdown.
  *
  * Pure so the server can render the same initial label the browser then keeps
  * ticking, and so the boundary behaviour is unit-tested.
  */
 export function meetupCountdownLabel(startsAt: string, now: Date = new Date()): string | null {
-  const start = new Date(startsAt).getTime();
-  if (Number.isNaN(start)) return null;
+  const start = new Date(startsAt);
+  if (Number.isNaN(start.getTime())) return null;
 
-  const remaining = start - now.getTime();
+  const remaining = start.getTime() - now.getTime();
   if (remaining <= 0) return null;
-  if (remaining < MINUTE_MS) return "Starts now";
-  if (remaining < HOUR_MS) return `Starts in ${Math.ceil(remaining / MINUTE_MS)} min`;
-  if (remaining < DAY_MS) return `Starts in ${Math.ceil(remaining / HOUR_MS)} h`;
-  if (remaining < 2 * DAY_MS) return "Tomorrow";
-  return `Starts in ${Math.ceil(remaining / DAY_MS)} days`;
+
+  if (remaining < HOUR_MS) {
+    return `${Math.max(1, Math.ceil(remaining / MINUTE_MS))}m left`;
+  }
+
+  if (remaining < DAY_MS) {
+    const totalMinutes = Math.floor(remaining / MINUTE_MS);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return minutes > 0 ? `${hours}h ${minutes}m left` : `${hours}h left`;
+  }
+
+  // Calendar-day comparison, not a 24-hour bucket: "Tomorrow" is a day on the
+  // reader's calendar. Anything later has no countdown line in the reference.
+  const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+  const nowDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const days = Math.round((startDay - nowDay) / DAY_MS);
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return null;
+}
+
+/**
+ * The attendance line in a meetup card's footer.
+ *
+ * Confirmed seats are the only number that can be compared with capacity, so a
+ * card with attendees says `4 of 12 going`; a card with no attendees but real
+ * interest says `3 interested`; and a card with neither says `Be the first`.
+ * `capacity` is never guessed: when the row has no positive capacity the label
+ * drops the comparison instead of inventing a maximum.
+ */
+export function meetupAttendanceLabel(input: {
+  joinedCount: number;
+  capacity: number;
+  interestedCount: number | null;
+}): string {
+  const joined = Math.max(0, Math.floor(input.joinedCount));
+  const capacity = Math.max(0, Math.floor(input.capacity));
+
+  if (joined > 0) {
+    return capacity > 0 ? `${joined} of ${capacity} going` : `${joined} going`;
+  }
+
+  if (input.interestedCount !== null && input.interestedCount > 0) {
+    return `${input.interestedCount} interested`;
+  }
+
+  return "Be the first";
 }
 
 /**

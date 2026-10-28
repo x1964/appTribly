@@ -839,19 +839,42 @@ picks one stable key in the in-person form (`coffee`, `run`, `padel`,
 `board-games`); `cowork_sessions_cover_key_valid` rejects anything else, and
 `MEETUP_COVERS` in `src/lib/constants.ts` is the mirror. With no choice,
 `resolveMeetupCover()` suggests the closest illustration for the activity
-(coffee/food, run/outdoors/wellness, padel, board games). Activities with no
-honest match draw a branded gradient and the activity glyph, which is a finished
-no-image state rather than a broken asset.
+(coffee/food, run/outdoors/wellness, padel, board games). The picture is drawn at
+44px inside the card's 56px activity tile (`bg-meetup-tile`), and a joined meetup
+tints that same tile green. Activities with no honest match draw the activity
+glyph instead of a picture, which is a finished no-image state rather than a
+broken asset.
 
 **Time.** `starts_at` remains a UTC instant; the product stores no per-event time
-zone, so the card shows the **reader's** local weekday, date and time plus the
-reader's short zone name, with the exact UTC instant in `title`. The server
-snapshot is UTC and the browser swaps in its zone through `useSyncExternalStore`,
-the same pattern as `LocalDateTime`. `meetupCountdownLabel()` is pure and returns
-`null` once the start has passed or the timestamp is unparseable, so there is
-never a negative countdown; the client component starts from the server's label
-and refreshes it every 30 seconds. `MeetupDateTime` says "Date to be confirmed"
-for an invalid value rather than inventing one.
+zone, so the card shows the **reader's** local start time, the reader's short zone
+name and the local day, split onto the reference card's two lines (`6:00 PM` with
+a small `GMT+2`, then `Saturday, May 3`). The server snapshot is UTC and the
+browser swaps in its zone through `useSyncExternalStore`, the same pattern as
+`LocalDateTime`. `meetupCountdownLabel()` is pure and follows the reference:
+minutes/hours left inside the last day, `Today` / `Tomorrow` for the next
+calendar day, and no line at all further out; it returns `null` once the start has
+passed or the timestamp is unparseable, so there is never a negative countdown.
+The client component starts from the server's label and refreshes it every 30
+seconds. `MeetupDateTime` says "Date to be confirmed" for an invalid value rather
+than inventing one.
+
+**Card geometry.** One `MeetupCard` is the only meetup surface: the feed rail,
+the IRL city list, `/events`, the dashboard previews, the tribe event and
+experience lists and the activity screens all render it (`SessionCard` and
+`MeetupList` are thin wrappers so no second card implementation exists).
+`rounded-2xl`, white surface, a 1px hairline (`border-slate-100`) or a 2px
+`brand-500` outline when the viewer has joined, a 10px header padding with the
+56px tile (the host's 44px illustration or the activity glyph), a truncated
+14px bold title, a community badge when the row belongs to a tribe, the
+reference's countdown/time/zone/day ordering, the public place (or `Online` with
+a video mark for an online session), an optional host line, and an inset footer
+(`mx-2.5`) holding `N of M going` / `N interested` / `Be the first`, the 28px
+share ghost and one 11px RSVP pill (32px on phones). The feed rail's items are
+`w-[78vw] max-w-[300px] sm:w-[272px]` with a 12px gap; `/events` and the tribe
+lists use the same card in a `sm:grid-cols-2` grid, and the cards stretch to one
+height so the footer sits on the baseline. IRL queue cards (a place in line, not
+a scheduled meetup) deliberately keep their own surface: they print no start
+instant, seat count or venue because the data has none.
 
 **Section mechanics.** `getUpcomingMeetups(6)` returns `{items, total, failed}`
 with `count: "exact"`; the header badge is the total, not the number of cards.
@@ -860,11 +883,11 @@ with `count: "exact"`; the header badge is the total, not the number of cards.
 **Show meetups** restore control. A failed read is an error with the See all link
 still available; an empty successful read is a distinct empty state that offers
 hosting the first meetup. Cancelled, online and past rows never enter the section;
-sessions have no privacy flag, so there is no private row to leak. The in-person
-directory on `/events` draws the same `MeetupCard` in a responsive grid; online
-rows keep `SessionCard`. Every participation action revalidates `/feed` as well as
-`/events`, the detail page and `/irl`, so a join or an interest cannot leave the
-feed's copy stale.
+sessions have no privacy flag, so there is no private row to leak. `/events` renders the same card for every format, with the status expressed by
+the RSVP control (`Hosting`, `Full`, `Cancelled`, `Ended`) exactly as on the
+feed; an online row swaps the pin for a video mark and the place for `Online`.
+Every participation action revalidates `/feed` as well as `/events`, the detail
+page and `/irl`, so a join or an interest cannot leave the feed's copy stale.
 
 > **Migration state.** `0029_meetup_interest.sql` and
 > `0030_irl_activity_categories.sql` are authored and pass `npm run db:validate`,

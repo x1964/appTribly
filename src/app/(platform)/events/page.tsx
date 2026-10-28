@@ -150,7 +150,7 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
               {narrowed ? " matching your filters" : ""}.
             </p>
 
-            <ul className="grid gap-4">
+            <ul className="grid gap-3 sm:grid-cols-2">
               {result.items.map((session) => (
                 <li key={session.id}>
                   <SessionCard session={session} />

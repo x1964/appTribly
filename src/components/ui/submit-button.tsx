@@ -22,6 +22,7 @@ export function SubmitButton({
   name,
   value,
   ariaPressed,
+  ariaLabel,
 }: {
   children: React.ReactNode;
   pendingLabel?: string;
@@ -35,6 +36,8 @@ export function SubmitButton({
   value?: string;
   /** For a submit control that toggles a state, such as Interested. */
   ariaPressed?: boolean;
+  /** For an icon-only submit control whose glyph has no text of its own. */
+  ariaLabel?: string;
 }) {
   const { pending } = useFormStatus();
 
@@ -49,6 +52,7 @@ export function SubmitButton({
       name={name}
       value={value}
       aria-pressed={ariaPressed}
+      aria-label={ariaLabel}
     >
       {pending ? (
         <>

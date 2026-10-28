@@ -3,6 +3,7 @@ import { MEETUP_CATEGORY_COVERS, MEETUP_COVERS } from "@/lib/constants";
 import { resolveMeetupCover } from "@/features/sessions/covers";
 import {
   canExpressInterest,
+  meetupAttendanceLabel,
   meetupCountdownLabel,
   meetupSectionCount,
 } from "@/features/sessions/rules";
@@ -14,25 +15,75 @@ import {
  * `set_session_interest()` / `join_cowork_session()`.
  */
 
+// The countdown's calendar-day assertions use local construction so they do not
+// depend on the machine's time zone; `canExpressInterest` below keeps the UTC
+// fixture it was written against.
 const NOW = new Date("2026-05-01T10:00:00.000Z");
+const LOCAL_NOW = new Date(2026, 4, 1, 10, 0, 0);
+
+function startsAt(hours: number, minutes = 0, seconds = 0, dayOffset = 0): string {
+  return new Date(2026, 4, 1 + dayOffset, hours, minutes, seconds).toISOString();
+}
 
 describe("meetupCountdownLabel", () => {
   it("never draws a negative countdown", () => {
-    expect(meetupCountdownLabel("2026-05-01T09:59:59.000Z", NOW)).toBeNull();
-    expect(meetupCountdownLabel("2026-05-01T10:00:00.000Z", NOW)).toBeNull();
-    expect(meetupCountdownLabel("2026-05-01T12:00:00.000Z", new Date("2026-05-02T10:00:00.000Z"))).toBeNull();
+    expect(meetupCountdownLabel(startsAt(9, 59, 59), LOCAL_NOW)).toBeNull();
+    expect(meetupCountdownLabel(startsAt(10), LOCAL_NOW)).toBeNull();
+    expect(meetupCountdownLabel(startsAt(12), new Date(2026, 4, 2, 10, 0, 0))).toBeNull();
   });
 
   it("handles an invalid date without inventing a time", () => {
-    expect(meetupCountdownLabel("not-a-date", NOW)).toBeNull();
+    expect(meetupCountdownLabel("not-a-date", LOCAL_NOW)).toBeNull();
   });
 
-  it("uses minutes, hours, tomorrow and days at the right boundaries", () => {
-    expect(meetupCountdownLabel("2026-05-01T10:00:30.000Z", NOW)).toBe("Starts now");
-    expect(meetupCountdownLabel("2026-05-01T10:01:30.000Z", NOW)).toBe("Starts in 2 min");
-    expect(meetupCountdownLabel("2026-05-01T12:00:00.000Z", NOW)).toBe("Starts in 2 h");
-    expect(meetupCountdownLabel("2026-05-02T11:00:00.000Z", NOW)).toBe("Tomorrow");
-    expect(meetupCountdownLabel("2026-05-04T10:00:00.000Z", NOW)).toBe("Starts in 3 days");
+  it("counts minutes and hours inside the last day, like the reference card", () => {
+    expect(meetupCountdownLabel(startsAt(10, 0, 30), LOCAL_NOW)).toBe("1m left");
+    expect(meetupCountdownLabel(startsAt(10, 1, 30), LOCAL_NOW)).toBe("2m left");
+    expect(meetupCountdownLabel(startsAt(11), LOCAL_NOW)).toBe("1h left");
+    expect(meetupCountdownLabel(startsAt(12, 30), LOCAL_NOW)).toBe("2h 30m left");
+    expect(meetupCountdownLabel(startsAt(23, 59), LOCAL_NOW)).toBe("13h 59m left");
+  });
+
+  it("uses Tomorrow for the next calendar day", () => {
+    expect(meetupCountdownLabel(startsAt(10, 0, 0, 1), LOCAL_NOW)).toBe("Tomorrow");
+    expect(meetupCountdownLabel(startsAt(12, 0, 0, 1), LOCAL_NOW)).toBe("Tomorrow");
+  });
+
+  it("draws no line further out, because the date already says when it is", () => {
+    expect(meetupCountdownLabel(startsAt(9, 0, 0, 2), LOCAL_NOW)).toBeNull();
+    expect(meetupCountdownLabel(startsAt(10, 0, 0, 3), LOCAL_NOW)).toBeNull();
+  });
+});
+
+describe("meetupAttendanceLabel", () => {
+  it("invites the first attendee when nobody has joined or shown interest", () => {
+    expect(
+      meetupAttendanceLabel({ joinedCount: 0, capacity: 12, interestedCount: 0 }),
+    ).toBe("Be the first");
+    expect(
+      meetupAttendanceLabel({ joinedCount: 0, capacity: 12, interestedCount: null }),
+    ).toBe("Be the first");
+  });
+
+  it("shows real interest when nobody has a seat yet", () => {
+    expect(
+      meetupAttendanceLabel({ joinedCount: 0, capacity: 12, interestedCount: 3 }),
+    ).toBe("3 interested");
+  });
+
+  it("compares confirmed seats with real capacity", () => {
+    expect(
+      meetupAttendanceLabel({ joinedCount: 4, capacity: 12, interestedCount: 9 }),
+    ).toBe("4 of 12 going");
+    expect(
+      meetupAttendanceLabel({ joinedCount: 12, capacity: 12, interestedCount: 0 }),
+    ).toBe("12 of 12 going");
+  });
+
+  it("never invents a maximum when capacity is not positive", () => {
+    expect(
+      meetupAttendanceLabel({ joinedCount: 4, capacity: 0, interestedCount: 9 }),
+    ).toBe("4 going");
   });
 });
 
