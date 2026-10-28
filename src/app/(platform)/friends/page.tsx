@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowLeft, Blend, UserRoundPlus } from "lucide-react";
+import { ArrowLeft, UserRoundPlus } from "lucide-react";
+import { CircleInCircle } from "@/components/ui/circle-in-circle";
 import { requireViewer } from "@/features/auth/queries";
 import {
   getCircleFriendChoices,
@@ -127,7 +128,7 @@ function ConnectionsListHeader() {
         Back to Connections
       </Link>
       <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
-        <Blend aria-hidden="true" className="size-6 text-brand-700" />
+        <CircleInCircle aria-hidden="true" className="size-6 text-brand-700" />
         Connections
       </h1>
       <p className="max-w-2xl text-slate-600">

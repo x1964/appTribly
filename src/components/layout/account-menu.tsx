@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Blend,
   MessageCircle,
   MessageSquarePlus,
   ShieldCheck,
@@ -12,6 +11,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
+import { CircleInCircle } from "@/components/ui/circle-in-circle";
 import { signOutAction } from "@/features/auth/actions";
 import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import { Avatar } from "@/components/ui/avatar";
@@ -180,7 +180,12 @@ export function AccountMenu({
         label="Your profile"
         onSelect={close}
       />
-      <MenuLink href={CONNECTIONS_HREF} icon={Blend} label="Connections" onSelect={close} />
+      <MenuLink
+        href={CONNECTIONS_HREF}
+        icon={CircleInCircle}
+        label="Connections"
+        onSelect={close}
+      />
       <MenuLink href="/account/edit" icon={UserCog} label="Edit profile" onSelect={close} />
       <MenuLink
         href="/settings/safety"

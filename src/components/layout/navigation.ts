@@ -1,5 +1,4 @@
 import {
-  Blend,
   CalendarDays,
   Compass,
   House,
@@ -10,6 +9,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { CircleInCircle } from "@/components/ui/circle-in-circle";
 import { MESSAGES_HREF } from "@/features/chat/rules";
 import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import { RESERVED_USERNAMES } from "@/lib/constants";
@@ -224,10 +224,10 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       label: "Connections",
       href: CONNECTIONS_HREF,
       // One icon for one destination: the account menu row and the Connections
-      // page header use the same two overlapping circles, so the rail and the
+      // page header use the same two concentric circles, so the rail and the
       // phone's bar show the same mark rather than a share arrow that read as
       // "send".
-      icon: Blend,
+      icon: CircleInCircle,
       group: "personal",
       match: "prefix",
     });

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import {
   Ban,
-  Blend,
   Building2,
   MessageCircle,
   Pencil,
@@ -35,6 +34,7 @@ import { getCommunitiesForMember } from "@/features/tribes/queries";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
+import { CircleInCircle } from "@/components/ui/circle-in-circle";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/feedback";
 import { getRequestOrigin } from "@/lib/request-origin";
@@ -169,7 +169,7 @@ export async function MemberProfileScreen({
     stats.push({
       label: "Connections",
       value: result.friendshipState.friendCount,
-      icon: <Blend className="size-4" />,
+      icon: <CircleInCircle className="size-4" />,
     });
   }
 
