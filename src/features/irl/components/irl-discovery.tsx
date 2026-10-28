@@ -104,7 +104,7 @@ export function IrlDiscovery({
             key={row.value}
             className="w-[86%] min-w-[15.5rem] max-w-[18rem] shrink-0 snap-start sm:w-[18rem] sm:max-w-none"
           >
-            <article className="flex h-full flex-col rounded-2xl border-2 border-brand-200 bg-white p-3.5 shadow-xs">
+            <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
               <div className="flex gap-3">
                 <ActivityVisual value={row.value} size="md" />
 

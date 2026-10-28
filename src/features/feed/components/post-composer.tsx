@@ -126,8 +126,8 @@ export function PostComposer({
       ref={rootRef}
       id="composer"
       className={cn(
-        "scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-none transition-[padding] duration-200",
-        expanded ? "p-4" : "p-2.5",
+        "scroll-mt-24 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-[padding] duration-200",
+        expanded ? "p-4" : "p-3",
       )}
     >
       {!expanded ? (
@@ -166,7 +166,7 @@ export function PostComposer({
           <button
             type="button"
             onClick={() => open()}
-            className="min-w-0 flex-1 cursor-text truncate rounded-full bg-slate-100 px-4 py-1 text-left text-[15px] text-slate-500 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+            className="min-w-0 flex-1 cursor-text truncate rounded-full border border-slate-200/80 bg-slate-50 px-4 py-2 text-left text-[15px] text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
           >
             {draftText.length > 0 ? (
               <>
