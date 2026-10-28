@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowLeft, Leaf as LeafIcon } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { isLeafAiConfigured } from "@/features/leaf/ai";
 import { LeafChat } from "@/features/leaf/components/leaf-chat";
@@ -73,7 +73,7 @@ async function LeafScreen({ searchParams }: { searchParams: SearchParams }) {
           /
         </span>
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          <LeafIcon aria-hidden="true" className="size-4 text-brand-700" />
+          <Sparkles aria-hidden="true" className="size-4 text-brand-700" />
           Leaf
         </span>
       </div>

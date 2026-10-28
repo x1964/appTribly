@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Handshake,
+  Blend,
   MessageCircle,
   MessageSquarePlus,
   ShieldCheck,
@@ -180,7 +180,7 @@ export function AccountMenu({
         label="Your profile"
         onSelect={close}
       />
-      <MenuLink href={CONNECTIONS_HREF} icon={Handshake} label="Connections" onSelect={close} />
+      <MenuLink href={CONNECTIONS_HREF} icon={Blend} label="Connections" onSelect={close} />
       <MenuLink href="/account/edit" icon={UserCog} label="Edit profile" onSelect={close} />
       <MenuLink
         href="/settings/safety"

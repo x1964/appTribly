@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import {
   Ban,
+  Blend,
   Building2,
-  Handshake,
   MessageCircle,
   Pencil,
   Search,
@@ -169,7 +169,7 @@ export async function MemberProfileScreen({
     stats.push({
       label: "Connections",
       value: result.friendshipState.friendCount,
-      icon: <Handshake className="size-4" />,
+      icon: <Blend className="size-4" />,
     });
   }
 

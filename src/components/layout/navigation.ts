@@ -1,11 +1,11 @@
 import {
+  Blend,
   CalendarDays,
   Compass,
-  Handshake,
   House,
-  Leaf,
   MapPin,
   MessageCircle,
+  Sparkles,
   UserRound,
   Users,
   type LucideIcon,
@@ -210,7 +210,9 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       id: "leaf",
       label: "Leaf",
       href: "/leaf",
-      icon: Leaf,
+      // The assistant is not a plant: use the AI sparkle rather than a botanical
+      // leaf that read as a category or a setting.
+      icon: Sparkles,
       group: "core",
       match: "prefix",
     },
@@ -222,9 +224,10 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       label: "Connections",
       href: CONNECTIONS_HREF,
       // One icon for one destination: the account menu row and the Connections
-      // page header already use the handshake, so the rail and the phone's bar
-      // show the same mark rather than a share arrow that read as "send".
-      icon: Handshake,
+      // page header use the same two overlapping circles, so the rail and the
+      // phone's bar show the same mark rather than a share arrow that read as
+      // "send".
+      icon: Blend,
       group: "personal",
       match: "prefix",
     });

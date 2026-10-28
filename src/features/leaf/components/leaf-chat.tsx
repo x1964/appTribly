@@ -7,9 +7,9 @@ import {
   Bot,
   BotOff,
   Clock,
-  Leaf as LeafIcon,
   MessageSquarePlus,
   Plus,
+  Sparkles,
 } from "lucide-react";
 import { askLeafAction } from "@/features/leaf/actions";
 import { LeafCardList } from "@/features/leaf/components/leaf-cards";
@@ -229,7 +229,7 @@ export function LeafChat({
       <section className="flex h-[calc(100dvh-var(--shell-topbar-height)-var(--shell-bottom-nav-height)-var(--shell-safe-bottom)-5.5rem)] min-h-[28rem] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:h-[calc(100dvh-var(--shell-topbar-height)-5.5rem)]">
         <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
-            <LeafIcon aria-hidden="true" className="size-5" />
+            <Sparkles aria-hidden="true" className="size-5" />
           </span>
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-slate-900">Leaf</h2>
@@ -298,7 +298,7 @@ export function LeafChat({
                 <li aria-label="Leaf is reading Tribly">
                   <div className="flex items-start gap-2.5">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-800">
-                      <LeafIcon aria-hidden="true" className="size-4" />
+                      <Sparkles aria-hidden="true" className="size-4" />
                     </span>
                     <span className="flex items-center gap-2 rounded-2xl rounded-tl-sm bg-slate-50 px-3.5 py-3 text-sm text-slate-500 ring-1 ring-slate-200">
                       <TriblySpinner size="sm" />
@@ -354,7 +354,7 @@ function LeafMessage({ message }: { message: LeafChatMessage }) {
   return (
     <div className="flex items-start gap-2.5">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-800">
-        <LeafIcon aria-hidden="true" className="size-4" />
+        <Sparkles aria-hidden="true" className="size-4" />
       </span>
       <div className="min-w-0 max-w-[92%]">
         <div className="rounded-2xl rounded-tl-sm bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
@@ -383,7 +383,7 @@ function LeafWelcome({
   return (
     <div className="flex flex-col items-center gap-5 py-8 text-center sm:py-12">
       <span className="flex size-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
-        <LeafIcon aria-hidden="true" className="size-8" />
+        <Sparkles aria-hidden="true" className="size-8" />
       </span>
 
       <div className="max-w-xl">
