@@ -43,15 +43,15 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath("/tribes/rust")).toBe("/tribes/rust");
   });
 
-  it("falls back to discovery", () => {
-    expect(safeRedirectPath("//evil.example")).toBe("/discover");
-    expect(safeRedirectPath(undefined)).toBe("/discover");
+  it("falls back to the feed", () => {
+    expect(safeRedirectPath("//evil.example")).toBe("/feed");
+    expect(safeRedirectPath(undefined)).toBe("/feed");
   });
 
   it("uses a caller-supplied fallback and the first array value", () => {
     expect(safeRedirectPath(undefined, "/login")).toBe("/login");
     expect(safeRedirectPath(["/settings/profile", "/ignored"])).toBe("/settings/profile");
-    expect(safeRedirectPath(["//evil.example", "/ok"])).toBe("/discover");
+    expect(safeRedirectPath(["//evil.example", "/ok"])).toBe("/feed");
   });
 });
 

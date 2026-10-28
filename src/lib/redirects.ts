@@ -8,9 +8,10 @@
 
 /**
  * The product's home: where a member lands after authentication when they did
- * not ask for a specific page.
+ * not ask for a specific page. The feed is the first screen a member sees, so a
+ * finished session opens on posts rather than on the member directory.
  */
-const DEFAULT_DESTINATION = "/discover";
+const DEFAULT_DESTINATION = "/feed";
 
 export function isSafeInternalPath(value: string | null | undefined): value is string {
   if (!value) return false;
