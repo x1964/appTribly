@@ -3,9 +3,8 @@ import { Logo } from "@/components/layout/logo";
 
 const NAV_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#matching", label: "Matching" },
   { href: "/#features", label: "Features" },
-  { href: "/#scope", label: "What's included" },
+  { href: "/#matching", label: "Why Tribly" },
 ];
 
 /**
@@ -24,7 +23,7 @@ export function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
             >
               {link.label}
             </Link>
@@ -34,13 +33,13 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <Link
             href="/login"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
           >
             Sign in
           </Link>
           <Link
             href="/sign-up"
-            className="inline-flex h-10 items-center rounded-lg bg-brand-500 px-4 text-sm font-medium text-brand-950 hover:bg-brand-600"
+            className="inline-flex h-10 items-center rounded-lg bg-brand-500 px-4 text-sm font-semibold text-brand-950 transition-colors hover:bg-brand-600"
           >
             Create account
           </Link>

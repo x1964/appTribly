@@ -123,14 +123,14 @@ describe("authDestination", () => {
     expect(authDestination(undefined, fresh)).toBe("/onboarding");
   });
 
-  it("sends an established member straight to the feed", () => {
-    expect(authDestination(null, established)).toBe("/feed");
+  it("sends an established member straight to discovery", () => {
+    expect(authDestination(null, established)).toBe("/discover");
   });
 
   it("does not drag anyone through onboarding on a failed profile read", () => {
     // A missing row is a failed read, not evidence of a new account.
-    expect(authDestination(null, null)).toBe("/feed");
-    expect(authDestination(null, undefined)).toBe("/feed");
+    expect(authDestination(null, null)).toBe("/discover");
+    expect(authDestination(null, undefined)).toBe("/discover");
   });
 
   it("refuses an off-site destination rather than following it", () => {
@@ -143,9 +143,9 @@ describe("authDestination", () => {
       "",
     ]) {
       // Refused, and then decided from the profile: a fresh account goes to
-      // onboarding, an established one to the feed.
+      // onboarding, an established one to discovery.
       expect(authDestination(hostile, fresh)).toBe("/onboarding");
-      expect(authDestination(hostile, established)).toBe("/feed");
+      expect(authDestination(hostile, established)).toBe("/discover");
     }
   });
 

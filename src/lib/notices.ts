@@ -51,7 +51,7 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   "tribe-request-withdrawn": { tone: "info", message: "Your join request was withdrawn." },
   "tribe-invited": {
     tone: "success",
-    message: "Invitation sent. They will see it on their dashboard.",
+    message: "Invitation sent.",
   },
   "tribe-invitation-accepted": {
     tone: "success",

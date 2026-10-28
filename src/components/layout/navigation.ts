@@ -338,7 +338,6 @@ export function activeNavItemId(
 const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean }> = [
   { path: "/feed", title: "Home", exact: true },
   { path: "/feed", title: "Post" },
-  { path: "/dashboard", title: "Dashboard" },
   { path: "/discover", title: "Discovery" },
   { path: "/leaf", title: "Leaf", exact: true },
   { path: "/messages", title: "Messages", exact: true },

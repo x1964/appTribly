@@ -21,7 +21,6 @@ export default function robots(): MetadataRoute.Robots {
         "/account/",
         "/admin/",
         "/auth/",
-        "/dashboard/",
         "/discover/",
         "/events/",
         "/feedback/",

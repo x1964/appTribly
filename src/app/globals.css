@@ -41,10 +41,10 @@
   --color-meetup-tile: #fff7e8;
 
   --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-ink: #0f172a;
-  --color-ink-muted: #475569;
-  --color-line: #e2e8f0;
+  --color-surface-muted: #f5f7f3;
+  --color-ink: #0b1420;
+  --color-ink-muted: #526272;
+  --color-line: #dce5df;
 
   /*
    * The application chrome — the top navbar — is the one large surface that
@@ -54,8 +54,8 @@
    * dark ink is about 6.7:1, so a bright bar stays readable instead of flattening
    * contrast. The bar has no edge line of its own: it ends in a shadow.
    */
-  --color-chrome: var(--color-brand-500);
-  --color-chrome-ink: var(--color-brand-950);
+  --color-chrome: #0b1420;
+  --color-chrome-ink: #d9ffe8;
 
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;

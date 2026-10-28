@@ -779,7 +779,7 @@ export async function inviteTribeMemberAction(
 
   const slug = await tribeSlugFor(tribeId.data);
   revalidateTribe(slug ?? undefined);
-  return successState("Invitation sent. They will see it on their dashboard.");
+  return successState("Invitation sent.");
 }
 
 /** Cancels an invitation that has not been answered (owner or moderator). */

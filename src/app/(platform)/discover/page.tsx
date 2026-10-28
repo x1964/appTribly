@@ -36,7 +36,17 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <h1 className="sr-only">Discover members</h1>
+      <header className="max-w-2xl">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-700">
+          Discovery
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+          Find your people
+        </h1>
+        <p className="mt-2 text-slate-600">
+          Start with something you genuinely have in common.
+        </p>
+      </header>
 
       <DiscoverySearch q={filters.q} />
 

@@ -85,9 +85,8 @@ async function OnboardingScreen() {
               What do you love?
             </h1>
             <p className="mt-1 max-w-2xl text-slate-600">
-              Pick the things you enjoy — photography, books, music, cooking, hiking, gaming, travel,
-              or anything else. Tribly uses them to suggest people and communities you will
-              actually have something in common with. There is no profession to choose here.
+              Pick a few interests. We use them to show you people you genuinely have something in
+              common with.
             </p>
           </header>
 
@@ -97,16 +96,15 @@ async function OnboardingScreen() {
         <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
           <Card>
             <CardHeader>
-              <CardTitle>Why interests first?</CardTitle>
+              <CardTitle>Start with common ground</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm text-slate-600">
               <p>
-                People connect more naturally when they have something in common. Your interests
-                decide who Discover puts in front of you and which communities it suggests.
+                Your interests shape the people and communities you see first.
               </p>
               <p>You can change them any time — nothing here is permanent.</p>
               <div className="pt-1">
-                <ButtonLink href="/feed" variant="outline" size="sm">
+                <ButtonLink href="/discover" variant="outline" size="sm">
                   Skip for now
                 </ButtonLink>
               </div>
@@ -129,8 +127,7 @@ async function OnboardingScreen() {
             Finish your profile
           </h1>
           <p className="mt-1 max-w-2xl text-slate-600">
-            A name, a short bio and the interests you already picked are enough to be found.
-            Everything else is optional, and you choose what is listed publicly.
+            Add a name and a short bio so the right people know who they are meeting.
           </p>
         </header>
 
@@ -211,14 +208,8 @@ async function OnboardingScreen() {
               </Link>{" "}
               are where people enjoy an interest together — join one or start your own.
             </p>
-            <p>
-              <Link href="/feed" className="font-medium text-brand-800 underline">
-                The feed
-              </Link>{" "}
-              shows what people in your interests and communities are sharing.
-            </p>
             <div className="pt-1">
-              <ButtonLink href="/feed" variant="outline" size="sm">
+              <ButtonLink href="/discover" variant="outline" size="sm">
                 Skip for now
               </ButtonLink>
             </div>

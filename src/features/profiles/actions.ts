@@ -155,7 +155,7 @@ export async function saveProfileAction(
   if (isOnboarding) {
     // Deliberately outside any try/catch: redirect() throws a control-flow
     // signal that Next.js has to see.
-    redirect("/feed?notice=onboarding-complete");
+    redirect("/discover");
   }
 
   return successState("Your profile is saved.");

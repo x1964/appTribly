@@ -8,10 +8,9 @@
 
 /**
  * The product's home: where a member lands after authentication when they did
- * not ask for a specific page. The dashboard is still a real page, but it is no
- * longer the default destination.
+ * not ask for a specific page.
  */
-const DEFAULT_DESTINATION = "/feed";
+const DEFAULT_DESTINATION = "/discover";
 
 export function isSafeInternalPath(value: string | null | undefined): value is string {
   if (!value) return false;

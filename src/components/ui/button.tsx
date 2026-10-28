@@ -15,18 +15,18 @@ const BASE =
   "inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-brand-500 text-brand-950 hover:bg-brand-600 active:bg-brand-600",
-  secondary: "bg-slate-900 text-white hover:bg-slate-800",
+  primary: "bg-brand-400 text-brand-950 shadow-sm hover:bg-brand-300 active:bg-brand-500",
+  secondary: "bg-slate-950 text-white shadow-sm hover:bg-slate-900",
   outline:
-    "border border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50",
-  ghost: "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+    "border border-slate-300 bg-white/80 text-slate-800 hover:border-brand-300 hover:bg-brand-50",
+  ghost: "text-slate-700 hover:bg-slate-100 hover:text-slate-950",
   danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-9 rounded-md px-3 text-sm",
-  md: "h-10 rounded-lg px-4 text-sm",
-  lg: "h-12 rounded-lg px-6 text-base",
+  sm: "h-9 rounded-lg px-3 text-sm",
+  md: "h-10 rounded-xl px-4 text-sm",
+  lg: "h-12 rounded-xl px-6 text-base",
 };
 
 /**

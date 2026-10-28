@@ -27,7 +27,6 @@ const PUBLIC_AUTH_PATHS = new Set([
 const PRODUCT_PREFIXES = [
   "/account",
   "/feed",
-  "/dashboard",
   "/discover",
   "/tribes",
   "/events",

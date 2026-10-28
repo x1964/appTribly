@@ -5,7 +5,7 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "rounded-xl border border-slate-200 bg-white shadow-xs",
+        "rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_32px_-26px_rgba(11,20,32,0.6)]",
         className,
       )}
       {...props}
@@ -20,14 +20,14 @@ export function CardHeader({ className, ...props }: ComponentProps<"div">) {
 export function CardTitle({ className, ...props }: ComponentProps<"h2">) {
   return (
     <h2
-      className={cn("text-base font-semibold tracking-tight text-slate-900", className)}
+      className={cn("text-base font-semibold tracking-tight text-slate-950", className)}
       {...props}
     />
   );
 }
 
 export function CardDescription({ className, ...props }: ComponentProps<"p">) {
-  return <p className={cn("text-sm text-slate-600", className)} {...props} />;
+  return <p className={cn("text-sm leading-6 text-slate-600", className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: ComponentProps<"div">) {
@@ -57,7 +57,7 @@ export function SectionHeading({
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-4", className)}>
       <div className="max-w-2xl">
-        <h2 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-slate-950">{title}</h2>
         {description ? (
           <div className="mt-1 text-sm text-slate-600">{description}</div>
         ) : null}
