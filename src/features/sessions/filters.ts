@@ -15,8 +15,7 @@ import type { CoworkSessionFilters } from "@/types/domain";
  * Session list filter parsing. `when` is the primary control (upcoming, past,
  * hosting, joined); everything else narrows within it.
  *
- * The in-person lens (`format=in_person`) is the IRL surface and uses the same
- * parser: activity kind, area and a rolling date window are real query
+ * Activity kind, area, format and a rolling date window are real query
  * parameters, so a filtered view is a shareable URL that works without
  * JavaScript.
  */
@@ -98,18 +97,6 @@ export function parseSessionFilters(params: RawSearchParams): CoworkSessionFilte
 }
 
 /**
- * The IRL lens is a view of the same list, not a second query language. It fixes
- * the format to in-person; every other control is parsed exactly as it is on the
- * events list, so no visible filter is silently dropped.
- */
-export function parseIrlFilters(params: RawSearchParams): CoworkSessionFilters {
-  return {
-    ...parseSessionFilters(params),
-    format: "in_person",
-  };
-}
-
-/**
  * Whether the member narrowed the list *within* the current view.
  *
  * A view (Past, Hosting, Joined) is a destination, not a filter: an empty Past
@@ -127,26 +114,8 @@ export function hasNarrowingSessionFilters(filters: CoworkSessionFilters): boole
   );
 }
 
-/**
- * The same distinction for IRL. The forced `in_person` format never counts, and
- * neither does the view itself.
- */
-export function hasNarrowingIrlFilters(filters: CoworkSessionFilters): boolean {
-  return Boolean(
-    filters.q ||
-      filters.category ||
-      filters.city ||
-      filters.within !== "any" ||
-      filters.openOnly,
-  );
-}
-
 export function hasActiveSessionFilters(filters: CoworkSessionFilters): boolean {
   return hasNarrowingSessionFilters(filters) || filters.when !== "upcoming";
-}
-
-export function hasActiveIrlFilters(filters: CoworkSessionFilters): boolean {
-  return hasNarrowingIrlFilters(filters) || filters.when !== "upcoming";
 }
 
 /**
@@ -171,7 +140,6 @@ export function sessionWindowBounds(
 function buildSessionQuery(
   filters: CoworkSessionFilters,
   overrides: SessionFilterOverrides,
-  includeFormat: boolean,
 ): string {
   const q = overrides.q === undefined ? filters.q : overrides.q;
   const category = overrides.category === undefined ? filters.category : overrides.category;
@@ -185,7 +153,7 @@ function buildSessionQuery(
 
   const params = new URLSearchParams();
   if (q) params.set("q", q);
-  if (includeFormat && filters.format) params.set("format", filters.format);
+  if (filters.format) params.set("format", filters.format);
   if (category) params.set("category", category);
   if (city) params.set("city", city);
   if (within !== "any") params.set("within", within);
@@ -203,20 +171,5 @@ export function sessionQueryString(
   filters: CoworkSessionFilters,
   overrides: SessionFilterOverrides = {},
 ): string {
-  return buildSessionQuery(filters, overrides, true);
-}
-
-/**
- * Query string for links on the IRL lens.
- *
- * The lens lives at `/events?format=in_person`, so every link built here keeps
- * that parameter: without it a category chip would quietly switch the member to
- * the all-events view. `parseIrlFilters` always supplies the format, so the
- * parameter is never missing.
- */
-export function irlQueryString(
-  filters: CoworkSessionFilters,
-  overrides: SessionFilterOverrides = {},
-): string {
-  return buildSessionQuery(filters, overrides, true);
+  return buildSessionQuery(filters, overrides);
 }

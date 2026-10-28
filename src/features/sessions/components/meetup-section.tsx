@@ -10,10 +10,13 @@ import { Alert } from "@/components/ui/alert";
  *
  * The rows are real `v_cowork_session_listing` meetups that are in person,
  * scheduled and still ahead — the same rows, in the same order, that
- * `/events?format=in_person` shows. The header count is the query's exact total,
- * so "See all" can lead to a longer list without the count being a lie; if the
- * total and the drawn page ever disagree, the header follows the cards it can
- * see rather than printing a smaller number.
+ * `/events?format=in_person` filters to. The header count is the query's exact
+ * total, so the header never prints a number the cards cannot back up; if the
+ * total and the drawn page disagree, the header follows the cards it can see
+ * rather than printing a smaller number.
+ *
+ * The section is a preview, not a directory: "Open IRL" goes to `/irl`, where the
+ * line, the city's meetups and the member's own activity live.
  *
  * A failed read is reported as a failure, not as an empty section: "no meetups"
  * is a real product statement and must not be the silent outcome of an error.

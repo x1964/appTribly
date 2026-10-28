@@ -100,7 +100,7 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
   const hostHref = `/events/new?format=in_person&category=${encodeURIComponent(
     activity,
   )}&city=${encodeURIComponent(city.label)}`;
-  const allMeetupsHref = `/events?format=in_person&category=${encodeURIComponent(
+  const allMeetupsHref = `/events?category=${encodeURIComponent(
     activity,
   )}&city=${encodeURIComponent(city.label)}`;
 

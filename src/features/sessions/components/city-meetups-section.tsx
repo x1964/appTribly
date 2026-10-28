@@ -42,7 +42,7 @@ export function CityMeetupsSection({
         </h2>
 
         <Link
-          href={`/events?format=in_person&city=${encodeURIComponent(cityLabel)}`}
+          href={`/events?city=${encodeURIComponent(cityLabel)}`}
           className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           See all

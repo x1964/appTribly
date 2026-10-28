@@ -121,18 +121,14 @@ export function MeetupSectionShell({
 
         <div className="ml-auto flex items-center gap-1">
           <Link
-            href="/events?format=in_person"
-            aria-label={
-              count !== null && count > 0
-                ? `See all ${count} upcoming ${count === 1 ? "meetup" : "meetups"}`
-                : "See all upcoming meetups"
-            }
+            href="/irl"
+            aria-label="Open IRL — lines and meetups near you"
             className={cn(
               "inline-flex items-center gap-1 rounded-md px-2 text-xs font-semibold text-brand-800 hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
               TOUCH_HEIGHT,
             )}
           >
-            See all
+            Open IRL
             <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
           {collapsible ? (

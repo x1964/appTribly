@@ -54,8 +54,8 @@ async function NewSessionScreen({ searchParams }: { searchParams: SearchParams }
   const suggestedCity =
     requestedCity.length >= SESSION_CITY_LENGTH.min ? requestedCity : (viewer.profile?.city ?? "");
 
-  const backHref = irl ? "/events?format=in_person" : "/events";
-  const backLabel = irl ? "Back to meetups" : "Back to events";
+  const backHref = irl ? "/irl" : "/events";
+  const backLabel = irl ? "Back to IRL" : "Back to events";
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">

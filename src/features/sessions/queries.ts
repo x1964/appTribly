@@ -449,9 +449,9 @@ export type MeetupRead = {
  * that is still `scheduled` and whose start instant is ahead of now. A
  * cancelled, hosted-past or online row never appears. The count returned with
  * `count: "exact"` is the real number of matches, not the number of cards drawn,
- * so the section header can say "See all (12)" without inventing anything.
+ * so the section header can carry the real total without inventing anything.
  *
- * Ordering and the view are identical to the directory, so a card here and the
+ * Ordering and the view are identical to the events list, so a card here and the
  * same row on `/events?format=in_person` cannot disagree.
  */
 export const getUpcomingMeetups = cache(async (limit = 6): Promise<MeetupRead> => {

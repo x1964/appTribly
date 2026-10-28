@@ -77,7 +77,7 @@ async function IrlMyActivityScreen() {
                 Meetups still work: browse what is scheduled or host the first one in your area.
               </p>
               <ButtonLink
-                href="/events?format=in_person"
+                href="/irl"
                 size="sm"
                 className={`${TOUCH_HEIGHT} mt-4`}
               >
@@ -124,7 +124,7 @@ async function IrlMyActivityScreen() {
             </p>
           </div>
           <Link
-            href="/events?format=in_person&when=joined"
+            href="/events?when=joined"
             className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
           >
             See all
@@ -145,7 +145,7 @@ async function IrlMyActivityScreen() {
                 A joined meetup holds a real seat until you leave it.
               </p>
               <ButtonLink
-                href="/events?format=in_person"
+                href="/irl"
                 size="sm"
                 className={`${TOUCH_HEIGHT} mt-4`}
               >
@@ -174,7 +174,7 @@ async function IrlMyActivityScreen() {
             </p>
           </div>
           <Link
-            href="/events?format=in_person&when=hosting"
+            href="/events?when=hosting"
             className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
           >
             See all

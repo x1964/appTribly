@@ -5,7 +5,6 @@ import { SelectField } from "@/components/ui/form";
 import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
 import {
   EMPTY_SESSION_FILTERS,
-  irlQueryString,
   sessionQueryString,
 } from "@/features/sessions/filters";
 import {
@@ -37,34 +36,29 @@ const WHEN_TABS = [
 export function SessionFilterBar({
   filters,
   cities,
-  irl,
 }: {
   filters: CoworkSessionFilters;
   cities: string[];
-  irl: boolean;
 }) {
   const hrefFor = (
     overrides: Parameters<typeof sessionQueryString>[1] = {},
-  ): string => `/events${irl ? irlQueryString(filters, overrides) : sessionQueryString(filters, overrides)}`;
+  ): string => `/events${sessionQueryString(filters, overrides)}`;
 
   const resetFilters = {
     ...EMPTY_SESSION_FILTERS,
-    format: irl ? ("in_person" as const) : null,
     when: filters.when,
     // Resetting the narrowing filters should not throw the reader out of the
     // calendar month or the schedule they were looking at.
     view: filters.view,
     month: filters.month,
   };
-  const resetHref = `/events${
-    irl ? irlQueryString(resetFilters) : sessionQueryString(resetFilters)
-  }`;
+  const resetHref = `/events${sessionQueryString(resetFilters)}`;
   const showUpcomingControls = filters.when === "upcoming";
 
   // The search lives in the page header, so it is not counted here. The panel
   // opens on a real narrowing filter, not merely because a search term exists.
   const panelFilterCount =
-    (!irl && filters.format ? 1 : 0) +
+    (filters.format ? 1 : 0) +
     (filters.category ? 1 : 0) +
     (filters.city ? 1 : 0) +
     (showUpcomingControls && filters.within !== "any" ? 1 : 0) +
@@ -73,7 +67,7 @@ export function SessionFilterBar({
   return (
     <div id="meetups" className="flex scroll-mt-24 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <nav aria-label={irl ? "Meetup views" : "Event views"} className="flex gap-1 overflow-x-auto">
+        <nav aria-label="Event views" className="flex gap-1 overflow-x-auto">
           {WHEN_TABS.map((tab) => {
             const active = filters.when === tab.value;
             return (
@@ -100,15 +94,6 @@ export function SessionFilterBar({
             );
           })}
         </nav>
-
-        {irl ? (
-          <Link
-            href="/events"
-            className="w-fit text-xs font-medium text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline"
-          >
-            Looking for online sessions too? See all events
-          </Link>
-        ) : null}
       </div>
 
       <details
@@ -139,10 +124,6 @@ export function SessionFilterBar({
           {filters.when !== "upcoming" ? (
             <input type="hidden" name="when" value={filters.when} />
           ) : null}
-          {/* The IRL lens fixes the format; the events list keeps its format
-              control below, and a hidden duplicate here would override the
-              member's new choice. */}
-          {irl ? <input type="hidden" name="format" value="in_person" /> : null}
           {filters.category ? (
             <input type="hidden" name="category" value={filters.category} />
           ) : null}
@@ -160,7 +141,7 @@ export function SessionFilterBar({
             </p>
             <div
               role="group"
-              aria-label={irl ? "Filter meetups by activity" : "Filter events by activity"}
+              aria-label="Filter events by activity"
               className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
             >
               <Link
@@ -198,7 +179,7 @@ export function SessionFilterBar({
             </div>
           </div>
 
-          <div className={cn("grid gap-3 sm:grid-cols-2", irl ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label htmlFor="sessions-city" className="text-sm font-medium text-slate-800">
                 Area
@@ -240,19 +221,17 @@ export function SessionFilterBar({
               />
             ) : null}
 
-            {!irl ? (
-              <SelectField
-                id="sessions-format"
-                name="format"
-                label="Format"
-                options={SESSION_FORMATS.map((format) => ({
-                  value: format.value,
-                  label: format.label,
-                }))}
-                defaultValue={filters.format ?? ""}
-                placeholder="Any format"
-              />
-            ) : null}
+            <SelectField
+              id="sessions-format"
+              name="format"
+              label="Format"
+              options={SESSION_FORMATS.map((format) => ({
+                value: format.value,
+                label: format.label,
+              }))}
+              defaultValue={filters.format ?? ""}
+              placeholder="Any format"
+            />
           </div>
 
           {showUpcomingControls ? (
@@ -264,7 +243,7 @@ export function SessionFilterBar({
                 defaultChecked={filters.openOnly}
                 className="size-4 rounded border-slate-300 text-brand-700 focus:ring-brand-500/40"
               />
-              {irl ? "Only meetups with a free seat" : "Only sessions with a free seat"}
+              Only sessions with a free seat
             </label>
           ) : null}
 

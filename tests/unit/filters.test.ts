@@ -11,12 +11,8 @@ import {
   tribeQueryString,
 } from "@/features/tribes/filters";
 import {
-  hasActiveIrlFilters,
   hasActiveSessionFilters,
-  hasNarrowingIrlFilters,
   hasNarrowingSessionFilters,
-  irlQueryString,
-  parseIrlFilters,
   parseSessionFilters,
   sessionQueryString,
   sessionWindowBounds,
@@ -178,6 +174,14 @@ describe("parseSessionFilters", () => {
     );
   });
 
+  it("keeps an in-person format in a shared link as an ordinary filter", () => {
+    const filters = parseSessionFilters({ format: "in_person", category: "games" });
+    expect(hasNarrowingSessionFilters(filters)).toBe(true);
+    expect(sessionQueryString(filters, { page: 2 })).toBe(
+      "?format=in_person&category=games&page=2",
+    );
+  });
+
   it("parses the activity kind, area, date window and open-seat checkbox", () => {
     const filters = parseSessionFilters({
       category: "coffee",
@@ -206,37 +210,6 @@ describe("parseSessionFilters", () => {
   it("keeps punctuation that is part of a real place name", () => {
     expect(parseSessionFilters({ city: "Washington, D.C." }).city).toBe("Washington, D.C.");
     expect(parseSessionFilters({ city: "N'Djamena" }).city).toBe("N'Djamena");
-  });
-});
-
-describe("parseIrlFilters", () => {
-  it("fixes the format and keeps every discovery filter the IRL controls offer", () => {
-    const filters = parseIrlFilters({ format: "online", category: "outdoors" });
-    expect(filters.format).toBe("in_person");
-    expect(filters.category).toBe("outdoors");
-  });
-
-  it("keeps the past, hosting and joined views available", () => {
-    expect(parseIrlFilters({ when: "past" }).when).toBe("past");
-    expect(parseIrlFilters({ when: "hosting" }).when).toBe("hosting");
-    expect(parseIrlFilters({ when: "joined" }).when).toBe("joined");
-  });
-
-  it("does not call the forced format an active filter", () => {
-    expect(hasActiveIrlFilters(parseIrlFilters({}))).toBe(false);
-    expect(hasActiveIrlFilters(parseIrlFilters({ city: "Cairo" }))).toBe(true);
-    expect(hasActiveIrlFilters(parseIrlFilters({ when: "past" }))).toBe(true);
-    expect(hasNarrowingIrlFilters(parseIrlFilters({ when: "past" }))).toBe(false);
-    expect(hasNarrowingIrlFilters(parseIrlFilters({ when: "past", category: "coffee" }))).toBe(
-      true,
-    );
-  });
-
-  it("keeps format=in_person in IRL links so a chip cannot leave the lens", () => {
-    const filters = parseIrlFilters({ category: "games" });
-    expect(irlQueryString(filters, { page: 2 })).toBe(
-      "?format=in_person&category=games&page=2",
-    );
   });
 });
 

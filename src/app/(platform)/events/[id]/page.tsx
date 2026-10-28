@@ -130,9 +130,9 @@ async function SessionScreen({
   const endsAt = sessionEndsAt(session.startsAt, session.durationMinutes);
   const hostName = session.hostDisplayName ?? session.hostUsername;
   const noun = isOnline ? "session" : "meetup";
-  const backHref = isOnline ? "/events" : "/events?format=in_person";
+  const backHref = isOnline ? "/events" : "/irl";
   const cityHref = session.city
-    ? `/events?format=in_person&city=${encodeURIComponent(session.city)}`
+    ? `/events?city=${encodeURIComponent(session.city)}`
     : null;
 
   return (

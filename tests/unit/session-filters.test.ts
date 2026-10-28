@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  parseIrlFilters,
-  parseSessionFilters,
-  sessionQueryString,
-} from "@/features/sessions/filters";
+import { parseSessionFilters, sessionQueryString } from "@/features/sessions/filters";
 
 describe("session view and month parsing", () => {
   it("defaults to cards and no explicit month", () => {
@@ -24,8 +20,12 @@ describe("session view and month parsing", () => {
     expect(filters.month).toBeNull();
   });
 
-  it("keeps the view and month on the in-person lens", () => {
-    const filters = parseIrlFilters({ view: "schedule", month: "2027-01" });
+  it("keeps the view and month on an in-person filtered list", () => {
+    const filters = parseSessionFilters({
+      format: "in_person",
+      view: "schedule",
+      month: "2027-01",
+    });
     expect(filters.view).toBe("schedule");
     expect(filters.month).toBe("2027-01");
     expect(filters.format).toBe("in_person");
@@ -84,7 +84,11 @@ describe("sessionQueryString", () => {
   });
 
   it("carries the in-person format", () => {
-    const filters = parseIrlFilters({ view: "calendar", month: "2026-10" });
+    const filters = parseSessionFilters({
+      format: "in_person",
+      view: "calendar",
+      month: "2026-10",
+    });
     const query = sessionQueryString(filters);
 
     expect(query).toContain("format=in_person");

@@ -19,13 +19,7 @@ const VIEW_ICONS = {
  * field; a clear link is a normal link back to the same view without `q`, so it
  * never resets the activity, area, month or presentation the member chose.
  */
-export function SessionSearch({
-  filters,
-  irl,
-}: {
-  filters: CoworkSessionFilters;
-  irl: boolean;
-}) {
+export function SessionSearch({ filters }: { filters: CoworkSessionFilters }) {
   const clearHref = `/events${sessionQueryString(filters, { q: null, page: 1 })}`;
 
   return (
@@ -39,10 +33,8 @@ export function SessionSearch({
         type="search"
         name="q"
         defaultValue={filters.q ?? ""}
-        placeholder={irl ? "Search meetups" : "Search events"}
-        aria-label={
-          irl ? "Search meetups, places or hosts" : "Search events, places or hosts"
-        }
+        placeholder="Search events"
+        aria-label="Search events, places or hosts"
         className="h-9 w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 [&::-webkit-search-cancel-button]:appearance-none"
       />
       <button type="submit" className="sr-only">

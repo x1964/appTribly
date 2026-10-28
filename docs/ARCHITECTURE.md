@@ -601,8 +601,9 @@ not prove Postgres or RLS behaviour.
 ### IRL meetups on the sessions read model (migration 0023)
 
 IRL is not a second events system. It is the existing `cowork_sessions` model
-seen through `/events?format=in_person`, and `0023_irl_meetup_categories.sql`
-adds only the two discovery facts the lens needs:
+filtered by `format=in_person` on `/events`, read by the `/irl` hub, and
+`0023_irl_meetup_categories.sql` adds only the two discovery facts the meetup
+flows need:
 
 * `activity_category` — a non-null `text` with a default of `coworking`, mirrored
   by `SESSION_CATEGORIES` in `src/lib/constants.ts` and the
@@ -626,9 +627,9 @@ The application side follows the established feature split:
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| Filter state | `features/sessions/filters.ts` | Parses `category`, `city`, `within`, `open`, `q` and `when`; `parseIrlFilters()` fixes the format; `sessionWindowBounds()` turns `week`/`month` into absolute instants. |
+| Filter state | `features/sessions/filters.ts` | Parses `format`, `category`, `city`, `within`, `open`, `q` and `when`; `format=in_person` is an ordinary filter, not a separate page; `sessionWindowBounds()` turns `week`/`month` into absolute instants. |
 | Read | `features/sessions/queries.ts` | One query against `v_cowork_session_listing`; category/area filters, rolling window, `available_places > 0`, deterministic `(starts_at, id)` order, and `getSessionCities()` for the area select. |
-| Controls | `features/sessions/components/session-filter-bar.tsx` | View tabs and category chips are links; the rest is a plain GET form. On IRL, `irlQueryString()` keeps `format=in_person` in every link. |
+| Controls | `features/sessions/components/session-filter-bar.tsx` | View tabs and category chips are links; the rest is a plain GET form. Every link keeps the active filters, including `format=in_person`. |
 | Cards and detail | `session-card.tsx`, `session-seats.tsx`, `events/[id]/page.tsx` | Category, local date block, host avatar, real seat ratio, city + public venue, safety card, join/leave and report. |
 | View state | `features/sessions/filters.ts` | `view=cards|calendar|schedule` and `month=YYYY-MM` are presentation, not filters: they travel in the URL, every filter link and both forms carry them, and they never change the query. Cards stays the default. |
 | Calendar and schedule reads | `features/sessions/queries.ts` | `getSessionsInRange()` applies the same search, format, activity, area, relationship and open-seat filters without a page. `getCalendarSessions()` reads a month padded by two days so the browser can group by the reader's day; `getScheduleSessions()` reads a year forward (a year back for Past). |
@@ -637,9 +638,10 @@ The application side follows the established feature split:
 | Export | `features/sessions/ics.ts`, `app/(platform)/events/calendar.ics/route.ts` | A valid RFC 5545 VCALENDAR for the exact UTC month, built from the RLS-visible rows, with escaped text, stable `<id>@tribly` UIDs, UTC times and folded lines. The page disables the control when the displayed month has no events. |
 | Aliases | `app/(platform)/events/**`, `app/(platform)/sessions/**` | `/events` owns the directory, `/events/[id]` the detail page and `/events/new` the form. `/events/create`, `/events/[id]/edit` and `/events/my-events` forward to them; `/sessions` and every path under it forward to `/events` with the filters, view and month intact. The edit alias lands on the host-only inline panel and My Events on the existing Joined lens. |
 
-The hero's count is the same query's `total`, and only when the view is Upcoming
-with no narrowing filter and the read succeeded. The hero's primary action opens
-the line flow; the scheduled meetups stay below it.
+An in-person meetup is browsed on the same `/events` list as every other
+scheduled session; `format=in_person` is a filter there, not a separate screen.
+The `/irl` hub is the meetup *surface*: the city, the line, the activity grid and
+the city's scheduled meetups.
 
 > **Migration state.** `0023_irl_meetup_categories.sql` is authored in this
 > checkout and passes `npm run db:validate`, but it has **not** been applied to
@@ -799,10 +801,12 @@ needs no migration.
 The feed's **Meetups** section is a view of the same scheduled meetups, not a
 third model. It reads real `cowork_sessions` rows that are `in_person`,
 `scheduled` and still ahead, through `v_cowork_session_listing`, and shows the
-next six with a real total and a **See all** link to
-`/events?format=in_person`. Nothing is seeded, mocked or hardcoded; a meetup
-created through `/irl/meetups/create` → `/events/new` appears on the next read
-because it is the same row the directory reads.
+next six with a real total and an **Open IRL** link to `/irl`. The rail is a
+preview of who is free near you, so the link goes to the hub that holds the line,
+the city and the full meetup list — not to a directory that promised every
+scheduled meetup. Nothing is seeded, mocked or hardcoded; a meetup created
+through `/irl/meetups/create` → `/events/new` appears on the next read because it
+is the same row the hub reads.
 
 **Two levels of commitment.** `Going` is the existing seat in
 `session_participants`, written by `join_cowork_session()`. `Interested` is a new,
@@ -883,18 +887,17 @@ letting the Meetups surfaces read the line **as itself**.
   calls `irl_city_lines()`, a `security definer` read defined in
   `0049_irl_meetups.sql`. It returns the same identity/availability fields as
   `irl_feed_lines()` plus a real `total_count`.
-* `LiveLinesSection` draws those rows above the meetup cards on `/irl` and on
-  `/events?format=in_person` (upcoming card view only). It deliberately has no
-  seat counter, start time, venue or Going button, because a line has none of
-  those; the CTA is **Join the plan** (the activity screen, where the member gets
-  into line themselves) and **Host it** (the real meetup form). An empty read
-  renders nothing; a failed read says it could not check; a deployment missing
-  0049 renders nothing (`unsupported`) rather than promising a read it cannot
-  answer.
-* The directory translates the stored meetup **label** (`filters.city`) to the
-  IRL catalogue **value** with `matchIrlCity()`. A city that is not in the
-  catalogue (legacy free text) skips the section entirely instead of falling back
-  to every city's lines.
+* `LiveLinesSection` draws those rows above the meetup cards on `/irl`
+  (`?city=` and the activity screens). It deliberately has no seat counter,
+  start time, venue or Going button, because a line has none of those; the CTA is
+  **Join the plan** (the activity screen, where the member gets into line
+  themselves) and **Host it** (the real meetup form). An empty read renders
+  nothing; a failed read says it could not check; a deployment missing 0049
+  renders nothing (`unsupported`) rather than promising a read it cannot answer.
+* The hub translates the stored meetup **label** (`filters.city`) to the IRL
+  catalogue **value** with `matchIrlCity()`. A city that is not in the catalogue
+  (legacy free text) skips the section entirely instead of falling back to every
+  city's lines.
 * No row is written when a line is created beyond the existing
   `irl_queue_entries` upsert. A cancelled or expired line leaves the section
   because the read filters on `status = 'waiting'` and `expires_at > now()`.

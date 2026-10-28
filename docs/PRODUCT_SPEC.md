@@ -34,10 +34,10 @@ pieces:
    and an ownership rule. Communities are browsable by interest from the
    directory.
 4. **Sessions and IRL meetups** — time-boxed sessions with a host, a capacity and
-   a participant list, either online or in a public place. The in-person lens
-   adds activity categories, a browsable city, date and free-seat filters, and a
-   safety card. Optional meeting link, visible only to the host and the members
-   who joined.
+   a participant list, either online or in a public place. An in-person meetup
+   also carries an activity category and a browsable city; the `/irl` hub adds
+   the line, area and free-seat filters, and a safety card. Optional meeting
+   link, visible only to the host and the members who joined.
 
 Underlying all four: **trust & safety** — blocking and reporting that are
 actually enforced, not decorative.
@@ -160,10 +160,10 @@ real number of people waiting, a "Waiting in {city}" list naming the plans that
 already have people in line, and can get in line (a plan for the next few days)
 or open a real meetup. The line asks which city, activity, days, times
 and areas work for them, and the database returns other members whose live line
-overlaps. `/events?format=in_person` remains the calendar lens on the same
-meetup model, reached from the grid, the activity screen and the meetup
-creation route. There is no second meetup table, route or participation path
-for scheduled meetups.
+overlaps. `/events?format=in_person` is not a second screen: `format` is an
+ordinary filter on the one scheduled list, so an old link opens that list
+narrowed to in-person rows. There is no second meetup table, route or
+participation path for scheduled meetups.
 
 | Capability | Criteria |
 | --- | --- |
@@ -179,9 +179,9 @@ for scheduled meetups.
 | The line flow | City → activity → days → time of day (optional) → areas. Every screen lives under `/irl/meetups`, and the answers travel in the query string, so every step is a shareable URL and Back works. The final screen draws the city map and real area chips; "Get in line" writes one row per member. |
 | Activity screen | Each activity card opens `/irl/meetups/[activity]?city=<city>`, which shows the activity's own sentence, the real number of other members waiting for it in that city, the viewer's saved line when it matches (with "Open my line", "Change when or where" and "Leave the line"), the real upcoming meetups, the safety card and the game. The card state is one of "You're in line", "Meetup available" (only when a real upcoming meetup exists) or "Join the queue"; when the queue table is missing the card says the line is not available rather than offering a join that would fail. |
 | Meetups on an activity screen | The next upcoming in-person meetups for that activity and area, soonest first, each with its real seat count and a join/leave control. They are the same `cowork_sessions` rows as `/events`, read through `v_cowork_session_listing`; joining goes through `join_cowork_session()`. "Host a meetup" opens the existing form with the activity and area prefilled. An empty list says no meetup is scheduled yet and offers hosting the first one. |
-| Meetups on Home | The feed shows the next six real upcoming in-person meetups with the exact real total; "See all" opens `/events?format=in_person`. Each card carries the title, activity, cover or the activity's fallback, local start time with zone, city and public venue, host, confirmed going count and interested count when available, plus Interested/Going. Cancelled, online and past rows never appear. A successful read with no eligible meetups renders nothing at all — no heading, count, "See all"/"Hide" or empty state. A failed read is still reported as a failure. **Hide** collapses a non-empty section to a "Show meetups" control and deletes nothing. |
+| Meetups on Home | The feed shows the next six real upcoming in-person meetups with the exact real total; "Open IRL" opens `/irl`. Each card carries the title, activity, cover or the activity's fallback, local start time with zone, city and public venue, host, confirmed going count and interested count when available, plus Interested/Going. Cancelled, online and past rows never appear. A successful read with no eligible meetups renders nothing at all — no heading, count, "Open IRL"/"Hide" or empty state. A failed read is still reported as a failure. **Hide** collapses a non-empty section to a "Show meetups" control and deletes nothing. |
 | Interested and Going | **Going** is a confirmed seat written by `join_cowork_session()` and counts against capacity. **Interested** is a personal row in `session_interests`, takes no seat and can be withdrawn. They are mutually exclusive in one transaction: joining removes interest, and asking to be interested while already going is refused. Both writes are idempotent and the card re-reads the real counts afterwards. Nobody can read another member's interest row; only the aggregate is shown. |
-| Meetups on IRL | When the chosen city really has upcoming in-person meetups, `/irl` draws the next four under the activity grid with the exact total, a "See all" link to `/events?format=in_person&city=<city>`, and the full MeetupCard (Interested/Going/detail). A real empty result and a failed read both render nothing at all: no heading, no count, no link and no reserved space. |
+| Meetups on IRL | When the chosen city really has upcoming in-person meetups, `/irl` draws the next four under the activity grid with the exact total, a "See all" link to `/events?city=<city>` (online sessions have no city), and the full MeetupCard (Interested/Going/detail). A real empty result and a failed read both render nothing at all: no heading, no count, no link and no reserved space. |
 | Waiting on IRL | `/irl` names the plans that already have people in line for the chosen city. Each row is a real aggregate count from `irl_activity_waiting_counts()`, which never includes the viewer, and opens that activity's screen; the viewer's own live plan is drawn first with "You're in line" and opens the waiting screen, even when nobody else is waiting. When there are no rows, the section renders nothing. The list also renders nothing when the count read fails or the queue table is missing — the hub's own unavailable alert is the only thing drawn. It never names another member: the queue row is readable only by its owner and the list is an aggregate. |
 | Meetup card | Title, activity, optional host, cover or branded fallback, countdown, local weekday/date/time and short zone name, city and public venue, real going and interested counts, and Interested/Going. The exact UTC instant is in the time's `title`. The countdown is never negative and disappears once the meetup starts; an invalid date says so instead of inventing one. Optional facts are omitted when the row has nothing to say. |
 | Connection game | `/irl/connection-game` is an optional conversation starter with two modes — **Together** for the people in the room, **On my own** for the minutes before — and original prompts only. Previous, Next and Shuffle are real controls; nothing is stored, no profile data is read and no permission is requested. Every prompt can be passed on, which the card states. |
