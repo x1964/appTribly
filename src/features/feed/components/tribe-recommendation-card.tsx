@@ -25,15 +25,15 @@ export function TribeRecommendationCard({ tribe }: { tribe: TribeSummary }) {
       aria-label={`Suggested community: ${tribe.name}`}
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
     >
-      <p className="flex items-center gap-1.5 border-b border-slate-100 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+      <p className="flex items-center gap-1.5 border-b border-slate-100 px-3.5 py-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:px-4">
         <Sparkles aria-hidden="true" className="size-3.5 text-brand-700" />
         Suggested community
-        <span className="ms-auto font-medium normal-case tracking-normal text-slate-400">
+        <span className="ms-auto shrink-0 font-medium tracking-normal text-slate-400 normal-case">
           Not a post
         </span>
       </p>
 
-      <div className="relative h-24 w-full overflow-hidden bg-slate-100">
+      <div className="relative h-20 w-full overflow-hidden bg-slate-100 sm:h-24">
         {tribe.coverUrl ? (
           <Image
             src={tribe.coverUrl}
@@ -55,7 +55,7 @@ export function TribeRecommendationCard({ tribe }: { tribe: TribeSummary }) {
         />
       </div>
 
-      <div className="px-4 pb-4">
+      <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4">
         <div className="-mt-7 flex items-end justify-between gap-3">
           <CommunityAvatar
             name={tribe.name}

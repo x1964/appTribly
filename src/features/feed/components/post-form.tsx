@@ -591,7 +591,7 @@ export function PostForm({
 
           {isFeed && pictures.length > 0 ? (
             <div
-              className="mt-3 grid grid-cols-2 gap-2"
+              className="mt-3 grid grid-cols-2 gap-1.5 sm:gap-2"
               aria-label="Pictures you picked"
             >
               {pictures.map((picture) => (
@@ -617,7 +617,7 @@ export function PostForm({
                     onClick={() => removePicture(picture.id)}
                     aria-label="Remove image"
                     title="Remove image"
-                    className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
+                    className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 sm:size-6"
                   >
                     <X aria-hidden="true" className="size-3.5" />
                   </button>
@@ -719,7 +719,7 @@ export function PostForm({
       ) : null}
 
       {isFeed ? (
-        <div className="mt-3 flex items-center gap-2 border-t border-slate-100 px-3 py-2.5">
+        <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 px-1.5 py-2 sm:gap-2 sm:px-3 sm:py-2.5">
           <div ref={photoMenuRef} className="relative">
             <button
               type="button"
@@ -734,7 +734,7 @@ export function PostForm({
                   ? `A post can carry up to ${POST_IMAGE_MAX_COUNT} pictures.`
                   : "Add photo"
               }
-              className="grid size-9 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-40"
+              className="grid size-11 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-40 sm:size-9"
             >
               <ImagePlus aria-hidden="true" className="size-5" />
             </button>
@@ -782,7 +782,7 @@ export function PostForm({
                   ? "Add a focus session"
                   : `Focus session: ${focusMinutes} minutes`
               }
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:h-8"
             >
               <Timer aria-hidden="true" className="size-4" />
               <span className="hidden sm:inline">Focus</span>
@@ -851,7 +851,7 @@ export function PostForm({
             type="submit"
             disabled={isEmpty || isTooLong || pending}
             className={cn(
-              "inline-flex h-9 shrink-0 items-center justify-center rounded-full px-5 text-[14px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40",
+              "inline-flex h-11 shrink-0 items-center justify-center rounded-full px-5 text-[14px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:h-9",
               isEmpty || isTooLong || pending
                 ? "cursor-not-allowed bg-slate-200 text-slate-400"
                 : "bg-brand-500 text-brand-950 hover:bg-brand-600 active:bg-brand-600",

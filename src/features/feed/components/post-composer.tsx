@@ -131,7 +131,7 @@ export function PostComposer({
       )}
     >
       {!expanded ? (
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => open()}
@@ -142,7 +142,7 @@ export function PostComposer({
               name={viewer.displayName}
               src={viewer.avatarUrl}
               size="sm"
-              className="size-9 bg-linear-to-br from-brand-400 to-teal-500 text-sm text-white ring-2 ring-white shadow-xs"
+              className="size-10 bg-linear-to-br from-brand-400 to-teal-500 text-sm text-white ring-2 ring-white shadow-xs sm:size-9"
             />
           </button>
 
@@ -166,7 +166,7 @@ export function PostComposer({
           <button
             type="button"
             onClick={() => open()}
-            className="min-w-0 flex-1 cursor-text truncate rounded-full border border-slate-200/80 bg-slate-50 px-4 py-2 text-left text-[15px] text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+            className="min-w-0 flex-1 cursor-text truncate rounded-full border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-left text-[15px] text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:px-4 sm:py-2"
           >
             {draftText.length > 0 ? (
               <>
@@ -183,7 +183,7 @@ export function PostComposer({
             onClick={openPhotos}
             aria-label="Add photo"
             title="Add photo"
-            className="grid size-9 shrink-0 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+            className="grid size-10 shrink-0 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:size-9"
           >
             <ImagePlus aria-hidden="true" className="size-5" />
           </button>

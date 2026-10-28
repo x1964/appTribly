@@ -80,9 +80,9 @@ export function PostCard({
     : POST_AUDIENCE_LABELS[post.audience];
 
   return (
-      <Card className="rounded-xl border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-colors hover:border-slate-300">
+    <Card className="rounded-xl border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-colors hover:border-slate-300">
       <article aria-labelledby={headingId} className="flex min-w-0 flex-col p-4">
-        <header className="flex items-start gap-3">
+        <header className="flex items-start gap-2.5 sm:gap-3">
           <Avatar
             name={authorName}
             src={post.authorAvatarUrl}
@@ -91,7 +91,10 @@ export function PostCard({
           />
 
           <div className="min-w-0 flex-1">
-            <Heading id={headingId} className="break-words text-[15px] font-semibold text-slate-900">
+            <Heading
+              id={headingId}
+              className="break-words text-[15px] leading-snug font-semibold text-slate-900"
+            >
               {authorHref ? (
                 <Link
                   href={authorHref}
@@ -144,7 +147,15 @@ export function PostCard({
                   edited <PostTimestamp value={post.updatedAt} renderedAt={renderedAt} />
                 </span>
               ) : null}
+            </div>
 
+            {/*
+              Audiences are facts about the post, not part of the byline, so
+              they get their own row. On a phone the byline would otherwise
+              wrap the handle, time and both pills into a ragged block; keeping
+              them separate keeps the name, handle and time on one calm line.
+            */}
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {/*
                 The audience badge, and the app's one exception to the `brand`
                 chip: the reference draws it as a mint pill with mid-green text

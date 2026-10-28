@@ -25,7 +25,7 @@ export function PostImages({ images }: { images: FeedPostImage[] }) {
   if (images.length === 0) return null;
 
   return (
-    <ul className={cn("mt-3 grid gap-2", images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
+    <ul className={cn("mt-3 grid gap-1.5 sm:gap-2", images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
       {images.map((image, index) => (
         <li
           key={image.id}

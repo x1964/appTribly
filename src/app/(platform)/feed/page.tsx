@@ -159,7 +159,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   const removedPostId = postIdSchema.safeParse(firstParam(params.removed)).data ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-4 pb-6 sm:gap-5 sm:px-6 sm:py-8">
       {/* The top bar prints the page name for sighted users; this keeps the
           document outline correct without bringing back a visual title. */}
       <h1 className="sr-only">Home</h1>
@@ -358,7 +358,7 @@ function emptyDescription(tab: FeedTab, place: FeedPlace): React.ReactNode {
 
 function FeedFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-4 pb-6 sm:gap-5 sm:px-6 sm:py-8">
       <Skeleton className="h-20 w-full rounded-2xl" />
       <Skeleton className="h-16 w-full rounded-xl" />
       <Skeleton className="h-11 w-full max-w-72 rounded-xl" />
@@ -369,7 +369,7 @@ function FeedFallback() {
           {[0, 1].map((key) => (
             <Skeleton
               key={key}
-              className="h-72 w-[88%] min-w-[17rem] max-w-[19rem] shrink-0 rounded-2xl sm:w-[19rem] sm:max-w-none"
+              className="h-72 w-[78vw] max-w-[300px] shrink-0 rounded-2xl sm:w-[272px]"
             />
           ))}
         </div>

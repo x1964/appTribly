@@ -233,7 +233,7 @@ export function PostAudienceSelector({
         aria-label={`Audience: ${label}. Change who can see this post.`}
         title={label}
         className={cn(
-          "inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-60",
+          "inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-60 sm:h-8",
           triggerTone,
         )}
       >
@@ -241,7 +241,7 @@ export function PostAudienceSelector({
         <span
           className={cn(
             "max-w-36 truncate",
-            collapsed && "hidden min-[380px]:inline",
+            collapsed && "hidden sm:inline",
           )}
         >
           {label}

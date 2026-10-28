@@ -50,7 +50,7 @@ const TAB_ICONS: Record<FeedTab, LucideIcon> = {
   "just-you": User,
 };
 
-const PILL = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors";
+const PILL = "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors sm:h-9";
 const PILL_IDLE = "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900";
 const PILL_ACTIVE = "bg-slate-900 text-white hover:bg-slate-800";
 

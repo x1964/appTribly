@@ -135,14 +135,14 @@ export function PostEngagement({
   // icon-only control at the far end so the two reference pills stay the row's
   // subject while the existing bookmark feature keeps its place.
   const actionClass =
-    `inline-flex ${TOUCH_HEIGHT} items-center gap-1.5 rounded-lg bg-slate-100 px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60`;
+    `inline-flex ${TOUCH_HEIGHT} items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60 sm:px-3`;
   const activeClass = "bg-brand-100 text-brand-800 hover:bg-brand-200 hover:text-brand-900";
   const saveClass =
     "ms-auto inline-flex size-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60 sm:size-9";
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 pt-3">
+      <div className="flex flex-nowrap items-center gap-1.5 pt-3 sm:gap-2">
         <button
           type="button"
           onClick={toggleLike}
