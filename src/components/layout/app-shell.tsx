@@ -50,7 +50,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AppTopNavbar />
           </Suspense>
 
-          <main id="main" className="flex-1">
+          {/*
+            The page column is clipped on the horizontal axis. A rail that bleeds
+            to the screen edge (feed filters, IRL lines, meetup cards) is
+            narrower than the viewport by construction, but a future wide child
+            must not be able to hand the whole page a horizontal scrollbar that
+            swiping reveals as blank space. `clip` — not `hidden` — so sticky
+            children keep sticking to the document.
+          */}
+          <main id="main" className="min-w-0 flex-1 overflow-x-clip">
             <Suspense fallback={null}>
               <MemberWarningBanner />
             </Suspense>

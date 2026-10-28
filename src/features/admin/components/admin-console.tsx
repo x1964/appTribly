@@ -82,7 +82,7 @@ export function AdminConsole({
         </div>
       </header>
 
-      <nav aria-label="Admin sections" className="-mx-1 overflow-x-auto">
+      <nav aria-label="Admin sections" className="-mx-1 overflow-x-auto overscroll-x-contain">
         <ul className="flex min-w-max items-center gap-1 px-1">
           {ADMIN_TABS.map((tab) => {
             const Icon = TAB_ICONS[tab.id];

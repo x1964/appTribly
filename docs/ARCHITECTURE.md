@@ -942,7 +942,12 @@ that ordering so the card they leave is never buried under busier plans. Ties
 keep the grid's order, so the rail does not shuffle between equal counts.
 `LineCarousel` owns the horizontal scroll (snap, native swipe and keyboard
 scrolling) and draws a **Next**/**Previous** button only while there is
-somewhere to go, so the control is never dead. When
+somewhere to go, so the control is never dead. A card is a share of the rail's
+width on a phone (`w-[86%]`, capped at `18rem`) rather than a fixed pixel width,
+so the next card always peeks in and a 320px screen is not left with a sliver;
+the rail's own `overscroll-x-contain` keeps a swipe at either end from chaining
+to the page and painting blank body beside the layout, and `app-shell.tsx`
+clips the page column on the horizontal axis as the last line of defence. When
 nothing is waiting at all the rail falls back to the spotlighted plan
 (`IRL_FEATURED_ACTIVITY`, `padel`) with a real zero, which keeps a way to start
 the first queue instead of hiding the section.

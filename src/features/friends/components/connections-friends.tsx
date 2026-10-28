@@ -91,7 +91,7 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
           </ButtonLink>
         </div>
       ) : (
-        <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <div className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:mx-0 sm:px-0">
           <ul className="flex min-w-max items-start gap-4">
             {friends.map((friend) => (
               <li key={friend.memberId} className="w-16 shrink-0">

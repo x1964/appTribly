@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 export function MeetupCover({
   coverKey,
   category,
-  sizes = "(max-width: 640px) 78vw, 19rem",
+  sizes = "(max-width: 640px) 88vw, 19rem",
   className,
 }: {
   coverKey: string | null;

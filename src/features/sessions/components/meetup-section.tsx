@@ -56,16 +56,16 @@ export function MeetupSection({
       {result.items.length > 0 ? (
         <ul
           role="list"
-          className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
+          className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin]"
         >
           {result.items.map((meetup) => (
             <li
               key={meetup.id}
-              className="w-[17.5rem] shrink-0 snap-start sm:w-[19rem]"
+              className="w-[88%] min-w-[17rem] max-w-[19rem] shrink-0 snap-start sm:w-[19rem] sm:max-w-none"
             >
               <MeetupCard
                 meetup={meetup}
-                sizes="(max-width: 640px) 78vw, 19rem"
+                sizes="(max-width: 640px) 88vw, 19rem"
                 variant="feed"
               />
             </li>

@@ -53,7 +53,7 @@ export function TribeTabs({ slug, tabs }: { slug: string; tabs: TribeTab[] }) {
   return (
     <nav
       aria-label="Community sections"
-      className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+      className="-mx-4 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:px-0"
     >
       <ul className="flex min-w-max items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs">
         {tabs.map((tab) => {

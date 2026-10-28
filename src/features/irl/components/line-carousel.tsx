@@ -69,7 +69,7 @@ export function LineCarousel({ children, label }: { children: ReactNode; label: 
         ref={scroller}
         aria-label={label}
         onScroll={measure}
-        className="-mx-1 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
+        className="flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin]"
       >
         {children}
       </ul>

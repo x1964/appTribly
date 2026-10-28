@@ -399,10 +399,15 @@ describe("IRL lines rail", () => {
   it("puts the lines side by side in one rail", () => {
     expect(card).toContain("<LineCarousel");
     expect(card).toContain("rows.map((row)");
-    // One card per line, never a wrapped grid of unrelated boxes.
-    expect(card).toContain("w-[16.5rem] shrink-0 snap-start");
+    // One card per line, never a wrapped grid of unrelated boxes. The width is
+    // a share of the rail so a phone always shows the next card peeking, and a
+    // cap so a wide phone does not draw one card edge to edge.
+    expect(card).toContain("w-[86%] min-w-[15.5rem] max-w-[18rem] shrink-0 snap-start");
     expect(carousel).toContain("snap-x snap-mandatory");
     expect(carousel).toContain("overflow-x-auto");
+    // A swipe that reaches the end must not chain to the page and reveal the
+    // body beside the layout.
+    expect(carousel).toContain("overscroll-x-contain");
   });
 
   it("draws no wrapper or heading around the cards", () => {

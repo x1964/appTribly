@@ -71,7 +71,7 @@ export function FeedFilters({
         Keeping it here makes the row the containing block and lets the row's
         own `overflow-x-auto` clip them.
       */}
-      <div className="relative -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="relative -mx-4 flex gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {availableFeedTabs(place).map((tab) => {
           const active = filters.tab === tab;
           const Icon = TAB_ICONS[tab];

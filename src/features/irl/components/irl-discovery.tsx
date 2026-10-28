@@ -100,7 +100,10 @@ export function IrlDiscovery({
           : waitingCopy(row.count);
 
         return (
-          <li key={row.value} className="w-[16.5rem] shrink-0 snap-start sm:w-[18rem]">
+          <li
+            key={row.value}
+            className="w-[86%] min-w-[15.5rem] max-w-[18rem] shrink-0 snap-start sm:w-[18rem] sm:max-w-none"
+          >
             <article className="flex h-full flex-col rounded-2xl border-2 border-brand-200 bg-white p-3.5 shadow-xs">
               <div className="flex gap-3">
                 <ActivityVisual value={row.value} size="md" />
@@ -148,7 +151,7 @@ export function IrlDiscoveryFallback() {
       {[0, 1].map((key) => (
         <div
           key={key}
-          className="h-40 w-[16.5rem] shrink-0 rounded-2xl border-2 border-brand-200 bg-white p-3.5 sm:w-[18rem]"
+          className="h-40 w-[86%] min-w-[15.5rem] max-w-[18rem] shrink-0 rounded-2xl border-2 border-brand-200 bg-white p-3.5 sm:w-[18rem] sm:max-w-none"
         >
           <div className="flex gap-3">
             <div className="size-12 shrink-0 rounded-xl bg-slate-100" />

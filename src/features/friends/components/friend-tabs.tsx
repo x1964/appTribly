@@ -46,7 +46,7 @@ export function FriendTabs({
   ];
 
   return (
-    <nav aria-label="Connections sections" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav aria-label="Connections sections" className="-mx-4 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:px-0">
       <ul className="flex min-w-max items-center gap-1 border-b border-slate-200">
         {tabs.map((tab) => {
           const isActive = tab.id === active;

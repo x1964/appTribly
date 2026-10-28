@@ -369,7 +369,7 @@ function FeedFallback() {
           {[0, 1].map((key) => (
             <Skeleton
               key={key}
-              className="h-72 w-[17.5rem] shrink-0 rounded-2xl sm:w-[19rem]"
+              className="h-72 w-[88%] min-w-[17rem] max-w-[19rem] shrink-0 rounded-2xl sm:w-[19rem] sm:max-w-none"
             />
           ))}
         </div>
