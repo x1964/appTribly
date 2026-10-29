@@ -10,6 +10,7 @@ import {
 } from "@/features/irl/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { Alert } from "@/components/ui/alert";
+import { buttonClasses } from "@/components/ui/button";
 import { profileHref } from "@/lib/username";
 import { sessionCategoryLabel } from "@/lib/labels";
 import type { IrlLiveLinesRead } from "@/features/irl/queries";
@@ -162,9 +163,16 @@ export function LiveLinesSection({
               </div>
 
               <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                {/*
+                  "Join the plan" was `bg-brand-600 text-white`, which is about
+                  3.1:1 — the one place in the product that broke the palette's
+                  own rule that a solid brand fill carries brand-950 ink. It is
+                  the shared primary now, at the same size as the outline next
+                  to it.
+                */}
                 <Link
                   href={irlActivityHref(line.city, line.activityCategory)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                  className={buttonClasses("primary", "sm", "px-3 text-xs")}
                 >
                   Join the plan
                   <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -172,7 +180,7 @@ export function LiveLinesSection({
 
                 <Link
                   href={hostHref}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                  className={buttonClasses("outline", "sm", "px-3 text-xs")}
                 >
                   <CalendarPlus aria-hidden="true" className="size-3.5" />
                   Host it

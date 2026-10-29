@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
+import { ButtonLink } from "@/components/ui/button";
 
 const NAV_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
@@ -37,12 +38,16 @@ export function SiteHeader() {
           >
             Sign in
           </Link>
-          <Link
-            href="/sign-up"
-            className="inline-flex h-10 items-center rounded-lg bg-brand-500 px-4 text-sm font-semibold text-brand-950 transition-colors hover:bg-brand-600"
-          >
+          {/*
+            The header used to hand-roll a third green (brand-500 on hover
+            brand-600) and its own height, so the public page's primary action
+            was a different green from every primary button inside the product.
+            It is the shared primitive now, with the marketing header's own
+            radius kept as an override.
+          */}
+          <ButtonLink href="/sign-up" size="sm" className="rounded-lg px-4 font-semibold">
             Create account
-          </Link>
+          </ButtonLink>
         </div>
       </div>
     </header>

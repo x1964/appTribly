@@ -214,7 +214,7 @@ export function AreaPicker({
             <SubmitButton
               pendingLabel="Getting in line…"
               disabled={areas.length === 0 || unavailable}
-              className="h-14 w-full rounded-full bg-brand-500 text-base font-semibold text-brand-950 hover:bg-brand-600"
+              className="h-14 w-full rounded-full text-base font-semibold"
             >
               {updatesSameLine ? "Update your line" : "Get in line"}
             </SubmitButton>

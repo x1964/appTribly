@@ -11,6 +11,7 @@ import {
   type ConnectionGameMode,
   type ConnectionGamePrompt,
 } from "@/features/irl/game";
+import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -97,7 +98,7 @@ export function ConnectionGame() {
           <button
             type="button"
             onClick={() => setIndex((current) => previousPromptIndex(current, deck.length))}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
+            className={buttonClasses("outline", "md", "h-11 px-4", "pill")}
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
             Previous
@@ -105,7 +106,7 @@ export function ConnectionGame() {
           <button
             type="button"
             onClick={() => setIndex((current) => nextPromptIndex(current, deck.length))}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full bg-brand-500 px-5 text-sm font-semibold text-brand-950 transition hover:bg-brand-600"
+            className={buttonClasses("primary", "md", "h-11 px-5", "pill")}
           >
             Next
             <ArrowRight aria-hidden="true" className="size-4" />

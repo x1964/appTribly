@@ -20,11 +20,11 @@ export function IrlLineJoinButton({
   const [pending, startTransition] = useTransition();
 
   if (current === "friends") {
-    return <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-brand-800"><Check aria-hidden="true" className="size-3.5" />Connected</span>;
+    return <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-800"><Check aria-hidden="true" className="size-3.5" />Connected</span>;
   }
 
   if (current === "pending_outgoing") {
-    return <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-slate-600"><Hourglass aria-hidden="true" className="size-3.5" />Request sent</span>;
+    return <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600"><Hourglass aria-hidden="true" className="size-3.5" />Request sent</span>;
   }
 
   function join() {
@@ -41,7 +41,7 @@ export function IrlLineJoinButton({
       aria-busy={pending}
       onClick={join}
       aria-label={`Connect with ${displayName} to join the plan`}
-      className={buttonClasses("primary", "sm", "shrink-0 px-3 text-[0.6875rem]")}
+      className={buttonClasses("primary", "sm", "shrink-0 gap-1.5 px-3 text-xs", "pill")}
     >
       {pending ? (
         <TriblySpinner size="xs" />

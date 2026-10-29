@@ -28,6 +28,7 @@ import {
   controlClass,
   fieldAria,
 } from "@/components/ui/form";
+import { buttonClasses } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { IDLE_ACTION_STATE } from "@/types/domain";
@@ -359,7 +360,7 @@ function PageHeader({ backHref, pending }: { backHref: string; pending: boolean 
           type="submit"
           form={FORM_ID}
           disabled={pending}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-4 text-sm font-medium text-brand-950 transition-colors hover:bg-brand-600 active:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+          className={buttonClasses("primary", "md", "h-10 rounded-lg px-4")}
         >
           {pending ? (
             <TriblySpinner size="sm" />

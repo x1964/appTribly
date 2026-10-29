@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin, Users } from "lucide-react";
 import { leaveIrlLineAction } from "@/features/irl/actions";
+import { buttonClasses } from "@/components/ui/button";
 import { irlLineHref, irlStepHref } from "@/features/irl/filters";
 import {
   areaLabels,
@@ -77,7 +78,7 @@ export function ActivityLineCard({
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link
             href={irlLineHref()}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full bg-brand-500 px-4 text-sm font-semibold text-brand-950 transition hover:bg-brand-600"
+            className={buttonClasses("primary", "md", "h-11 px-4", "pill")}
           >
             Open my line
             <ArrowRight aria-hidden="true" className="size-4" />
@@ -128,7 +129,7 @@ export function ActivityLineCard({
 
           <Link
             href={irlStepHref(city, activity, "when")}
-            className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-full bg-brand-500 px-5 text-sm font-semibold text-brand-950 transition hover:bg-brand-600"
+            className={buttonClasses("primary", "md", "mt-4 h-11 px-5", "pill")}
           >
             Get in line
             <ArrowRight aria-hidden="true" className="size-4" />

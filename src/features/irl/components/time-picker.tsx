@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { IRL_TIMES, type IrlDay, type IrlTime } from "@/lib/constants";
 import { irlStepHref } from "@/features/irl/filters";
 import { TriblySpinner } from "@/components/ui/tribly-loader";
+import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const TONES: Record<IrlTime, string> = {
@@ -87,7 +88,7 @@ export function TimePicker({
         type="button"
         onClick={continueToWhere}
         disabled={pending}
-        className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-500 text-base font-semibold text-brand-950 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-70"
+        className={buttonClasses("primary", "lg", "mt-8 h-14 w-full text-base", "pill")}
       >
         {pending ? <TriblySpinner size="sm" /> : null}
         Continue

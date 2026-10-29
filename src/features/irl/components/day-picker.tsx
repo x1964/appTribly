@@ -6,6 +6,7 @@ import { IRL_DAYS, type IrlDay } from "@/lib/constants";
 import { dayCountCopy } from "@/features/irl/rules";
 import { irlStepHref } from "@/features/irl/filters";
 import { TriblySpinner } from "@/components/ui/tribly-loader";
+import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -97,7 +98,12 @@ export function DayPicker({
         type="button"
         onClick={continueToTime}
         disabled={days.length === 0 || pending}
-        className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-500 text-base font-semibold text-brand-950 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+        className={buttonClasses(
+          "primary",
+          "lg",
+          "mt-4 h-14 w-full text-base disabled:bg-slate-200 disabled:text-slate-500",
+          "pill",
+        )}
       >
         {pending ? <TriblySpinner size="sm" /> : null}
         Continue

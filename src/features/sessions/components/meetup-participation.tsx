@@ -19,12 +19,15 @@ const FOCUS_RING =
 /**
  * The card footer's controls, sized like the product reference.
  *
- * `h-8` on a phone keeps the primary action a comfortable thumb target; from
- * `sm` up it returns to the reference's 28px pill and 28px ghost controls.
+ * The reference draws a 28px pill, which is a comfortable mouse target and a
+ * poor thumb one. These follow the shared size scale instead: 36px on a phone
+ * (the same `h-9` as a `sm` button) and 32px once there is a pointer, with
+ * 12px labels rather than 11px. The shape stays a pill, which is what makes the
+ * footer read as one row rather than a form.
  */
 const PILL =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:h-7";
-const GHOST = "size-8 shrink-0 rounded-full p-0 sm:size-7";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:h-8";
+const GHOST = "size-9 shrink-0 rounded-full p-0 sm:size-8";
 
 /**
  * The two real Meetups actions: Interested and Going.
@@ -210,7 +213,7 @@ export function MeetupParticipation({
               pendingLabel="Joining"
               className={cn(
                 compact
-                  ? cn(PILL, "bg-brand-500 text-brand-950 hover:bg-brand-600", FOCUS_RING)
+                  ? cn(PILL, "bg-brand-500 text-brand-950 shadow-sm hover:bg-brand-600", FOCUS_RING)
                   : cn("w-full", TOUCH_HEIGHT, FOCUS_RING),
               )}
             >

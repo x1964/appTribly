@@ -49,6 +49,7 @@ import {
 } from "@/lib/constants";
 import { prepareImageForUpload } from "@/lib/image";
 import { Alert } from "@/components/ui/alert";
+import { buttonClasses } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { SelectField, controlClass } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -851,10 +852,9 @@ export function PostForm({
             type="submit"
             disabled={isEmpty || isTooLong || pending}
             className={cn(
-              "inline-flex h-11 shrink-0 items-center justify-center rounded-full px-5 text-[14px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:h-9",
-              isEmpty || isTooLong || pending
-                ? "cursor-not-allowed bg-slate-200 text-slate-400"
-                : "bg-brand-500 text-brand-950 hover:bg-brand-600 active:bg-brand-600",
+              buttonClasses("primary", "sm", "h-11 shrink-0 px-5 font-bold sm:h-9", "pill"),
+              (isEmpty || isTooLong || pending) &&
+                "cursor-not-allowed bg-slate-200 text-slate-400 shadow-none hover:bg-slate-200 active:bg-slate-200",
             )}
           >
             {pending ? (

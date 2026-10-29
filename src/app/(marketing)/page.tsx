@@ -90,9 +90,21 @@ export default function LandingPage() {
             <p className="mt-6 max-w-lg text-base leading-7 text-slate-300 sm:text-lg">
               {APP_DESCRIPTION}
             </p>
+            {/*
+              The page used to open with two buttons and no answer to "what do I
+              actually do here?". One line, three verbs, in the order the product
+              asks for them, so the first action is obvious before the click.
+            */}
+            <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-brand-200">
+              <span>Pick what you love</span>
+              <ArrowRight aria-hidden="true" className="size-3.5 text-brand-400" />
+              <span>See who shares it</span>
+              <ArrowRight aria-hidden="true" className="size-3.5 text-brand-400" />
+              <span>Meet up</span>
+            </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <ButtonLink href="/sign-up" size="lg" className="bg-brand-300 text-brand-950 hover:bg-brand-200">
-                Get started
+                Choose your interests
                 <ArrowRight aria-hidden="true" className="size-4" />
               </ButtonLink>
               <ButtonLink href="/login" size="lg" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10">
@@ -191,7 +203,12 @@ export default function LandingPage() {
           </div>
           <div className="mt-7 flex shrink-0 flex-wrap gap-3 lg:mt-0">
             <ButtonLink href="/sign-up" size="lg">Create your account <ArrowRight aria-hidden="true" className="size-4" /></ButtonLink>
-            <ButtonLink href="/discover" size="lg" variant="outline" className="border-brand-700/30 text-brand-950 hover:bg-white/50">Look around</ButtonLink>
+            {/*
+              This used to say "Look around" and point at `/discover`, a
+              signed-in route — so it promised a browse that a visitor cannot
+              take. It names the real next step instead.
+            */}
+            <ButtonLink href="/login" size="lg" variant="outline" className="border-brand-700/30 text-brand-950 hover:bg-white/50">I already have an account</ButtonLink>
           </div>
         </div>
       </section>

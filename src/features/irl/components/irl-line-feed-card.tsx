@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { MeetupCover } from "@/features/sessions/components/meetup-cover";
 import type { IrlFeedLine, IrlQueueEntry } from "@/types/domain";
 import { IrlLineJoinButton } from "@/features/irl/components/irl-line-join-button";
+import { buttonClasses } from "@/components/ui/button";
 
 type Props =
   | { entry: IrlQueueEntry; line?: never }
@@ -58,7 +59,15 @@ export function IrlLineFeedCard(props: Props) {
               <span aria-hidden="true" className="size-2 rounded-full bg-brand-500" />
               Active now
             </span>
-            <Link href="/irl/meetups/line" className="rounded-full bg-lime-300 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-lime-400">
+            {/*
+              This was a third green (`lime-300`) sitting beside the Join
+              button's brand green on the same footer. It is the shared primary
+              in pill shape now, so the two actions read as one system.
+            */}
+            <Link
+              href="/irl/meetups/line"
+              className={buttonClasses("primary", "sm", "shrink-0 px-4 text-xs", "pill")}
+            >
               Open line
             </Link>
           </>

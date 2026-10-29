@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { Check, Heart } from "lucide-react";
 import { joinIrlLineQuickAction } from "@/features/irl/actions";
 import { irlActivityHref } from "@/features/irl/filters";
-import { TOUCH_HEIGHT } from "@/components/ui/button";
+import { TOUCH_HEIGHT, buttonClasses } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { IDLE_ACTION_STATE } from "@/types/domain";
 import { cn } from "@/lib/utils";
@@ -58,7 +58,7 @@ export function IrlInterestActions({
         {joined ? (
           <p
             className={cn(
-              "inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-brand-50 px-3 text-xs font-semibold text-brand-800 ring-1 ring-brand-200",
+              "inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-50 px-3 text-xs font-semibold text-brand-800 ring-1 ring-brand-200",
               TOUCH_HEIGHT,
             )}
           >
@@ -83,10 +83,15 @@ export function IrlInterestActions({
           </form>
         )}
 
+        {/*
+          "Going" was a hand-built twin of the outline button with its own
+          radius and border. It is the shared outline now, so it matches the
+          Interested button beside it on every breakpoint.
+        */}
         <Link
           href={irlActivityHref(city, activity)}
           className={cn(
-            "inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50",
+            buttonClasses("outline", "sm", "min-w-0 flex-1 text-xs"),
             TOUCH_HEIGHT,
             FOCUS_RING,
           )}
