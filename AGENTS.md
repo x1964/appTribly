@@ -112,10 +112,11 @@ npm run db:types       # regenerate src/types/database.types.ts (needs a local D
   no browser-side client and no service-role client.
 * `security definer` functions must set `search_path = ''` and schema-qualify
   every identifier.
-* **Typography is declared once.** Cairo is the product family — one variable
-  font covering Latin and Arabic — set in `globals.css` (`--font-sans`) and
-  self-hosted by `next/font`; `Geist Mono` is for code. Components never set a
-  font family themselves. Arabic coverage is a glyph decision only; the app stays
+* **Typography is declared once.** Manrope is the product family, set in
+  `globals.css` (`--font-sans`) and self-hosted by `next/font`; `Geist Mono` is
+  for code, and Cairo sits underneath Manrope purely as the Arabic fallback (it
+  loads only when an Arabic glyph is rendered). Components never set a font
+  family themselves. Arabic coverage is a glyph decision only; the app stays
   English/LTR.
 
 ## Verification habits

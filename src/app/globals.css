@@ -57,7 +57,7 @@
   --color-chrome: var(--color-brand-500);
   --color-chrome-ink: var(--color-brand-950);
 
-  --font-sans: var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   /*
