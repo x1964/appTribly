@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { Users } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Sparkles, Users } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { DiscoverySearch } from "@/features/discovery/components/discovery-search";
 import {
@@ -36,17 +37,35 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <header className="max-w-2xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-700">
-          Discovery
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-          Find your people
-        </h1>
-        <p className="mt-2 text-slate-600">
-          Start with something you genuinely have in common.
-        </p>
-      </header>
+      {/* The top bar already names this page; this keeps the document outline
+          correct without drawing a second title above the search. */}
+      <h1 className="sr-only">Discovery</h1>
+
+      {/*
+        Leaf is an assistant, not a section of the product: it answers
+        questions about the same people, communities and meetups Discovery
+        lists. It lives here rather than as a permanent rail destination, next
+        to the thing it is helping the member find.
+      */}
+      <Link
+        href="/leaf"
+        className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-colors hover:border-brand-300 hover:bg-brand-50/40"
+      >
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-800 ring-1 ring-brand-200">
+          <Sparkles aria-hidden="true" className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-slate-900">Ask Leaf</span>
+          <span className="block text-sm text-slate-600">
+            A question about people, communities or meetups — answered from Tribly&rsquo;s real
+            data.
+          </span>
+        </span>
+        <ArrowRight
+          aria-hidden="true"
+          className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700"
+        />
+      </Link>
 
       <DiscoverySearch q={filters.q} />
 
@@ -100,6 +119,7 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
 function DiscoverFallback() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <Skeleton className="h-[4.75rem] w-full rounded-2xl" />
       <Skeleton className="h-14 w-full max-w-2xl rounded-2xl" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((key) => (

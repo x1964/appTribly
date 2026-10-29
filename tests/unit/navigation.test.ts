@@ -31,7 +31,6 @@ describe("navigationItems", () => {
     expect(SIGNED_IN.map((item) => item.id)).toEqual([
       "feed",
       "discover",
-      "leaf",
       "friends",
       "irl",
       "events",
@@ -42,7 +41,6 @@ describe("navigationItems", () => {
     expect(SIGNED_IN.map((item) => item.label)).toEqual([
       "Home",
       "Discovery",
-      "Leaf",
       "Connections",
       "IRL",
       "Events",
@@ -54,7 +52,7 @@ describe("navigationItems", () => {
   });
 
   it("lists only destinations that exist for a visitor without a profile", () => {
-    expect(SIGNED_OUT.map((item) => item.id)).toEqual(["feed", "discover", "leaf", "tribes"]);
+    expect(SIGNED_OUT.map((item) => item.id)).toEqual(["feed", "discover", "tribes"]);
     expect(SIGNED_OUT.every((item) => item.href.startsWith("/"))).toBe(true);
   });
 
@@ -137,7 +135,6 @@ describe("activeNavItemId", () => {
     ["/feed", "feed"],
     ["/feed/8b1c", "feed"],
     ["/discover", "discover"],
-    ["/leaf", "leaf"],
     ["/connections", "friends"],
     ["/events", "events"],
     ["/events/8b1c", "events"],

@@ -4,7 +4,6 @@ import {
   House,
   MapPin,
   MessageCircle,
-  Sparkles,
   UserRound,
   Users,
   type LucideIcon,
@@ -32,15 +31,16 @@ export { MESSAGES_HREF, profileHref };
  *
  *   Home · Connections · IRL · Events · Account
  *
- * The desktop rail is the full reference: Home, Discovery, Leaf, Connections,
- * IRL, Events, Messages and Account, followed by the member's own
- * communities and the Feedback link. IRL opens the line flow
- * (`/irl`), which is a different question
- * from the calendar: "who is free near me?" rather than "what is scheduled?".
- * Events remains the real sessions list; Messages is the community-chat inbox.
- * Leaf is the assistant that reads the same rows the member can open.
+ * The desktop rail is the full reference: Home, Discovery, Connections, IRL,
+ * Events, Messages and Account, followed by the member's own communities and
+ * the Feedback link. IRL opens the line flow (`/irl`), which is a different
+ * question from the calendar: "who is free near me?" rather than "what is
+ * scheduled?". Events remains the real sessions list; Messages is the
+ * community-chat inbox.
+ * Leaf is not a rail destination: it is an assistant, so it is reached from
+ * Discovery (`/discover`), next to the people it can answer questions about.
  * The destination ids stay stable route names; the labels are the surface the
- * design reference draws. Discovery, Leaf, Messages and Communities are the four
+ * design reference draws. Discovery, Messages and Communities are the three
  * rail destinations the phone bar leaves out, so `mobileNavItems()` is the seam
  * that maps the bar's five onto whatever the viewer can actually open.
  *
@@ -203,16 +203,6 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       label: "Discovery",
       href: DISCOVER_HREF,
       icon: Compass,
-      group: "core",
-      match: "prefix",
-    },
-    {
-      id: "leaf",
-      label: "Leaf",
-      href: "/leaf",
-      // The assistant is not a plant: use the AI sparkle rather than a botanical
-      // leaf that read as a category or a setting.
-      icon: Sparkles,
       group: "core",
       match: "prefix",
     },
