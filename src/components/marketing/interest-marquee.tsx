@@ -20,7 +20,11 @@ import { cn } from "@/lib/utils";
 const HALF = Math.ceil(INTEREST_OPTIONS.length / 2);
 const ROWS = [INTEREST_OPTIONS.slice(0, HALF), INTEREST_OPTIONS.slice(HALF)];
 
-function Chips({ options }: { options: readonly (typeof INTEREST_OPTIONS)[number][] }) {
+function Chips({
+  options,
+}: {
+  options: readonly (typeof INTEREST_OPTIONS)[number][];
+}) {
   return (
     <ul className="flex shrink-0 items-center gap-2 pr-2">
       {options.map((option) => (

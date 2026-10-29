@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { TrackedCta } from "@/components/marketing/landing-cta";
-import { InterestGrid } from "@/components/marketing/interest-grid";
+import { InterestMarquee } from "@/components/marketing/interest-marquee";
 import { ProductPreview } from "@/components/marketing/product-preview";
 import {
   FoundingMembers,
@@ -302,7 +302,7 @@ export default function LandingPage() {
         aria-labelledby="interests-title"
         className="scroll-mt-24 border-b border-slate-200 bg-[#eef5ef]"
       >
-        <div className="mx-auto w-full max-w-[75rem] px-5 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-[7.5rem]">
+        <div className="mx-auto w-full max-w-[75rem] px-5 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-28 lg:pt-20">
           <header className="reveal-on-scroll max-w-2xl">
             <p className={EYEBROW}>The catalogue</p>
             <h2 id="interests-title" className={H2}>
@@ -320,8 +320,8 @@ export default function LandingPage() {
             </p>
           </header>
 
-          <div className="reveal-on-scroll mt-10 sm:mt-12">
-            <InterestGrid focusInterest={copy.focusInterest} />
+          <div className="reveal-on-scroll mt-8 sm:mt-10">
+            <InterestMarquee />
           </div>
         </div>
       </section>

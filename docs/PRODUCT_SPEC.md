@@ -71,9 +71,10 @@ an advert — the interest catalogue (with its true 107 interests / 16 group cou
 drawn as numerals), and one closing action. The root element is a `<div>`
 because `(marketing)/layout.tsx` already owns the page's single `<main>`.
 
-The interest band is the real catalogue, not decoration: `InterestGrid` reads
-`INTEREST_OPTIONS` (107 entries) and `INTEREST_GROUPS` (16), shows three groups
-by default, and reveals the rest on demand without leaving the page.
+The interest band is the real catalogue, not decoration: `InterestMarquee`
+reads `INTEREST_OPTIONS` (107 entries) and `INTEREST_GROUPS` (16), draws them as
+two rows travelling in opposite directions, pauses a row under the pointer, and
+in the reduced-motion state keeps the same labels wrapped in place.
 
 *Claims no fabricated metrics, testimonials or member counts.*
 
