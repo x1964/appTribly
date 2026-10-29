@@ -7,7 +7,7 @@ import {
   Heart,
   Lock,
   MessagesSquare,
-  ShieldCheck,
+  Minus,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -53,22 +53,32 @@ const STEPS = [
   { icon: MessagesSquare, title: "Make it real", body: "Talk, collaborate and meet up." },
 ];
 
-const PRINCIPLES = [
+/*
+ * The product's rule, said in both directions. Every claim here is behaviour the
+ * product actually ships — shared-interest ranking, the explanation printed on
+ * each discovery card, and visibility the member opts into — so the panel is a
+ * specification, not an advert. "What it is not" is the same rule read from the
+ * other side, which is why the two halves share one border.
+ */
+const IS = [
   {
-    icon: ShieldCheck,
-    title: "No popularity contest",
-    body: "No follower counts. No hidden engagement score.",
+    title: "Interest-first discovery",
+    body: "People are ordered by the interests you share, never by popularity.",
   },
   {
-    icon: Lock,
-    title: "You choose your visibility",
-    body: "Stay private or appear in discovery when you are ready.",
-  },
-  {
-    icon: Sparkles,
     title: "Matches you can understand",
-    body: "Every suggestion names the interests behind it.",
+    body: "Every suggestion names the interests behind it, on the card itself.",
   },
+  {
+    title: "Visibility you choose",
+    body: "You appear in discovery only once you decide to.",
+  },
+];
+
+const IS_NOT = [
+  { title: "No follower counts", body: "Nobody is ranked by how many people follow them." },
+  { title: "No engagement score", body: "There is no hidden number deciding who you see." },
+  { title: "No ranking to chase", body: "There is nothing to grind, boost or game." },
 ];
 
 const FEATURES = [
@@ -87,12 +97,13 @@ const JOURNEY = ["Pick what you love", "See who shares it", "Meet up"];
  * The public landing page.
  *
  * The composition is editorial rather than sales-led: one dark hero that states
- * the promise and shows the mechanism (`MatchPanel`), a quiet band for the real
- * interest catalogue (`InterestMarquee`, unchanged), the product's principles,
- * the four steps, what the product can do, and one closing action. Nothing on
- * the page is a statistic that the database cannot back up — the only number is
- * `MemberCounter`, which streams the real completed-profile count and renders
- * nothing when it cannot read one.
+ * the promise and shows the mechanism (`MatchPanel`), a two-sided rule panel
+ * ("what it is" / "what it is not"), the real interest catalogue
+ * (`InterestMarquee`, unchanged) with its true sizes, the four steps, what the
+ * product can do, and one closing action. Nothing on the page is a statistic
+ * that the database cannot back up — the only number is `MemberCounter`, which
+ * streams the real completed-profile count and renders nothing when it cannot
+ * read one.
  *
  * The root is a `<div>`: `(marketing)/layout.tsx` already owns the page's
  * `<main id="main">`, and a second one would nest landmarks.
@@ -177,28 +188,58 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ----------------------------------------------------------- principles */}
-      <section aria-label="Tribly principles" className="border-b border-slate-200 bg-white">
-        <div className="reveal-on-scroll mx-auto grid w-full max-w-6xl divide-y divide-slate-200 px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6">
-          {PRINCIPLES.map((item, index) => (
-            <article
-              key={item.title}
-              className="flex flex-col py-9 sm:px-8 sm:py-10 sm:first:pl-0 sm:last:pr-0"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="grid size-9 place-items-center rounded-full bg-brand-50 text-brand-800 ring-1 ring-brand-200">
-                  <item.icon aria-hidden="true" className="size-4" />
-                </span>
-                <span className="text-[11px] font-semibold tabular-nums tracking-[0.2em] text-slate-300">
-                  0{index + 1}
-                </span>
-              </div>
-              <h2 className="mt-5 text-base font-semibold tracking-[-0.01em] text-slate-950">
-                {item.title}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{item.body}</p>
-            </article>
-          ))}
+      {/* --------------------------------------------------------------- the rule */}
+      <section aria-label="The Tribly rule" className="border-b border-slate-200 bg-white">
+        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+          <div className="reveal-on-scroll grid overflow-hidden rounded-3xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
+            <div className="bg-white p-7 sm:p-9">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-800">
+                What it is
+              </p>
+              <ul className="mt-7 flex flex-col gap-6">
+                {IS.map((item) => (
+                  <li key={item.title} className="flex gap-3">
+                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800 ring-1 ring-brand-200">
+                      <Check aria-hidden="true" className="size-3" />
+                    </span>
+                    <span>
+                      <span className="block text-sm font-semibold text-slate-950">
+                        {item.title}
+                      </span>
+                      <span className="mt-1 block text-sm leading-6 text-slate-500">
+                        {item.body}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="relative isolate overflow-hidden bg-ink p-7 text-white sm:p-9">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.06)_1px,transparent_0)] bg-[length:22px_22px] [mask-image:radial-gradient(20rem_16rem_at_80%_0%,black,transparent)]"
+              />
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-300">
+                What it is not
+              </p>
+              <ul className="mt-7 flex flex-col gap-6">
+                {IS_NOT.map((item) => (
+                  <li key={item.title} className="flex gap-3">
+                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-white/10 text-slate-300 ring-1 ring-white/15">
+                      <Minus aria-hidden="true" className="size-3" />
+                    </span>
+                    <span>
+                      <span className="block text-sm font-semibold text-white">{item.title}</span>
+                      <span className="mt-1 block text-sm leading-6 text-slate-400">
+                        {item.body}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -208,15 +249,23 @@ export default function LandingPage() {
         className="border-b border-slate-200 bg-[#eef5ef] py-12 sm:py-16"
       >
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-          <div className="reveal-on-scroll flex flex-wrap items-end justify-between gap-6">
+          <div className="reveal-on-scroll flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-800">
                 The catalogue
               </p>
-              <h2 className="mt-3 text-balance text-2xl font-semibold tracking-[-0.025em] text-slate-950 sm:text-3xl">
-                {INTEREST_OPTIONS.length} interests across {INTEREST_GROUPS.length} groups
+              {/* The two numbers are the real catalogue sizes, not copy. */}
+              <h2 className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-5xl font-semibold leading-none tabular-nums tracking-[-0.045em] text-slate-950 sm:text-6xl">
+                  {INTEREST_OPTIONS.length}
+                </span>
+                <span className="text-base text-slate-600">interests across</span>
+                <span className="text-5xl font-semibold leading-none tabular-nums tracking-[-0.045em] text-slate-950 sm:text-6xl">
+                  {INTEREST_GROUPS.length}
+                </span>
+                <span className="text-base text-slate-600">groups</span>
               </h2>
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-3 text-sm text-slate-600">
                 Photography, books, music, cooking, gaming and more.
               </p>
             </div>
@@ -259,7 +308,7 @@ export default function LandingPage() {
                   <span className="grid size-10 place-items-center rounded-xl bg-brand-100 text-brand-900 ring-1 ring-brand-200/70">
                     <step.icon aria-hidden="true" className="size-5" />
                   </span>
-                  <span className="text-sm font-semibold tabular-nums text-slate-300">
+                  <span className="text-2xl font-semibold leading-none tabular-nums text-slate-200 transition-colors group-hover:text-brand-300">
                     0{index + 1}
                   </span>
                 </div>

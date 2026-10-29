@@ -65,9 +65,11 @@ straight to `/feed`.
 
 The composition is editorial rather than sales-led, in this order: a dark hero
 (tagline, description, the three verbs, both entry points, the real member
-count), three principles, the interest catalogue, the four steps, what the
-product can do, and one closing action. The root element is a `<div>` because
-`(marketing)/layout.tsx` already owns the page's single `<main>`.
+count), a two-sided **rule panel** — "what it is" beside "what it is not", every
+line a shipped behaviour rather than an advert — the interest catalogue (with
+its true 107 interests / 16 group counts drawn as numerals), the four steps,
+what the product can do, and one closing action. The root element is a `<div>`
+because `(marketing)/layout.tsx` already owns the page's single `<main>`.
 
 The interest band is the real catalogue, not decoration: `InterestMarquee`
 reads `INTEREST_OPTIONS` (107 entries) and `INTEREST_GROUPS` (16), draws them as
