@@ -115,17 +115,20 @@ describe("circle presentation", () => {
     // lockstep, and every value stays in the gentle range the shelf documents.
     for (let index = 0; index < 6; index += 1) {
       const drift = circleFloat(index);
-      expect(drift.duration).toBeGreaterThanOrEqual(5);
-      expect(drift.duration).toBeLessThanOrEqual(8);
-      expect(drift.distance).toBeGreaterThan(0);
-      expect(drift.distance).toBeLessThanOrEqual(0.6);
+      expect(drift.duration).toBeGreaterThanOrEqual(4);
+      expect(drift.duration).toBeLessThanOrEqual(7);
+      expect(drift.distance).toBeGreaterThan(0.7);
+      expect(drift.distance).toBeLessThanOrEqual(1.4);
+      expect(drift.tilt).toBeGreaterThan(0);
+      expect(drift.tilt).toBeLessThanOrEqual(2);
       expect(drift.delay).toBeLessThanOrEqual(0);
 
       const next = circleFloat(index + 1);
-      expect([drift.duration, drift.delay, drift.distance]).not.toEqual([
+      expect([drift.duration, drift.delay, drift.distance, drift.tilt]).not.toEqual([
         next.duration,
         next.delay,
         next.distance,
+        next.tilt,
       ]);
     }
   });

@@ -430,10 +430,11 @@ own id and policy.
 The Connections page's **Your Circles** shelf (`CircleShelf` → `CircleCard`)
 draws each circle as a coloured disc, and its motion is part of that surface:
 the discs fade and scale in one after another on load (at most 480ms of stagger),
-then keep drifting up and down on a slow loop — duration, phase and travel come
-from `circleFloat(index)`, never from `Math.random()`, so neighbours move out of
-step and a re-render does not reshuffle the shelf. Under the pointer a disc lifts
-with a shallow scale, a deeper shadow and a soft gloss. The entrance keyframe
+then keep drifting up and down on a slow loop — duration, phase, travel and sway
+come from `circleFloat(index)`, never from `Math.random()`, so neighbours move
+out of step and a re-render does not reshuffle the shelf. Under the pointer a
+disc lifts with a shallow scale, a deeper shadow and a soft gloss, and the drift
+pauses so the disc is steady to click. The entrance keyframe
 runs on a frame around the card, because the card carries its own vertical offset
 transform, and the drift runs on a second frame so the two animations never
 overwrite each other's `transform`. `prefers-reduced-motion` switches all of it

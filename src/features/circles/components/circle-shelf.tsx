@@ -100,12 +100,13 @@ export function CircleShelf({
               style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
             >
               <div
-                className="animate-circle-float"
+                className="animate-circle-float hover:[animation-play-state:paused]"
                 style={
                   {
                     animationDuration: `${drift.duration}s`,
                     animationDelay: `${drift.delay}s`,
                     "--circle-float": `${drift.distance}rem`,
+                    "--circle-tilt": `${drift.tilt}deg`,
                   } as CSSProperties
                 }
               >

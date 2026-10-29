@@ -92,10 +92,10 @@
   --animate-circle-in: circle-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   /*
    * The shelf's idle drift. Every disc keeps bobbing after it arrives; the
-   * per-circle duration, delay and distance are set inline from `circleFloat()`
-   * so no two neighbours move in step. Distance defaults to a few pixels.
+   * per-circle duration, delay, distance and tilt are set inline from
+   * `circleFloat()` so no two neighbours move in step.
    */
-  --animate-circle-float: circle-float 6s ease-in-out infinite;
+  --animate-circle-float: circle-float 5s ease-in-out infinite;
   --animate-float-slow: float-slow 7s ease-in-out infinite;
   --animate-marquee-left: marquee-left 52s linear infinite;
   --animate-marquee-right: marquee-right 52s linear infinite;
@@ -148,16 +148,23 @@
 }
 
 /*
- * The idle drift: up by the disc's own distance, back down, with a soft ease at
- * both ends so it never snaps. `--circle-float` is set per disc inline.
+ * The idle drift. Each disc rises by its own distance, swells a hair and sways
+ * a degree or two to one side, then comes back — with a soft ease at every stop
+ * so it never snaps. `--circle-float` and `--circle-tilt` are set per disc
+ * inline; the movement is deliberately larger than a hairlines' worth, because a
+ * drift nobody notices is not motion.
  */
 @keyframes circle-float {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(0) rotate(0deg);
   }
-  50% {
-    transform: translateY(calc(var(--circle-float, 0.45rem) * -1));
+  35% {
+    transform: translateY(calc(var(--circle-float, 1rem) * -1)) rotate(var(--circle-tilt, 1.2deg));
+  }
+  70% {
+    transform: translateY(calc(var(--circle-float, 1rem) * -0.3))
+      rotate(calc(var(--circle-tilt, 1.2deg) * -1));
   }
 }
 

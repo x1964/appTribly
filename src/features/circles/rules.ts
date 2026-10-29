@@ -84,13 +84,13 @@ export const CIRCLE_MEMBER_LIMIT_LABEL = `Up to ${CIRCLE_MEMBER_LIMIT} members, 
 /**
  * The idle drift of one disc on the Connections shelf.
  *
- * The shelf's discs bob gently and continuously, which reads as a living
- * arrangement rather than a grid of stickers. The three numbers come from short
- * rotating lists keyed by position, so neighbours never move in step, the same
- * circle always moves the same way across renders, and nothing is random.
+ * The shelf's discs bob continuously, which reads as a living arrangement
+ * rather than a grid of stickers. The numbers come from short rotating lists
+ * keyed by position, so neighbours never move in step, the same circle always
+ * moves the same way across renders, and nothing is random.
  *
- * It is presentation only: the distance is a few pixels, the loop is slow, and
- * `prefers-reduced-motion` switches it off in `globals.css`.
+ * It is presentation only: the travel stays under 1.5rem, the loop is seconds
+ * long, and `prefers-reduced-motion` switches it off in `globals.css`.
  */
 export function circleFloat(index: number): {
   /** Seconds for one full up-and-down loop. */
@@ -99,15 +99,19 @@ export function circleFloat(index: number): {
   delay: number;
   /** Peak travel in rem. */
   distance: number;
+  /** Peak sway in degrees. */
+  tilt: number;
 } {
-  const durations = [5.5, 6.5, 7.5];
+  const durations = [4.6, 5.4, 6.2];
   const delays = [0, -1.9, -3.4, -0.8];
-  const distances = [0.4, 0.55, 0.32];
+  const distances = [0.95, 1.2, 0.8];
+  const tilts = [1.1, 1.6, 0.8, 1.35];
 
   return {
     duration: durations[index % durations.length],
     delay: delays[index % delays.length],
     distance: distances[index % distances.length],
+    tilt: tilts[index % tilts.length],
   };
 }
 
