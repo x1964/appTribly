@@ -36,6 +36,10 @@ import type { FeedFilters as FeedFilterState, FeedTab } from "@/types/domain";
  * The row scrolls sideways on a narrow screen instead of wrapping into a tall
  * block, and the explanation of the active view stays available — as the pill's
  * title and as text for assistive technology — without taking vertical space.
+ *
+ * No visible sentence sits under the row: the pills already name the views, and
+ * a paragraph restating the active one pushed the meeting section further down
+ * the page for no new information.
  */
 /**
  * The reference draws every filter pill with its own mark; these are the ones
@@ -68,7 +72,7 @@ export function FeedFilters({
   place: FeedPlace;
 }) {
   return (
-    <nav aria-label="Feed filters" className="flex flex-col gap-2">
+    <nav aria-label="Feed filters" className="flex flex-col">
       {/*
         `relative` is load-bearing, not decoration: the visually hidden
         explanations inside each pill are absolutely positioned, so without a
@@ -98,16 +102,6 @@ export function FeedFilters({
           );
         })}
       </div>
-
-      {/*
-        The active view's own sentence. It used to live only in the pill's
-        `title` and in screen-reader text, so the six descriptions were in the
-        product but not on the page. It is drawn here at the same nav type as
-        the labels (14px / 20px, medium, #171717).
-      */}
-      <p className="px-1 text-sm leading-5 font-medium tracking-normal text-neutral-900">
-        {feedTabHelp(filters.tab, place)}
-      </p>
     </nav>
   );
 }
