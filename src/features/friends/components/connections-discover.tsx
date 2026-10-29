@@ -41,9 +41,12 @@ export function ConnectionsDiscover({
         <Link
           href="/tribes"
           aria-label="Browse every community"
-          className="inline-flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition-colors hover:border-slate-300 hover:text-slate-900"
+          className="group inline-flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition-[color,border-color,transform] hover:-translate-x-0.5 hover:border-slate-300 hover:text-slate-900"
         >
-          <ArrowRight aria-hidden="true" className="size-4" />
+          <ArrowRight
+            aria-hidden="true"
+            className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5 motion-reduce:group-hover:translate-x-0"
+          />
         </Link>
       </div>
 

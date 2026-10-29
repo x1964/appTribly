@@ -83,6 +83,13 @@
    * static state of each element is the finished state.
    */
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /*
+   * The Circles shelf. Each disc arrives just after the one before it, so the
+   * shelf reads as being arranged rather than dumped. It is a scale-and-fade on
+   * the frame *around* the card: the card already carries its own vertical
+   * offset, and animating its transform here would overwrite that.
+   */
+  --animate-circle-in: circle-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-float-slow: float-slow 7s ease-in-out infinite;
   --animate-marquee-left: marquee-left 52s linear infinite;
   --animate-marquee-right: marquee-right 52s linear infinite;
@@ -120,6 +127,17 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes circle-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 

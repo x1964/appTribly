@@ -33,7 +33,11 @@ export function CircleCard({ circle, index }: { circle: CircleSummary; index: nu
       href={circlePath(circle.id)}
       aria-label={`Open ${circle.name}, ${circleMemberSummary(circle.memberCount)}`}
       className={cn(
-        "group relative flex shrink-0 flex-col items-center justify-center rounded-full p-4 text-center text-white shadow-sm ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 focus-visible:outline-offset-4",
+        // Motion is shallow on purpose: the shelf is decorative arrangement, so
+        // a disc lifts and brightens under the pointer instead of travelling.
+        // `scale` composes with the shelf's own translate; a second translate
+        // here would discard it.
+        "group relative flex shrink-0 flex-col items-center justify-center rounded-full p-4 text-center text-white shadow-sm ring-1 ring-black/5 transition-[transform,box-shadow,filter] duration-300 ease-out hover:scale-[1.035] hover:shadow-xl hover:shadow-black/10 hover:brightness-[1.06] focus-visible:outline-offset-4 motion-reduce:hover:scale-100",
         size,
         offset,
       )}
@@ -43,10 +47,19 @@ export function CircleCard({ circle, index }: { circle: CircleSummary; index: nu
           "linear-gradient(145deg, rgba(255,255,255,0.18), rgba(0,0,0,0.08))",
       }}
     >
-      <span aria-hidden="true" className="text-2xl leading-none sm:text-3xl">
+      {/* A gloss that only appears under the pointer, so the disc reads as a
+          surface rather than a flat chip. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,0.3),transparent_62%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
+      <span
+        aria-hidden="true"
+        className="relative text-2xl leading-none transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:group-hover:scale-100 sm:text-3xl"
+      >
         {circleIconEmoji(circle.icon)}
       </span>
-      <span className="mt-1.5 line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight sm:text-base">
+      <span className="relative mt-1.5 line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight sm:text-base">
         {circle.name}
       </span>
 

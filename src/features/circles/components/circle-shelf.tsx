@@ -84,7 +84,19 @@ export function CircleShelf({
 
       <div className="relative flex flex-wrap items-center justify-center gap-3 px-1 py-6 sm:gap-1 sm:py-10">
         {result.circles.map((circle, index) => (
-          <CircleCard key={circle.id} circle={circle} index={index} />
+          /*
+           * The animation lives on this frame, not on the card: `CircleCard`
+           * uses a translate for its shelf offset, and a keyframe transform on
+           * the same element would replace it. The delay is capped so a long
+           * shelf still finishes quickly instead of trickling in.
+           */
+          <div
+            key={circle.id}
+            className="animate-circle-in shrink-0"
+            style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
+          >
+            <CircleCard circle={circle} index={index} />
+          </div>
         ))}
       </div>
 

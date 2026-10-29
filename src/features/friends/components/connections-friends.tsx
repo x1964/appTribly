@@ -103,7 +103,7 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
                     name={friend.displayName}
                     src={friend.avatarUrl}
                     size="lg"
-                    className="mx-auto size-14 ring-2 ring-white shadow-sm transition-transform group-hover:scale-105"
+                    className="mx-auto size-14 ring-2 ring-white shadow-sm transition-[transform,box-shadow] duration-300 ease-out group-hover:scale-105 group-hover:shadow-md motion-reduce:group-hover:scale-100"
                   />
                   <span className="line-clamp-2 w-16 break-words text-[11px] font-medium leading-tight text-slate-700 group-hover:text-slate-950">
                     {friend.displayName}
@@ -118,7 +118,7 @@ export function ConnectionsFriends({ result }: { result: FriendOverviewResult })
                   href={`${CONNECTIONS_HREF}?tab=friends`}
                   className="group flex flex-col items-center gap-2 text-center"
                 >
-                  <span className="flex size-14 items-center justify-center rounded-full border border-dashed border-slate-300 bg-white text-lg font-semibold text-slate-500 transition-colors group-hover:border-slate-400 group-hover:text-slate-700">
+                  <span className="flex size-14 items-center justify-center rounded-full border border-dashed border-slate-300 bg-white text-lg font-semibold text-slate-500 transition-[color,border-color,transform] group-hover:scale-105 group-hover:border-slate-400 group-hover:text-slate-700 motion-reduce:group-hover:scale-100">
                     +{overview.friends.total - friends.length}
                   </span>
                   <span className="text-[11px] font-medium text-slate-600 group-hover:text-slate-900">
