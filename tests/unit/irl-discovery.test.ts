@@ -213,29 +213,30 @@ describe("resolveOptionalIrlCity", () => {
   });
 });
 
-describe("home page placement", () => {
+describe("feed placement", () => {
   const page = readFileSync(
     new URL("../../src/app/(platform)/feed/page.tsx", import.meta.url),
     "utf8",
   );
 
-  it("orders the page: composer → filters → Meetups (IRL box) → feed", () => {
+  it("orders the page: composer → filters → Meetups → feed", () => {
     const composer = page.indexOf("<PostComposer");
     const filters = page.indexOf("<FeedFilters");
     const meetups = page.indexOf("<MeetupSection");
-    const discovery = page.indexOf("<IrlDiscovery");
     const feed = page.indexOf("<FeedStream");
 
     expect(composer).toBeGreaterThan(-1);
     expect(filters).toBeGreaterThan(composer);
     expect(meetups).toBeGreaterThan(filters);
-    // The IRL box is the Meetups section's lead, not a block above the composer.
-    expect(discovery).toBeGreaterThan(meetups);
-    expect(feed).toBeGreaterThan(discovery);
+    expect(feed).toBeGreaterThan(meetups);
   });
 
-  it("renders the IRL box exactly once", () => {
-    expect(page.match(/<IrlDiscovery\b/g)?.length).toBe(1);
+  it("keeps the IRL queue rail out of the feed", () => {
+    // The queue is a destination (`/irl`), not a block above the posts. The
+    // feed's Meetups section shows scheduled meetups only.
+    expect(page).not.toContain("<IrlDiscovery");
+    expect(page).not.toContain("getDiscoverableWaitingCounts");
+    expect(page).not.toContain("getMyLine");
   });
 
   it("reuses the shared live refresh instead of adding a second poller", () => {
@@ -244,7 +245,6 @@ describe("home page placement", () => {
   });
 
   it("does not add a second queue read", () => {
-    // The compact box needs only the aggregate and the viewer's own line.
     expect(page).not.toContain("getIrlFeedLines");
     expect(page).not.toContain("IrlLineFeedCard");
   });

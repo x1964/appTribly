@@ -1,21 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { FeedFilters } from "@/features/feed/components/feed-filters";
 import { FeedStream } from "@/features/feed/components/feed-stream";
 import { PostComposer } from "@/features/feed/components/post-composer";
-import {
-  IrlDiscovery,
-  IrlDiscoveryFallback,
-} from "@/features/irl/components/irl-discovery";
-import { IRL_CITY_COOKIE } from "@/features/irl/location";
-import { resolveOptionalIrlCity } from "@/features/irl/rules";
-import {
-  getDiscoverableWaitingCounts,
-  getMyLine,
-} from "@/features/irl/queries";
 import { MeetupSection } from "@/features/sessions/components/meetup-section";
 import { MeetupsLiveRefresh } from "@/features/sessions/components/meetups-live-refresh";
 import {
@@ -112,20 +101,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
     city: viewer.profile?.city ?? null,
   };
 
-  // The city the discovery block draws. It is the same resolution the IRL hub
-  // uses — a `?city=` value, then the remembered choice, then the live line,
-  // then the profile — but here "no city" is a real answer: the section shows a
-  // chooser instead of silently treating the first supported city as "yours".
-  const cookieStore = await cookies();
-  const line = await getMyLine();
-  const irlCity = resolveOptionalIrlCity({
-    requested: firstParam(params.city),
-    cookieCity: cookieStore.get(IRL_CITY_COOKIE)?.value ?? null,
-    lineCity: line.entry?.city ?? null,
-    profileCity: viewer.profile?.city ?? null,
-  });
-
-  const [result, myTribes, meetups, discoveryCounts, allTribes] = await Promise.all([
+  const [result, myTribes, meetups, allTribes] = await Promise.all([
     searchFeedPosts(filters),
     searchTribes({
       q: null,
@@ -135,7 +111,6 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       page: 1,
     }),
     getUpcomingMeetups(6),
-    irlCity ? getDiscoverableWaitingCounts(irlCity.value) : Promise.resolve(null),
     searchTribes({
       q: null,
       category: null,
@@ -192,12 +167,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
 
       <FeedFilters filters={filters} place={place} />
 
-      <MeetupSection
-        result={meetups}
-        lead={
-          <IrlDiscovery city={irlCity} counts={discoveryCounts} line={line} />
-        }
-      />
+      <MeetupSection result={meetups} />
 
       <MeetupsLiveRefresh />
 
@@ -364,7 +334,6 @@ function FeedFallback() {
       <Skeleton className="h-11 w-full max-w-72 rounded-xl" />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-40 rounded-lg" />
-        <IrlDiscoveryFallback />
         <div className="flex gap-3 overflow-hidden">
           {[0, 1].map((key) => (
             <Skeleton

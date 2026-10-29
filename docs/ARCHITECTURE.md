@@ -942,21 +942,25 @@ runs while the tab is hidden.
 > unsupported), the community-visibility guard on joining is absent, and the
 > hosting rate trigger is absent. See `docs/SECURITY.md` §3.
 
-### The home page's IRL discovery section (migration 0051)
+### The IRL discovery rail (`IrlDiscovery`, migration 0051)
 
-The signed-in home page (`/feed`) puts the IRL lines **inside its Meetups
-section**, after the composer and the feed filters and before the posts:
+The signed-in feed no longer mounts this rail. `/feed` is:
 
 ```
-PostComposer → FeedFilters → MeetupSection (IRL lines + meetups) → Feed
+PostComposer → FeedFilters → MeetupSection (scheduled meetups) → Feed
 ```
 
-`MeetupSection` takes the rail as its `lead` and renders it above the meetup
-cards in the same section; when there are no scheduled meetups the section still
-renders, because the queue is useful on its own. `IrlDiscovery` is the **only**
-IRL reading on the home page — one rail, not a second page. The person-level
-surface (`LiveLinesSection`, `irl_feed_lines`) stays on `/irl` and `/events`,
-where there is room for it.
+The queue is a destination (`/irl`), not a block above the posts, so the feed
+reads neither the waiting counts nor the viewer's own line. `IrlDiscovery`,
+`IrlDiscoveryFallback` and `MeetupSection`'s optional `lead` slot remain in the
+codebase for a surface that wants the rail above the meetups, but nothing mounts
+them today.
+
+When it is mounted, `MeetupSection` takes the rail as its `lead` and renders it
+above the meetup cards in the same section; when there are no scheduled meetups
+the section still renders, because the queue is useful on its own. The
+person-level surface (`LiveLinesSection`, `irl_feed_lines`) stays on `/irl` and
+`/events`, where there is room for it.
 
 The surface is a **horizontal rail of live queues**, one card per plan, drawn
 from the same aggregate the `/irl` hub counts. It has no wrapper of its own — the
