@@ -13,7 +13,7 @@ path actually looks like.
 | UI runtime | React | 19.3.0 |
 | Language | TypeScript (strict) | 5.x |
 | Styling | Tailwind CSS v4 (`@tailwindcss/turbopack`) | 4.x |
-| Typography | Manrope, variable and self-hosted by `next/font`; Geist Mono for code; Cairo is the Arabic fallback | bundled with Next |
+| Typography | Manrope, variable and self-hosted by `next/font`; Geist Mono for code | bundled with Next |
 | Icons | `lucide-react` | 1.59.0 |
 | Database / Auth | Supabase (PostgreSQL, Auth, RLS) | `@supabase/supabase-js` 2.118.0, `@supabase/ssr` 0.12.7 |
 | Validation | Zod | 4.x |
@@ -1246,15 +1246,11 @@ deployment has to be fixed). They read differently on purpose.
   (`features/feed/rules.ts`), which produces React elements. No
   `dangerouslySetInnerHTML` anywhere in the codebase, so a post cannot inject
   markup or a `javascript:` URL.
-* **One typeface.** Manrope carries the whole product's Latin text. It is
-  declared once, in `globals.css` (`--font-sans` → `var(--font-manrope)`), and
-  `next/font` self-hosts it, so no request reaches Google and the metric-adjusted
-  fallback prevents a layout shift. `Geist Mono` (`--font-mono`) is reserved for
-  code and diagnostics. **Cairo** is the second entry in `--font-sans`, purely as
-  an Arabic fallback: its `arabic` subset is emitted without preload, so an
-  English page never fetches it and Arabic glyphs still render in a proper face
-  instead of a system substitute. No component sets a font family of its own. The
-  interface is still English/LTR, and no layout is mirrored.
+* **One typeface.** Manrope carries the whole product. It is declared once, in
+  `globals.css` (`--font-sans` → `var(--font-manrope)`), and `next/font`
+  self-hosts it, so no request reaches Google and the metric-adjusted fallback
+  prevents a layout shift. `Geist Mono` (`--font-mono`) is reserved for code and
+  diagnostics. No component sets a font family of its own.
 * **One brand green, written once.** The primary brand colour is **`#00c950`**,
   declared as `--color-brand-500` in the `@theme` block of `globals.css`; every
   other green is a step on that one scale (`--color-brand-50`…`950`). No component

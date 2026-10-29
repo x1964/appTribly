@@ -114,10 +114,7 @@ npm run db:types       # regenerate src/types/database.types.ts (needs a local D
   every identifier.
 * **Typography is declared once.** Manrope is the product family, set in
   `globals.css` (`--font-sans`) and self-hosted by `next/font`; `Geist Mono` is
-  for code, and Cairo sits underneath Manrope purely as the Arabic fallback (it
-  loads only when an Arabic glyph is rendered). Components never set a font
-  family themselves. Arabic coverage is a glyph decision only; the app stays
-  English/LTR.
+  for code. Components never set a font family themselves.
 
 ## Verification habits
 

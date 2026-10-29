@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo, Geist_Mono, Manrope } from "next/font/google";
+import { Geist_Mono, Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
@@ -9,33 +9,20 @@ import "./globals.css";
 const PRODUCTION_ORIGIN = "https://triblly.vercel.app";
 
 /*
- * Manrope is the product's typeface, as it always was: a variable font, so every
- * weight the design system uses (400/500/600/700) comes from one self-hosted
- * file with no extra request, and its tighter, more geometric letterforms read
- * sharper at the small sizes the feed is full of. `next/font` self-hosts it, so
- * no request ever leaves for Google, and the metric-adjusted fallback keeps the
- * layout from shifting while it loads.
+ * Manrope is the product's typeface: a variable font, so every weight the design
+ * system uses (400/500/600/700) comes from one self-hosted file with no extra
+ * request, and its tighter, more geometric letterforms read sharper at the small
+ * sizes the feed is full of. `next/font` self-hosts it, so no request ever leaves
+ * for Google, and the metric-adjusted fallback keeps the layout from shifting
+ * while it loads.
  *
- * It is Latin-only, so **Cairo** is kept underneath as the Arabic fallback. It
- * is not a second product typeface: English text never reaches it, because the
- * browser only downloads the arabic subset when an Arabic glyph is actually
- * rendered. Arabic is a glyph-coverage decision only — this version is still
- * English/LTR, and nothing here adds an RTL layout.
- *
- * Both are exposed as CSS variables rather than classes so `globals.css` stays
- * the one place that decides which family the application uses.
+ * It is Latin-only, which matches this version (English/LTR). It is exposed as
+ * a CSS variable rather than a class so `globals.css` stays the one place that
+ * decides which family the application uses.
  */
 const manrope = Manrope({
   variable: "--font-manrope",
   subsets: ["latin"],
-});
-
-const cairo = Cairo({
-  variable: "--font-cairo",
-  subsets: ["arabic"],
-  // Nothing on an English page asks for it, so it must not sit ahead of the
-  // first paint. It loads on the first element that renders an Arabic glyph.
-  preload: false,
 });
 
 const geistMono = Geist_Mono({
@@ -121,7 +108,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       dir="ltr"
-      className={`${manrope.variable} ${cairo.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <a
