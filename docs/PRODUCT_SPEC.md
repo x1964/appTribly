@@ -63,17 +63,27 @@ the three core actions are. Entry points to sign up and sign in.
 `src/app/(marketing)/page.tsx`. A signed-in member who opens `/` is sent
 straight to `/feed`.
 
+The composition is editorial rather than sales-led, in this order: a dark hero
+(tagline, description, the three verbs, both entry points, the real member
+count), three principles, the interest catalogue, the four steps, what the
+product can do, and one closing action. The root element is a `<div>` because
+`(marketing)/layout.tsx` already owns the page's single `<main>`.
+
+The interest band is the real catalogue, not decoration: `InterestMarquee`
+reads `INTEREST_OPTIONS` (107 entries) and `INTEREST_GROUPS` (16), draws them as
+two rows travelling in opposite directions, pauses a row under the pointer, and
+in the reduced-motion state keeps the same labels wrapped in place.
+
 *Claims no fabricated metrics, testimonials or member counts.*
 
-The page explains the mechanism rather than asserting quality. Its one
-illustration is an **example discovery card** built from the live interest
-catalogue: it names the shared interests the way `sharedInterestExplanation()`
-does, is captioned as an example, and contains no member, photograph, count or
-testimonial. The community section prints the matcher's real weights by
-importing `COMMUNITY_MATCH_WEIGHTS`, so the page cannot claim a scoring rule the
-product does not use. Motion is CSS-only, decorative and reversible: every
-element's static state is its finished state, and the reduced-motion block in
-`globals.css` switches all of it off.
+The only number on the page is `platform_member_count()` streamed into the hero
+by `MemberCounter`; a failed read, an unapplied 0050 or a genuine zero renders
+nothing rather than "0 people". The one illustration is an **example discovery
+card** built from the live interest catalogue: it names the shared interests the
+way `sharedInterestExplanation()` does, is captioned as an example, and contains
+no member, photograph, count or testimonial. Motion is CSS-only, decorative and
+reversible: every element's static state is its finished state, and the
+reduced-motion block in `globals.css` switches all of it off.
 
 ### 4.2 Authentication
 
