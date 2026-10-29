@@ -1064,10 +1064,10 @@ their own, because the predicate is evaluated at read time.
 
 ### The landing page's member count (migration 0050)
 
-The marketing hero prints the real size of the platform under the primary calls
-to action: **"3,862 people have set up their Tribly profile"**. It is social
-proof, and the sentence is the definition — the number is `public.profiles` rows
-with `onboarding_completed_at` set, not raw sign-ups. `saveProfileAction` writes
+The marketing hero prints the real size of the platform in its eyebrow slot,
+above the headline: **"3,862 people on Tribly"**. It is social proof, and the
+number is the definition — `public.profiles` rows with
+`onboarding_completed_at` set, not raw sign-ups. `saveProfileAction` writes
 that column only after the onboarding checklist is complete
 (`shouldFinishOnboarding`), so a half-finished account is not counted as a person
 on the platform. There is no seeded figure and the reference site's number is not
@@ -1076,7 +1076,7 @@ reused.
 Data path:
 
 ```
-FoundingMembers (server component)
+MemberCountBar (server component)
   -> getPlatformMemberCount()            src/features/marketing/queries.ts
   -> platform_member_count()             supabase/migrations/0050_platform_member_count.sql
 ```
@@ -1092,19 +1092,19 @@ cross-request cached: the product has no cookie-free Supabase client, so a
 `use cache` scope cannot contain the read, and a process-local counter would be a
 stale figure pretending to be live. The number is therefore at most one request
 old and the copy never calls it "live" or "now". If a shared cache is added later
-it must come with a visible "as of" label. The hero wraps the component in
-`<Suspense>` with a same-height fallback, so the static shell still ships
-immediately and the line does not shift the layout when it arrives.
+it must come with a visible "as of" label. The landing page wraps the component
+in `<Suspense>` with a same-height fallback, so the static shell still ships
+immediately and the pill does not shift the hero when it arrives.
 
-**Empty and failure states.** A failed read and an unapplied 0050 render
-nothing. A genuine zero renders as an empty bar, because the database really did
-say zero and being first is useful information. Zero is never used as a stand-in
-for "we could not check", and a failure keeps the rest of the page intact.
+**Empty and failure states.** A failed read, an unapplied 0050 and a count below
+one all render nothing: the line is a statement about an existing community, so
+"0 people on Tribly" is not shown. Zero is never used as a stand-in for "we could
+not check", and a failure keeps the rest of the page intact.
 
 > **Migration state.** `0050_platform_member_count.sql` is authored and passes
 > `npm run db:validate`. It is present on the hosted project this checkout talks
 > to — the anonymous RPC returned a real count at runtime — but a fresh
-> deployment must apply it. Without it, the hero simply omits the line.
+> deployment must apply it. Without it, the page simply omits the line.
 
 ### Identity fields and the two editors (migration 0014)
 

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   formatMemberCount,
-  foundingProgress,
   landingCopy,
+  memberCountLine,
   type MemberCountRead,
 } from "@/features/marketing/rules";
 
@@ -12,9 +12,9 @@ import {
  *
  * These do not execute Postgres. They pin the one property the feature rests on
  * — that the number is an aggregate over completed profiles with no member rows
- * and no write path — and the three states the hero must distinguish (a real
- * number, a failed read, and no data). Postgres behaviour still has to be
- * checked against a database with 0050 applied.
+ * and no write path — and the states the header line must distinguish (a real
+ * number and no data). Postgres behaviour still has to be checked against a
+ * database with 0050 applied.
  */
 
 const sql = readFileSync(
@@ -82,70 +82,60 @@ const READY: MemberCountRead = {
   unsupported: false,
 };
 
-describe("foundingProgress", () => {
+describe("memberCountLine", () => {
   it("formats real numbers with grouping", () => {
     expect(formatMemberCount(3862)).toBe("3,862");
     expect(formatMemberCount(1234567)).toBe("1,234,567");
     expect(formatMemberCount(0)).toBe("0");
   });
 
-  it("turns a real count into a bar against the launch threshold", () => {
-    expect(foundingProgress(READY, 50)).toEqual({
+  it("turns a real count into the header line", () => {
+    expect(memberCountLine(READY)).toEqual({
       count: 3862,
       number: "3,862",
-      target: 50,
-      percent: 100,
+      noun: "people",
     });
-    expect(foundingProgress({ ...READY, count: 9 }, 50)).toEqual({
+    expect(memberCountLine({ ...READY, count: 9 })).toEqual({
       count: 9,
       number: "9",
-      target: 50,
-      percent: 18,
+      noun: "people",
     });
   });
 
-  it("renders a genuine zero as an honest empty bar", () => {
-    expect(foundingProgress({ ...READY, count: 0 }, 50)).toEqual({
-      count: 0,
-      number: "0",
-      target: 50,
-      percent: 0,
+  it("says person, not people, for exactly one", () => {
+    expect(memberCountLine({ ...READY, count: 1 })).toEqual({
+      count: 1,
+      number: "1",
+      noun: "person",
     });
+  });
+
+  it("hides the line when there is nobody to count yet", () => {
+    expect(memberCountLine({ ...READY, count: 0 })).toBeNull();
   });
 
   it("never prints a number it cannot support", () => {
-    // A failed read and a missing migration both hide the block. A genuine zero
-    // is handled above, because the database really did say zero.
+    // A failed read and a missing migration both hide the line.
     const reads: MemberCountRead[] = [
       { count: null, failed: true, unsupported: false },
       { count: null, failed: false, unsupported: true },
     ];
-    for (const read of reads) expect(foundingProgress(read, 50)).toBeNull();
+    for (const read of reads) expect(memberCountLine(read)).toBeNull();
   });
 
   it("rejects values that are not a usable count", () => {
-    expect(foundingProgress({ ...READY, count: -1 }, 50)).toBeNull();
-    expect(foundingProgress({ ...READY, count: Number.NaN }, 50)).toBeNull();
+    expect(memberCountLine({ ...READY, count: -1 })).toBeNull();
+    expect(memberCountLine({ ...READY, count: Number.NaN })).toBeNull();
     expect(
-      foundingProgress({ ...READY, count: Number.POSITIVE_INFINITY }, 50),
+      memberCountLine({ ...READY, count: Number.POSITIVE_INFINITY }),
     ).toBeNull();
   });
 
   it("floors an unexpected fractional value rather than rounding it up", () => {
-    expect(foundingProgress({ ...READY, count: 2.9 }, 50)).toMatchObject({
+    expect(memberCountLine({ ...READY, count: 2.9 })).toMatchObject({
       count: 2,
       number: "2",
     });
-  });
-
-  it("normalises a threshold that is not a positive whole number", () => {
-    expect(foundingProgress({ ...READY, count: 4 }, 0)?.target).toBe(1);
-    expect(foundingProgress({ ...READY, count: 4 }, 1.9)?.target).toBe(1);
-    expect(foundingProgress({ ...READY, count: 4 }, Number.NaN)?.target).toBe(1);
-  });
-
-  it("clamps the bar so a passed threshold cannot overflow it", () => {
-    expect(foundingProgress({ ...READY, count: 120 }, 50)?.percent).toBe(100);
   });
 });
 
@@ -154,26 +144,22 @@ describe("landingCopy", () => {
     const copy = landingCopy({
       focusCity: "",
       focusInterest: "",
-      launchThreshold: 50,
     });
 
     expect(copy.headline).toBe("Find your people through what you love.");
     expect(copy.primaryCta).toBe("Join the first tribe");
-    expect(copy.progressLine).toBe("The first tribe opens at 50 members.");
     expect(copy.focusCity).toBeNull();
     expect(copy.focusInterest).toBeNull();
   });
 
-  it("names the city in the hero, the action and the progress line", () => {
+  it("names the city in the hero and the action", () => {
     const copy = landingCopy({
       focusCity: "Cairo",
       focusInterest: "",
-      launchThreshold: 50,
     });
 
     expect(copy.headline).toBe("Find your people in Cairo.");
     expect(copy.primaryCta).toBe("Join the first Cairo tribe");
-    expect(copy.progressLine).toBe("The Cairo tribe opens at 50 members.");
     expect(copy.subheadline).toContain("Cairo");
   });
 
@@ -181,7 +167,6 @@ describe("landingCopy", () => {
     const copy = landingCopy({
       focusCity: "Cairo",
       focusInterest: "photography",
-      launchThreshold: 50,
     });
 
     expect(copy.headline).toBe("Find your photography people in Cairo.");
@@ -193,22 +178,10 @@ describe("landingCopy", () => {
     const copy = landingCopy({
       focusCity: "",
       focusInterest: "not-a-real-interest",
-      launchThreshold: 50,
     });
 
     expect(copy.headline).toBe("Find your people through what you love.");
     expect(copy.focusInterest).toBeNull();
     expect(copy.focusInterestLabel).toBeNull();
-  });
-
-  it("normalises the threshold before writing it into a sentence", () => {
-    const copy = landingCopy({
-      focusCity: "",
-      focusInterest: "",
-      launchThreshold: 0,
-    });
-
-    expect(copy.launchThreshold).toBe(1);
-    expect(copy.progressLine).toBe("The first tribe opens at 1 member.");
   });
 });

@@ -64,10 +64,11 @@ the three core actions are. Entry points to sign up and sign in.
 straight to `/feed`.
 
 The composition is editorial rather than sales-led, in this order: a dark hero
-(headline, one supporting sentence, both entry points, the live founding-members
-bar), the real interest band straight after it, three example product screens,
-three steps, a two-sided **rule panel** — "typical social apps" beside "Tribly",
-every line a shipped behaviour rather than an advert — and one closing action.
+whose eyebrow slot is the real member line, followed by the headline, one
+supporting sentence and both entry points, the real interest band straight after
+it, three example product screens, three steps, a two-sided **rule panel** —
+"typical social apps" beside "Tribly", every line a shipped behaviour rather
+than an advert — and one closing action.
 The root element is a `<div>` because `(marketing)/layout.tsx` already owns the
 page's single `<main>`.
 
@@ -79,9 +80,9 @@ in the reduced-motion state keeps the same labels wrapped in place.
 *Claims no fabricated metrics, testimonials or member counts.*
 
 The only number on the page is `platform_member_count()` streamed into the hero
-by `FoundingMembers`; a failed read or an unapplied 0050 renders nothing. A
-genuine zero renders as an empty bar because the database really did say zero.
-The one illustration is a triptych of **example screens** (discovery, a tribe,
+eyebrow by `MemberCountBar` as "3,862 people on Tribly"; a failed read, an
+unapplied 0050 or a count below one renders nothing. The one illustration is
+a triptych of **example screens** (discovery, a tribe,
 an event) built from the live interest catalogue: it is captioned and badged as
 an example, and contains no real member, photograph, count or testimonial. Motion is CSS-only, decorative and
 reversible: the hero's parts arrive in sequence, sections below the fold use a

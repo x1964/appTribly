@@ -3,7 +3,7 @@
  *
  * The landing page never hardcodes a city or an interest: every sentence that
  * names one is derived from this object by `landingCopy()` in
- * `src/features/marketing/rules.ts`. Change these three values and the page
+ * `src/features/marketing/rules.ts`. Change these two values and the page
  * changes with them — nothing else has to be edited, and there is no second
  * place a city or an interest can creep back in.
  *
@@ -31,22 +31,12 @@ export type LandingConfig = {
    * the product does not list.
    */
   focusInterest: string;
-  /**
-   * How many founding members the first tribe opens at.
-   *
-   * This is a product decision, not a measurement, so it is stated as a plan
-   * ("opens at N members") and is never presented as a count of anything.
-   * `landingCopy()` normalises it to a whole number of at least one, so a typo
-   * here cannot produce a division by zero or a bar that overflows.
-   */
-  launchThreshold: number;
 };
 
 export const LANDING_CONFIG: LandingConfig = {
   // Intentionally unset until the first tribe has a real city and interest.
-  // Filling either one rewrites the hero, the primary CTA and the progress
-  // line; leaving it empty keeps the honest generic copy.
+  // Filling either one rewrites the hero and the primary CTA; leaving it empty
+  // keeps the honest generic copy.
   focusCity: "",
   focusInterest: "",
-  launchThreshold: 50,
 };

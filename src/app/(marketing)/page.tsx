@@ -5,7 +5,6 @@ import {
   Check,
   Compass,
   Heart,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -13,9 +12,9 @@ import { TrackedCta } from "@/components/marketing/landing-cta";
 import { InterestMarquee } from "@/components/marketing/interest-marquee";
 import { ProductPreview } from "@/components/marketing/product-preview";
 import {
-  FoundingMembers,
-  FoundingMembersFallback,
-} from "@/features/marketing/components/founding-members";
+  MemberCountBar,
+  MemberCountBarFallback,
+} from "@/features/marketing/components/member-count-bar";
 import { CLOSING_COPY, landingCopy } from "@/features/marketing/rules";
 import {
   APP_DESCRIPTION,
@@ -107,12 +106,12 @@ const DIFFERENCES = [
 /**
  * The public landing page.
  *
- * Six sections, in the order the visitor needs them: the promise and the live
- * founding count, three example screens, how it works, the one comparison that
- * matters, the real catalogue, and a closing action. Every sentence that names
- * a city or an interest comes from `landing.config.ts` through `landingCopy()`;
- * the only number that describes the platform comes from the database through
- * `FoundingMembers`.
+ * Six sections, in the order the visitor needs them: the promise, three example
+ * screens, how it works, the one comparison that matters, the real catalogue,
+ * and a closing action. Every sentence that names a city or an interest comes
+ * from `landing.config.ts` through `landingCopy()`; the only number that
+ * describes the platform comes from the database through `MemberCountBar`,
+ * which fills the hero's eyebrow slot.
  *
  * The root is a `<div>`: `(marketing)/layout.tsx` already owns the page's single
  * `<main id="main">`, and a second one would nest landmarks.
@@ -130,11 +129,12 @@ export default function LandingPage() {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.06)_1px,transparent_0)] bg-[length:24px_24px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]" />
         </div>
 
-        <div className="mx-auto flex w-full max-w-[75rem] flex-col items-center px-5 pb-16 pt-16 text-center sm:px-6 sm:pb-24 sm:pt-24 lg:px-8 lg:pb-28 lg:pt-32">
-          <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-100">
-            <Sparkles aria-hidden="true" className="size-3.5" />
-            Interest-first social discovery
-          </p>
+        <div className="mx-auto flex w-full max-w-[75rem] flex-col items-center px-5 pb-16 pt-12 text-center sm:px-6 sm:pb-24 sm:pt-16 lg:px-8 lg:pb-28 lg:pt-20">
+          <div className="animate-fade-up flex min-h-[2.125rem] items-center justify-center">
+            <Suspense fallback={<MemberCountBarFallback />}>
+              <MemberCountBar />
+            </Suspense>
+          </div>
 
           <h1 className="animate-fade-up mt-7 max-w-4xl text-balance text-[2.75rem] font-semibold leading-[0.98] tracking-[-0.045em] [animation-delay:70ms] sm:text-6xl lg:text-7xl">
             {copy.headline}
@@ -165,12 +165,6 @@ export default function LandingPage() {
             >
               {copy.secondaryCta}
             </TrackedCta>
-          </div>
-
-          <div className="animate-fade-up mt-10 flex w-full justify-center [animation-delay:280ms]">
-            <Suspense fallback={<FoundingMembersFallback />}>
-              <FoundingMembers />
-            </Suspense>
           </div>
         </div>
       </section>
