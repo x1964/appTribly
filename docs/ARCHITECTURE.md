@@ -630,7 +630,7 @@ The application side follows the established feature split:
 | Filter state | `features/sessions/filters.ts` | Parses `format`, `category`, `city`, `within`, `open`, `q` and `when`; `format=in_person` is an ordinary filter, not a separate page; `sessionWindowBounds()` turns `week`/`month` into absolute instants. |
 | Read | `features/sessions/queries.ts` | One query against `v_cowork_session_listing`; category/area filters, rolling window, `available_places > 0`, deterministic `(starts_at, id)` order, and `getSessionCities()` for the area select. |
 | Controls | `features/sessions/components/session-filter-bar.tsx` | View tabs and category chips are links; the rest is a plain GET form. Every link keeps the active filters, including `format=in_person`. |
-| Cards and detail | `session-card.tsx`, `session-seats.tsx`, `events/[id]/page.tsx` | Category, local date block, host avatar, real seat ratio, city + public venue, safety card, join/leave and report. |
+| Cards and detail | `session-card.tsx`, `session-seats.tsx`, `events/[id]/page.tsx` | Category, local date block, host avatar, real seat ratio, city + public venue, safety note, join/leave and report. |
 | View state | `features/sessions/filters.ts` | `view=cards|calendar|schedule` and `month=YYYY-MM` are presentation, not filters: they travel in the URL, every filter link and both forms carry them, and they never change the query. Cards stays the default. |
 | Calendar and schedule reads | `features/sessions/queries.ts` | `getSessionsInRange()` applies the same search, format, activity, area, relationship and open-seat filters without a page. `getCalendarSessions()` reads a month padded by two days so the browser can group by the reader's day; `getScheduleSessions()` reads a year forward (a year back for Past). |
 | Calendar geometry | `features/sessions/calendar.ts` | Pure date-only grid: Sunday first, four to six rows as the month requires, leap years and year transitions from `Date.UTC`, no hardcoded month arrays. The browser regroups instants by the reader's local day after a UTC server snapshot. |
@@ -663,7 +663,7 @@ different: "who else is free near me, at the same kind of time?" It lives in
 | `/irl` | "Find your people": the city filter (`?city=`), the ten-card activity grid with the real waiting counts, the conditional city Meetups section and the Connection Game card. The first-visit location prompt is mounted only when no city signal exists; with no city at all it shows an inline chooser and reads nothing. |
 | `/irl/meetups` | Redirect alias for `/irl`, carrying its query string. |
 | `/irl/meetups/city` | "Which city?": the one place a city is chosen, manually or with a single explicit "Use my current location" request. The choice comes back to the hub as `?city=` and is remembered in a cookie. |
-| `/irl/meetups/[activity]` | The activity screen (`?city=`): the real waiting count, the viewer's line, the real upcoming meetups for that activity and area with a join control, the safety card and the game. |
+| `/irl/meetups/[activity]` | The activity screen (`?city=`): the real waiting count, the viewer's line, the real upcoming meetups for that activity and area with a join control, the safety note and the game. |
 | `/irl/meetups/[activity]/when` | Weekday / weekend, at least one. |
 | `/irl/meetups/[activity]/time` | Morning / afternoon / evening, optional. |
 | `/irl/meetups/[activity]/where` | The city map, area chips and "Get in line". |

@@ -19,7 +19,7 @@ import {
   resolveIrlCity,
 } from "@/features/irl/rules";
 import { MeetupList } from "@/features/sessions/components/meetup-list";
-import { SessionSafetyCard } from "@/features/sessions/components/session-safety-card";
+import { SessionSafetyNote } from "@/features/sessions/components/session-safety-note";
 import { getCityMeetups } from "@/features/sessions/queries";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
@@ -200,14 +200,13 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
       </Link>
 
       <div className="mt-6">
-        <SessionSafetyCard
+        <SessionSafetyNote
           reportAction={
             <>
               <Link href="/feedback" className="font-medium text-brand-800 underline">
                 Report a problem
               </Link>{" "}
-              if something here breaks the community rules; in an emergency, contact local services
-              first.
+              if something breaks the rules; in an emergency, contact local services first.
             </>
           }
         />
@@ -226,9 +225,6 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         >
           Browse every meetup in {city.label}
         </Link>
-        <p className="text-center text-xs text-slate-500">
-          Tribly does not vet hosts or venues. Read the plan before you go.
-        </p>
       </div>
     </IrlFlowShell>
   );

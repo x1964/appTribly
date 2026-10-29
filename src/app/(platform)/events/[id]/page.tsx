@@ -20,7 +20,7 @@ import { SessionForm } from "@/features/sessions/components/session-form";
 import { SessionJoinButton } from "@/features/sessions/components/session-join-button";
 import { SessionMeetingLinkForm } from "@/features/sessions/components/session-meeting-link-form";
 import { SessionParticipantsPanel } from "@/features/sessions/components/session-participants-panel";
-import { SessionSafetyCard } from "@/features/sessions/components/session-safety-card";
+import { SessionSafetyNote } from "@/features/sessions/components/session-safety-note";
 import { SessionSeats } from "@/features/sessions/components/session-seats";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
 import { cancelSessionAction } from "@/features/sessions/actions";
@@ -305,7 +305,7 @@ async function SessionScreen({
         ) : null}
       </header>
 
-      {!isOnline ? <SessionSafetyCard /> : null}
+      {!isOnline ? <SessionSafetyNote /> : null}
 
       {isOnline ? (
         <Card>
