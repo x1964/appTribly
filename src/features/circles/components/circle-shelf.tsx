@@ -1,6 +1,8 @@
 import { Circle as CircleIcon, Info } from "lucide-react";
+import type { CSSProperties } from "react";
 import { CircleCard } from "@/features/circles/components/circle-card";
 import { CircleCreateDialog } from "@/features/circles/components/circle-create-dialog";
+import { circleFloat } from "@/features/circles/rules";
 import type { CircleFriendOption, CircleOverviewResult } from "@/features/circles/types";
 import { BarSectionHeading } from "@/components/shared/bar-section-heading";
 import { Alert } from "@/components/ui/alert";
@@ -83,21 +85,35 @@ export function CircleShelf({
       />
 
       <div className="relative flex flex-wrap items-center justify-center gap-3 px-1 py-6 sm:gap-1 sm:py-10">
-        {result.circles.map((circle, index) => (
+        {result.circles.map((circle, index) => {
           /*
-           * The animation lives on this frame, not on the card: `CircleCard`
-           * uses a translate for its shelf offset, and a keyframe transform on
-           * the same element would replace it. The delay is capped so a long
-           * shelf still finishes quickly instead of trickling in.
+           * Two frames, two jobs. The outer one runs the staggered entrance; the
+           * inner one runs the idle drift, so the two animations never fight over
+           * one `transform`. `CircleCard` keeps its own shelf offset.
            */
-          <div
-            key={circle.id}
-            className="animate-circle-in shrink-0"
-            style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
-          >
-            <CircleCard circle={circle} index={index} />
-          </div>
-        ))}
+          const drift = circleFloat(index);
+
+          return (
+            <div
+              key={circle.id}
+              className="animate-circle-in shrink-0"
+              style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
+            >
+              <div
+                className="animate-circle-float"
+                style={
+                  {
+                    animationDuration: `${drift.duration}s`,
+                    animationDelay: `${drift.delay}s`,
+                    "--circle-float": `${drift.distance}rem`,
+                  } as CSSProperties
+                }
+              >
+                <CircleCard circle={circle} index={index} />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">

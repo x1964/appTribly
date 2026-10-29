@@ -6,6 +6,7 @@ import {
   activeCircleTab,
   circleAlbumPath,
   circleCardFaces,
+  circleFloat,
   circleFriendSlots,
   circleInviteUrl,
   circleJoinPath,
@@ -104,6 +105,29 @@ describe("circle presentation", () => {
     expect(circleFriendSlots(0)).toBe(CIRCLE_MEMBER_LIMIT - 1);
     expect(circleFriendSlots(CIRCLE_MEMBER_LIMIT - 1)).toBe(0);
     expect(circleFriendSlots(CIRCLE_MEMBER_LIMIT)).toBe(0);
+  });
+
+  it("drifts the shelf discs out of step, deterministically", () => {
+    // Same index, same motion: the shelf must not reshuffle on a re-render.
+    expect(circleFloat(3)).toEqual(circleFloat(3));
+
+    // Neighbours differ on at least one axis, so the shelf never marches in
+    // lockstep, and every value stays in the gentle range the shelf documents.
+    for (let index = 0; index < 6; index += 1) {
+      const drift = circleFloat(index);
+      expect(drift.duration).toBeGreaterThanOrEqual(5);
+      expect(drift.duration).toBeLessThanOrEqual(8);
+      expect(drift.distance).toBeGreaterThan(0);
+      expect(drift.distance).toBeLessThanOrEqual(0.6);
+      expect(drift.delay).toBeLessThanOrEqual(0);
+
+      const next = circleFloat(index + 1);
+      expect([drift.duration, drift.delay, drift.distance]).not.toEqual([
+        next.duration,
+        next.delay,
+        next.distance,
+      ]);
+    }
   });
 });
 

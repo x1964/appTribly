@@ -81,6 +81,36 @@ export function circleFriendSlots(selectedCount: number): number {
 
 export const CIRCLE_MEMBER_LIMIT_LABEL = `Up to ${CIRCLE_MEMBER_LIMIT} members, including you.`;
 
+/**
+ * The idle drift of one disc on the Connections shelf.
+ *
+ * The shelf's discs bob gently and continuously, which reads as a living
+ * arrangement rather than a grid of stickers. The three numbers come from short
+ * rotating lists keyed by position, so neighbours never move in step, the same
+ * circle always moves the same way across renders, and nothing is random.
+ *
+ * It is presentation only: the distance is a few pixels, the loop is slow, and
+ * `prefers-reduced-motion` switches it off in `globals.css`.
+ */
+export function circleFloat(index: number): {
+  /** Seconds for one full up-and-down loop. */
+  duration: number;
+  /** Seconds to shift the loop; negative so motion starts mid-cycle. */
+  delay: number;
+  /** Peak travel in rem. */
+  distance: number;
+} {
+  const durations = [5.5, 6.5, 7.5];
+  const delays = [0, -1.9, -3.4, -0.8];
+  const distances = [0.4, 0.55, 0.32];
+
+  return {
+    duration: durations[index % durations.length],
+    delay: delays[index % delays.length],
+    distance: distances[index % distances.length],
+  };
+}
+
 // ---------------------------------------------------------------------------
 // The workspace tabs
 // ---------------------------------------------------------------------------

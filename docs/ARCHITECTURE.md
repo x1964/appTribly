@@ -430,11 +430,15 @@ own id and policy.
 The Connections page's **Your Circles** shelf (`CircleShelf` → `CircleCard`)
 draws each circle as a coloured disc, and its motion is part of that surface:
 the discs fade and scale in one after another on load (at most 480ms of stagger),
-and under the pointer a disc lifts with a shallow scale, a deeper shadow and a
-soft gloss. The entrance keyframe runs on a frame around the card rather than on
-the card itself, because the card carries its own vertical offset transform.
-`prefers-reduced-motion` switches all of it off through the global block in
-`globals.css`, and the finished state is the static shelf.
+then keep drifting up and down on a slow loop — duration, phase and travel come
+from `circleFloat(index)`, never from `Math.random()`, so neighbours move out of
+step and a re-render does not reshuffle the shelf. Under the pointer a disc lifts
+with a shallow scale, a deeper shadow and a soft gloss. The entrance keyframe
+runs on a frame around the card, because the card carries its own vertical offset
+transform, and the drift runs on a second frame so the two animations never
+overwrite each other's `transform`. `prefers-reduced-motion` switches all of it
+off through the global block in `globals.css`, and the finished state is the
+static shelf.
 
 > **Migration state.** `0022_circles_workspace.sql` is authored in this checkout
 > and passes `npm run db:validate`, but it has **not** been applied to the hosted

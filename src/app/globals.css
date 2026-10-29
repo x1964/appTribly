@@ -90,6 +90,12 @@
    * offset, and animating its transform here would overwrite that.
    */
   --animate-circle-in: circle-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /*
+   * The shelf's idle drift. Every disc keeps bobbing after it arrives; the
+   * per-circle duration, delay and distance are set inline from `circleFloat()`
+   * so no two neighbours move in step. Distance defaults to a few pixels.
+   */
+  --animate-circle-float: circle-float 6s ease-in-out infinite;
   --animate-float-slow: float-slow 7s ease-in-out infinite;
   --animate-marquee-left: marquee-left 52s linear infinite;
   --animate-marquee-right: marquee-right 52s linear infinite;
@@ -138,6 +144,20 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+/*
+ * The idle drift: up by the disc's own distance, back down, with a soft ease at
+ * both ends so it never snaps. `--circle-float` is set per disc inline.
+ */
+@keyframes circle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(calc(var(--circle-float, 0.45rem) * -1));
   }
 }
 
