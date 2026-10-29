@@ -1076,7 +1076,7 @@ reused.
 Data path:
 
 ```
-MemberCounter (server component)
+FoundingMembers (server component)
   -> getPlatformMemberCount()            src/features/marketing/queries.ts
   -> platform_member_count()             supabase/migrations/0050_platform_member_count.sql
 ```
@@ -1096,9 +1096,10 @@ it must come with a visible "as of" label. The hero wraps the component in
 `<Suspense>` with a same-height fallback, so the static shell still ships
 immediately and the line does not shift the layout when it arrives.
 
-**Empty and failure states.** A failed read, an unapplied 0050, and a genuine
-zero all render nothing. Zero is never used as a stand-in for "we could not
-check", and a failure keeps the rest of the page intact.
+**Empty and failure states.** A failed read and an unapplied 0050 render
+nothing. A genuine zero renders as an empty bar, because the database really did
+say zero and being first is useful information. Zero is never used as a stand-in
+for "we could not check", and a failure keeps the rest of the page intact.
 
 > **Migration state.** `0050_platform_member_count.sql` is authored and passes
 > `npm run db:validate`. It is present on the hosted project this checkout talks

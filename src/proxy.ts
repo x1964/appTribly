@@ -24,6 +24,15 @@ const PUBLIC_AUTH_PATHS = new Set([
   "/reset-password",
 ]);
 
+/**
+ * Public marketing pages that are a single path segment.
+ *
+ * `isProductPath()` treats every other one-segment address as a member profile,
+ * so without this list the footer's Privacy, Terms and Contact links would send
+ * an unsigned visitor to the sign-in page instead of the page they asked for.
+ */
+const PUBLIC_MARKETING_PATHS = new Set(["/privacy", "/terms", "/contact"]);
+
 const PRODUCT_PREFIXES = [
   "/account",
   "/feed",
@@ -46,6 +55,7 @@ function isProductPath(pathname: string): boolean {
     pathname !== "/" && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
   if (PUBLIC_AUTH_PATHS.has(normalized)) return false;
+  if (PUBLIC_MARKETING_PATHS.has(normalized)) return false;
 
   const listed = PRODUCT_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),

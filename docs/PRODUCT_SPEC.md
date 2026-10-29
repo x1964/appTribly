@@ -64,26 +64,25 @@ the three core actions are. Entry points to sign up and sign in.
 straight to `/feed`.
 
 The composition is editorial rather than sales-led, in this order: a dark hero
-(tagline, description, the three verbs, both entry points, the real member
-count), a two-sided **rule panel** — "what it is" beside "what it is not", every
-line a shipped behaviour rather than an advert — the interest catalogue (with
-its true 107 interests / 16 group counts drawn as numerals), the four steps,
-what the product can do, and one closing action. The root element is a `<div>`
+(headline, one supporting sentence, both entry points, the live founding-members
+bar), three example product screens, three steps, a two-sided **rule panel** —
+"typical social apps" beside "Tribly", every line a shipped behaviour rather than
+an advert — the interest catalogue (with its true 107 interests / 16 group counts
+drawn as numerals), and one closing action. The root element is a `<div>`
 because `(marketing)/layout.tsx` already owns the page's single `<main>`.
 
-The interest band is the real catalogue, not decoration: `InterestMarquee`
-reads `INTEREST_OPTIONS` (107 entries) and `INTEREST_GROUPS` (16), draws them as
-two rows travelling in opposite directions, pauses a row under the pointer, and
-in the reduced-motion state keeps the same labels wrapped in place.
+The interest band is the real catalogue, not decoration: `InterestGrid` reads
+`INTEREST_OPTIONS` (107 entries) and `INTEREST_GROUPS` (16), shows three groups
+by default, and reveals the rest on demand without leaving the page.
 
 *Claims no fabricated metrics, testimonials or member counts.*
 
 The only number on the page is `platform_member_count()` streamed into the hero
-by `MemberCounter`; a failed read, an unapplied 0050 or a genuine zero renders
-nothing rather than "0 people". The one illustration is an **example discovery
-card** built from the live interest catalogue: it names the shared interests the
-way `sharedInterestExplanation()` does, is captioned as an example, and contains
-no member, photograph, count or testimonial. Motion is CSS-only, decorative and
+by `FoundingMembers`; a failed read or an unapplied 0050 renders nothing. A
+genuine zero renders as an empty bar because the database really did say zero.
+The one illustration is a triptych of **example screens** (discovery, a tribe,
+an event) built from the live interest catalogue: it is captioned and badged as
+an example, and contains no real member, photograph, count or testimonial. Motion is CSS-only, decorative and
 reversible: the hero's parts arrive in sequence, sections below the fold use a
 scroll-linked reveal (`.reveal-on-scroll`, only where `animation-timeline: view()`
 exists), and every element's static state is its finished state. The

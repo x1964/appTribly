@@ -70,11 +70,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  // Every page carries the product name and nothing else. There is no title
-  // `template` and no route sets a `title` of its own, so the browser tab, the
-  // history entry and a shared link all read "Tribly" wherever the visitor is.
-  // That is deliberate: with several Tribly tabs open, none of them claims to be
-  // a different product.
+  // The product name is the baseline title. Public routes (the landing page and
+  // the legal pages) add a short suffix of their own, so the browser tab and a
+  // shared link say what the page is as well as which product it belongs to.
   title: APP_NAME,
   description: APP_DESCRIPTION,
   applicationName: APP_NAME,

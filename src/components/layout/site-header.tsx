@@ -1,22 +1,29 @@
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
 import { ButtonLink } from "@/components/ui/button";
+import { landingCopy } from "@/features/marketing/rules";
 
 const NAV_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#features", label: "Features" },
-  { href: "/#matching", label: "Why Tribly" },
+  { href: "/#why", label: "Why Tribly" },
+  { href: "/#interests", label: "Interests" },
 ];
 
 /**
  * Marketing header. Deliberately static (no session lookup) so the landing page
  * can be prerendered: signed-in members who open it still see the same header,
  * and the sign-in link bounces them into the product through src/proxy.ts.
+ *
+ * The primary action is always visible. Hiding it until the hero scrolled away
+ * left the bar with a single link on first paint and shifted the layout when it
+ * appeared; one clear action in the bar is simpler and never disappears.
  */
 export function SiteHeader() {
+  const { primaryCta } = landingCopy();
+
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <div className="mx-auto flex w-full max-w-[75rem] items-center justify-between gap-4 px-5 py-3 sm:px-6 lg:px-8">
         <Logo />
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -38,15 +45,12 @@ export function SiteHeader() {
           >
             Sign in
           </Link>
-          {/*
-            The header used to hand-roll a third green (brand-500 on hover
-            brand-600) and its own height, so the public page's primary action
-            was a different green from every primary button inside the product.
-            It is the shared primitive now, with the marketing header's own
-            radius kept as an override.
-          */}
-          <ButtonLink href="/sign-up" size="sm" className="rounded-lg px-4 font-semibold">
-            Create account
+          <ButtonLink
+            href="/sign-up"
+            size="sm"
+            className="rounded-lg px-3 font-semibold sm:px-4"
+          >
+            {primaryCta}
           </ButtonLink>
         </div>
       </div>
