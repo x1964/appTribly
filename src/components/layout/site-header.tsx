@@ -22,16 +22,16 @@ export function SiteHeader() {
   const { primaryCta } = landingCopy();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-brand-950">
       <div className="mx-auto flex w-full max-w-[75rem] items-center justify-between gap-4 px-5 py-3 sm:px-6 lg:px-8">
-        <Logo />
+        <Logo className="text-white" accentClassName="text-brand-300" />
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-brand-100/80 transition-colors hover:bg-white/10 hover:text-white"
             >
               {link.label}
             </Link>
@@ -41,14 +41,14 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <Link
             href="/login"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-brand-100 transition-colors hover:bg-white/10 hover:text-white"
           >
             Sign in
           </Link>
           <ButtonLink
             href="/sign-up"
             size="sm"
-            className="rounded-lg px-3 font-semibold sm:px-4"
+            className="rounded-lg px-3 font-semibold shadow-[0_8px_24px_-14px_rgba(0,201,80,0.85)] sm:px-4"
           >
             {primaryCta}
           </ButtonLink>
