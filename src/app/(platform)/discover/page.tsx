@@ -44,30 +44,26 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
       {/*
         Leaf is an assistant, not a section of the product: it answers
         questions about the same people, communities and meetups Discovery
-        lists. It lives here rather than as a permanent rail destination, next
-        to the thing it is helping the member find.
+        lists. It sits beside the search box, at the end of the row, rather
+        than as a block above it — the search is still the page's first action.
       */}
-      <Link
-        href="/leaf"
-        className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-colors hover:border-brand-300 hover:bg-brand-50/40"
-      >
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-800 ring-1 ring-brand-200">
-          <Sparkles aria-hidden="true" className="size-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-slate-900">Ask Leaf</span>
-          <span className="block text-sm text-slate-600">
-            A question about people, communities or meetups — answered from Tribly&rsquo;s real
-            data.
-          </span>
-        </span>
-        <ArrowRight
-          aria-hidden="true"
-          className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700"
-        />
-      </Link>
+      <div className="flex flex-wrap items-stretch gap-3">
+        <div className="min-w-0 flex-1">
+          <DiscoverySearch q={filters.q} />
+        </div>
 
-      <DiscoverySearch q={filters.q} />
+        <Link
+          href="/leaf"
+          className="group inline-flex h-14 w-full shrink-0 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-sm leading-5 font-medium text-neutral-900 shadow-xs transition-colors hover:border-brand-300 hover:bg-brand-50/40 sm:w-auto"
+        >
+          <Sparkles aria-hidden="true" className="size-4 text-brand-700" />
+          Ask Leaf
+          <ArrowRight
+            aria-hidden="true"
+            className="size-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700"
+          />
+        </Link>
+      </div>
 
       {result.failed ? (
         <Alert tone="error" title="We could not load members">

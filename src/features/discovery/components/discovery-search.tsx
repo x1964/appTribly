@@ -20,7 +20,7 @@ export function DiscoverySearch({ q }: { q: string | null }) {
       action="/discover"
       role="search"
       aria-label="Search members"
-      className="w-full max-w-2xl"
+      className="w-full"
     >
       <div
         className={cn(
