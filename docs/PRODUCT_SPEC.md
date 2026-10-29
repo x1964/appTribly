@@ -82,7 +82,9 @@ nothing rather than "0 people". The one illustration is an **example discovery
 card** built from the live interest catalogue: it names the shared interests the
 way `sharedInterestExplanation()` does, is captioned as an example, and contains
 no member, photograph, count or testimonial. Motion is CSS-only, decorative and
-reversible: every element's static state is its finished state, and the
+reversible: the hero's parts arrive in sequence, sections below the fold use a
+scroll-linked reveal (`.reveal-on-scroll`, only where `animation-timeline: view()`
+exists), and every element's static state is its finished state. The
 reduced-motion block in `globals.css` switches all of it off.
 
 ### 4.2 Authentication

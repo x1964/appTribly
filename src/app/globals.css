@@ -57,7 +57,7 @@
   --color-chrome: var(--color-brand-500);
   --color-chrome-ink: var(--color-brand-950);
 
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   /*
@@ -224,6 +224,42 @@
   }
   50% {
     opacity: 1;
+  }
+}
+
+/*
+ * The landing page's scroll reveal.
+ *
+ * It is CSS-only and progressive: the rule lives behind `@supports
+ * (animation-timeline: view())`, so a browser without scroll-driven animations
+ * simply renders the finished state, and `prefers-reduced-motion` skips it
+ * entirely. Because the animation is attached to section-level containers (not
+ * to cards that have their own hover transforms), the final keyframe — no
+ * transform — never fights a hover state.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal-on-scroll {
+      /*
+       * `auto` duration is what binds the animation to the view timeline: a
+       * fixed number of seconds would complete almost immediately and the
+       * reveal would pop instead of tracking the scroll.
+       */
+      animation: rise-in auto cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-timeline: view();
+      animation-range: entry 8% cover 32%;
+    }
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

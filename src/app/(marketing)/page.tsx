@@ -103,23 +103,23 @@ export default function LandingPage() {
       {/* ---------------------------------------------------------------- hero */}
       <section className="relative isolate overflow-hidden bg-ink text-white">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute -left-40 -top-48 size-[42rem] rounded-full bg-brand-500/15 blur-[130px]" />
-          <div className="absolute -right-24 top-24 size-[28rem] rounded-full bg-brand-300/10 blur-[120px]" />
+          <div className="absolute -left-40 -top-48 size-[42rem] animate-float-slow rounded-full bg-brand-500/15 blur-[130px]" />
+          <div className="absolute -right-24 top-24 size-[28rem] animate-glow rounded-full bg-brand-300/10 blur-[120px]" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.06)_1px,transparent_0)] bg-[length:24px_24px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]" />
         </div>
 
         <div className="mx-auto grid w-full max-w-6xl gap-14 px-4 pb-20 pt-16 sm:px-6 sm:pb-28 sm:pt-24 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16">
           <div className="flex flex-col items-start">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-100">
+            <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-100">
               <Sparkles aria-hidden="true" className="size-3.5" />
               Interest-first community
             </p>
 
-            <h1 className="mt-7 max-w-2xl text-balance text-5xl font-semibold leading-[0.95] tracking-[-0.045em] sm:text-6xl lg:text-[4.4rem]">
+            <h1 className="animate-fade-up mt-7 max-w-2xl text-balance text-5xl font-semibold leading-[0.95] tracking-[-0.045em] [animation-delay:70ms] sm:text-6xl lg:text-[4.4rem]">
               {APP_TAGLINE}
             </h1>
 
-            <p className="mt-6 max-w-xl text-pretty text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
+            <p className="animate-fade-up mt-6 max-w-xl text-pretty text-base leading-7 text-slate-300 [animation-delay:140ms] sm:text-lg sm:leading-8">
               {APP_DESCRIPTION}
             </p>
 
@@ -128,7 +128,7 @@ export default function LandingPage() {
               actually do here?". One line, three verbs, in the order the product
               asks for them, so the first action is obvious before the click.
             */}
-            <ol className="mt-7 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm font-medium text-brand-100">
+            <ol className="animate-fade-up mt-7 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm font-medium text-brand-100 [animation-delay:210ms]">
               {JOURNEY.map((step, index) => (
                 <li key={step} className="flex items-center gap-2">
                   <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1">
@@ -141,7 +141,7 @@ export default function LandingPage() {
               ))}
             </ol>
 
-            <div className="mt-9 flex flex-wrap items-center gap-3">
+            <div className="animate-fade-up mt-9 flex flex-wrap items-center gap-3 [animation-delay:280ms]">
               <ButtonLink
                 href="/sign-up"
                 size="lg"
@@ -160,7 +160,7 @@ export default function LandingPage() {
               </ButtonLink>
             </div>
 
-            <div className="mt-10 flex w-full flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-sm text-slate-400">
+            <div className="animate-fade-up mt-10 flex w-full flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-sm text-slate-400 [animation-delay:350ms]">
               <Suspense fallback={<MemberCounterFallback />}>
                 <MemberCounter />
               </Suspense>
@@ -179,7 +179,7 @@ export default function LandingPage() {
 
       {/* ----------------------------------------------------------- principles */}
       <section aria-label="Tribly principles" className="border-b border-slate-200 bg-white">
-        <div className="mx-auto grid w-full max-w-6xl divide-y divide-slate-200 px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6">
+        <div className="reveal-on-scroll mx-auto grid w-full max-w-6xl divide-y divide-slate-200 px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6">
           {PRINCIPLES.map((item, index) => (
             <article
               key={item.title}
@@ -208,7 +208,7 @@ export default function LandingPage() {
         className="border-b border-slate-200 bg-[#eef5ef] py-12 sm:py-16"
       >
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="reveal-on-scroll flex flex-wrap items-end justify-between gap-6">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-800">
                 The catalogue
@@ -235,7 +235,7 @@ export default function LandingPage() {
       {/* --------------------------------------------------------- how it works */}
       <section id="how-it-works" className="scroll-mt-24 border-b border-slate-200">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+          <div className="reveal-on-scroll grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-800">
                 Simple by design
@@ -249,11 +249,11 @@ export default function LandingPage() {
             <p className="max-w-xl text-base leading-7 text-slate-600 lg:pb-2">{APP_PROMISE}</p>
           </div>
 
-          <ol className="mt-14 grid gap-px overflow-hidden rounded-3xl border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="reveal-on-scroll mt-14 grid gap-px overflow-hidden rounded-3xl border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, index) => (
               <li
                 key={step.title}
-                className="group bg-white p-6 transition-colors hover:bg-brand-50/50 sm:p-7"
+                className="group bg-white p-6 transition-[background-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-brand-50/50 hover:shadow-[0_18px_40px_-32px_rgba(15,23,42,0.6)] motion-reduce:hover:translate-y-0 sm:p-7"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="grid size-10 place-items-center rounded-xl bg-brand-100 text-brand-900 ring-1 ring-brand-200/70">
@@ -284,7 +284,7 @@ export default function LandingPage() {
         />
 
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-          <div>
+          <div className="reveal-on-scroll">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-300">
               What you can do
             </p>
@@ -296,11 +296,11 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="reveal-on-scroll grid gap-3 sm:grid-cols-2">
             {FEATURES.map((feature) => (
               <article
                 key={feature.title}
-                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors hover:border-brand-300/40 hover:bg-white/[0.07]"
+                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-[background-color,border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-brand-300/40 hover:bg-white/[0.07] hover:shadow-[0_24px_50px_-30px_rgba(0,201,80,0.35)] motion-reduce:hover:translate-y-0"
               >
                 <Check aria-hidden="true" className="size-5 text-brand-300" />
                 <h3 className="mt-6 text-base font-semibold tracking-[-0.01em]">
@@ -320,7 +320,11 @@ export default function LandingPage() {
       {/* ------------------------------------------------------------ closing */}
       <section id="matching" className="scroll-mt-24">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-          <div className="relative isolate overflow-hidden rounded-[2rem] border border-brand-200 bg-gradient-to-br from-brand-100/80 via-white to-brand-50 p-8 sm:p-12 lg:flex lg:items-center lg:justify-between lg:gap-14 lg:p-14">
+          <div className="reveal-on-scroll relative isolate overflow-hidden rounded-[2rem] border border-brand-200 bg-gradient-to-br from-brand-100/80 via-white to-brand-50 p-8 sm:p-12 lg:flex lg:items-center lg:justify-between lg:gap-14 lg:p-14">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -top-28 -z-10 size-72 animate-glow rounded-full bg-brand-300/25 blur-3xl"
+            />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgba(3,46,22,0.07)_1px,transparent_0)] bg-[length:22px_22px] [mask-image:linear-gradient(to_right,black,transparent_70%)]"
