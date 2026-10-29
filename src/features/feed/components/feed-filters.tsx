@@ -50,8 +50,14 @@ const TAB_ICONS: Record<FeedTab, LucideIcon> = {
   "just-you": User,
 };
 
-const PILL = "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors sm:h-9";
-const PILL_IDLE = "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900";
+/*
+ * The view labels use the product's one nav type: 14px / 20px, medium (500),
+ * normal tracking, #171717 (`neutral-900`). The active pill inverts to white on
+ * slate because #171717 on the dark fill would not be readable — the size,
+ * leading, weight and tracking stay the same in both states.
+ */
+const PILL = "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm leading-5 font-medium tracking-normal transition-colors sm:h-9";
+const PILL_IDLE = "bg-white text-neutral-900 ring-1 ring-slate-200 hover:bg-slate-50";
 const PILL_ACTIVE = "bg-slate-900 text-white hover:bg-slate-800";
 
 export function FeedFilters({
@@ -92,6 +98,16 @@ export function FeedFilters({
           );
         })}
       </div>
+
+      {/*
+        The active view's own sentence. It used to live only in the pill's
+        `title` and in screen-reader text, so the six descriptions were in the
+        product but not on the page. It is drawn here at the same nav type as
+        the labels (14px / 20px, medium, #171717).
+      */}
+      <p className="px-1 text-sm leading-5 font-medium tracking-normal text-neutral-900">
+        {feedTabHelp(filters.tab, place)}
+      </p>
     </nav>
   );
 }

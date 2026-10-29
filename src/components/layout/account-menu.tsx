@@ -252,11 +252,11 @@ export function AccountMenu({
           variant === "sidebar" &&
             (collapsed
               ? "h-14 justify-center px-2"
-              : "h-14 justify-center px-2 text-[17px] lg:justify-start lg:px-3"),
+              : "h-14 justify-center px-2 lg:justify-start lg:px-3"),
           variant === "sidebar" &&
             (active
-              ? "bg-slate-100 font-semibold text-brand-700"
-              : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"),
+              ? "bg-slate-100 font-semibold text-neutral-900"
+              : "font-medium text-neutral-900 hover:bg-slate-50"),
         )}
       >
         <Avatar

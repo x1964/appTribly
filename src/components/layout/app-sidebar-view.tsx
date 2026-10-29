@@ -14,9 +14,14 @@ import { useSidebar } from "@/components/layout/sidebar-provider";
 import { cn } from "@/lib/utils";
 import type { SidebarCommunity } from "@/types/domain";
 
-const ROW = "flex h-14 items-center gap-3 rounded-xl text-[17px] transition-colors";
-const ROW_IDLE = "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900";
-const ROW_ACTIVE = "bg-slate-100 font-semibold text-brand-700";
+/*
+ * One type for every sidebar row: 14px / 20px, medium (500), normal tracking,
+ * #171717 (`neutral-900`). The active row keeps its fill and its bolder weight;
+ * only the colour is shared, which is what makes the rail read as one list.
+ */
+const ROW = "flex h-14 items-center gap-3 rounded-xl text-sm leading-5 tracking-normal transition-colors";
+const ROW_IDLE = "font-medium text-neutral-900 hover:bg-slate-50";
+const ROW_ACTIVE = "bg-slate-100 font-semibold text-neutral-900";
 
 /**
  * The desktop sidebar, drawn from `docs/design-references/sidebar.png`.
@@ -24,8 +29,8 @@ const ROW_ACTIVE = "bg-slate-100 font-semibold text-brand-700";
  * It is one continuous rail, not a set of headings: Home, Discovery, Connections,
  * IRL, Events and Messages, then the Account row, a hairline, the member's own
  * communities and the Feedback link. The reference's rows are 56px tall with a
- * 12px inset, an 8px gap, a 24px icon and 17px labels, which is what the classes
- * below encode. The destinations and the Account row stay put; only the list
+ * 12px inset, an 8px gap and a 24px icon; the labels are the product's nav type
+ * (14px / 20px, medium, #171717), not the reference's original 17px. The destinations and the Account row stay put; only the list
  * under "Your communities" scrolls, and it does so without a visible scrollbar.
  *
  * Every destination is real. IRL is the line flow (`/irl`), Events is the

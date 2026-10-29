@@ -36,10 +36,10 @@ export function FeedTabs({ filters, place }: { filters: FeedFilters; place: Feed
               href={`/feed${feedQueryString(filters, { tab, page: 1 })}`}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
+                "rounded-lg px-3.5 py-1.5 text-sm leading-5 font-medium tracking-normal transition-colors",
                 active
                   ? "bg-white text-brand-800 shadow-xs ring-1 ring-slate-200"
-                  : "text-slate-600 hover:bg-white/70 hover:text-slate-900",
+                  : "text-neutral-900 hover:bg-white/70",
               )}
             >
               {feedTabLabel(tab, place)}
@@ -48,7 +48,9 @@ export function FeedTabs({ filters, place }: { filters: FeedFilters; place: Feed
         })}
       </nav>
 
-      <p className="px-1 text-xs text-slate-500">{feedTabHelp(filters.tab, place)}</p>
+      <p className="px-1 text-sm leading-5 font-medium tracking-normal text-neutral-900">
+        {feedTabHelp(filters.tab, place)}
+      </p>
     </div>
   );
 }
