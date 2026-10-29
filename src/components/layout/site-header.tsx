@@ -4,9 +4,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { landingCopy } from "@/features/marketing/rules";
 
 const NAV_LINKS = [
+  { href: "/#interests", label: "Interests" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#why", label: "Why Tribly" },
-  { href: "/#interests", label: "Interests" },
 ];
 
 /**

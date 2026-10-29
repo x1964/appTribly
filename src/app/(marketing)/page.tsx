@@ -175,6 +175,36 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ------------------------------------------------------------- interests */}
+      <section
+        id="interests"
+        aria-labelledby="interests-title"
+        className="scroll-mt-24 border-b border-slate-200 bg-[#eef5ef]"
+      >
+        <div className="mx-auto w-full max-w-[75rem] px-5 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-28 lg:pt-20">
+          <header className="reveal-on-scroll max-w-2xl">
+            <p className={EYEBROW}>The catalogue</p>
+            <h2 id="interests-title" className={H2}>
+              Everything you can pick from.
+            </h2>
+            <p className="mt-4 text-base leading-7 text-slate-600">
+              <span className="font-semibold text-slate-950">
+                {INTEREST_OPTIONS.length} interests
+              </span>{" "}
+              in{" "}
+              <span className="font-semibold text-slate-950">
+                {INTEREST_GROUPS.length} groups
+              </span>
+              . Pick a few to start.
+            </p>
+          </header>
+
+          <div className="reveal-on-scroll mt-8 sm:mt-10">
+            <InterestMarquee />
+          </div>
+        </div>
+      </section>
+
       {/* ------------------------------------------------------------- preview */}
       <section
         id="preview"
@@ -292,36 +322,6 @@ export default function LandingPage() {
                 ))}
               </ul>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------------------- interests */}
-      <section
-        id="interests"
-        aria-labelledby="interests-title"
-        className="scroll-mt-24 border-b border-slate-200 bg-[#eef5ef]"
-      >
-        <div className="mx-auto w-full max-w-[75rem] px-5 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-28 lg:pt-20">
-          <header className="reveal-on-scroll max-w-2xl">
-            <p className={EYEBROW}>The catalogue</p>
-            <h2 id="interests-title" className={H2}>
-              Everything you can pick from.
-            </h2>
-            <p className="mt-4 text-base leading-7 text-slate-600">
-              <span className="font-semibold text-slate-950">
-                {INTEREST_OPTIONS.length} interests
-              </span>{" "}
-              in{" "}
-              <span className="font-semibold text-slate-950">
-                {INTEREST_GROUPS.length} groups
-              </span>
-              . Pick a few to start.
-            </p>
-          </header>
-
-          <div className="reveal-on-scroll mt-8 sm:mt-10">
-            <InterestMarquee />
           </div>
         </div>
       </section>
