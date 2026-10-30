@@ -43,10 +43,12 @@ export async function AuthorPosts({
   return (
     <section aria-labelledby="author-posts-heading" className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <h2
-          id="author-posts-heading"
-          className="text-lg font-semibold tracking-tight text-slate-900"
-        >
+        {/*
+          The tab above already names this section, so the visible heading is
+          just the real count; the `<h2>` stays for the document outline and
+          labels the section for assistive technology.
+        */}
+        <h2 id="author-posts-heading" className="sr-only">
           Posts
         </h2>
         {!result.failed ? (

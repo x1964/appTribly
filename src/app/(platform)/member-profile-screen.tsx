@@ -22,6 +22,7 @@ import { AboutTab } from "@/features/profiles/components/about-tab";
 import { CommunitiesTab } from "@/features/profiles/components/communities-tab";
 import {
   ProfileCard,
+  ProfilePanel,
   type ProfileCardTab,
   type ProfileStat,
 } from "@/features/profiles/components/profile-card";
@@ -202,144 +203,182 @@ export async function MemberProfileScreen({
     !profile.isSelf && (result.friendshipState !== null || result.followState !== null);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
-      <ProfileCard
-        profile={profile}
-        stats={stats}
-        tabs={tabs}
-        activeTab={activeTab}
-        relationship={
-          showRelationship ? (
-            <>
-              {result.friendshipState ? (
-                <FriendControl
-                  userId={profile.id}
-                  displayName={profile.displayName}
-                  isSelf={profile.isSelf}
-                  status={result.friendshipState.status}
-                  refreshAfterChange
-                />
-              ) : null}
-              {result.followState ? (
-                <FollowControl
-                  userId={profile.id}
-                  displayName={profile.displayName}
-                  isSelf={profile.isSelf}
-                  isFollowing={result.followState.isFollowedByViewer}
-                  followerCount={result.followState.followerCount}
-                  followingCount={result.followState.followingCount}
-                  // The header already prints both counts, so the control is just
-                  // the button and the route refreshes to move the numbers up there.
-                  showCounts={false}
-                  variant={result.friendshipState ? "outline" : "primary"}
-                  refreshAfterChange
-                />
-              ) : null}
-            </>
-          ) : null
-        }
-        actions={
-          profile.isSelf ? (
-            <>
-              <ButtonLink
-                href="/account/edit"
-                variant="outline"
-                size="sm"
-                className={TOUCH_HEIGHT}
-              >
-                <Pencil aria-hidden="true" className="size-4" />
-                Edit profile
-              </ButtonLink>
-              <ShareProfileButton
-                username={profile.username}
-                displayName={profile.displayName}
-                avatarUrl={profile.avatarUrl}
-                shareUrl={shareUrl}
-                qrSvg={shareQrSvg}
-                isSelf={profile.isSelf}
-              />
-              {/*
-                The focus timer used to be a tile in the top bar. It lives here
-                instead: a session belongs to the member and survives leaving
-                this page, and their own profile is where they go to look after
-                themselves.
-              */}
-              <FocusTimerControl />
-              {!viewer.profile?.onboarding_completed_at ? (
-                <ButtonLink href="/onboarding" size="sm" className={TOUCH_HEIGHT}>
-                  Finish setup
-                </ButtonLink>
-              ) : null}
-            </>
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8 xl:max-w-5xl">
+      {/*
+        Two columns from `xl`, one below it. The breakpoint is load-bearing: the
+        expanded shell sidebar takes 18rem, so at 1024px the page column is too
+        narrow to hold a 19rem identity card and a readable post beside it.
+      */}
+      <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start xl:gap-6">
+        <aside aria-label="Profile identity" className="flex flex-col gap-4">
+          <ProfileCard
+            profile={profile}
+            stats={stats}
+            relationship={
+              showRelationship ? (
+                <>
+                  {result.friendshipState ? (
+                    <FriendControl
+                      userId={profile.id}
+                      displayName={profile.displayName}
+                      isSelf={profile.isSelf}
+                      status={result.friendshipState.status}
+                      refreshAfterChange
+                    />
+                  ) : null}
+                  {result.followState ? (
+                    <FollowControl
+                      userId={profile.id}
+                      displayName={profile.displayName}
+                      isSelf={profile.isSelf}
+                      isFollowing={result.followState.isFollowedByViewer}
+                      followerCount={result.followState.followerCount}
+                      followingCount={result.followState.followingCount}
+                      // The identity card already prints both counts, so the control
+                      // is just the button and the route refreshes to move the numbers.
+                      showCounts={false}
+                      variant={result.friendshipState ? "outline" : "primary"}
+                      refreshAfterChange
+                    />
+                  ) : null}
+                </>
+              ) : null
+            }
+            actions={
+              profile.isSelf ? (
+                <>
+                  <ButtonLink
+                    href="/account/edit"
+                    variant="outline"
+                    size="sm"
+                    className={TOUCH_HEIGHT}
+                  >
+                    <Pencil aria-hidden="true" className="size-4" />
+                    Edit profile
+                  </ButtonLink>
+                  <ShareProfileButton
+                    username={profile.username}
+                    displayName={profile.displayName}
+                    avatarUrl={profile.avatarUrl}
+                    shareUrl={shareUrl}
+                    qrSvg={shareQrSvg}
+                    isSelf={profile.isSelf}
+                  />
+                  {/*
+                    The focus timer used to be a tile in the top bar. It lives here
+                    instead: a session belongs to the member and survives leaving
+                    this page, and their own profile is where they go to look after
+                    themselves.
+                  */}
+                  <FocusTimerControl />
+                  {!viewer.profile?.onboarding_completed_at ? (
+                    <ButtonLink href="/onboarding" size="sm" className={TOUCH_HEIGHT}>
+                      Finish setup
+                    </ButtonLink>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <ShareProfileButton
+                    username={profile.username}
+                    displayName={profile.displayName}
+                    avatarUrl={profile.avatarUrl}
+                    shareUrl={shareUrl}
+                    qrSvg={shareQrSvg}
+                    isSelf={profile.isSelf}
+                  />
+                  <ConfirmDialog
+                    trigger="Block"
+                    icon={<Ban aria-hidden="true" className="size-4" />}
+                    title={`Block ${profile.displayName}?`}
+                    description="You will be hidden from each other everywhere: discovery, profiles and shared sessions. You can undo this from Settings → Trust & safety."
+                    confirmLabel="Block member"
+                    pendingLabel="Blocking…"
+                    triggerVariant="outline"
+                    triggerClassName={TOUCH_HEIGHT}
+                    action={blockMemberAction}
+                    hiddenFields={{ userId: profile.id }}
+                  />
+                  <ReportDialog
+                    subjectType="profile"
+                    subjectId={profile.id}
+                    subjectLabel={`@${profile.username}`}
+                    triggerClassName={TOUCH_HEIGHT}
+                  />
+                </>
+              )
+            }
+          />
+
+          {profile.isSelf ? (
+            <Alert tone="info">
+              <p>
+                This is how other members see you
+                {profile.visibility === "public"
+                  ? " in discovery."
+                  : profile.visibility === "unlisted"
+                    ? " when they open your link — you are hidden from discovery."
+                    : " — and nobody else can see it while your profile is private."}
+              </p>
+            </Alert>
           ) : (
-            <>
-              <ShareProfileButton
-                username={profile.username}
-                displayName={profile.displayName}
-                avatarUrl={profile.avatarUrl}
-                shareUrl={shareUrl}
-                qrSvg={shareQrSvg}
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+              <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <Search aria-hidden="true" className="size-4 text-brand-700" />
+                Find members like {profile.displayName.split(" ")[0]}
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                Filter discovery by the interests and goals you share.
+              </p>
+              <ButtonLink href="/discover" variant="outline" size="sm" className="mt-3 w-full">
+                <Search aria-hidden="true" className="size-4" />
+                Open discovery
+              </ButtonLink>
+            </div>
+          )}
+        </aside>
+
+        <div className="min-w-0">
+          <ProfilePanel tabs={tabs} activeTab={activeTab}>
+            {activeTab === "posts" ? (
+              <div className="p-4 sm:p-5">
+                <Suspense fallback={<PostsFallback />}>
+                  <AuthorPosts
+                    authorId={profile.id}
+                    username={profile.username}
+                    displayName={profile.displayName}
+                    isSelf={profile.isSelf}
+                    page={page}
+                  />
+                </Suspense>
+              </div>
+            ) : null}
+
+            {activeTab === "about" ? (
+              <AboutTab
+                profile={{
+                  id: profile.id,
+                  isSelf: profile.isSelf,
+                  interests: profile.interests,
+                }}
+              />
+            ) : null}
+
+            {activeTab === "personality" && assessment ? (
+              <AssessmentProfileSection overview={assessment} />
+            ) : null}
+
+            {activeTab === "communities" ? (
+              <CommunitiesTab
+                items={communities.items}
+                failed={communities.failed}
                 isSelf={profile.isSelf}
+                truncated={communities.truncated}
               />
-              <ConfirmDialog
-                trigger="Block"
-                icon={<Ban aria-hidden="true" className="size-4" />}
-                title={`Block ${profile.displayName}?`}
-                description="You will be hidden from each other everywhere: discovery, profiles and shared sessions. You can undo this from Settings → Trust & safety."
-                confirmLabel="Block member"
-                pendingLabel="Blocking…"
-                triggerVariant="outline"
-                triggerClassName={TOUCH_HEIGHT}
-                action={blockMemberAction}
-                hiddenFields={{ userId: profile.id }}
-              />
-              <ReportDialog
-                subjectType="profile"
-                subjectId={profile.id}
-                subjectLabel={`@${profile.username}`}
-                triggerClassName={TOUCH_HEIGHT}
-              />
-            </>
-          )
-        }
-      >
-        {activeTab === "posts" ? (
-          <div className="p-4 sm:p-5">
-            <Suspense fallback={<PostsFallback />}>
-              <AuthorPosts
-                authorId={profile.id}
-                username={profile.username}
-                displayName={profile.displayName}
-                isSelf={profile.isSelf}
-                page={page}
-              />
-            </Suspense>
-          </div>
-        ) : null}
-
-        {activeTab === "about" ? (
-          <AboutTab
-            profile={{
-              id: profile.id,
-              isSelf: profile.isSelf,
-              interests: profile.interests,
-            }}
-          />
-        ) : null}
-
-        {activeTab === "personality" && assessment ? (
-          <AssessmentProfileSection overview={assessment} />
-        ) : null}
-
-        {activeTab === "communities" ? (
-          <CommunitiesTab
-            items={communities.items}
-            failed={communities.failed}
-            isSelf={profile.isSelf}
-            truncated={communities.truncated}
-          />
-        ) : null}
-      </ProfileCard>
+            ) : null}
+          </ProfilePanel>
+        </div>
+      </div>
 
       {result.followState ? null : (
         <Alert tone="warning" title="Following needs a database update">
@@ -365,37 +404,6 @@ export async function MemberProfileScreen({
           </p>
         </Alert>
       )}
-
-      {profile.isSelf ? (
-        <Alert tone="info">
-          <p>
-            This is how other members see you
-            {profile.visibility === "public"
-              ? " in discovery."
-              : profile.visibility === "unlisted"
-                ? " when they open your link — you are hidden from discovery."
-                : " — and nobody else can see it while your profile is private."}
-          </p>
-        </Alert>
-      ) : (
-        <aside className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
-          <p className="text-sm text-slate-600">
-            Looking for more people like {profile.displayName.split(" ")[0]}?{" "}
-            <span className="text-slate-500">
-              Filter discovery by the interests and goals you share.
-            </span>
-          </p>
-          <ButtonLink
-            href="/discover"
-            variant="outline"
-            size="sm"
-            className={`${TOUCH_HEIGHT} shrink-0 self-start sm:self-auto`}
-          >
-            <Search aria-hidden="true" className="size-4" />
-            Open discovery
-          </ButtonLink>
-        </aside>
-      )}
     </div>
   );
 }
@@ -413,34 +421,36 @@ function PostsFallback() {
 
 export function ProfileFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <Skeleton className="h-24 w-full rounded-none bg-brand-50 sm:h-28" />
-        <div className="px-4 pb-5 sm:px-6">
-          <div className="-mt-14 flex flex-col items-center gap-3 sm:-mt-16">
-            <Skeleton className="size-28 rounded-full border-4 border-white ring-4 ring-white" />
-            <Skeleton className="mt-1 h-7 w-48" />
-            <Skeleton className="h-4 w-24" />
-          </div>
-          <Skeleton className="mx-auto mt-4 h-4 w-full max-w-md" />
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-7 w-24 rounded-full" />
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-7 w-16 rounded-full" />
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Skeleton className="h-9 w-32 rounded-lg" />
-            <Skeleton className="h-9 w-24 rounded-lg" />
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8 xl:max-w-5xl">
+      <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start xl:gap-6">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <Skeleton className="h-24 w-full rounded-none bg-brand-800 sm:h-28" />
+          <div className="px-5 pb-5">
+            <div className="-mt-14">
+              <Skeleton className="size-28 rounded-full border-4 border-white ring-4 ring-white" />
+            </div>
+            <Skeleton className="mt-3 h-7 w-40" />
+            <Skeleton className="mt-1 h-4 w-24" />
+            <Skeleton className="mt-4 h-4 w-full" />
+            <Skeleton className="mt-1.5 h-4 w-4/5" />
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {[0, 1, 2, 3].map((key) => (
+                <Skeleton key={key} className="h-16 rounded-xl" />
+              ))}
+            </div>
+            <Skeleton className="mt-4 h-9 w-full rounded-lg" />
           </div>
         </div>
-        <Skeleton className="h-11 w-full rounded-none border-t" />
-        <div className="p-4 sm:p-5">
-          <Skeleton className="h-40 w-full rounded-2xl" />
+
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="flex gap-2 border-b border-slate-200 p-2 sm:p-3">
+            {[0, 1, 2].map((key) => (
+              <Skeleton key={key} className="h-9 w-24 rounded-lg" />
+            ))}
+          </div>
+          <div className="p-4 sm:p-5">
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </div>
         </div>
       </div>
     </div>
