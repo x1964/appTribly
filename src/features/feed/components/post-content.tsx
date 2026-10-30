@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   previewContent,
   shouldCollapseContent,
@@ -27,13 +27,17 @@ export function PostContent({
   className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const bodyId = useId();
   const canCollapse = collapsible && shouldCollapseContent(content);
   const visible = canCollapse && !expanded ? previewContent(content) : content;
   const segments = splitPostContent(visible);
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <p className="whitespace-pre-line text-[15px] leading-relaxed break-words [overflow-wrap:anywhere] text-slate-700">
+      <p
+        id={bodyId}
+        className="whitespace-pre-line text-[15px] leading-relaxed break-words [overflow-wrap:anywhere] text-slate-700"
+      >
         {segments.map((segment, index) =>
           segment.type === "link" ? (
             <a
@@ -56,6 +60,7 @@ export function PostContent({
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
+          aria-controls={bodyId}
           className="w-fit rounded text-sm font-medium text-brand-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           {expanded ? "Show less" : "Show more"}

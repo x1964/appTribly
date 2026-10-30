@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   Building2,
@@ -71,6 +74,22 @@ export function FeedFilters({
   filters: FeedFilterState;
   place: FeedPlace;
 }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  // A phone shows three or four pills at a time, so a view chosen from the far
+  // end of the row (Connections, Just You) comes back after the link navigation
+  // with the row scrolled to its start and the active pill out of sight. Centre
+  // it once the row is on screen; on a wide screen the row does not overflow and
+  // this is a no-op. `scrollLeft`, not `scrollIntoView`, because the latter can
+  // also move the page vertically.
+  useEffect(() => {
+    const row = rowRef.current;
+    const active = row?.querySelector<HTMLElement>("[aria-current='page']");
+    if (!row || !active) return;
+
+    row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+  }, [filters.tab]);
+
   return (
     <nav aria-label="Feed filters" className="flex flex-col">
       {/*
@@ -81,7 +100,10 @@ export function FeedFilters({
         Keeping it here makes the row the containing block and lets the row's
         own `overflow-x-auto` clip them.
       */}
-      <div className="relative -mx-4 flex gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={rowRef}
+        className="relative -mx-4 flex gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {availableFeedTabs(place).map((tab) => {
           const active = filters.tab === tab;
           const Icon = TAB_ICONS[tab];

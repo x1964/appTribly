@@ -113,11 +113,10 @@ export function PostCard({
               the time, which is the one place the byline says what matters —
               when — without saying it twice as loudly.
 
-              `slate-400` is the reference's own value and it is faint: 2.6:1 on
-              white, where AA wants 4.5:1. It is kept because the handle is the
-              one fact here that the name above it already gives, so nothing is
-              lost if it reads as a whisper — but `slate-500` (4.8:1) is the
-              accessible substitute if that judgement is ever revisited.
+              The reference draws the handle in `slate-400`, which is 2.6:1 on
+              white where AA wants 4.5:1. It was lifted to `slate-500` (4.8:1)
+              instead: the handle is the one fact here that the name above it
+              already gives, so it can be quiet without being unreadable.
             */}
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
               {post.authorUsername ? (
@@ -135,10 +134,10 @@ export function PostCard({
               ) : (
                 <Link
                   href={postPath(post.id)}
-                  aria-label="Open this post on its own page"
                   className="rounded hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                 >
                   <PostTimestamp value={post.createdAt} renderedAt={renderedAt} />
+                  <span className="sr-only"> — open this post</span>
                 </Link>
               )}
 

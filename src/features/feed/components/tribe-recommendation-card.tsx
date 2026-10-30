@@ -28,7 +28,7 @@ export function TribeRecommendationCard({ tribe }: { tribe: TribeSummary }) {
       <p className="flex items-center gap-1.5 border-b border-slate-100 px-3.5 py-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:px-4">
         <Sparkles aria-hidden="true" className="size-3.5 text-brand-700" />
         Suggested community
-        <span className="ms-auto shrink-0 font-medium tracking-normal text-slate-400 normal-case">
+        <span className="ms-auto shrink-0 font-medium tracking-normal text-slate-500 normal-case">
           Not a post
         </span>
       </p>

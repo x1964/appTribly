@@ -46,7 +46,7 @@ export function PostActionsMenu({ post, returnTo }: { post: FeedPost; returnTo?:
         <span className="sr-only">Post actions</span>
       </summary>
 
-      <div className="absolute right-0 z-30 mt-1 flex w-60 flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1.5 text-left shadow-lg">
+      <div className="absolute end-0 z-30 mt-1 flex w-60 flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1.5 text-left shadow-lg">
         <CopyLinkButton
           path={postPath(post.id)}
           label="Copy link to post"

@@ -24,7 +24,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 export type ButtonShape = "rounded" | "pill";
 
 const BASE =
-  "inline-flex select-none items-center justify-center gap-2 font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex select-none items-center justify-center gap-2 font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-brand-400 text-brand-950 shadow-sm hover:bg-brand-300 active:bg-brand-500",

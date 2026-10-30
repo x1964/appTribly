@@ -84,7 +84,7 @@ export function FeedLoadMore({
               className={buttonClasses(
                 "primary",
                 "md",
-                "h-auto cursor-default gap-2 rounded-xl bg-[#ecfdf5] px-4 py-2 text-sm text-[#009767] hover:bg-[#d0fae5] active:bg-[#d0fae5]",
+                "h-auto gap-2 rounded-xl bg-brand-50 px-4 py-2 text-sm text-brand-700 hover:bg-brand-100 active:bg-brand-100",
               )}
             >
               {phase === "loading" ? (
@@ -93,9 +93,7 @@ export function FeedLoadMore({
                   Loading…
                 </>
               ) : (
-                <span className="cursor-pointer">
-                  {phase === "error" ? "Try again" : "Load more"}
-                </span>
+                phase === "error" ? "Try again" : "Load more"
               )}
             </button>
           </form>
