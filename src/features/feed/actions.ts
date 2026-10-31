@@ -619,18 +619,6 @@ export async function loadMoreFeedPostsAction(input: {
 // Engagement: likes and private bookmarks
 // ---------------------------------------------------------------------------
 
-async function readLikeState(postId: string): Promise<{ liked: boolean; count: number } | null> {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("v_post_feed")
-    .select("is_liked, like_count")
-    .eq("id", postId)
-    .maybeSingle();
-
-  if (error || !data) return null;
-  return { liked: data.is_liked, count: data.like_count };
-}
-
 export async function setPostLikeAction(input: {
   postId: string;
   liked: boolean;
@@ -642,52 +630,31 @@ export async function setPostLikeAction(input: {
     };
   }
 
-  const userId = await requireViewerId();
-  if (!userId) return { status: "error", message: SESSION_EXPIRED };
+  if (!(await requireViewerId())) return { status: "error", message: SESSION_EXPIRED };
 
   const postId = postIdSchema.safeParse(input.postId);
   if (!postId.success) return { status: "error", message: "That post reference is not valid." };
 
   const supabase = await createSupabaseServerClient();
 
-  if (input.liked) {
-    const { error } = await supabase
-      .from("post_likes")
-      .insert({ post_id: postId.data, user_id: userId });
+  const { data, error } = await supabase.rpc("set_post_like", {
+    p_post_id: postId.data,
+    p_liked: input.liked,
+  });
 
-    // 23505 means the like is already there, which is the requested end state.
-    if (error && error.code !== "23505") {
-      console.error("[feed] like insert failed:", error.code, error.message);
-      return {
-        status: "error",
-        message: toUserMessage(error, "We could not save your like. Please try again."),
-      };
-    }
-  } else {
-    const { error } = await supabase
-      .from("post_likes")
-      .delete()
-      .eq("post_id", postId.data)
-      .eq("user_id", userId);
-
-    if (error) {
-      // Logged with its code because the code is the diagnosis: 42501 on a
-      // DELETE is the database refusing the statement itself (a missing
-      // privilege, see 0052_engagement_delete_privileges.sql), not the
-      // member's request being wrong.
-      console.error("[feed] like delete failed:", error.code, error.message);
-      return {
-        status: "error",
-        message: toUserMessage(error, "We could not remove your like. Please try again."),
-      };
-    }
+  if (error) {
+    console.error("[feed] like mutation failed:", error.code, error.message);
+    return {
+      status: "error",
+      message: toUserMessage(error, "We could not update your like. Please try again."),
+    };
   }
 
-  const authoritative = await readLikeState(postId.data);
+  const authoritative = data?.[0];
   return {
     status: "success",
-    active: authoritative?.liked ?? input.liked,
-    count: authoritative?.count,
+    active: authoritative?.active ?? input.liked,
+    count: authoritative?.like_count,
   };
 }
 

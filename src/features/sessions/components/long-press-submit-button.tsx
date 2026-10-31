@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { useFormStatus } from "react-dom";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
 import { TriblySpinner } from "@/components/ui/tribly-loader";
@@ -30,18 +37,18 @@ export function LongPressSubmitButton({
   const [progress, setProgress] = useState(0);
   const [pressing, setPressing] = useState(false);
 
-  function clearPress() {
+  const clearPress = useCallback(() => {
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
     timerRef.current = null;
     startedAtRef.current = null;
     setPressing(false);
     setProgress(0);
-  }
+  }, []);
 
-  function cancelPress() {
+  const cancelPress = useCallback(() => {
     clearPress();
     longPressRef.current = false;
-  }
+  }, [clearPress]);
 
   function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
     if (pending || event.pointerType === "mouse" && event.button !== 0) return;
@@ -86,7 +93,7 @@ export function LongPressSubmitButton({
       document.removeEventListener("visibilitychange", onVisibilityChange);
       if (timerRef.current !== null) window.clearInterval(timerRef.current);
     };
-  }, []);
+  }, [cancelPress]);
 
   return (
     <Button

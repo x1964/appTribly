@@ -134,7 +134,10 @@ export function AppSidebarView({
                     active ? ROW_ACTIVE : ROW_IDLE,
                   )}
                 >
-                  <item.icon aria-hidden="true" className="size-6 shrink-0" />
+                  <item.icon
+                    aria-hidden="true"
+                    className={cn("size-6 shrink-0", active && "text-brand-700")}
+                  />
                   <span className={cn("truncate", textVisibility)}>{item.label}</span>
                 </Link>
               </li>
@@ -237,7 +240,12 @@ export function AppSidebarView({
                       >
                         <span
                           aria-hidden="true"
-                          className="flex size-6 shrink-0 items-center justify-center rounded-md bg-brand-50 text-[11px] font-semibold text-brand-800 ring-1 ring-brand-100"
+                          className={cn(
+                            "flex size-6 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold ring-1",
+                            active
+                              ? "bg-brand-100 text-brand-700 ring-brand-200"
+                              : "bg-brand-50 text-brand-800 ring-brand-100",
+                          )}
                         >
                           {community.name.trim().charAt(0).toUpperCase()}
                         </span>
@@ -269,7 +277,10 @@ export function AppSidebarView({
                   pathname === FEEDBACK_HREF ? ROW_ACTIVE : ROW_IDLE,
                 )}
               >
-                <MessageSquarePlus aria-hidden="true" className="size-6 shrink-0" />
+                <MessageSquarePlus
+                  aria-hidden="true"
+                  className={cn("size-6 shrink-0", pathname === FEEDBACK_HREF && "text-brand-700")}
+                />
                 <span className={cn("truncate", textVisibility)}>Feedback</span>
               </Link>
             </div>

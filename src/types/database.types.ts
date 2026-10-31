@@ -2425,6 +2425,13 @@ export type Database = {
         Args: { p_post_id: string };
         Returns: number;
       };
+      set_post_like: {
+        Args: { p_liked: boolean; p_post_id: string };
+        Returns: {
+          active: boolean;
+          like_count: number;
+        }[];
+      };
       replace_post_images: {
         Args: { p_post: string; p_keep: string[]; p_new_paths: string[] };
         Returns: string[];
