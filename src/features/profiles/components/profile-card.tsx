@@ -13,6 +13,7 @@ import { profileLocation } from "@/lib/location";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { ProfileTabLink } from "@/features/profiles/components/profile-panel";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { goalLabel, visibilityLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -29,15 +30,29 @@ export interface ProfileStat {
    * than plain text.
    */
   href?: string;
+  /**
+   * The profile section the number belongs to. When present the tile opens that
+   * section in place instead of loading the page again.
+   */
+  tab?: string;
 }
 
 /** One section of the profile beside the identity card. */
 export interface ProfileCardTab {
   id: string;
   label: string;
-  /** Full address, so the tab survives a refresh and the back button. */
+  /**
+   * The address that opens this section on its own. Kept on the control so a
+   * new-tab click, or a visitor without JavaScript, lands on the right section;
+   * an ordinary click switches in place and does not navigate.
+   */
   href: string;
   icon?: ReactNode;
+  /**
+   * The real number behind the section, when the page already read one. Omitted
+   * rather than drawn as zero when the count is unknown or could be a floor.
+   */
+  count?: number;
 }
 
 interface ProfileCardProps {
@@ -191,10 +206,10 @@ export function ProfileCard({
               const oddLast = stats.length % 2 === 1 && index === stats.length - 1;
               const body = (
                 <>
-                  <span className="text-xl font-semibold tracking-tight tabular-nums text-slate-900">
+                  <span className="text-2xl leading-none font-black tracking-tight tabular-nums text-slate-950">
                     {stat.value.toLocaleString("en-US")}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                  <span className="mt-1.5 flex items-center gap-1.5 text-[10px] leading-none font-semibold tracking-[0.08em] text-slate-500 uppercase">
                     <span
                       aria-hidden="true"
                       className="text-slate-400 [&>svg]:size-3.5"
@@ -206,11 +221,19 @@ export function ProfileCard({
                 </>
               );
               const cell =
-                "flex flex-col rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 transition-colors";
+                "flex flex-col rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-3 transition-colors";
 
               return (
                 <li key={stat.label} className={cn(oddLast && "col-span-2")}>
-                  {stat.href ? (
+                  {stat.href && stat.tab ? (
+                    <ProfileTabLink
+                      tab={stat.tab}
+                      href={stat.href}
+                      className={cn(cell, "hover:border-slate-300 hover:bg-slate-100")}
+                    >
+                      {body}
+                    </ProfileTabLink>
+                  ) : stat.href ? (
                     <Link
                       href={stat.href}
                       className={cn(cell, "hover:border-slate-300 hover:bg-slate-100")}
@@ -274,73 +297,6 @@ export function ProfileCard({
           </div>
         ) : null}
       </div>
-    </Card>
-  );
-}
-
-/**
- * The content column of a member's profile.
- *
- * Sections are links, not client state: the active section lives in the URL, so
- * a section can be refreshed, shared and opened without JavaScript, and the page
- * stays a Server Component. The active pill inverts exactly like the feed's
- * filter row, so the two navigations read as one product.
- *
- * `children` is the active section, supplied by the page because the four
- * sections come from three different features.
- */
-export function ProfilePanel({
-  tabs,
-  activeTab,
-  children,
-}: {
-  tabs: ProfileCardTab[];
-  activeTab?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Card className="overflow-hidden">
-      {tabs.length > 0 ? (
-        <nav
-          aria-label="Profile sections"
-          className="border-b border-slate-200 bg-white p-2 sm:p-3"
-        >
-          <ul className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {tabs.map((tab) => {
-              const active = tab.id === activeTab;
-              return (
-                <li key={tab.id} className="shrink-0">
-                  <Link
-                    href={tab.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm leading-5 font-medium whitespace-nowrap transition-colors",
-                      active
-                        ? "bg-slate-900 text-white"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                    )}
-                  >
-                    {tab.icon ? (
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "hidden sm:inline-flex",
-                          active ? "text-white" : "text-slate-400",
-                        )}
-                      >
-                        {tab.icon}
-                      </span>
-                    ) : null}
-                    {tab.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      ) : null}
-
-      <div className="min-h-24">{children}</div>
     </Card>
   );
 }

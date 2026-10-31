@@ -13,7 +13,7 @@ import { ConnectionsDiscover } from "@/features/friends/components/connections-d
 import { ConnectionsFriends } from "@/features/friends/components/connections-friends";
 import { ConnectionsUpdateBanner } from "@/features/friends/components/connections-update-banner";
 import { FriendList } from "@/features/friends/components/friend-list";
-import { FriendTabs } from "@/features/friends/components/friend-tabs";
+import { ConnectionsTabs } from "@/features/friends/components/connections-tabs";
 import { getFriendOverview } from "@/features/friends/queries";
 import {
   CONNECTIONS_HREF,
@@ -169,13 +169,13 @@ function ConnectionsList({
 
   return (
     <>
-      <FriendTabs active={tab} friendCount={overview.friends.total} requestCount={requestCount} />
-
-      {tab === "friends" ? (
-        <FriendsSection overview={overview} page={page} />
-      ) : (
-        <RequestsSection overview={overview} />
-      )}
+      <ConnectionsTabs
+        initialTab={tab}
+        friendCount={overview.friends.total}
+        requestCount={requestCount}
+        friendsPanel={<FriendsSection overview={overview} page={page} />}
+        requestsPanel={<RequestsSection overview={overview} />}
+      />
     </>
   );
 }

@@ -657,6 +657,7 @@ export async function setPostLikeAction(input: {
 
     // 23505 means the like is already there, which is the requested end state.
     if (error && error.code !== "23505") {
+      console.error("[feed] like insert failed:", error.code, error.message);
       return {
         status: "error",
         message: toUserMessage(error, "We could not save your like. Please try again."),
@@ -670,6 +671,11 @@ export async function setPostLikeAction(input: {
       .eq("user_id", userId);
 
     if (error) {
+      // Logged with its code because the code is the diagnosis: 42501 on a
+      // DELETE is the database refusing the statement itself (a missing
+      // privilege, see 0052_engagement_delete_privileges.sql), not the
+      // member's request being wrong.
+      console.error("[feed] like delete failed:", error.code, error.message);
       return {
         status: "error",
         message: toUserMessage(error, "We could not remove your like. Please try again."),
@@ -710,6 +716,7 @@ export async function setPostBookmarkAction(input: {
       .insert({ post_id: postId.data, user_id: userId });
 
     if (error && error.code !== "23505") {
+      console.error("[feed] bookmark insert failed:", error.code, error.message);
       return {
         status: "error",
         message: toUserMessage(error, "We could not save that post. Please try again."),
@@ -723,6 +730,7 @@ export async function setPostBookmarkAction(input: {
       .eq("user_id", userId);
 
     if (error) {
+      console.error("[feed] bookmark delete failed:", error.code, error.message);
       return {
         status: "error",
         message: toUserMessage(error, "We could not remove that bookmark. Please try again."),

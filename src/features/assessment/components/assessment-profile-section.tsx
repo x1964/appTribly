@@ -37,9 +37,10 @@ import type { AssessmentOverview } from "@/features/assessment/queries";
  * section reads the same RLS-scoped overview as `/assessment`; it never invents
  * a score and never shows a result the database does not hold.
  *
- * The profile page renders it only for the viewer's own profile and only when
- * the Personality tab is open, so another member can neither see the section nor
- * cause its queries to run.
+ * The profile page renders it only for the viewer's own profile, so another
+ * member can never see the section. It is mounted with the other profile
+ * sections — hidden until its tab is chosen — so opening the tab is a view
+ * change rather than a query, and the read it needs stays the member's own.
  */
 export function AssessmentProfileSection({ overview }: { overview: AssessmentOverview }) {
   const state = assessmentProfileState(overview);

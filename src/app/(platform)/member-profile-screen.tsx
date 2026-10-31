@@ -22,10 +22,10 @@ import { AboutTab } from "@/features/profiles/components/about-tab";
 import { CommunitiesTab } from "@/features/profiles/components/communities-tab";
 import {
   ProfileCard,
-  ProfilePanel,
   type ProfileCardTab,
   type ProfileStat,
 } from "@/features/profiles/components/profile-card";
+import { ProfilePanel, ProfileTabsProvider } from "@/features/profiles/components/profile-panel";
 import { getProfileByUsername } from "@/features/profiles/queries";
 import { profileShareQrSvg } from "@/features/profiles/qr";
 import { ShareProfileButton } from "@/features/profiles/components/share-profile-button";
@@ -47,9 +47,9 @@ type SearchParams = Promise<RawSearchParams>;
 
 /**
  * The sections of a profile. Posts is the default, so its address carries no
- * parameter; every other section is a link, which is what lets the page stay a
- * Server Component and lets a member share or reload the section they were
- * reading.
+ * parameter. The parameter is read when the page is rendered, so a link to
+ * `?tab=about` opens on About; once the page is open, switching sections is a
+ * client-side view change and the address bar keeps the entry URL.
  */
 const PROFILE_TABS = ["posts", "about", "personality", "communities"] as const;
 
@@ -105,13 +105,11 @@ export async function MemberProfileScreen({
 
   // Both figures are the viewer's own view of this member, read after the profile
   // is known. A read that fails returns null rather than a zero. The assessment
-  // is read only for the member's own profile and only while that tab is open.
-  const [postCount, communities, assessment] = await Promise.all([
+  // is a section of its own (see `PersonalityPanel`), so it streams with that
+  // section instead of holding up the identity card.
+  const [postCount, communities] = await Promise.all([
     countAuthorPosts(profile.id),
     getCommunitiesForMember(profile.id),
-    profile.isSelf && activeTab === "personality"
-      ? getAssessmentOverview()
-      : Promise.resolve(null),
   ]);
 
   const base = profileHref(profile.username);
@@ -124,7 +122,12 @@ export async function MemberProfileScreen({
   // fallback only applies when there is no host header at all.
   const shareUrl = `${await getRequestOrigin()}${base}`;
   const shareQrSvg = await profileShareQrSvg(shareUrl);
-  const tabHref = (tab: ProfileTab) => (tab === "posts" ? base : `${base}?tab=${tab}`);
+  const tabHref = (tab: ProfileTab) =>
+    tab === "posts"
+      ? page > 1
+        ? `${base}?page=${page}`
+        : base
+      : `${base}?tab=${tab}`;
 
   const tabs: ProfileCardTab[] = [
     {
@@ -132,6 +135,8 @@ export async function MemberProfileScreen({
       label: "Posts",
       href: tabHref("posts"),
       icon: <MessageCircle className="size-4" />,
+      // A read that failed is null, and null is omitted rather than drawn as 0.
+      count: postCount ?? undefined,
     },
     { id: "about", label: "About", href: tabHref("about"), icon: <User className="size-4" /> },
   ];
@@ -150,6 +155,9 @@ export async function MemberProfileScreen({
     label: "Communities",
     href: tabHref("communities"),
     icon: <Building2 className="size-4" />,
+    // The read is capped, so a truncated list is a floor — it is left off
+    // rather than shown as a total the database did not return.
+    count: communities.failed || communities.truncated ? undefined : communities.items.length,
   });
 
   // Only counts the database answered are shown. Connections, followers and
@@ -163,6 +171,7 @@ export async function MemberProfileScreen({
       value: postCount,
       icon: <MessageCircle className="size-4" />,
       href: tabHref("posts"),
+      tab: "posts",
     });
   }
 
@@ -187,12 +196,13 @@ export async function MemberProfileScreen({
     });
   }
 
-  if (!communities.failed) {
+  if (!communities.failed && !communities.truncated) {
     stats.push({
       label: "Communities",
       value: communities.items.length,
       icon: <Building2 className="size-4" />,
       href: tabHref("communities"),
+      tab: "communities",
     });
   }
 
@@ -209,176 +219,190 @@ export async function MemberProfileScreen({
         expanded shell sidebar takes 18rem, so at 1024px the page column is too
         narrow to hold a 19rem identity card and a readable post beside it.
       */}
-      <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start xl:gap-6">
-        <aside aria-label="Profile identity" className="flex flex-col gap-4">
-          <ProfileCard
-            profile={profile}
-            stats={stats}
-            relationship={
-              showRelationship ? (
-                <>
-                  {result.friendshipState ? (
-                    <FriendControl
-                      userId={profile.id}
+      <ProfileTabsProvider initialTab={activeTab}>
+        <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start xl:gap-6">
+          <aside aria-label="Profile identity" className="flex flex-col gap-4">
+            <ProfileCard
+              profile={profile}
+              stats={stats}
+              relationship={
+                showRelationship ? (
+                  <>
+                    {result.friendshipState ? (
+                      <FriendControl
+                        userId={profile.id}
+                        displayName={profile.displayName}
+                        isSelf={profile.isSelf}
+                        status={result.friendshipState.status}
+                        refreshAfterChange
+                      />
+                    ) : null}
+                    {result.followState ? (
+                      <FollowControl
+                        userId={profile.id}
+                        displayName={profile.displayName}
+                        isSelf={profile.isSelf}
+                        isFollowing={result.followState.isFollowedByViewer}
+                        followerCount={result.followState.followerCount}
+                        followingCount={result.followState.followingCount}
+                        // The identity card already prints both counts, so the control
+                        // is just the button and the route refreshes to move the numbers.
+                        showCounts={false}
+                        variant={result.friendshipState ? "outline" : "primary"}
+                        refreshAfterChange
+                      />
+                    ) : null}
+                  </>
+                ) : null
+              }
+              actions={
+                profile.isSelf ? (
+                  <>
+                    <ButtonLink
+                      href="/account/edit"
+                      size="sm"
+                      className={`${TOUCH_HEIGHT} w-full justify-center`}
+                    >
+                      <Pencil aria-hidden="true" className="size-4" />
+                      Edit profile
+                    </ButtonLink>
+                    <ShareProfileButton
+                      username={profile.username}
                       displayName={profile.displayName}
+                      avatarUrl={profile.avatarUrl}
+                      shareUrl={shareUrl}
+                      qrSvg={shareQrSvg}
                       isSelf={profile.isSelf}
-                      status={result.friendshipState.status}
-                      refreshAfterChange
                     />
-                  ) : null}
-                  {result.followState ? (
-                    <FollowControl
-                      userId={profile.id}
+                    {/*
+                      The focus timer used to be a tile in the top bar. It lives here
+                      instead: a session belongs to the member and survives leaving
+                      this page, and their own profile is where they go to look after
+                      themselves.
+                    */}
+                    <FocusTimerControl />
+                    {!viewer.profile?.onboarding_completed_at ? (
+                      <ButtonLink href="/onboarding" size="sm" className={TOUCH_HEIGHT}>
+                        Finish setup
+                      </ButtonLink>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <ShareProfileButton
+                      username={profile.username}
                       displayName={profile.displayName}
+                      avatarUrl={profile.avatarUrl}
+                      shareUrl={shareUrl}
+                      qrSvg={shareQrSvg}
                       isSelf={profile.isSelf}
-                      isFollowing={result.followState.isFollowedByViewer}
-                      followerCount={result.followState.followerCount}
-                      followingCount={result.followState.followingCount}
-                      // The identity card already prints both counts, so the control
-                      // is just the button and the route refreshes to move the numbers.
-                      showCounts={false}
-                      variant={result.friendshipState ? "outline" : "primary"}
-                      refreshAfterChange
                     />
-                  ) : null}
-                </>
-              ) : null
-            }
-            actions={
-              profile.isSelf ? (
-                <>
+                    <ConfirmDialog
+                      trigger="Block"
+                      icon={<Ban aria-hidden="true" className="size-4" />}
+                      title={`Block ${profile.displayName}?`}
+                      description="You will be hidden from each other everywhere: discovery, profiles and shared sessions. You can undo this from Settings → Trust & safety."
+                      confirmLabel="Block member"
+                      pendingLabel="Blocking…"
+                      triggerVariant="outline"
+                      triggerClassName={TOUCH_HEIGHT}
+                      action={blockMemberAction}
+                      hiddenFields={{ userId: profile.id }}
+                    />
+                    <ReportDialog
+                      subjectType="profile"
+                      subjectId={profile.id}
+                      subjectLabel={`@${profile.username}`}
+                      triggerClassName={TOUCH_HEIGHT}
+                    />
+                  </>
+                )
+              }
+            />
+
+            {profile.isSelf ? null : (
+              <div className="overflow-hidden rounded-2xl border border-brand-200/80 bg-linear-to-br from-brand-50 to-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+                <div className="flex flex-col gap-3 p-4">
+                  <div className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-800"
+                    >
+                      <Search className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900">
+                        Find members like {profile.displayName.split(" ")[0]}
+                      </p>
+                      <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
+                        Filter discovery by the interests and goals you share.
+                      </p>
+                    </div>
+                  </div>
                   <ButtonLink
-                    href="/account/edit"
+                    href="/discover"
                     variant="outline"
                     size="sm"
-                    className={TOUCH_HEIGHT}
+                    className="w-full justify-center border-brand-300 bg-white text-brand-900 hover:bg-brand-50"
                   >
-                    <Pencil aria-hidden="true" className="size-4" />
-                    Edit profile
+                    <Search aria-hidden="true" className="size-4" />
+                    Open discovery
                   </ButtonLink>
-                  <ShareProfileButton
-                    username={profile.username}
-                    displayName={profile.displayName}
-                    avatarUrl={profile.avatarUrl}
-                    shareUrl={shareUrl}
-                    qrSvg={shareQrSvg}
-                    isSelf={profile.isSelf}
-                  />
-                  {/*
-                    The focus timer used to be a tile in the top bar. It lives here
-                    instead: a session belongs to the member and survives leaving
-                    this page, and their own profile is where they go to look after
-                    themselves.
-                  */}
-                  <FocusTimerControl />
-                  {!viewer.profile?.onboarding_completed_at ? (
-                    <ButtonLink href="/onboarding" size="sm" className={TOUCH_HEIGHT}>
-                      Finish setup
-                    </ButtonLink>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <ShareProfileButton
-                    username={profile.username}
-                    displayName={profile.displayName}
-                    avatarUrl={profile.avatarUrl}
-                    shareUrl={shareUrl}
-                    qrSvg={shareQrSvg}
-                    isSelf={profile.isSelf}
-                  />
-                  <ConfirmDialog
-                    trigger="Block"
-                    icon={<Ban aria-hidden="true" className="size-4" />}
-                    title={`Block ${profile.displayName}?`}
-                    description="You will be hidden from each other everywhere: discovery, profiles and shared sessions. You can undo this from Settings → Trust & safety."
-                    confirmLabel="Block member"
-                    pendingLabel="Blocking…"
-                    triggerVariant="outline"
-                    triggerClassName={TOUCH_HEIGHT}
-                    action={blockMemberAction}
-                    hiddenFields={{ userId: profile.id }}
-                  />
-                  <ReportDialog
-                    subjectType="profile"
-                    subjectId={profile.id}
-                    subjectLabel={`@${profile.username}`}
-                    triggerClassName={TOUCH_HEIGHT}
-                  />
-                </>
-              )
-            }
-          />
-
-          {profile.isSelf ? (
-            <Alert tone="info">
-              <p>
-                This is how other members see you
-                {profile.visibility === "public"
-                  ? " in discovery."
-                  : profile.visibility === "unlisted"
-                    ? " when they open your link — you are hidden from discovery."
-                    : " — and nobody else can see it while your profile is private."}
-              </p>
-            </Alert>
-          ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
-              <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Search aria-hidden="true" className="size-4 text-brand-700" />
-                Find members like {profile.displayName.split(" ")[0]}
-              </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                Filter discovery by the interests and goals you share.
-              </p>
-              <ButtonLink href="/discover" variant="outline" size="sm" className="mt-3 w-full">
-                <Search aria-hidden="true" className="size-4" />
-                Open discovery
-              </ButtonLink>
-            </div>
-          )}
-        </aside>
-
-        <div className="min-w-0">
-          <ProfilePanel tabs={tabs} activeTab={activeTab}>
-            {activeTab === "posts" ? (
-              <div className="p-4 sm:p-5">
-                <Suspense fallback={<PostsFallback />}>
-                  <AuthorPosts
-                    authorId={profile.id}
-                    username={profile.username}
-                    displayName={profile.displayName}
-                    isSelf={profile.isSelf}
-                    page={page}
-                  />
-                </Suspense>
+                </div>
               </div>
-            ) : null}
+            )}
+          </aside>
 
-            {activeTab === "about" ? (
-              <AboutTab
-                profile={{
-                  id: profile.id,
-                  isSelf: profile.isSelf,
-                  interests: profile.interests,
-                }}
-              />
-            ) : null}
-
-            {activeTab === "personality" && assessment ? (
-              <AssessmentProfileSection overview={assessment} />
-            ) : null}
-
-            {activeTab === "communities" ? (
-              <CommunitiesTab
-                items={communities.items}
-                failed={communities.failed}
-                isSelf={profile.isSelf}
-                truncated={communities.truncated}
-              />
-            ) : null}
-          </ProfilePanel>
+          <div className="min-w-0">
+            <ProfilePanel
+              tabs={tabs}
+              panels={{
+                posts: (
+                  <div className="p-4 sm:p-5">
+                    <Suspense fallback={<PostsFallback />}>
+                      <AuthorPosts
+                        authorId={profile.id}
+                        username={profile.username}
+                        displayName={profile.displayName}
+                        isSelf={profile.isSelf}
+                        page={page}
+                      />
+                    </Suspense>
+                  </div>
+                ),
+                about: (
+                  <Suspense fallback={<SectionFallback />}>
+                    <AboutTab
+                      profile={{
+                        id: profile.id,
+                        isSelf: profile.isSelf,
+                        interests: profile.interests,
+                      }}
+                    />
+                  </Suspense>
+                ),
+                ...(profile.isSelf
+                  ? {
+                      personality: (
+                        <Suspense fallback={<SectionFallback />}>
+                          <PersonalityPanel />
+                        </Suspense>
+                      ),
+                    }
+                  : {}),
+                communities: (
+                  <CommunitiesTab
+                    items={communities.items}
+                    failed={communities.failed}
+                    isSelf={profile.isSelf}
+                    truncated={communities.truncated}
+                  />
+                ),
+              }}
+            />
+          </div>
         </div>
-      </div>
+      </ProfileTabsProvider>
 
       {result.followState ? null : (
         <Alert tone="warning" title="Following needs a database update">
@@ -408,6 +432,18 @@ export async function MemberProfileScreen({
   );
 }
 
+/**
+ * The private personality section of the member's own profile.
+ *
+ * It is a component rather than a value read by the page so its query streams
+ * beside the other sections instead of holding up the identity card, and so the
+ * section is read once: switching to it costs nothing.
+ */
+async function PersonalityPanel() {
+  const overview = await getAssessmentOverview();
+  return <AssessmentProfileSection overview={overview} />;
+}
+
 function PostsFallback() {
   return (
     <div className="flex flex-col gap-4">
@@ -415,6 +451,17 @@ function PostsFallback() {
       {[0, 1].map((key) => (
         <Skeleton key={key} className="h-40 w-full rounded-2xl" />
       ))}
+    </div>
+  );
+}
+
+/** A section that is still streaming, kept the same shape as the tab frame. */
+function SectionFallback() {
+  return (
+    <div className="flex flex-col gap-3 p-4 sm:p-5" aria-hidden="true">
+      <Skeleton className="h-5 w-32" />
+      <Skeleton className="h-24 w-full rounded-xl" />
+      <Skeleton className="h-24 w-full rounded-xl" />
     </div>
   );
 }

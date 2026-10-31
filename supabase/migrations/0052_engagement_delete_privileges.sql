@@ -1,0 +1,48 @@
+-- ===========================================================================
+-- 0052 — SELECT privilege for the columns our DELETE filters read
+-- ===========================================================================
+--
+-- Why this migration exists
+-- -------------------------
+-- Removing a like, a bookmark or a follow was refused with
+--
+--   ERROR:  42501: permission denied for table post_likes
+--   HINT:   Grant the required privileges to the current role with:
+--           GRANT SELECT ON public.post_likes TO authenticated;
+--
+-- even though `authenticated` already held `delete` on the table. The app turns
+-- that SQLSTATE into *You do not have permission to do that.*, which is why the
+-- like looked broken rather than forbidden.
+--
+-- PostgreSQL requires SELECT on every column named in the WHERE clause of a
+-- DELETE (and of an UPDATE): the filter has to be able to read the value it
+-- compares. 0004 and 0009 granted `insert, delete` only — correctly, because
+-- these tables are written and removed, never read — so the policies and the
+-- grants both looked right until a real row had to be matched.
+--
+-- Why a column-level grant is enough, and safe
+-- --------------------------------------------
+-- `post_likes`, `post_bookmarks` and `follows` still have no SELECT policy
+-- (0004 §likes/bookmarks, 0009 §follows), so RLS keeps returning zero rows to
+-- any direct read: "who liked what" remains unexposed. The privilege exists
+-- only so the caller's own DELETE filter can be evaluated — the columns below
+-- are exactly the ones the app filters on:
+--
+--   post_likes      post_id, user_id
+--   post_bookmarks  post_id, user_id
+--   follows         follower_id, following_id
+--
+-- Idempotent: re-running adds nothing that is already there.
+--
+-- Apply with:
+--
+--   supabase db push
+--
+-- (On a project whose migration ledger is behind the objects it already has,
+-- run the three statements below in the SQL editor instead — see
+-- docs/SETUP.md §7.)
+-- ===========================================================================
+
+grant select (post_id, user_id) on public.post_likes to authenticated;
+grant select (post_id, user_id) on public.post_bookmarks to authenticated;
+grant select (follower_id, following_id) on public.follows to authenticated;
