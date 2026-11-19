@@ -72,6 +72,11 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentFeedback: true,
+    /*
+     * Records that this project received Next's security upgrade to 16.4.6 for
+     * the published 16.4.2 advisory. Set by `next upgrade --agent=security`.
+     */
+    agentUpgrade: "security",
     /**
      * A profile picture is capped at 2 MiB (AVATAR_MAX_BYTES) plus the 10–20 KB
      * that `multipart/form-data` adds for boundaries and part headers, which is
