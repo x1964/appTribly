@@ -1457,8 +1457,8 @@ same Feedback link on a phone, where the rail is not on screen.
 
 The chrome's shape is taken from the design references in
 `docs/design-references/`, and the measurements come from them rather than from
-taste: `sidebar.png` is 288px wide with a 56px destination, 12px of inset, 8px
-between rows and a 24px icon, and `navbar.png`'s bar is 63px tall with a 42px
+taste: the rail is 288px wide with a 56px destination, 12px of inset, 8px
+between rows and a 24px icon, and the bar is 63px tall with a 42px
 tile — which is why a destination fills the rail as a tile with its icon centred,
 and why every control at the bar's end sits in that same tile. That tile is
 `TOPBAR_CONTROL`, declared once in `components/ui/topbar-control.ts` so its four

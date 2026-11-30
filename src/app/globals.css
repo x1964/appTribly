@@ -301,11 +301,10 @@
 :root {
   --shell-sidebar-width: 18rem;
   /*
-   * The shell's measurements, read off the design references
-   * (`docs/design-references/`): the rail in `sidebar.png` is 288px wide with a
-   * 56px destination, an 8px gap between them, a 24px icon and a 12px inset, and
-   * the bar in `navbar.png` is 63px tall with a 42px tile. The rail's icon state
-   * is `feed-reference`'s ~72px strip.
+   * The shell's measurements, read off the design references: the rail is
+   * 288px wide with a 56px destination, an 8px gap between them, a 24px icon
+   * and a 12px inset, and the bar is 63px tall with a 42px tile. The rail's
+   * icon state is a ~72px strip.
    */
   --shell-sidebar-collapsed-width: 4.5rem;
   --shell-topbar-height: 4rem;

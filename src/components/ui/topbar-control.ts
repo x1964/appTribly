@@ -1,7 +1,7 @@
 /**
  * The square control that sits on the green chrome top bar.
  *
- * The design reference (`docs/design-references/navbar.png`) gives the bar one
+ * The design reference gives the bar one
  * kind of control: a white, square, softly rounded tile that carries a single
  * icon — on the end of the bar, the bell, the messages shortcut and the account
  * avatar. The brand mark at the start deliberately does *not* wear it (see

@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/feedback";
 import { profileHref } from "@/lib/username";
 
 /**
- * The account editor, matching `docs/design-references/edit profile.png`.
+ * The account editor, matching the design reference.
  *
  * The route is thin, like every other page: it verifies the viewer, maps the
  * profile row into the editor's own default values, and hands everything to

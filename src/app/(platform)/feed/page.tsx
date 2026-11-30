@@ -37,7 +37,7 @@ import type { FeedFilters as FeedFilterState, FeedTab } from "@/types/domain";
 /**
  * The feed is **one column**, not a column plus a rail.
  *
- * That is the design reference (`docs/design-references/tribly-feed-reference.png.png`):
+ * That is the design reference:
  * composer, filter pills, the meetup strip, then posts with a tribe
  * recommendation dropped in between, all in a single centred column of the same
  * measure as the cards. There is no right-hand rail: a rail would have been a

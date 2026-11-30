@@ -15,7 +15,7 @@ import { profileHref } from "@/lib/username";
  *
  * This is deliberately not the shared `MessageList`. A community or direct
  * conversation is a thread of speech bubbles that alternate sides; the circle's
- * chat — the room in `docs/design-references/Circles chat.png` — lists every
+ * chat lists every
  * message the same way: the author's face and name on the left, a light bubble
  * beneath, and a small heart underneath that. Nothing here decides permission:
  * the same Server Actions and the same RLS policies back it, and

@@ -24,7 +24,7 @@ const ROW_IDLE = "font-medium text-neutral-900 hover:bg-slate-50";
 const ROW_ACTIVE = "bg-slate-100 font-semibold text-neutral-900";
 
 /**
- * The desktop sidebar, drawn from `docs/design-references/sidebar.png`.
+ * The desktop sidebar, drawn from the design reference.
  *
  * It is one continuous rail, not a set of headings: Home, Discovery, Connections,
  * IRL, Events and Messages, then the Account row, a hairline, the member's own

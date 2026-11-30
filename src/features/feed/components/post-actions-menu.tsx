@@ -6,7 +6,7 @@ import {
   removePostFromGlobalAction,
 } from "@/features/feed/actions";
 import { canManagePost, postPath } from "@/features/feed/rules";
-import { CopyLinkButton } from "@/features/feed/components/copy-link-button";
+import { CopyLinkButton } from "@/components/shared/copy-link-button";
 import { FriendControl } from "@/features/friends/components/friend-control";
 import { ReportDialog } from "@/features/safety/components/report-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";

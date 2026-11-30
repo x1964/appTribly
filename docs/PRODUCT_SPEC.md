@@ -325,7 +325,7 @@ Favourite books, Favourite channels, Favourite movies & shows.
 
 ### 4.13 The account editor (`/account/edit`)
 
-The identity screen, matching `docs/design-references/edit profile.png`. It is
+The identity screen, matching the design reference. It is
 separate from `/settings/profile` because the two own different columns: this one
 never touches an interest, a link or a visibility setting, so saving here
 cannot blank the rest of the profile, and vice versa.
@@ -373,7 +373,7 @@ A circle is a **small shared room for friends** — the coffee people, the work
 buddies, the ones you travel with — built on Connections. It is deliberately not a
 community: it has no feed, no projects and no roles. Up to **24 members**
 (owner included) share one chat, one album and one invite link. The design target
-is `docs/design-references/Circles chat.png`.
+is the design reference.
 
 | Capability | Criteria |
 | --- | --- |

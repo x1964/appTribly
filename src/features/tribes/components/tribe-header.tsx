@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { CommunityAvatar } from "@/components/shared/community-avatar";
 import { TribeMembershipButton } from "@/features/tribes/components/tribe-membership-button";
-import { CopyLinkButton } from "@/features/feed/components/copy-link-button";
+import { CopyLinkButton } from "@/components/shared/copy-link-button";
 import { LocalDateTime } from "@/components/shared/local-date-time";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
