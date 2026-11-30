@@ -31,6 +31,7 @@ import type {
   FeedComment,
   FeedFilters,
   FeedPost,
+  FeedPostKind,
   FeedTab,
   Paginated,
 } from "@/types/domain";
@@ -97,6 +98,8 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     distributionScope:
       row.distribution_scope === "community_only" ? "community_only" : "global",
     globalPublishedAt: row.global_published_at ?? null,
+    postKind: row.post_kind === "check_in" ? ("check_in" as FeedPostKind) : "standard",
+    checkInId: row.check_in_id ?? null,
     canManagePublication: row.can_manage_publication ?? false,
     // 0015. Absent on a database without the migration, where the feed simply
     // falls back to the columns it did have.

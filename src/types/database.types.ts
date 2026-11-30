@@ -544,6 +544,117 @@ export type Database = {
         };
         Relationships: [];
       };
+      community_events: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          title_ar: string | null;
+          description: string | null;
+          description_ar: string | null;
+          starts_at: string;
+          timezone: string;
+          location_name: string;
+          location_name_ar: string | null;
+          location_detail: string | null;
+          capacity: number;
+          status: string;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          title_ar?: string | null;
+          description?: string | null;
+          description_ar?: string | null;
+          starts_at: string;
+          timezone?: string;
+          location_name: string;
+          location_name_ar?: string | null;
+          location_detail?: string | null;
+          capacity?: number;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          title?: string;
+          title_ar?: string | null;
+          description?: string | null;
+          description_ar?: string | null;
+          starts_at?: string;
+          timezone?: string;
+          location_name?: string;
+          location_name_ar?: string | null;
+          location_detail?: string | null;
+          capacity?: number;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      community_event_daily_stats: {
+        Row: {
+          event_id: string;
+          day: string;
+          views: number;
+          registrations: number;
+        };
+        Insert: {
+          event_id: string;
+          day: string;
+          views?: number;
+          registrations?: number;
+        };
+        Update: {
+          event_id?: string;
+          day?: string;
+          views?: number;
+          registrations?: number;
+        };
+        Relationships: [];
+      };
+      event_registrations: {
+        Row: {
+          id: string;
+          event_id: string;
+          full_name: string;
+          phone: string;
+          interests: string[];
+          status: string;
+          registered_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          full_name: string;
+          phone: string;
+          interests?: string[];
+          status?: string;
+          registered_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          full_name?: string;
+          phone?: string;
+          interests?: string[];
+          status?: string;
+          registered_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       direct_conversations: {
         Row: {
           id: string;
@@ -856,6 +967,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      check_ins: {
+        Row: { id: string; user_id: string; check_in_date: string; note: string | null; visibility: string; created_at: string; updated_at: string; };
+        Insert: { id?: string; user_id: string; check_in_date?: string; note?: string | null; visibility?: string; created_at?: string; updated_at?: string; };
+        Update: { id?: string; user_id?: string; check_in_date?: string; note?: string | null; visibility?: string; created_at?: string; updated_at?: string; };
+        Relationships: [];
+      };
+      check_in_items: {
+        Row: { id: string; check_in_id: string; title_snapshot: string; emoji_snapshot: string; position: number; created_at: string; };
+        Insert: { id?: string; check_in_id: string; title_snapshot: string; emoji_snapshot?: string; position?: number; created_at?: string; };
+        Update: { id?: string; check_in_id?: string; title_snapshot?: string; emoji_snapshot?: string; position?: number; created_at?: string; };
+        Relationships: [];
+      };
+      check_in_favorites: {
+        Row: { user_id: string; check_in_id: string; created_at: string };
+        Insert: { user_id: string; check_in_id: string; created_at?: string };
+        Update: { user_id?: string; check_in_id?: string; created_at?: string };
+        Relationships: [];
+      };
+      check_in_reminder_settings: {
+        Row: { user_id: string; enabled: boolean; first_reminder_time: string; second_reminder_time: string; timezone: string; updated_at: string; };
+        Insert: { user_id: string; enabled?: boolean; first_reminder_time?: string; second_reminder_time?: string; timezone?: string; updated_at?: string; };
+        Update: { user_id?: string; enabled?: boolean; first_reminder_time?: string; second_reminder_time?: string; timezone?: string; updated_at?: string; };
+        Relationships: [];
+      };
+      check_in_reminder_deliveries: {
+        Row: { id: string; user_id: string; reminder_date: string; reminder_slot: string; created_at: string; };
+        Insert: { id?: string; user_id: string; reminder_date: string; reminder_slot: string; created_at?: string };
+        Update: { id?: string; user_id?: string; reminder_date?: string; reminder_slot?: string; created_at?: string };
+        Relationships: [];
+      };
       posts: {
         Row: {
           id: string;
@@ -868,6 +1009,8 @@ export type Database = {
           distribution_scope: string;
           global_published_at: string | null;
           global_published_by: string | null;
+          post_kind: string;
+          check_in_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -882,6 +1025,8 @@ export type Database = {
           distribution_scope?: string;
           global_published_at?: string | null;
           global_published_by?: string | null;
+          post_kind?: string;
+          check_in_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -896,6 +1041,8 @@ export type Database = {
           distribution_scope?: string;
           global_published_at?: string | null;
           global_published_by?: string | null;
+          post_kind?: string;
+          check_in_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1579,6 +1726,8 @@ export type Database = {
           global_published_by: string | null;
           show_in_global_feed: boolean;
           can_manage_publication: boolean;
+          post_kind: string;
+          check_in_id: string | null;
         };
         Relationships: [];
       };
@@ -1617,6 +1766,8 @@ export type Database = {
           global_published_by: string | null;
           show_in_global_feed: boolean;
           can_manage_publication: boolean;
+          post_kind: string;
+          check_in_id: string | null;
         };
         Relationships: [];
       };
@@ -1795,6 +1946,11 @@ export type Database = {
       };
     };
     Functions: {
+      create_check_in: { Args: { p_check_in_date: string; p_note: string | null; p_visibility: string; p_items: Json }; Returns: string; };
+      update_check_in: { Args: { p_check_in: string; p_check_in_date: string; p_note: string | null; p_visibility: string; p_items: Json }; Returns: string; };
+      delete_check_in: { Args: { p_check_in: string }; Returns: boolean; };
+      set_check_in_favorite: { Args: { p_check_in: string; p_favorite: boolean }; Returns: boolean; };
+      set_check_in_reminder_settings: { Args: { p_enabled: boolean; p_first_reminder_time: string; p_second_reminder_time: string; p_timezone: string }; Returns: undefined; };
       append_leaf_turn: {
         Args: {
           p_conversation_id: string | null;
@@ -1828,6 +1984,31 @@ export type Database = {
       community_requires_password: {
         Args: { tribe: string };
         Returns: boolean;
+      };
+      community_event_interest_valid: {
+        Args: { p_interests: string[] };
+        Returns: boolean;
+      };
+      normalize_event_phone: {
+        Args: { p_phone: string };
+        Returns: string;
+      };
+      register_for_community_event: {
+        Args: {
+          p_slug: string;
+          p_full_name: string;
+          p_phone: string;
+          p_interests: string[];
+        };
+        Returns: { registration_id: string; seats_left: number }[];
+      };
+      record_community_event_view: {
+        Args: { p_slug: string };
+        Returns: undefined;
+      };
+      community_event_seats_left: {
+        Args: { p_slug: string };
+        Returns: number;
       };
       create_community: {
         Args: {
@@ -2069,6 +2250,49 @@ export type Database = {
       };
       admin_set_feedback_reviewed: {
         Args: { p_feedback: string; p_reviewed: boolean };
+        Returns: undefined;
+      };
+      admin_community_events: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          slug: string;
+          title: string;
+          title_ar: string | null;
+          starts_at: string;
+          timezone: string;
+          location_name: string;
+          location_name_ar: string | null;
+          capacity: number;
+          status: string;
+          confirmed_count: number;
+          cancelled_count: number;
+          total_views: number;
+          total_registrations: number;
+          created_at: string;
+        }[];
+      };
+      admin_community_event_registrations: {
+        Args: { p_event_id: string };
+        Returns: {
+          id: string;
+          full_name: string;
+          phone: string;
+          interests: string[];
+          status: string;
+          registered_at: string;
+        }[];
+      };
+      admin_community_event_stats: {
+        Args: { p_event_id: string };
+        Returns: { day: string; views: number; registrations: number }[];
+      };
+      admin_update_community_event: {
+        Args: { p_event_id: string; p_capacity: number; p_status: string };
+        Returns: undefined;
+      };
+      admin_set_event_registration_status: {
+        Args: { p_registration_id: string; p_status: string };
         Returns: undefined;
       };
       advance_connection_game: {

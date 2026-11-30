@@ -31,7 +31,15 @@ const PUBLIC_AUTH_PATHS = new Set([
  * so without this list the footer's Privacy, Terms and Contact links would send
  * an unsigned visitor to the sign-in page instead of the page they asked for.
  */
-const PUBLIC_MARKETING_PATHS = new Set(["/privacy", "/terms", "/contact"]);
+const PUBLIC_MARKETING_PATHS = new Set([
+  "/privacy",
+  "/terms",
+  "/contact",
+  // Public meetup pages (`/meetups/[slug]` is already public by its two
+  // segments; the index needs the explicit entry because a bare single
+  // segment would otherwise be read as a member profile).
+  "/meetups",
+]);
 
 const PRODUCT_PREFIXES = [
   "/account",

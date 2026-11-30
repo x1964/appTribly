@@ -420,6 +420,28 @@ question.
 > the three routes show a migration notice instead of an empty or believable
 > result.
 
+### 4.17 Public community events and RSVP
+
+Real-world meetups that do **not** require a member account: a public landing
+page, a guest registration (name, WhatsApp number, up to five interests) and a
+private admin dashboard. Built for the first Smouha meetup
+(`/meetups/smouha-meetup`, 2026-12-07); the model is generic so later events are
+rows, not pages.
+
+|| Capability | Criteria |
+| --- | --- | --- |
+|| Public page | `/meetups` lists published events; `/meetups/[slug]` shows title, local date/time (event timezone, Cairo), place, honest seats-left count and the RSVP form — all without a session. Arabic is the default (`?lang=en` switches); the page renders `dir="rtl"` with Noto Kufi Arabic. SEO/OG/Twitter metadata per event; WhatsApp share carries the link. |
+|| Guest RSVP | Name (2–120), Egyptian mobile normalised to digits-only `20…` form, 1–5 interests from the selectable catalogue. No account, no e-mail. |
+|| Database authority | `register_for_community_event()` locks the event row, enforces capacity, dedupes on `(event_id, phone)` and validates interests — a guest cannot oversell the last seat or register twice. Named errors (`EVENT_FULL`, `ALREADY_REGISTERED`, `PHONE_INVALID`, …) map to bilingual messages. |
+|| Privacy | `event_registrations` has RLS with no policies: attendee names and numbers are readable only through `admin_*` functions that re-check `is_platform_admin()`. The public page learns seat counts through `community_event_seats_left()`, which returns a number, never rows. |
+|| Admin dashboard | `/admin/events`: totals, seats left, page views, conversion %, daily stats, popular interests, attendee table, capacity/status editing, per-attendee confirm/cancel, WhatsApp reminder links (day-before and two-hours, pre-filled Arabic, `wa.me` — never sent automatically), CSV export at `/admin/events/export` (admin-gated route handler). |
+|| Analytics | `community_event_daily_stats` counts views (once per browser session, slug only) and registrations per event-local day. No IP, fingerprint or third-party identifier is stored; Vercel Analytics stays the product-wide layer. |
+
+> Depends on `0056_community_events.sql`, authored in this checkout and **not
+> applied to the hosted project**. Until it is applied the public pages render
+> their empty/not-found states and `/admin/events` reports the console
+> unavailable — nothing invents an event or a count.
+
 ## 5. Core user flows
 
 **Find a collaborator**

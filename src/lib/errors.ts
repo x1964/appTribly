@@ -162,6 +162,19 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   ASSESSMENT_INCOMPLETE: "Answer the required questions before finishing.",
   ASSESSMENT_ANSWERS_INVALID: "Some of those answers are not valid. Refresh and try again.",
   ASSESSMENT_NOT_COMPLETED: "Complete the assessment first, then you can edit your answers.",
+  CHECK_IN_MIGRATION_MISSING:
+    "Check-ins need a database update before they can be saved. Apply migrations 0054 and 0055, then try again.",
+  // Public community events and RSVP (0056)
+  EVENT_UNAVAILABLE: "That event is not open for registration.",
+  NAME_INVALID: "Enter your full name.",
+  PHONE_INVALID: "Enter a valid Egyptian WhatsApp number.",
+  INTERESTS_INVALID: "Pick up to five interests from the list.",
+  EVENT_FULL: "This event is full.",
+  ALREADY_REGISTERED: "This WhatsApp number is already registered for this event.",
+  CAPACITY_INVALID: "Capacity must be between 1 and 500.",
+  EVENT_STATUS_INVALID: "That is not a valid event status.",
+  REGISTRATION_STATUS_INVALID: "That is not a valid registration status.",
+  REGISTRATION_NOT_FOUND: "That registration no longer exists.",
 };
 
 /** Postgres error codes we can explain better than the raw driver message. */

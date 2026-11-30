@@ -511,6 +511,8 @@ export type FeedPostImage = {
  */
 export type PostDistribution = "global" | "community_only";
 
+export type FeedPostKind = "standard" | "check_in";
+
 /**
  * One post in the community feed (read through `v_post_feed`).
  *
@@ -546,6 +548,9 @@ export type FeedPost = {
   distributionScope: PostDistribution;
   /** When a manager approved a community post for the global feed. */
   globalPublishedAt: string | null;
+  /** The existing feed post kind; check-in activities point to checkInId. */
+  postKind?: FeedPostKind;
+  checkInId?: string | null;
   /**
    * True when the viewer is an owner/admin of a public community and may
    * therefore publish or revoke this post's global distribution.

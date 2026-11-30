@@ -192,6 +192,14 @@ export function PostCard({
         </header>
 
         <div className="mt-3 min-w-0">
+          {post.postKind === "check_in" && post.checkInId ? (
+            <Link
+              href={`/check-ins/${post.checkInId}`}
+              className="mb-2 inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800 hover:bg-brand-100"
+            >
+              Check-in activity
+            </Link>
+          ) : null}
           <PostContent content={post.content} collapsible={!detail} />
         </div>
 

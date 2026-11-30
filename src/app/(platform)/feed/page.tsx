@@ -16,6 +16,7 @@ import { searchFeedPosts } from "@/features/feed/queries";
 import { feedCursorFor } from "@/features/feed/pagination";
 import {
   feedTabAvailable,
+  feedTabHelp,
   feedTabLabel,
   rankTribeRecommendations,
   type FeedPlace,
@@ -134,10 +135,33 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   const removedPostId = postIdSchema.safeParse(firstParam(params.removed)).data ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-4 pb-6 sm:gap-5 sm:px-6 sm:py-8">
-      {/* The top bar prints the page name for sighted users; this keeps the
-          document outline correct without bringing back a visual title. */}
-      <h1 className="sr-only">Home</h1>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 sm:gap-5 sm:px-6 sm:pb-10">
+      {/*
+        The page now opens with a real heading instead of a screen-reader-only
+        one. It names the surface, says what the active view actually contains
+        (the same sentence the pills carry as their tooltip, so the two cannot
+        disagree) and states the exact number of rows the query returned. The
+        count is a stored total, never a guess, and it is withheld when the read
+        failed or the view is empty — both cases already have their own notice.
+      */}
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-6 sm:pt-8">
+        <div className="min-w-0">
+          <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.035em] text-slate-950 sm:text-[2rem]">
+            Home
+          </h1>
+          <p className="mt-1.5 text-sm leading-6 text-slate-600">
+            {feedTabHelp(filters.tab, place)}
+          </p>
+        </div>
+
+        {!result.failed && result.total !== null && result.total > 0 ? (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-xs">
+            <Newspaper aria-hidden="true" className="size-3.5 text-brand-700" />
+            <span className="tabular-nums">{result.total}</span>
+            {result.total === 1 ? "post" : "posts"}
+          </span>
+        ) : null}
+      </header>
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
@@ -165,7 +189,17 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
         </Alert>
       )}
 
-      <FeedFilters filters={filters} place={place} />
+      {/*
+        The view switcher sticks under the top bar while the member scrolls the
+        posts. The row is the only navigation the feed owns, so keeping it in
+        view is what makes moving between Global, the place views, Communities,
+        Connections and Just You cost no scroll to the top. It sits below the
+        navbar (`z-30` under its `z-40`) and borrows the page ground at 85% so
+        posts pass underneath rather than through it.
+      */}
+      <div className="sticky top-[var(--shell-topbar-height)] z-30 -mx-4 border-b border-slate-200/70 bg-slate-50/85 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
+        <FeedFilters filters={filters} place={place} />
+      </div>
 
       <MeetupSection result={meetups} />
 
@@ -328,10 +362,16 @@ function emptyDescription(tab: FeedTab, place: FeedPlace): React.ReactNode {
 
 function FeedFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-4 pb-6 sm:gap-5 sm:px-6 sm:py-8">
-      <Skeleton className="h-20 w-full rounded-2xl" />
-      <Skeleton className="h-16 w-full rounded-xl" />
-      <Skeleton className="h-11 w-full max-w-72 rounded-xl" />
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 sm:gap-5 sm:px-6 sm:pb-10">
+      <div className="flex flex-wrap items-end justify-between gap-3 pt-6 sm:pt-8">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-8 w-32 rounded-lg" />
+          <Skeleton className="h-4 w-64 rounded-md" />
+        </div>
+        <Skeleton className="h-7 w-20 rounded-full" />
+      </div>
+      <Skeleton className="h-[4.5rem] w-full rounded-2xl" />
+      <Skeleton className="h-11 w-full rounded-xl" />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-40 rounded-lg" />
         <div className="flex gap-3 overflow-hidden">
@@ -344,7 +384,7 @@ function FeedFallback() {
         </div>
       </div>
       {[0, 1].map((key) => (
-        <Skeleton key={key} className="h-40 w-full rounded-2xl" />
+        <Skeleton key={key} className="h-44 w-full rounded-2xl" />
       ))}
     </div>
   );

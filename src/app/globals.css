@@ -101,6 +101,13 @@
   --animate-marquee-right: marquee-right 52s linear infinite;
   --animate-bar-grow: bar-grow 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-glow: glow 5s ease-in-out infinite;
+  /*
+   * The interest wave. Each row drifts on its own duration, and each label bobs
+   * on a stepped negative delay, so a crest travels along the row instead of the
+   * row rising in step.
+   */
+  --animate-wave-drift: wave-drift 15s ease-in-out infinite;
+  --animate-wave-bob: wave-bob 7s ease-in-out infinite;
 }
 
 @keyframes reveal {
@@ -227,6 +234,26 @@
   }
 }
 
+@keyframes wave-drift {
+  0%,
+  100% {
+    transform: translate(-10px, 6px) rotate(-0.35deg);
+  }
+  50% {
+    transform: translate(10px, -6px) rotate(0.35deg);
+  }
+}
+
+@keyframes wave-bob {
+  0%,
+  100% {
+    transform: translateY(-0.85rem);
+  }
+  50% {
+    transform: translateY(0.85rem);
+  }
+}
+
 /*
  * The landing page's scroll reveal.
  *
@@ -323,6 +350,17 @@ body {
   background-color: var(--color-surface-muted);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/*
+ * Arabic surfaces (the public meetup pages, the landing page's positioning
+ * line) render in Noto Kufi Arabic — Manrope has no Arabic glyphs, so without
+ * this the text would fall back to a different font on every device. The
+ * variable is only loaded when such an element exists (`preload: false`).
+ */
+[dir="rtl"],
+[lang="ar"] {
+  font-family: var(--font-kufi-arabic), var(--font-sans);
 }
 
 /*

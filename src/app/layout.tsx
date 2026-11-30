@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Manrope } from "next/font/google";
+import { Geist_Mono, Manrope, Noto_Kufi_Arabic } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
@@ -32,6 +32,20 @@ const geistMono = Geist_Mono({
   // family. Preloading it would put a second font file ahead of the first paint
   // on every page for something most screens never show, so it is fetched on
   // the first element that asks for it instead.
+  preload: false,
+});
+
+/*
+ * Noto Kufi Arabic covers the public Arabic surfaces (the meetup pages and the
+ * positioning line on the landing page). Manrope is Latin-only, so without this
+ * an Arabic sentence would fall back to whatever the operating system ships —
+ * different on every device. It is `preload: false` for the same reason as the
+ * mono family: most pages never draw Arabic, so the file is fetched only when
+ * a `[dir="rtl"]`/`[lang="ar"]` element actually asks for it.
+ */
+const notoKufiArabic = Noto_Kufi_Arabic({
+  variable: "--font-kufi-arabic",
+  subsets: ["arabic"],
   preload: false,
 });
 
@@ -106,7 +120,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       dir="ltr"
-      className={`${manrope.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${geistMono.variable} ${notoKufiArabic.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <a

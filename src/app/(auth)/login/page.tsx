@@ -45,7 +45,10 @@ async function LoginScreen({ searchParams }: { searchParams: SearchParams }) {
       footer={
         <>
           New to Tribly?{" "}
-          <Link href="/sign-up" className="font-medium text-brand-800 underline underline-offset-2">
+          <Link
+            href="/sign-up"
+            className="font-semibold text-brand-800 underline decoration-brand-300 underline-offset-2 transition-colors hover:text-brand-900"
+          >
             Create an account
           </Link>
         </>

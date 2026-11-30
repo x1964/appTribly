@@ -1,126 +1,149 @@
-import { Check, Lock, ShieldCheck, Sparkles, UserRound, Users } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
+import { InterestWave } from "@/features/auth/components/interest-wave";
 import { APP_TAGLINE } from "@/lib/constants";
-import { interestEmoji, interestLabel } from "@/lib/labels";
 
 /**
- * The left half of the sign-in shell.
+ * The wide-screen half of the sign-in shell.
  *
  * It exists for one reason: a member who has just been asked for a password
- * deserves to know what they are signing in to. Every sentence here is a fact
- * about how the product behaves (the matching is explainable, the profile is
- * private until listed, the password is checked on the server), not a
- * testimonial, a member count or a badge nobody verified.
+ * deserves to know what they are signing in to. The heading and the paragraph
+ * are facts about how the product behaves, not testimonials, member counts or a
+ * badge nobody verified.
  *
- * The illustration is the product's own idea drawn at small scale: two people,
- * a dashed line, and the interests that put them on the same screen. It is
- * decorative, so it is `aria-hidden` and its animation is switched off by the
- * reduced-motion block in `globals.css`.
+ * The background is drawn rather than photographed: three blurred ribbons of the
+ * brand green drift on different durations, with two crisp currents on top, so
+ * the panel moves like water without any text sitting behind the copy. The one
+ * line of the real interest catalogue at the bottom is the product's own
+ * vocabulary moving through the composition, not decoration with invented words.
  */
-const SHARED = ["photography", "hiking"] as const;
+function Aurora() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <div className="absolute inset-0 animate-glow bg-[radial-gradient(40rem_24rem_at_18%_-4rem,rgba(0,201,80,0.30),transparent)]" />
 
-const ASSURANCES = [
-  {
-    icon: ShieldCheck,
-    title: "Checked on the server",
-    body: "Your password is verified by Supabase Auth, never in the browser.",
-  },
-  {
-    icon: Sparkles,
-    title: "Every match explained",
-    body: "A suggestion names the interests it was built from.",
-  },
-  {
-    icon: Lock,
-    title: "Private until you choose",
-    body: "Nobody finds your profile until you appear in discovery.",
-  },
-];
+      <svg
+        viewBox="0 0 800 900"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 h-full w-full"
+      >
+        <defs>
+          <linearGradient id="auth-aurora-a" x1="0" y1="0" x2="1" y2="0.2">
+            <stop offset="0%" stopColor="#00c950" stopOpacity="0" />
+            <stop offset="38%" stopColor="#4ed693" stopOpacity="0.55" />
+            <stop offset="70%" stopColor="#00a542" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#00c950" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="auth-aurora-b" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#8ce6b8" stopOpacity="0" />
+            <stop offset="45%" stopColor="#8ce6b8" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#8ce6b8" stopOpacity="0" />
+          </linearGradient>
+          <filter id="auth-aurora-blur" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="38" />
+          </filter>
+        </defs>
+
+        <g
+          filter="url(#auth-aurora-blur)"
+          className="animate-wave-drift origin-center"
+          style={{ animationDuration: "26s" }}
+        >
+          <path
+            d="M-120 620 C 120 470, 320 780, 540 610 S 820 470, 940 620"
+            fill="none"
+            stroke="url(#auth-aurora-a)"
+            strokeWidth="170"
+            strokeLinecap="round"
+          />
+          <path
+            d="M-120 820 C 140 700, 340 920, 560 800 S 840 690, 940 820"
+            fill="none"
+            stroke="url(#auth-aurora-b)"
+            strokeWidth="120"
+            strokeLinecap="round"
+          />
+        </g>
+
+        <g
+          filter="url(#auth-aurora-blur)"
+          className="animate-wave-drift origin-center"
+          style={{ animationDuration: "20s", animationDelay: "-7s" }}
+        >
+          <path
+            d="M-120 420 C 160 330, 360 530, 580 430 S 850 340, 940 420"
+            fill="none"
+            stroke="url(#auth-aurora-a)"
+            strokeWidth="120"
+            strokeLinecap="round"
+            opacity="0.5"
+          />
+        </g>
+
+        <g
+          className="animate-wave-drift origin-center"
+          style={{ animationDuration: "17s", animationDelay: "-4s" }}
+        >
+          <path
+            d="M-120 700 C 150 590, 350 820, 570 705 S 840 600, 940 700"
+            fill="none"
+            stroke="url(#auth-aurora-b)"
+            strokeWidth="1.1"
+          />
+        </g>
+
+        <g
+          className="animate-wave-drift origin-center"
+          style={{ animationDuration: "23s", animationDelay: "-11s" }}
+        >
+          <path
+            d="M-120 790 C 160 690, 360 900, 580 795 S 850 690, 940 790"
+            fill="none"
+            stroke="url(#auth-aurora-b)"
+            strokeWidth="0.9"
+            opacity="0.7"
+          />
+        </g>
+      </svg>
+
+      <div className="absolute -bottom-40 -right-32 size-[30rem] rounded-full border border-white/10" />
+      <div className="absolute -bottom-28 -right-24 size-[22rem] rounded-full border border-white/10" />
+    </div>
+  );
+}
 
 export function AuthBrandPanel() {
   return (
-    <aside className="relative isolate hidden overflow-hidden bg-brand-950 text-white lg:order-first lg:flex lg:flex-col lg:justify-between lg:gap-10 lg:p-10 xl:p-12">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 animate-glow bg-[radial-gradient(38rem_22rem_at_20%_-2rem,rgba(0,201,80,0.28),transparent)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 opacity-20 [mask-image:radial-gradient(40rem_30rem_at_30%_10%,black,transparent)] bg-[linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] bg-[size:48px_48px]"
-      />
+    <aside className="relative isolate hidden overflow-hidden rounded-[2rem] bg-brand-950 text-white lg:sticky lg:top-4 lg:order-first lg:flex lg:h-[calc(100dvh-2rem)] lg:self-start lg:flex-col lg:p-8 xl:p-10">
+      <Aurora />
 
-      <Logo className="text-white" accentClassName="text-brand-300" size="md" />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-[60%] min-h-[22rem] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_16%,black_88%,transparent)]">
+        <InterestWave className="h-full" />
+      </div>
 
-      <div className="max-w-md">
-        <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-brand-100">
-          <Sparkles aria-hidden="true" className="size-3.5" />
+      <div className="flex items-center justify-between gap-4">
+        <Logo className="text-white" accentClassName="text-brand-300" size="md" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-100/80">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-400" />
+          Early access
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col justify-start pt-16">
+        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-100">
+          <Sparkles aria-hidden="true" className="size-3.5 text-brand-300" />
           Interest-first, not follower-first
         </p>
 
-        <h2 className="mt-5 text-3xl font-semibold leading-tight tracking-tight text-white xl:text-4xl">
+        <h2 className="mt-5 max-w-[24rem] text-balance text-[2rem] font-semibold leading-[1.05] tracking-[-0.045em] text-white xl:text-[2.35rem]">
           {APP_TAGLINE}
         </h2>
 
-        <p className="mt-3 leading-relaxed text-brand-100/80">
+        <p className="mt-4 max-w-[23rem] text-[13px] leading-6 text-brand-100/70">
           Tribly connects people through the interests they actually share — and shows you which
           ones, so a suggestion is something you can check rather than trust.
         </p>
-
-        <div
-          aria-hidden="true"
-          className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm"
-        >
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-500 text-brand-950">
-              <UserRound className="size-5" />
-            </span>
-            <div className="dash-line flex-1" />
-            <span className="relative grid place-items-center">
-              <span className="absolute grid size-8 place-items-center rounded-full border border-white/20 bg-brand-950">
-                <Users className="size-3.5 text-brand-200" />
-              </span>
-            </span>
-            <div className="dash-line flex-1" />
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/15 text-white ring-2 ring-white/10">
-              <UserRound className="size-5" />
-            </span>
-          </div>
-
-          <p className="mt-4 text-sm font-medium text-white">
-            You both enjoy {interestLabel(SHARED[0])} and {interestLabel(SHARED[1])}.
-          </p>
-
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {SHARED.map((value) => (
-              <li
-                key={value}
-                className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/40 bg-brand-500/15 px-2.5 py-1 text-xs font-medium text-brand-100"
-              >
-                <Check className="size-3 text-brand-300" />
-                {interestLabel(value)}
-              </li>
-            ))}
-            <li className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-brand-100/80">
-              <span>{interestEmoji("reading")}</span>
-              {interestLabel("reading")}
-            </li>
-          </ul>
-        </div>
       </div>
-
-      <ul className="flex flex-col gap-4">
-        {ASSURANCES.map((item) => (
-          <li key={item.title} className="flex items-start gap-3">
-            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-white/10 text-brand-200">
-              <item.icon aria-hidden="true" className="size-4" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-white">{item.title}</p>
-              <p className="text-xs leading-relaxed text-brand-100/70">{item.body}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
     </aside>
   );
 }

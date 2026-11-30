@@ -32,12 +32,39 @@ const SELECTABLE: ReadonlySet<string> = new Set(
  * checkbox in the DOM and, more importantly, keeps the member's own selections on
  * screen while they search. A selected chip is never hidden.
  */
+const STRINGS = {
+  en: {
+    countLine: (min: number, selected: number) =>
+      `Select at least ${min} interests · ${selected} selected`,
+    searchPlaceholder: "Search all interests…",
+    searchLabel: "Search interests",
+    yourPicks: "Your picks",
+    removeLabel: (label: string) => `Remove ${label}`,
+    all: "All",
+    noMatch: (query: string) =>
+      `No interests match “${query}”. Clear the search to see them all.`,
+    atMax: "That is the most one profile can hold. Remove one to add another.",
+  },
+  ar: {
+    countLine: (min: number, selected: number) =>
+      `اختار على الأقل ${min} اهتمامات · ${selected} مختارة`,
+    searchPlaceholder: "دوّر على أي اهتمام…",
+    searchLabel: "دوّر في الاهتمامات",
+    yourPicks: "اختياراتك",
+    removeLabel: (label: string) => `شيل ${label}`,
+    all: "الكل",
+    noMatch: (query: string) => `مفيش اهتمامات مطابقة لـ “${query}”. امسح البحث عشان تشوف الكل.`,
+    atMax: "ده أقصى عدد ممكن. شيل واحد عشان تضيف تاني.",
+  },
+} as const;
+
 export function InterestCatalog({
   selected,
   onToggle,
   onRemove,
   max,
   min,
+  locale = "en",
 }: {
   selected: string[];
   onToggle: (value: string) => void;
@@ -46,7 +73,10 @@ export function InterestCatalog({
   /** The caller owns the rule: onboarding, the profile editor and the assessment differ. */
   max: number;
   min: number;
+  /** Chrome language only — interest names themselves stay as catalogued. */
+  locale?: "en" | "ar";
 }) {
+  const strings = STRINGS[locale];
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<string>("all");
 
@@ -75,7 +105,7 @@ export function InterestCatalog({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-slate-500" aria-live="polite">
-        Select at least {min} interests · {selected.length} selected
+        {strings.countLine(min, selected.length)}
       </p>
 
       <div className="relative">
@@ -87,8 +117,8 @@ export function InterestCatalog({
           type="search"
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
-          placeholder="Search all interests…"
-          aria-label="Search interests"
+          placeholder={strings.searchPlaceholder}
+          aria-label={strings.searchLabel}
           className="min-h-11 w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pe-3 ps-9 text-base text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:text-sm"
         />
       </div>
@@ -96,7 +126,7 @@ export function InterestCatalog({
       {selected.length > 0 ? (
         <div className="flex flex-col gap-1.5 rounded-lg bg-brand-50 p-2.5 ring-1 ring-brand-100">
           <p className="text-[11px] font-semibold tracking-wide text-brand-800 uppercase">
-            Your picks
+            {strings.yourPicks}
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {selected.map((value) => (
@@ -116,7 +146,7 @@ export function InterestCatalog({
                   <button
                     type="button"
                     onClick={() => onRemove(value)}
-                    aria-label={`Remove ${interestLabel(value)}`}
+                    aria-label={strings.removeLabel(interestLabel(value))}
                     className="inline-flex size-4 items-center justify-center rounded-full text-brand-700 transition-colors hover:bg-brand-100"
                   >
                     <X aria-hidden="true" className="size-3" />
@@ -138,7 +168,7 @@ export function InterestCatalog({
             setGroup("all");
           }}
         >
-          All
+          {strings.all}
         </CategoryPill>
         {INTEREST_GROUPS.map((entry) => (
           <CategoryPill
@@ -209,13 +239,13 @@ export function InterestCatalog({
 
       {matches && visibleCount === 0 ? (
         <p className="text-xs text-slate-500">
-          No interests match “{query.trim()}”. Clear the search to see them all.
+          {strings.noMatch(query.trim())}
         </p>
       ) : null}
 
       {atMaximum ? (
         <p className="text-xs text-slate-500">
-          That is the most one profile can hold. Remove one to add another.
+          {strings.atMax}
         </p>
       ) : null}
     </div>
