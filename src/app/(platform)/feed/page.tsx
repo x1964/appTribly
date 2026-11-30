@@ -16,7 +16,6 @@ import { searchFeedPosts } from "@/features/feed/queries";
 import { feedCursorFor } from "@/features/feed/pagination";
 import {
   feedTabAvailable,
-  feedTabHelp,
   feedTabLabel,
   rankTribeRecommendations,
   type FeedPlace,
@@ -124,6 +123,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   const recommendations = rankTribeRecommendations(allTribes.items, 3);
   const feedback = productFeedbackFromSearchParams(params);
   const isFiltered = hasActiveFeedFilters(filters);
+  const renderedAt = requestTime();
 
   // The cursor is the last row the server actually rendered, and `hasMore` is
   // the exact count saying there is a row after it. Neither is guessed from the
@@ -135,33 +135,13 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   const removedPostId = postIdSchema.safeParse(firstParam(params.removed)).data ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 sm:gap-5 sm:px-6 sm:pb-10">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 pt-4 sm:gap-5 sm:px-6 sm:pb-10 sm:pt-6">
       {/*
-        The page now opens with a real heading instead of a screen-reader-only
-        one. It names the surface, says what the active view actually contains
-        (the same sentence the pills carry as their tooltip, so the two cannot
-        disagree) and states the exact number of rows the query returned. The
-        count is a stored total, never a guess, and it is withheld when the read
-        failed or the view is empty — both cases already have their own notice.
+        No visible page header: the composer and the sticky view switcher are
+        the page's first elements, the way a feed app opens. The h1 stays for
+        the document outline and assistive tech only.
       */}
-      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-6 sm:pt-8">
-        <div className="min-w-0">
-          <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.035em] text-slate-950 sm:text-[2rem]">
-            Home
-          </h1>
-          <p className="mt-1.5 text-sm leading-6 text-slate-600">
-            {feedTabHelp(filters.tab, place)}
-          </p>
-        </div>
-
-        {!result.failed && result.total !== null && result.total > 0 ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-xs">
-            <Newspaper aria-hidden="true" className="size-3.5 text-brand-700" />
-            <span className="tabular-nums">{result.total}</span>
-            {result.total === 1 ? "post" : "posts"}
-          </span>
-        ) : null}
-      </header>
+      <h1 className="sr-only">Home</h1>
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
@@ -238,7 +218,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
           initialCursor={initialCursor}
           initialHasMore={initialHasMore}
           initialTotal={result.total}
-          renderedAt={requestTime()}
+          renderedAt={renderedAt}
           recommendations={recommendations}
           fallbackPage={filters.page + 1}
           removedPostId={removedPostId}
@@ -362,14 +342,8 @@ function emptyDescription(tab: FeedTab, place: FeedPlace): React.ReactNode {
 
 function FeedFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 sm:gap-5 sm:px-6 sm:pb-10">
-      <div className="flex flex-wrap items-end justify-between gap-3 pt-6 sm:pt-8">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-32 rounded-lg" />
-          <Skeleton className="h-4 w-64 rounded-md" />
-        </div>
-        <Skeleton className="h-7 w-20 rounded-full" />
-      </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 pt-4 sm:gap-5 sm:px-6 sm:pb-10 sm:pt-6">
+      <span className="sr-only">Home</span>
       <Skeleton className="h-[4.5rem] w-full rounded-2xl" />
       <Skeleton className="h-11 w-full rounded-xl" />
       <div className="flex flex-col gap-3">

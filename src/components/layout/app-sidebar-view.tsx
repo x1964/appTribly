@@ -26,9 +26,9 @@ const ROW_ACTIVE = "bg-slate-100 font-semibold text-neutral-900";
 /**
  * The desktop sidebar, drawn from the design reference.
  *
- * It is one continuous rail, not a set of headings: Home, Discovery, Connections,
- * IRL, Events and Messages, then the Account row, a hairline, the member's own
- * communities and the Feedback link. The reference's rows are 56px tall with a
+ * It is one continuous rail in two halves: the destinations above a hairline,
+ * then the member's own communities — the only scrolling list — and a pinned
+ * bottom block with Feedback and the Account row. The reference's rows are 56px tall with a
  * 12px inset, an 8px gap and a 24px icon; the labels are the product's nav type
  * (14px / 20px, medium, #171717), not the reference's original 17px. The destinations and the Account row stay put; only the list
  * under "Your communities" scrolls, and it does so without a visible scrollbar.
@@ -116,7 +116,7 @@ export function AppSidebarView({
         aria-label="Primary"
         className="flex min-h-0 flex-1 flex-col px-3 pb-2 pt-4 lg:pt-7 [@media(max-height:700px)]:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-1.5">
           {mainItems.map((item) => {
             const active = item.id === activeId;
 
@@ -145,7 +145,7 @@ export function AppSidebarView({
           })}
         </ul>
 
-        <div className="mt-3">
+        <div className="mt-2 flex shrink-0 flex-col gap-1">
           {user ? (
             <AccountMenu user={user} variant="sidebar" active={accountActive} />
           ) : (
@@ -164,16 +164,11 @@ export function AppSidebarView({
           )}
         </div>
 
-        <div
-          aria-hidden="true"
-          className={cn("mb-3 mt-4 h-px bg-slate-200", collapsed && "mx-auto w-6")}
-        />
-
         <section
           aria-labelledby="sidebar-communities-heading"
-          className="flex min-h-0 flex-1 flex-col"
+          className="mt-5 flex min-h-0 flex-1 flex-col overflow-hidden border-t border-slate-200 pt-4"
         >
-          <div className="flex shrink-0 justify-center px-4 pb-2 lg:justify-start">
+          <div className="flex shrink-0 justify-center px-4 pb-3 lg:justify-start">
             <h2 id="sidebar-communities-heading">
               <Link
                 href="/tribes"
@@ -216,7 +211,7 @@ export function AppSidebarView({
             height. That keeps every destination and community reachable on a
             short laptop or a phone held sideways.
           */}
-          <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:700px)]:flex-none [@media(max-height:700px)]:overflow-visible">
+          <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:700px)]:flex-none [@media(max-height:700px)]:overflow-visible">
             {communities.length > 0 ? (
               <ul className="flex flex-col gap-2">
                 {communities.map((community) => {
@@ -263,29 +258,43 @@ export function AppSidebarView({
                 </Link>
               </p>
             )}
-
-            <div className="mt-0.5">
-              <Link
-                href={FEEDBACK_HREF}
-                aria-current={pathname === FEEDBACK_HREF ? "page" : undefined}
-                title="Feedback"
-                className={cn(
-                  ROW,
-                  collapsed
-                    ? "justify-center px-2"
-                    : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-4",
-                  pathname === FEEDBACK_HREF ? ROW_ACTIVE : ROW_IDLE,
-                )}
-              >
-                <MessageSquarePlus
-                  aria-hidden="true"
-                  className={cn("size-6 shrink-0", pathname === FEEDBACK_HREF && "text-brand-700")}
-                />
-                <span className={cn("truncate", textVisibility)}>Feedback</span>
-              </Link>
-            </div>
           </div>
         </section>
+
+        {/*
+          The rail's two halves, divided by one hairline: the destinations
+          above it, and below it the member's own rows — Feedback, then the
+          Account row — pinned to the bottom edge however long the
+          communities list grows. Feedback is a utility, not a community, and
+          the account row is the rail's last word, the way every professional
+          shell ends its sidebar: identity at the bottom, navigation at the
+          top.
+        */}
+        <div
+          aria-hidden="true"
+          className={cn("mt-3 h-px shrink-0 bg-slate-200", collapsed && "mx-auto w-6")}
+        />
+
+        <div className="flex shrink-0 flex-col gap-1 bg-white pt-2">
+          <Link
+            href={FEEDBACK_HREF}
+            aria-current={pathname === FEEDBACK_HREF ? "page" : undefined}
+            title="Feedback"
+            className={cn(
+              ROW,
+              collapsed
+                ? "justify-center px-2"
+                : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-4",
+              pathname === FEEDBACK_HREF ? ROW_ACTIVE : ROW_IDLE,
+            )}
+          >
+            <MessageSquarePlus
+              aria-hidden="true"
+              className={cn("size-6 shrink-0", pathname === FEEDBACK_HREF && "text-brand-700")}
+            />
+            <span className={cn("truncate", textVisibility)}>Feedback</span>
+          </Link>
+        </div>
       </nav>
     </aside>
   );
