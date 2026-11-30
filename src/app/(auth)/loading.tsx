@@ -1,12 +1,11 @@
-import { TriblyLoader } from "@/components/ui/tribly-loader";
+import { AuthFormFallback } from "@/features/auth/components/auth-form-fallback";
 
 /**
- * Fallback for the auth group while its form streams in.
+ * Fallback for the auth group while a screen streams in.
  *
- * The focused auth layout already centres this section, so the loader stays a
- * section state rather than covering the whole viewport. It resolves into the
- * form's own skeleton, which preserves the card's height.
+ * It is the same white card the form will occupy, so the dark page around it
+ * does not shift when the real form arrives.
  */
 export default function AuthLoading() {
-  return <TriblyLoader variant="section" label="Loading" className="max-w-md" />;
+  return <AuthFormFallback />;
 }

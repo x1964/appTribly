@@ -27,7 +27,7 @@ export function SiteHeader() {
       <div className="mx-auto flex w-full max-w-[78rem] items-center justify-between gap-4 px-5 py-3 sm:px-6 lg:px-8">
         <Logo />
 
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
@@ -40,7 +40,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <details className="group relative md:hidden">
+          <details className="group relative lg:hidden">
             <summary
               aria-label="Open menu"
               className="grid size-10 cursor-pointer list-none place-items-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-slate-300 [&::-webkit-details-marker]:hidden"
@@ -69,6 +69,14 @@ export function SiteHeader() {
               >
                 Sign in
               </Link>
+              <ButtonLink
+                href="/sign-up"
+                size="sm"
+                shape="pill"
+                className="mt-2 w-full justify-center font-semibold"
+              >
+                {primaryCta}
+              </ButtonLink>
             </nav>
           </details>
 
@@ -82,7 +90,7 @@ export function SiteHeader() {
             href="/sign-up"
             size="sm"
             shape="pill"
-            className="h-10 px-4 font-semibold shadow-[0_10px_24px_-14px_rgba(0,201,80,0.9)] sm:h-11 sm:px-5"
+            className="hidden h-10 px-4 font-semibold shadow-[0_10px_24px_-14px_rgba(0,201,80,0.9)] sm:inline-flex sm:h-11 sm:px-5"
           >
             {primaryCta}
           </ButtonLink>

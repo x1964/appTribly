@@ -62,8 +62,8 @@ export function GoogleAuthButton({
 
       <SubmitButton
         variant="outline"
-        size="md"
-        className="w-full gap-3"
+        size="lg"
+        className="w-full gap-3 rounded-xl border-slate-300 bg-white hover:border-slate-400 hover:bg-slate-50"
         pendingLabel={GOOGLE_PENDING_LABEL}
       >
         <GoogleMark className="size-5" />

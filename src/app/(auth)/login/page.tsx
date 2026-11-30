@@ -33,6 +33,7 @@ async function LoginScreen({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <AuthCard
+      eyebrow="Sign in"
       title="Welcome back"
       description={
         nextPath
@@ -47,7 +48,7 @@ async function LoginScreen({ searchParams }: { searchParams: SearchParams }) {
           New to Tribly?{" "}
           <Link
             href="/sign-up"
-            className="font-semibold text-brand-800 underline decoration-brand-300 underline-offset-2 transition-colors hover:text-brand-900"
+            className="font-semibold text-brand-300 underline decoration-brand-300/40 underline-offset-4 transition-colors hover:text-brand-200"
           >
             Create an account
           </Link>

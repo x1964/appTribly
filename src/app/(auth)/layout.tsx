@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import { AuthBrandPanel } from "@/features/auth/components/auth-brand-panel";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { Logo } from "@/components/layout/logo";
+import { interestLabel } from "@/lib/labels";
 
 /** Authentication pages are functional entry points, not search results. */
 export const metadata: Metadata = {
@@ -10,36 +13,111 @@ export const metadata: Metadata = {
 };
 
 /**
+ * Four labels from the real interest catalogue, placed outside the card.
+ *
+ * They are decorative — `aria-hidden`, no pointer events — but they are not
+ * invented: each value is read through `interestLabel` from the same catalogue
+ * onboarding and discovery use. On a product whose whole idea is shared
+ * interests, a few of them in the room say more than an abstract shape would.
+ */
+const FLOATING_INTERESTS = [
+  { value: "photography", placement: "left-[7%] top-[26%]", delay: "0s" },
+  { value: "startups", placement: "right-[7%] top-[38%]", delay: "-2.5s" },
+  { value: "hiking", placement: "left-[10%] bottom-[24%]", delay: "-4.5s" },
+  { value: "reading", placement: "right-[10%] bottom-[30%]", delay: "-1.5s" },
+] as const;
+
+/**
+ * The stage behind the authentication card.
+ *
+ * It is drawn with light rather than images: one broad green wash from above,
+ * a soft halo directly behind the card, a masked technical grid and three
+ * concentric rings. The rings and the grid are what give the page depth without
+ * putting anything behind the form that could compete with it.
+ *
+ * Purely decorative, so it is `aria-hidden` and sits in a `-z-10` layer.
+ */
+function AuthBackdrop() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(90rem_58rem_at_50%_-24%,rgba(0,201,80,0.22),transparent_62%)]" />
+      <div className="absolute left-1/2 top-1/2 h-[38rem] w-[70rem] max-w-none -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-[50%] bg-[linear-gradient(90deg,transparent,rgba(0,201,80,0.14),transparent)] blur-[90px]" />
+      <div className="absolute left-1/2 top-1/2 size-[56rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(0,201,80,0.2),transparent_62%)] blur-3xl" />
+      <div className="absolute left-1/2 top-1/2 size-[52rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" />
+      <div className="absolute left-1/2 top-1/2 size-[40rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" />
+      <div className="absolute left-1/2 top-1/2 size-[30rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-400/10" />
+      <div className="absolute inset-x-0 top-1/2 h-px bg-[linear-gradient(to_right,transparent,rgba(0,201,80,0.18),transparent)]" />
+      <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:5rem_5rem] [mask-image:radial-gradient(ellipse_at_center,black_18%,transparent_70%)]" />
+      <div className="absolute -left-48 bottom-0 size-[34rem] rounded-full bg-brand-500/10 blur-[130px]" />
+
+      <div className="absolute inset-0 hidden xl:block">
+        {FLOATING_INTERESTS.map((interest) => (
+          <span
+            key={interest.value}
+            style={{ animationDelay: interest.delay }}
+            className={`absolute ${interest.placement} inline-flex animate-float-slow items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-white/45 backdrop-blur-sm`}
+          >
+            <span className="size-1.5 rounded-full bg-brand-400/70" />
+            {interestLabel(interest.value)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Focused shell for authentication screens: no product navigation, because the
  * visitor is not signed in yet.
  *
- * One surface on a phone, two framed surfaces on a wide screen: the form column
- * is always first in the DOM and the brand panel is a `hidden lg:flex` sibling,
- * so a small screen never loads a decorative half and a screen reader never has
- * to walk past it. The panel is also last in source order for the same reason.
+ * One column, one card, one job. The form is not framed by a second marketing
+ * panel — a founder signing in at midnight should see the form, not a pitch.
+ * The brand lives in the header and in the light behind the card, so the page
+ * still carries Tribly without asking the visitor to read around a layout.
  *
- * The wide layout is deliberately framed — a warm paper backdrop with a dark
- * panel floating inside it — rather than two halves of one flat page. It gives
- * the sign-in screen the same editorial weight as the public landing page
- * without borrowing its hero.
+ * The header and legal footer are the only chrome. Both are quiet, and both are
+ * reachable before and after the form in reading order.
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <main
       id="main"
-      className="relative isolate flex min-h-dvh flex-1 flex-col overflow-x-clip bg-[#f4f4ee]"
+      className="relative isolate flex min-h-dvh flex-1 flex-col overflow-x-clip bg-[#040a06] text-white [color-scheme:dark]"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(46rem_30rem_at_8%_0%,rgba(0,201,80,0.10),transparent_65%),radial-gradient(38rem_26rem_at_92%_100%,rgba(3,46,22,0.08),transparent_70%)]"
-      />
+      <AuthBackdrop />
 
-      <div className="mx-auto grid w-full max-w-[86rem] flex-1 grid-cols-1 gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:items-stretch">
-        <div className="flex min-w-0 items-center justify-center rounded-[2rem] px-4 py-8 sm:px-8 sm:py-10 lg:py-12">
-          {children}
-        </div>
-        <AuthBrandPanel />
+      <header className="relative z-10 mx-auto flex w-full max-w-[76rem] items-center justify-between gap-4 px-5 py-5 [@media(max-height:50rem)]:py-3 sm:px-8">
+        <Logo className="text-white" accentClassName="text-brand-400" size="md" />
+        <Link
+          href="/"
+          className="group inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-white/70 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/50"
+        >
+          Back to home
+          <ArrowUpRight
+            aria-hidden="true"
+            className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          />
+        </Link>
+      </header>
+
+      <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-8 [@media(max-height:50rem)]:py-5 sm:px-6 sm:py-12">
+        {children}
       </div>
+
+      <footer className="relative z-10 mx-auto flex w-full max-w-[76rem] flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-5 text-[11px] text-white/45 [@media(max-height:50rem)]:py-3 sm:px-8">
+        <p>Tribly — Interest-first social discovery</p>
+        <nav aria-label="Legal and support" className="flex items-center gap-5">
+          <Link href="/privacy" className="transition-colors hover:text-white">
+            Privacy
+          </Link>
+          <Link href="/terms" className="transition-colors hover:text-white">
+            Terms
+          </Link>
+          <Link href="/contact" className="transition-colors hover:text-white">
+            Contact
+          </Link>
+        </nav>
+      </footer>
     </main>
   );
 }

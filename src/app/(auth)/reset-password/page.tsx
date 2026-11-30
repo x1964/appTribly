@@ -30,6 +30,7 @@ async function ResetPasswordScreen() {
   if (!userId) {
     return (
       <AuthCard
+        eyebrow="Account recovery"
         title="Reset link needed"
         description="Open the password reset link from your email to choose a new password."
         notice={{
@@ -40,7 +41,10 @@ async function ResetPasswordScreen() {
         footer={
           <>
             Need a new link?{" "}
-            <Link href="/forgot-password" className="font-medium text-brand-800 underline">
+            <Link
+              href="/forgot-password"
+              className="font-semibold text-brand-300 underline decoration-brand-300/40 underline-offset-4 transition-colors hover:text-brand-200"
+            >
               Request another reset email
             </Link>
           </>
@@ -55,6 +59,7 @@ async function ResetPasswordScreen() {
 
   return (
     <AuthCard
+      eyebrow="Account recovery"
       title="Choose a new password"
       description="Pick something you have not used for Tribly before."
     >

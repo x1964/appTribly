@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { PasswordField } from "@/features/auth/components/password-field";
 import { TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { AUTH_CONTROL_CLASS, AUTH_PRIMARY_ACTION_CLASS } from "@/features/auth/styles";
 import { IDLE_ACTION_STATE } from "@/types/domain";
 
 export function SignUpForm() {
@@ -44,6 +45,7 @@ export function SignUpForm() {
         placeholder="How other members will see you"
         hint="Your name, or the name you work under."
         error={state.fieldErrors?.displayName}
+        className={AUTH_CONTROL_CLASS}
       />
 
       <UsernameField error={state.fieldErrors?.username} />
@@ -57,6 +59,7 @@ export function SignUpForm() {
         required
         placeholder="you@example.com"
         error={state.fieldErrors?.email}
+        className={AUTH_CONTROL_CLASS}
       />
 
       <PasswordField
@@ -67,6 +70,7 @@ export function SignUpForm() {
         required
         hint="At least 8 characters, including a letter and a number."
         error={state.fieldErrors?.password}
+        className={AUTH_CONTROL_CLASS}
       />
 
       <PasswordField
@@ -76,9 +80,14 @@ export function SignUpForm() {
         autoComplete="new-password"
         required
         error={state.fieldErrors?.confirmPassword}
+        className={AUTH_CONTROL_CLASS}
       />
 
-      <SubmitButton pendingLabel="Creating your account…" size="lg" className="mt-1 w-full">
+      <SubmitButton
+        pendingLabel="Creating your account…"
+        size="lg"
+        className={`mt-1 w-full ${AUTH_PRIMARY_ACTION_CLASS}`}
+      >
         Create account
       </SubmitButton>
 

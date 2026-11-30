@@ -5,6 +5,7 @@ import { forgotPasswordAction } from "@/features/auth/actions";
 import { Alert } from "@/components/ui/alert";
 import { TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { AUTH_CONTROL_CLASS, AUTH_PRIMARY_ACTION_CLASS } from "@/features/auth/styles";
 import { IDLE_ACTION_STATE } from "@/types/domain";
 
 export function ForgotPasswordForm() {
@@ -30,9 +31,14 @@ export function ForgotPasswordForm() {
         required
         placeholder="you@example.com"
         error={state.fieldErrors?.email}
+        className={AUTH_CONTROL_CLASS}
       />
 
-      <SubmitButton pendingLabel="Sending…" size="lg" className="mt-1 w-full">
+      <SubmitButton
+        pendingLabel="Sending…"
+        size="lg"
+        className={`mt-1 w-full ${AUTH_PRIMARY_ACTION_CLASS}`}
+      >
         Send reset link
       </SubmitButton>
     </form>

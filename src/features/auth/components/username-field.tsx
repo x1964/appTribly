@@ -10,6 +10,7 @@ import {
 } from "@/features/auth/rules";
 import { USERNAME_MAX_LENGTH, USERNAME_MESSAGES, planUsernameCheck } from "@/lib/username";
 import { Field, controlClass, fieldAria } from "@/components/ui/form";
+import { AUTH_CONTROL_CLASS } from "@/features/auth/styles";
 import { TriblySpinner } from "@/components/ui/tribly-loader";
 import { cn } from "@/lib/utils";
 
@@ -117,7 +118,7 @@ export function UsernameField({
             spellCheck={false}
             aria-describedby={describedBy}
             aria-invalid={valueIsRejected ? true : undefined}
-            className={cn(controlClass, "pr-16")}
+            className={cn(controlClass, AUTH_CONTROL_CLASS, "pr-16")}
           />
           <span
             aria-hidden="true"

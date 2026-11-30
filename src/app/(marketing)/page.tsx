@@ -126,18 +126,31 @@ const PRINCIPLES = [
   },
 ];
 
-function Headline({ text }: { text: string }) {
+function Headline({ text, tone = "light" }: { text: string; tone?: "light" | "dark" }) {
   const phrase = "what you love";
   const index = text.indexOf(phrase);
   if (index === -1) return <>{text}</>;
 
+  const before = text.slice(0, index);
+  const after = text.slice(index + phrase.length);
+
+  if (tone === "dark") {
+    return (
+      <>
+        {before}
+        <span className="text-brand-300">{phrase}</span>
+        {after}
+      </>
+    );
+  }
+
   return (
     <>
-      {text.slice(0, index)}
+      {before}
       <span className="whitespace-nowrap bg-[linear-gradient(transparent_64%,rgba(140,230,184,0.6)_64%)] px-1">
         {phrase}
       </span>
-      {text.slice(index + phrase.length)}
+      {after}
     </>
   );
 }
@@ -382,48 +395,34 @@ export default function LandingPage() {
   return (
     <div className="overflow-hidden bg-[#f7f7f2] text-ink">
       {/* ---------------------------------------------------------------- hero */}
-      <section id="hero" className="relative isolate overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(3,46,22,0.05)_1px,transparent_1px)] bg-[size:76px_76px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)]" />
-          <div className="absolute -right-40 -top-40 size-[42rem] animate-glow rounded-full bg-brand-200/35 blur-[140px]" />
-          <div className="absolute -left-52 bottom-0 size-[30rem] rounded-full bg-brand-100/40 blur-[120px]" />
-        </div>
+      <section id="hero" className="relative bg-[#f7f7f2] px-3 pb-4 pt-3 sm:px-4 sm:pt-4">
+        <div className="relative isolate mx-auto w-full max-w-[86rem] overflow-hidden rounded-[1.75rem] bg-[#04120b] px-5 py-12 text-white shadow-[0_60px_140px_-60px_rgba(3,46,22,0.8)] sm:rounded-[2.25rem] sm:px-9 sm:py-16 lg:px-14 lg:py-20">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <div className="absolute inset-0 bg-[radial-gradient(54rem_36rem_at_16%_-12%,rgba(0,201,80,0.22),transparent_62%)]" />
+            <div className="absolute -right-28 top-1/4 size-[34rem] rounded-full bg-brand-500/15 blur-[120px]" />
+            <div className="absolute -bottom-56 -left-40 size-[34rem] rounded-full border border-white/[0.06]" />
+            <div className="absolute -bottom-48 -left-32 size-[26rem] rounded-full border border-white/[0.05]" />
+            <div className="absolute inset-0 opacity-35 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_72%)]" />
+          </div>
 
-        <div className="mx-auto w-full max-w-[78rem] px-5 pb-20 pt-12 sm:px-6 sm:pt-16 lg:px-8 lg:pb-28 lg:pt-20">
-          <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-12">
+          <div className="mx-auto grid w-full max-w-[78rem] items-center gap-12 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-14">
             <div className="max-w-xl">
               <div className="animate-fade-up flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-600 backdrop-blur">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-500" />
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 backdrop-blur">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-400" />
                   Interest-first social discovery
                 </span>
-                <Suspense fallback={<MemberCountBarFallback variant="light" />}>
-                  <MemberCountBar variant="light" />
+                <Suspense fallback={<MemberCountBarFallback variant="dark" />}>
+                  <MemberCountBar variant="dark" />
                 </Suspense>
               </div>
 
-              <h1 className="animate-fade-up mt-7 text-balance text-[2.9rem] font-semibold leading-[0.95] tracking-[-0.055em] text-slate-950 [animation-delay:70ms] sm:text-6xl lg:text-[4.35rem]">
-                <Headline text={copy.headline} />
+              <h1 className="animate-fade-up mt-7 text-balance text-[2.9rem] font-semibold leading-[0.95] tracking-[-0.055em] text-white [animation-delay:70ms] sm:text-6xl lg:text-[4.35rem]">
+                <Headline text={copy.headline} tone="dark" />
               </h1>
 
-              <p className="animate-fade-up mt-6 max-w-lg text-pretty text-base leading-7 text-slate-600 [animation-delay:140ms] sm:text-lg sm:leading-8">
+              <p className="animate-fade-up mt-6 max-w-lg text-pretty text-base leading-7 text-white/60 [animation-delay:140ms] sm:text-lg sm:leading-8">
                 {copy.subheadline}
-              </p>
-
-              {/*
-                Product positioning, in the audience's own language: Tribly is
-                not a dating app or another social network — it exists to turn
-                shared interests into real-life friendships in Alexandria.
-                Rendered RTL with Latin digits preserved for readability.
-              */}
-              <p
-                dir="rtl"
-                lang="ar"
-                className="animate-fade-up mt-5 max-w-lg rounded-2xl border border-brand-200/80 bg-brand-50/70 px-4 py-3 text-[15px] leading-7 text-brand-950 [animation-delay:180ms]"
-              >
-                Tribly مش تطبيق مواعدة ولا سوشيال ميديا. إحنا بنجمع الناس في إسكندرية
-                حوالين اهتمامات مشتركة علشان يتعرفوا ويعملوا صداقات حقيقية على أرض
-                الواقع.
               </p>
 
               <div className="animate-fade-up mt-9 flex w-full flex-col gap-3 [animation-delay:210ms] sm:flex-row sm:items-center">
@@ -445,38 +444,38 @@ export default function LandingPage() {
                   size="lg"
                   shape="pill"
                   variant="outline"
-                  className="w-full border-slate-300 bg-white/70 text-slate-900 hover:border-slate-400 hover:bg-white sm:w-auto"
+                  className="w-full border-white/20 bg-white/[0.04] text-white hover:border-white/35 hover:bg-white/10 sm:w-auto"
                 >
                   {copy.secondaryCta}
                 </TrackedCta>
               </div>
 
-              <p className="animate-fade-up mt-4 text-xs text-slate-500 [animation-delay:260ms]">
+              <p className="animate-fade-up mt-4 text-xs text-white/40 [animation-delay:260ms]">
                 No audience to build. Start with one interest.
               </p>
 
-              <dl className="animate-fade-up mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-slate-200 pt-6 [animation-delay:320ms]">
+              <dl className="animate-fade-up mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-white/10 pt-6 [animation-delay:320ms]">
                 <div>
-                  <dd className="text-2xl font-semibold tabular-nums tracking-[-0.03em] text-slate-950">
+                  <dd className="text-2xl font-semibold tabular-nums tracking-[-0.03em] text-white">
                     {INTEREST_OPTIONS.length}
                   </dd>
-                  <dt className="mt-0.5 text-[11px] leading-4 text-slate-500">
+                  <dt className="mt-0.5 text-[11px] leading-4 text-white/45">
                     interests to pick from
                   </dt>
                 </div>
                 <div>
-                  <dd className="text-2xl font-semibold tabular-nums tracking-[-0.03em] text-slate-950">
+                  <dd className="text-2xl font-semibold tabular-nums tracking-[-0.03em] text-white">
                     {INTEREST_GROUPS.length}
                   </dd>
-                  <dt className="mt-0.5 text-[11px] leading-4 text-slate-500">
+                  <dt className="mt-0.5 text-[11px] leading-4 text-white/45">
                     catalogue groups
                   </dt>
                 </div>
                 <div>
-                  <dd className="text-2xl font-semibold tabular-nums tracking-[-0.03em] text-slate-950">
+                  <dd className="text-2xl font-semibold tabular-nums tracking-[-0.03em] text-white">
                     3
                   </dd>
-                  <dt className="mt-0.5 text-[11px] leading-4 text-slate-500">
+                  <dt className="mt-0.5 text-[11px] leading-4 text-white/45">
                     steps to your first community
                   </dt>
                 </div>
@@ -650,8 +649,14 @@ export default function LandingPage() {
       <section
         id="why"
         aria-labelledby="why-title"
-        className="scroll-mt-24 bg-brand-950 text-white"
+        className="relative isolate scroll-mt-24 overflow-hidden bg-[#04120b] text-white"
       >
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-[radial-gradient(52rem_34rem_at_8%_-10%,rgba(0,201,80,0.16),transparent_62%)]" />
+          <div className="absolute -right-32 bottom-0 size-[34rem] rounded-full bg-brand-500/10 blur-[120px]" />
+          <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_at_bottom_right,black,transparent_72%)]" />
+        </div>
+
         <div className="mx-auto w-full max-w-[78rem] px-5 py-20 sm:px-6 lg:px-8 lg:py-28">
           <div className="reveal-on-scroll grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div>
@@ -706,15 +711,13 @@ export default function LandingPage() {
       {/* --------------------------------------------------------------- closing */}
       <section id="join" aria-labelledby="join-title" className="scroll-mt-24 bg-[#f7f7f2]">
         <div className="mx-auto w-full max-w-[78rem] px-5 py-20 sm:px-6 lg:px-8 lg:py-28">
-          <div className="reveal-on-scroll relative isolate overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 p-8 text-white shadow-[0_50px_100px_-60px_rgba(3,46,22,0.9)] sm:p-12 lg:p-16">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.08)_1px,transparent_0)] bg-[length:24px_24px] [mask-image:radial-gradient(45rem_30rem_at_85%_0%,black,transparent)]"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-24 -top-28 -z-10 size-80 animate-glow rounded-full bg-brand-400/25 blur-3xl"
-            />
+          <div className="reveal-on-scroll relative isolate overflow-hidden rounded-[2rem] bg-[#04120b] px-7 py-12 text-white shadow-[0_60px_140px_-60px_rgba(3,46,22,0.8)] sm:rounded-[2.5rem] sm:px-12 sm:py-14 lg:px-16 lg:py-16">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+              <div className="absolute inset-0 bg-[radial-gradient(48rem_30rem_at_12%_-18%,rgba(0,201,80,0.24),transparent_62%)]" />
+              <div className="absolute -bottom-40 -right-24 size-[30rem] rounded-full border border-white/[0.06]" />
+              <div className="absolute -bottom-32 -right-16 size-[22rem] rounded-full border border-brand-400/10" />
+              <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:4rem_4rem] [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]" />
+            </div>
 
             <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
               <div>

@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Lock } from "lucide-react";
 import { signInAction } from "@/features/auth/actions";
 import { PasswordField } from "@/features/auth/components/password-field";
+import { AUTH_CONTROL_CLASS, AUTH_PRIMARY_ACTION_CLASS } from "@/features/auth/styles";
 import { Alert } from "@/components/ui/alert";
 import { TextField } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -52,6 +53,7 @@ export function LoginForm({ nextPath }: { nextPath?: string | null }) {
         placeholder="you@example.com"
         defaultValue={state.values?.email ?? ""}
         error={state.fieldErrors?.email}
+        className={AUTH_CONTROL_CLASS}
       />
 
       <PasswordField
@@ -61,17 +63,22 @@ export function LoginForm({ nextPath }: { nextPath?: string | null }) {
         autoComplete="current-password"
         required
         error={state.fieldErrors?.password}
+        className={AUTH_CONTROL_CLASS}
         action={
           <Link
             href="/forgot-password"
-            className="rounded font-medium text-brand-800 underline underline-offset-2 hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+            className="rounded font-medium text-brand-800 underline underline-offset-4 hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
           >
             Forgot your password?
           </Link>
         }
       />
 
-      <SubmitButton pendingLabel="Signing in…" size="lg" className="mt-1 w-full">
+      <SubmitButton
+        pendingLabel="Signing in…"
+        size="lg"
+        className={`mt-1 w-full ${AUTH_PRIMARY_ACTION_CLASS}`}
+      >
         Sign in
       </SubmitButton>
 
@@ -79,7 +86,7 @@ export function LoginForm({ nextPath }: { nextPath?: string | null }) {
         <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-brand-700" />
         <span>
           Your password is sent over an encrypted connection and checked on the server. Tribly
-          never keeps it in its own database.
+          never stores your password.
         </span>
       </p>
     </form>
