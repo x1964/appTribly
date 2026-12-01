@@ -142,11 +142,14 @@ export function meetupCountdownLabel(startsAt: string, now: Date = new Date()): 
 /**
  * The attendance line in a meetup card's footer.
  *
- * Confirmed seats are the only number that can be compared with capacity, so a
- * card with attendees says `4 of 12 going`; a card with no attendees but real
- * interest says `3 interested`; and a card with neither says `Be the first`.
- * `capacity` is never guessed: when the row has no positive capacity the label
- * drops the comparison instead of inventing a maximum.
+ * Both real numbers are stated when the row carries them: confirmed seats are
+ * the only number that can be compared with capacity, so a card with attendees
+ * says `4 of 12 going`, and real interest rides along as ` · 9 interested` —
+ * the reference card's "16 interested" is the same datum, not a replacement for
+ * the seat count. A card with no attendees but real interest says `3
+ * interested`; a card with neither says `Be the first`. `capacity` is never
+ * guessed: when the row has no positive capacity the label drops the comparison
+ * instead of inventing a maximum.
  */
 export function meetupAttendanceLabel(input: {
   joinedCount: number;
@@ -155,14 +158,18 @@ export function meetupAttendanceLabel(input: {
 }): string {
   const joined = Math.max(0, Math.floor(input.joinedCount));
   const capacity = Math.max(0, Math.floor(input.capacity));
+  const interestedCount =
+    input.interestedCount !== null && input.interestedCount > 0
+      ? input.interestedCount
+      : null;
+  const interestedSuffix = interestedCount ? ` · ${interestedCount} interested` : "";
 
   if (joined > 0) {
-    return capacity > 0 ? `${joined} of ${capacity} going` : `${joined} going`;
+    const seats = capacity > 0 ? `${joined} of ${capacity} going` : `${joined} going`;
+    return seats + interestedSuffix;
   }
 
-  if (input.interestedCount !== null && input.interestedCount > 0) {
-    return `${input.interestedCount} interested`;
-  }
+  if (interestedCount !== null) return `${interestedCount} interested`;
 
   return "Be the first";
 }

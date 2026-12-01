@@ -71,19 +71,22 @@ describe("meetupAttendanceLabel", () => {
     ).toBe("3 interested");
   });
 
-  it("compares confirmed seats with real capacity", () => {
+  it("compares confirmed seats with real capacity and keeps the interest count", () => {
     expect(
       meetupAttendanceLabel({ joinedCount: 4, capacity: 12, interestedCount: 9 }),
-    ).toBe("4 of 12 going");
+    ).toBe("4 of 12 going · 9 interested");
     expect(
       meetupAttendanceLabel({ joinedCount: 12, capacity: 12, interestedCount: 0 }),
     ).toBe("12 of 12 going");
+    expect(
+      meetupAttendanceLabel({ joinedCount: 4, capacity: 12, interestedCount: null }),
+    ).toBe("4 of 12 going");
   });
 
   it("never invents a maximum when capacity is not positive", () => {
     expect(
       meetupAttendanceLabel({ joinedCount: 4, capacity: 0, interestedCount: 9 }),
-    ).toBe("4 going");
+    ).toBe("4 going · 9 interested");
   });
 });
 
