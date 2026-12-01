@@ -90,14 +90,20 @@ function toNotificationItem(row: Tables<"v_notification_list">): NotificationIte
 
 export type NotificationInbox = {
   items: NotificationItem[];
-  /** Every notification the member has, not only the ones loaded. */
+  /** Every unread notification the member has, not only the ones loaded. */
   total: number;
   /** How many of them were unread when they were read. */
   unread: number;
 };
 
 /**
- * The newest slice of the inbox, its total, and how many were unread.
+ * The unread slice of the inbox, its total, and how many were unread.
+ *
+ * The panel is an unread inbox: a notification leaves the list the moment it is
+ * read, whether the member opened it or pressed "Mark all as read". The rows
+ * stay in `public.notifications` — read state is still written — they are just
+ * no longer drawn, so `total` and the list query carry the same
+ * `read_at is null` filter the badge count already uses.
  *
  * The unread count is asked for separately because it is not the same question
  * as "how many of the loaded rows are unread": the panel loads a window, while
@@ -121,6 +127,7 @@ export async function readNotificationInbox(
         "id, kind, created_at, read_at, actor_id, actor_username, actor_display_name, actor_avatar_path, subject_type, subject_id, subject_tribe_slug, subject_tribe_name, subject_circle_id, subject_circle_name",
         { count: "exact" },
       )
+      .is("read_at", null)
       .order("created_at", { ascending: false })
       .limit(limit),
   ]);

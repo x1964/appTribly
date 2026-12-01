@@ -29,9 +29,10 @@ import type { NotificationItem } from "@/types/domain";
  *
  * `items === null` with no error means the inbox has not been read yet, which is
  * the only reason a skeleton is drawn. An empty list is a real answer and gets
- * the caught-up state instead. The panel never marks anything read by opening:
- * a row is read when it is opened, and "Mark all as read" is the explicit bulk
- * action for the rest.
+ * the caught-up state instead. The list only ever holds unread rows — reading
+ * one, singly or in bulk, is what removes it — and the panel never marks
+ * anything read by opening: a row is read when it is opened, and "Mark all as
+ * read" is the explicit bulk action for the rest.
  *
  * Placement comes from `@/components/ui/panel`: on a phone the panel spans the
  * viewport's gutters under the top bar instead of hanging off a trigger that has

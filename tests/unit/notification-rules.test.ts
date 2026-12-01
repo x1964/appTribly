@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  countUnreadNotifications,
   isNotificationKind,
-  markAllNotificationsRead,
-  markNotificationRead,
   notificationAction,
   notificationBadgeText,
   notificationBellLabel,
@@ -280,38 +277,6 @@ describe("the panel's unread label", () => {
   it("prints the stored count beside the heading", () => {
     expect(notificationUnreadLabel(1)).toBe("1 unread");
     expect(notificationUnreadLabel(12)).toBe("12 unread");
-  });
-});
-
-describe("read-state transitions", () => {
-  const items = [
-    { id: "a", readAt: null },
-    { id: "b", readAt: "2026-10-20T10:00:00.000Z" },
-  ];
-  const readAt = "2026-10-23T09:00:00.000Z";
-
-  it("counts only unread rows in the loaded slice", () => {
-    expect(countUnreadNotifications(items)).toBe(1);
-    expect(countUnreadNotifications([])).toBe(0);
-  });
-
-  it("marks exactly one row read and does not mutate the input", () => {
-    expect(markNotificationRead(items, "a", readAt)).toEqual([
-      { id: "a", readAt },
-      { id: "b", readAt: "2026-10-20T10:00:00.000Z" },
-    ]);
-    expect(items[0]!.readAt).toBeNull();
-  });
-
-  it("leaves a row that is already read alone", () => {
-    expect(markNotificationRead(items, "b", readAt)[1]).toEqual(items[1]);
-  });
-
-  it("marks every unread row read for the bulk action", () => {
-    expect(markAllNotificationsRead(items, readAt)).toEqual([
-      { id: "a", readAt },
-      { id: "b", readAt: "2026-10-20T10:00:00.000Z" },
-    ]);
   });
 });
 

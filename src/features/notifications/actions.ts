@@ -59,7 +59,7 @@ export type NotificationCountResult =
   | { status: "success"; unread: number }
   | { status: "error"; message: string };
 
-/** The newest slice of the inbox. Opening the panel does not change read state. */
+/** The newest unread slice of the inbox. Opening the panel does not change read state. */
 export async function loadNotificationsAction(): Promise<NotificationInboxResult> {
   if (!isSupabaseConfigured()) {
     return { status: "error", message: NOT_CONFIGURED };

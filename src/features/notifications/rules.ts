@@ -162,34 +162,3 @@ export function notificationOverflow(total: number, shown: number): string | nul
   if (total <= shown) return null;
   return `Showing the newest ${shown} of ${total} notifications.`;
 }
-
-/** How many rows in a loaded slice are still unread. */
-export function countUnreadNotifications(
-  items: ReadonlyArray<{ readAt: string | null }>,
-): number {
-  return items.reduce((count, item) => (item.readAt === null ? count + 1 : count), 0);
-}
-
-/**
- * The same slice with one row marked read.
- *
- * Used for the optimistic half of a read: the server action is still the source
- * of truth, and the bell replaces this guess with the stored count when it
- * answers. The helper is pure so the rollback path has something exact to
- * compare against.
- */
-export function markNotificationRead<T extends { id: string; readAt: string | null }>(
-  items: ReadonlyArray<T>,
-  id: string,
-  readAt: string,
-): T[] {
-  return items.map((item) => (item.id === id && item.readAt === null ? { ...item, readAt } : item));
-}
-
-/** The same slice with every unread row marked read. */
-export function markAllNotificationsRead<T extends { readAt: string | null }>(
-  items: ReadonlyArray<T>,
-  readAt: string,
-): T[] {
-  return items.map((item) => (item.readAt === null ? { ...item, readAt } : item));
-}

@@ -11,8 +11,6 @@ import {
 } from "@/features/notifications/actions";
 import { NotificationPanel } from "@/features/notifications/components/notification-panel";
 import {
-  markAllNotificationsRead,
-  markNotificationRead,
   notificationBadgeText,
   notificationBellLabel,
   notificationIndicator,
@@ -28,9 +26,9 @@ import type { NotificationItem } from "@/types/domain";
  *
  * A disclosure, not a destination: there is no `/notifications` page. Opening it
  * reads the newest slice and changes nothing. A row becomes read when the member
- * opens it, or when they press "Mark all as read" — the same contract the
- * reference uses, and the reason the badge can still say "3 unread" while the
- * panel is on screen.
+ * opens it, or when they press "Mark all as read" — and a read row leaves the
+ * list, so the panel is an unread inbox rather than a history. The badge can
+ * still say "3 unread" while the panel is on screen.
  *
  * The count is server data, not a number the interface invented. The navbar
  * renders it from `v_notification_list`; Realtime keeps it current while the tab
@@ -249,14 +247,16 @@ export function NotificationBell({
   async function markAllRead() {
     if (markingAll) return;
 
-    const now = new Date().toISOString();
     const previousItems = items;
+    const previousTotal = total;
     const previousBadge = badge;
     const previousUnread = unread;
 
     setMarkingAll(true);
     setActionError(null);
-    if (items) setItems(markAllNotificationsRead(items, now));
+    // The inbox only draws unread rows, so marking everything read empties it.
+    setItems([]);
+    setTotal(0);
     setBadge(0);
     setUnread(0);
 
@@ -266,6 +266,7 @@ export function NotificationBell({
       // The database still says these rows are unread, so the interface goes
       // back to what it said before the attempt.
       setItems(previousItems);
+      setTotal(previousTotal);
       setBadge(previousBadge);
       setUnread(previousUnread);
       setActionError(result.message);
@@ -292,10 +293,12 @@ export function NotificationBell({
       return;
     }
 
-    const now = new Date().toISOString();
+    // The inbox only draws unread rows: opening one reads it, so it leaves
+    // the list immediately rather than sitting there already-read.
     setItems((current) =>
-      current ? markNotificationRead(current, item.id, now) : current,
+      current ? current.filter((row) => row.id !== item.id) : current,
     );
+    setTotal((current) => Math.max(0, current - 1));
     setBadge((current) => Math.max(0, (current ?? 0) - 1));
     setUnread((current) => (current === null ? null : Math.max(0, current - 1)));
 
@@ -304,11 +307,10 @@ export function NotificationBell({
     if (result.status === "error") {
       setItems((current) =>
         current
-          ? current.map((row) =>
-              row.id === item.id ? { ...row, readAt: null } : row,
-            )
+          ? [...current, item].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
           : current,
       );
+      setTotal((current) => current + 1);
       setBadge((current) => (current ?? 0) + 1);
       setUnread((current) => (current === null ? null : current + 1));
     } else if (result.unread !== null) {
