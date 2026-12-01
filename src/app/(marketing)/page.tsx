@@ -405,7 +405,7 @@ export default function LandingPage() {
             <div className="absolute inset-0 opacity-35 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_72%)]" />
           </div>
 
-          <div className="mx-auto grid w-full max-w-[78rem] items-center gap-12 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-14">
+          <div className="mx-auto grid w-full max-w-[78rem] grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-14">
             <div className="max-w-xl">
               <div className="animate-fade-up flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/65 backdrop-blur">
@@ -417,7 +417,7 @@ export default function LandingPage() {
                 </Suspense>
               </div>
 
-              <h1 className="animate-fade-up mt-7 text-balance text-[2.9rem] font-semibold leading-[0.95] tracking-[-0.055em] text-white [animation-delay:70ms] sm:text-6xl lg:text-[4.35rem]">
+              <h1 className="animate-fade-up mt-7 text-balance text-[clamp(2.4rem,11.8vw,3rem)] font-semibold leading-[0.95] tracking-[-0.055em] text-white [animation-delay:70ms] sm:text-6xl lg:text-[4.35rem]">
                 <Headline text={copy.headline} tone="dark" />
               </h1>
 
