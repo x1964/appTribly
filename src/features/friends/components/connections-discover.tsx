@@ -29,8 +29,15 @@ export function ConnectionsDiscover({
   communities: TribeSummary[];
   categories: string[];
 }) {
+  // Nothing to discover is not a section: an empty shelf with a "start one"
+  // pitch is chrome, and the communities directory is one tap away in the nav.
+  if (communities.length === 0) return null;
+
   return (
-    <section aria-labelledby="discover-communities-heading" className="flex flex-col gap-3">
+    <section
+      aria-labelledby="discover-communities-heading"
+      className="flex flex-col gap-3"
+    >
       <div className="flex items-center justify-between gap-3">
         <h2
           id="discover-communities-heading"
@@ -50,95 +57,91 @@ export function ConnectionsDiscover({
         </Link>
       </div>
 
-      {communities.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-4 text-sm text-slate-600">
-          There are no public communities left to discover right now.{" "}
-          <Link href="/tribes/new" className="font-medium text-brand-800 underline">
-            Start one
-          </Link>{" "}
-          around something you care about.
-        </p>
-      ) : (
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">
-          {communities.map((community) => {
-            const forYou = communityMatchesInterests(community.category, categories);
+      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">
+        {communities.map((community) => {
+          const forYou = communityMatchesInterests(
+            community.category,
+            categories,
+          );
 
-            return (
-              <Link
-                key={community.id}
-                href={`/tribes/${community.slug}`}
-                className="group flex snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <div className="relative h-24 w-full overflow-hidden bg-slate-100">
-                  {community.coverUrl ? (
-                    <Image
-                      src={community.coverUrl}
-                      alt=""
-                      fill
-                      unoptimized
-                      sizes="(min-width: 1280px) 18rem, (min-width: 640px) 45vw, 100vw"
-                      className="object-cover transition duration-300 group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className={`h-full w-full bg-gradient-to-br ${tribeCoverTone(
-                        community.slug,
-                      )}`}
-                    >
-                      <span className="absolute -end-6 -top-8 size-24 rounded-full bg-white/15" />
-                      <span className="absolute -bottom-8 start-10 size-20 rounded-full bg-white/10" />
-                      <span className="absolute end-4 bottom-3 text-4xl font-black leading-none text-white/80">
-                        {community.name.slice(0, 1).toUpperCase()}
-                      </span>
-                    </div>
-                  )}
+          return (
+            <Link
+              key={community.id}
+              href={`/tribes/${community.slug}`}
+              className="group flex snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="relative h-24 w-full overflow-hidden bg-slate-100">
+                {community.coverUrl ? (
+                  <Image
+                    src={community.coverUrl}
+                    alt=""
+                    fill
+                    unoptimized
+                    sizes="(min-width: 1280px) 18rem, (min-width: 640px) 45vw, 100vw"
+                    className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                  />
+                ) : (
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-slate-950/25 to-transparent"
-                  />
-                  {forYou ? (
-                    <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-[10px] font-semibold text-brand-900 shadow-sm">
-                      <Sparkles aria-hidden="true" className="size-3" />
-                      For you
+                    className={`h-full w-full bg-gradient-to-br ${tribeCoverTone(
+                      community.slug,
+                    )}`}
+                  >
+                    <span className="absolute -end-6 -top-8 size-24 rounded-full bg-white/15" />
+                    <span className="absolute -bottom-8 start-10 size-20 rounded-full bg-white/10" />
+                    <span className="absolute end-4 bottom-3 text-4xl font-black leading-none text-white/80">
+                      {community.name.slice(0, 1).toUpperCase()}
                     </span>
-                  ) : null}
-                </div>
-
-                <div className="relative flex flex-1 flex-col px-4 pb-4">
-                  <CommunityAvatar
-                    name={community.name}
-                    slug={community.slug}
-                    src={community.avatarUrl}
-                    size="md"
-                    shape="tile"
-                    className="-mt-6 size-12 ring-4 ring-white"
-                  />
-
-                  <h3 className="mt-2 line-clamp-1 text-base font-semibold text-slate-900 group-hover:text-brand-900">
-                    {community.name}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {tribeCategoryLabel(community.category)}
-                  </p>
-                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">
-                    {excerpt(community.description, 110)}
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <Badge tone="brand">{tribeCategoryLabel(community.category)}</Badge>
                   </div>
+                )}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-slate-950/25 to-transparent"
+                />
+                {forYou ? (
+                  <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-[10px] font-semibold text-brand-900 shadow-sm">
+                    <Sparkles aria-hidden="true" className="size-3" />
+                    For you
+                  </span>
+                ) : null}
+              </div>
 
-                  <p className="mt-auto flex items-center gap-1 pt-3 text-xs text-slate-500">
-                    <Users aria-hidden="true" className="size-3.5" />
-                    {community.memberCount} {pluralize(community.memberCount, "member")}
-                  </p>
+              <div className="relative flex flex-1 flex-col px-4 pb-4">
+                <CommunityAvatar
+                  name={community.name}
+                  slug={community.slug}
+                  src={community.avatarUrl}
+                  size="md"
+                  shape="tile"
+                  className="-mt-6 size-12 ring-4 ring-white"
+                />
+
+                <h3 className="mt-2 line-clamp-1 text-base font-semibold text-slate-900 group-hover:text-brand-900">
+                  {community.name}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {tribeCategoryLabel(community.category)}
+                </p>
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">
+                  {excerpt(community.description, 110)}
+                </p>
+
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <Badge tone="brand">
+                    {tribeCategoryLabel(community.category)}
+                  </Badge>
                 </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+
+                <p className="mt-auto flex items-center gap-1 pt-3 text-xs text-slate-500">
+                  <Users aria-hidden="true" className="size-3.5" />
+                  {community.memberCount}{" "}
+                  {pluralize(community.memberCount, "member")}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
     </section>
   );
 }

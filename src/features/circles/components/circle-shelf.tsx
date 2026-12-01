@@ -1,4 +1,4 @@
-import { Circle as CircleIcon, Info } from "lucide-react";
+import { Circle as CircleIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { CircleCard } from "@/features/circles/components/circle-card";
 import { CircleCreateDialog } from "@/features/circles/components/circle-create-dialog";
@@ -116,11 +116,6 @@ export function CircleShelf({
           );
         })}
       </div>
-
-      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
-        <Info aria-hidden="true" className="size-3.5 shrink-0" />
-        Circles you own and circles you joined live here. Opening one shows its chat and album.
-      </p>
     </section>
   );
 }
