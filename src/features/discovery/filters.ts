@@ -34,18 +34,24 @@ function list(value: string | string[] | undefined): string[] {
 }
 
 /**
- * The search-only view used by the Discover page.
+ * The search view used by the Discover page: one free-text field plus the
+ * interest quick chips under it.
  *
- * Discover deliberately exposes one free-text field and no filter panel. Older
- * or hand-edited URLs may still carry filter keys; those are ignored rather than
- * applied invisibly, so a member never sees a narrowed list with no control to
- * widen it. The full parser below remains the validation model for any filtered
- * surface; `searchProfiles` still accepts the same `DiscoveryFilters` shape.
+ * Goals and city stay ignored rather than applied invisibly, so a member never
+ * sees a narrowed list with no control to widen it; an old `?goals=` or
+ * `?city=` link opens the full list. `interests` is parsed because the page
+ * draws a chip for every selected value — the narrowing is always visible and
+ * removable. Values are checked against the same catalogue the database
+ * enforces, exactly like `parseDiscoveryFilters`.
  */
 export function parseDiscoverySearch(params: RawSearchParams): DiscoveryFilters {
+  const interests = [...new Set(list(params.interests))]
+    .filter((interest) => (INTEREST_VALUES as readonly string[]).includes(interest))
+    .slice(0, MAX_SELECTED);
+
   return {
     q: sanitizeSearchTerm(first(params.q)),
-    interests: [],
+    interests,
     goals: [],
     city: null,
     page: parsePage(first(params.page) ?? undefined),
@@ -81,14 +87,16 @@ export function hasActiveDiscoveryFilters(filters: DiscoveryFilters): boolean {
   );
 }
 
-/** Query string for a given filter set, with an optional page override. */
+/** Query string for a given filter set, with optional overrides (page, chips, query). */
 export function discoveryQueryString(
   filters: DiscoveryFilters,
-  overrides: Partial<Pick<DiscoveryFilters, "page">> = {},
+  overrides: Partial<Pick<DiscoveryFilters, "page" | "interests" | "q">> = {},
 ): string {
+  const q = overrides.q === undefined ? filters.q : overrides.q;
+  const interests = overrides.interests ?? filters.interests;
   const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
-  if (filters.interests.length > 0) params.set("interests", filters.interests.join(","));
+  if (q) params.set("q", q);
+  if (interests.length > 0) params.set("interests", interests.join(","));
   if (filters.city) params.set("city", filters.city);
   if (filters.goals.length > 0) params.set("goals", filters.goals.join(","));
 

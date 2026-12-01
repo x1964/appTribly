@@ -63,10 +63,10 @@ describe("parseDiscoveryFilters", () => {
 });
 
 describe("parseDiscoverySearch", () => {
-  it("keeps only the free-text query and the page", () => {
+  it("keeps the free-text query, the page and valid interest chips", () => {
     const filters = parseDiscoverySearch({
       q: " a, (b) ",
-      interests: "photography",
+      interests: "photography,not_an_interest",
       goals: "learn_together",
       city: "Cairo",
       page: "4",
@@ -74,11 +74,33 @@ describe("parseDiscoverySearch", () => {
 
     expect(filters).toEqual({
       q: "a b",
-      interests: [],
+      interests: ["photography"],
       goals: [],
       city: null,
       page: 4,
     });
+  });
+
+  it("accepts repeated and comma-separated interest keys, de-duplicating", () => {
+    expect(
+      parseDiscoverySearch({ interests: ["photography", "photography,reading"] }).interests,
+    ).toEqual(["photography", "reading"]);
+  });
+
+  it("caps selected interests at 8", () => {
+    const interests = [
+      "photography",
+      "reading",
+      "hiking",
+      "running",
+      "cooking",
+      "travel",
+      "gaming",
+      "chess",
+      "yoga",
+      "gardening",
+    ].join(",");
+    expect(parseDiscoverySearch({ interests }).interests).toHaveLength(8);
   });
 });
 
@@ -105,6 +127,17 @@ describe("discoveryQueryString", () => {
     expect(discoveryQueryString(filters, { page: 1 })).toBe(
       "?q=photo&interests=photography%2Creading",
     );
+  });
+
+  it("lets chip links toggle interests and clear the query", () => {
+    const filters = parseDiscoverySearch({ q: "photo", interests: "photography", page: "3" });
+    expect(
+      discoveryQueryString(filters, { interests: ["photography", "reading"], page: 1 }),
+    ).toBe("?q=photo&interests=photography%2Creading");
+    expect(discoveryQueryString(filters, { q: null, page: 1 })).toBe(
+      "?interests=photography",
+    );
+    expect(discoveryQueryString(filters, { interests: [], page: 1 })).toBe("?q=photo");
   });
 });
 

@@ -37,8 +37,10 @@ export function DiscoverySearch({ q }: { q: string | null }) {
           name="q"
           type="search"
           defaultValue={q ?? ""}
+          autoComplete="off"
+          spellCheck={false}
           aria-label="Search members by name, username, bio or city"
-          placeholder="Search members"
+          placeholder="Search by name, username, bio or city…"
           className="h-10 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
         />
         <Button type="submit" size="md" className="shrink-0 rounded-xl">

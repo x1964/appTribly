@@ -4,7 +4,9 @@ import { PAGINATION } from "@/lib/constants";
 import { isFriendshipStatus } from "@/features/friends/rules";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
-import { likePattern, paginationRange, totalPages } from "@/lib/utils";
+import { likePattern } from "@/lib/utils";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/database.types";
 import type { Tables } from "@/types/database.types";
 import type { DiscoveryFilters, Paginated, ProfileSummary } from "@/types/domain";
 
@@ -13,13 +15,62 @@ import type { DiscoveryFilters, Paginated, ProfileSummary } from "@/types/domain
  *
  * Reads the `v_profile_discovery` view, which already restricts rows to profiles
  * that opted into being listed and excludes the viewer (and anyone they have
- * blocked). Relevance is explicit rather than algorithmic: results are ordered
- * by how many interests and collaboration goals the member shares with the
- * viewer, then by how recently they joined. Nothing is presented as a ranking we
- * cannot explain.
+ * blocked). The page is a *window* onto that list, not a fixed ranking: every
+ * request picks a fresh random window of `pageSize` members, so reopening
+ * Discovery shows a different dozen each time while the shared-interest and
+ * shared-goal ordering still decides who sits at the top of that window. The
+ * counts each card shows travel with the row, so a member can check why they
+ * appear — nothing here is a hidden score.
  */
 
 export type DiscoveryResult = Paginated<ProfileSummary> & { failed: boolean };
+
+/**
+ * The filter methods every PostgREST select builder shares. They all return
+ * `this`, so one helper can narrow both the head-count query and the rows query
+ * without duplicating the rules.
+ */
+interface Narrowable {
+  or(filters: string): this;
+  overlaps(column: string, value: string | readonly unknown[]): this;
+  ilike(column: string, pattern: string): this;
+}
+
+function applyDiscoveryFilters<Q extends Narrowable>(
+  query: Q,
+  filters: DiscoveryFilters,
+): Q {
+  let narrowed = query;
+
+  if (filters.q) {
+    const pattern = likePattern(filters.q);
+    narrowed = narrowed.or(
+      [
+        `display_name.ilike.${pattern}`,
+        `username.ilike.${pattern}`,
+        `bio.ilike.${pattern}`,
+        `city.ilike.${pattern}`,
+      ].join(","),
+    );
+  }
+
+  // The interest filter first: it is what the product is about. A member who
+  // picks Photography sees people who picked Photography.
+  if (filters.interests.length > 0) {
+    narrowed = narrowed.overlaps("interests", filters.interests);
+  }
+  if (filters.city) narrowed = narrowed.ilike("city", likePattern(filters.city));
+  if (filters.goals.length > 0) narrowed = narrowed.overlaps("collaboration_goals", filters.goals);
+
+  return narrowed;
+}
+
+function discoverySelect(supabase: SupabaseClient<Database>, filters: DiscoveryFilters) {
+  return applyDiscoveryFilters(
+    supabase.from("v_profile_discovery").select("*", { count: "exact" }),
+    filters,
+  );
+}
 
 function mapSummary(row: Tables<"v_profile_discovery">): ProfileSummary {
   return {
@@ -46,61 +97,60 @@ function mapSummary(row: Tables<"v_profile_discovery">): ProfileSummary {
   };
 }
 
+/** Fisher–Yates, so the dozen on screen is a fresh draw even inside one window. */
+function shuffled<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
+  }
+  return copy;
+}
+
 export async function searchProfiles(filters: DiscoveryFilters): Promise<DiscoveryResult> {
   const pageSize = PAGINATION.defaultPageSize;
-  const { from, to } = paginationRange(filters.page, pageSize);
   const supabase = await createSupabaseServerClient();
 
-  let query = supabase.from("v_profile_discovery").select("*", { count: "exact" });
+  // The count comes first because the window's offset is random: the rows query
+  // cannot pick its range until it knows how far the list reaches.
+  const { count, error: countError } = await applyDiscoveryFilters(
+    supabase.from("v_profile_discovery").select("*", { count: "exact", head: true }),
+    filters,
+  );
 
-  if (filters.q) {
-    const pattern = likePattern(filters.q);
-    query = query.or(
-      [
-        `display_name.ilike.${pattern}`,
-        `username.ilike.${pattern}`,
-        `bio.ilike.${pattern}`,
-        `city.ilike.${pattern}`,
-      ].join(","),
-    );
-  }
-
-  // The interest filter first: it is what the product is about. A member who
-  // picks Photography sees people who picked Photography.
-  if (filters.interests.length > 0) query = query.overlaps("interests", filters.interests);
-  if (filters.city) query = query.ilike("city", likePattern(filters.city));
-  if (filters.goals.length > 0) query = query.overlaps("collaboration_goals", filters.goals);
-
-  // Shared interests rank first — the defining signal of the product — with the
-  // shared-goal overlap and recency as the tie-breakers. Nothing here is a
-  // hidden score: the count and the shared interests themselves travel with the
-  // row, which is what lets a card explain the ordering.
-  const { data, error, count } = await query
-    .order("shared_interests", { ascending: false })
-    .order("shared_goals", { ascending: false })
-    .order("created_at", { ascending: false })
-    .range(from, to);
-
-  if (error) {
-    console.error("[discovery] member search failed:", error.message);
-    return {
-      items: [],
-      total: 0,
-      page: filters.page,
-      pageSize,
-      totalPages: 0,
-      failed: true,
-    };
+  if (countError) {
+    console.error("[discovery] member count failed:", countError.message);
+    return { items: [], total: 0, page: 1, pageSize, totalPages: 0, failed: true };
   }
 
   const total = count ?? 0;
+  if (total === 0) {
+    return { items: [], total: 0, page: 1, pageSize, totalPages: 0, failed: false };
+  }
+
+  const windowSize = Math.min(pageSize, total);
+  const maxOffset = total - windowSize;
+  const offset = maxOffset === 0 ? 0 : Math.floor(Math.random() * (maxOffset + 1));
+
+  const { data, error } = await discoverySelect(supabase, filters)
+    // Shared interests rank first — the defining signal of the product — with the
+    // shared-goal overlap and recency as the tie-breakers inside the window.
+    .order("shared_interests", { ascending: false })
+    .order("shared_goals", { ascending: false })
+    .order("created_at", { ascending: false })
+    .range(offset, offset + windowSize - 1);
+
+  if (error) {
+    console.error("[discovery] member search failed:", error.message);
+    return { items: [], total: 0, page: 1, pageSize, totalPages: 0, failed: true };
+  }
 
   return {
-    items: (data ?? []).map(mapSummary),
+    items: shuffled((data ?? []).map(mapSummary)),
     total,
-    page: filters.page,
+    page: 1,
     pageSize,
-    totalPages: totalPages(total, pageSize),
+    totalPages: 1,
     failed: false,
   };
 }

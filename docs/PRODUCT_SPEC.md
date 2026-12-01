@@ -139,7 +139,7 @@ what a changed one may become. Nothing is renamed on the member's behalf.
 | Capability | Criteria |
 | --- | --- |
 | Listing | Public profiles only, excluding the viewer. |
-| Search | One free-text field: name, username, bio or city. There is deliberately no filter panel; old filter query keys are ignored rather than narrowing the list invisibly. |
+| Search | One free-text field — name, username, bio or city — plus interest quick chips drawn from the member's own profile interests. Chips are real `?interests=` links, so a narrowed list stays a visible, shareable URL; `goals`/`city` keys are still ignored rather than narrowing invisibly. |
 | Pagination | 12 per page (max 24), with the search state carried in the URL so a result page is shareable and back/forward works. |
 | Ranking signal | Each card shows the **shared interests** and **shared goals** with the viewer, and how to explain them. Never a hidden score. |
 | Relationship | Where the viewer stands with that member is read from the database's own derived status, so the card cannot disagree with their profile: **Add friend**, *Request sent* with the way to withdraw it, *Wants to be friends* with the two answers, or **Friends** with the way to remove. A database without `0011_friendship.sql` draws no relationship control at all rather than an *Add friend* button that would fail. |
