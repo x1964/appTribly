@@ -46,7 +46,7 @@ export function ActivityLineCard({
 }) {
   if (entry && entry.city === city && entry.activityCategory === activity) {
     return (
-      <section className="rounded-2xl border border-brand-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <section className="rounded-2xl border border-brand-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-800">
           <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-brand-500" />
           You&apos;re in line
@@ -101,7 +101,7 @@ export function ActivityLineCard({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-100 bg-white p-5">
+    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
       {unsupported ? (
         <>
           <p className="flex items-center gap-2 text-base font-semibold text-slate-900">

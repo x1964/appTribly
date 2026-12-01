@@ -2,12 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { CalendarPlus } from "lucide-react";
+import { ArrowLeft, CalendarPlus } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { ActivityLineCard } from "@/features/irl/components/activity-line-card";
 import { ActivityVisual } from "@/features/irl/components/activity-visual";
 import { CitySwitcher } from "@/features/irl/components/city-switcher";
-import { IrlFlowShell } from "@/features/irl/components/flow-shell";
 import { irlCityHref } from "@/features/irl/filters";
 import { IRL_CITY_COOKIE } from "@/features/irl/location";
 import { getActivityWaitingCounts, getMyLine } from "@/features/irl/queries";
@@ -97,35 +96,46 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
   )}&city=${encodeURIComponent(city.label)}`;
 
   return (
-    <IrlFlowShell
-      backHref={irlCityHref(city.value)}
-      backLabel={`Back to meetups in ${city.label}`}
-      icon={<ActivityVisual value={activity} size="lg" />}
-      title={meta.label}
-      subtitle={meta.blurb}
-    >
-      <div className="mt-5">
-        <CitySwitcher active={city.value} activity={activity} />
-      </div>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8 sm:px-6">
+      <Link
+        href={irlCityHref(city.value)}
+        className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Back to meetups in {city.label}
+      </Link>
 
-      <div className="mt-5">
-        <ActivityLineCard
-          city={city.value}
-          activity={activity}
-          entry={line.entry}
-          waiting={waitingCount}
-          unsupported={line.unsupported}
-        />
-      </div>
+      <header className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+        <div className="flex items-start gap-4">
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
+            <ActivityVisual value={activity} size="md" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-slate-950">
+              {meta.label}
+            </h1>
+            <p className="mt-1 text-sm leading-relaxed text-slate-500">{meta.blurb}</p>
+          </div>
+        </div>
+        <div className="mt-4 border-t border-slate-100 pt-4">
+          <CitySwitcher active={city.value} activity={activity} align="start" />
+        </div>
+      </header>
+
+      <ActivityLineCard
+        city={city.value}
+        activity={activity}
+        entry={line.entry}
+        waiting={waitingCount}
+        unsupported={line.unsupported}
+      />
 
       {meetups.failed ? (
-        <div className="mt-8">
-          <Alert tone="error" title="We could not load the meetups">
-            <p>Refresh the page to try again. Nothing was changed.</p>
-          </Alert>
-        </div>
+        <Alert tone="error" title="We could not load the meetups">
+          <p>Refresh the page to try again. Nothing was changed.</p>
+        </Alert>
       ) : meetups.items.length > 0 ? (
-        <section className="mt-8" aria-labelledby="meetups-heading">
+        <section aria-labelledby="meetups-heading">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2
               id="meetups-heading"
@@ -156,7 +166,7 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         </section>
       ) : null}
 
-      <div className="mt-6">
+      <div>
         <SessionSafetyNote
           reportAction={
             <>
@@ -172,7 +182,7 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
       {/* Hosting and browsing stay available even when there is no meetup
           section to draw: real actions, not empty placeholders. */}
       {meetups.items.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-3">
           <ButtonLink href={hostHref} variant="outline" size="sm" className={TOUCH_HEIGHT}>
             <CalendarPlus aria-hidden="true" className="size-4" />
             Host a meetup in {city.label}
@@ -185,7 +195,7 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
           </Link>
         </div>
       ) : null}
-    </IrlFlowShell>
+    </div>
   );
 }
 
