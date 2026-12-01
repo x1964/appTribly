@@ -42,19 +42,23 @@ async function AdminScreen({
 
 function AdminFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <Skeleton className="h-36 w-full rounded-2xl" />
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="h-10 w-24 rounded-lg" />
-        ))}
+    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <Skeleton className="h-36 w-full rounded-3xl" />
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex w-60 shrink-0 flex-col gap-1">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton key={index} className="h-11 w-full rounded-xl" />
+          ))}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 8 }, (_, index) => (
+              <Skeleton key={index} className="h-28 w-full rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="mt-5 h-80 w-full rounded-xl" />
+        </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 8 }, (_, index) => (
-          <Skeleton key={index} className="h-24 w-full rounded-xl" />
-        ))}
-      </div>
-      <Skeleton className="h-80 w-full rounded-xl" />
     </div>
   );
 }

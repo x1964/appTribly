@@ -37,24 +37,28 @@ function StatCard({
   tone?: "brand" | "danger" | "info" | "warning";
 }) {
   const tones = {
-    brand: "bg-brand-50 text-brand-700",
-    danger: "bg-red-50 text-red-700",
-    info: "bg-sky-50 text-sky-700",
-    warning: "bg-amber-50 text-amber-700",
+    brand: "bg-brand-50 text-brand-700 ring-brand-100",
+    danger: "bg-red-50 text-red-700 ring-red-100",
+    info: "bg-sky-50 text-sky-700 ring-sky-100",
+    warning: "bg-amber-50 text-amber-700 ring-amber-100",
   };
 
   return (
-    <Card>
-      <CardContent className="flex items-start gap-3.5 pt-5">
-        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tones[tone]}`}>
+    <Card className="transition-shadow hover:shadow-md">
+      <CardContent className="flex items-start gap-4 pt-5">
+        <span
+          className={`grid size-11 shrink-0 place-items-center rounded-2xl ring-1 ${tones[tone]}`}
+        >
           <Icon aria-hidden="true" className="size-5" />
         </span>
-        <div className="min-w-0">
-          <p className="text-2xl font-semibold tracking-tight text-slate-950">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            {label}
+          </p>
+          <p className="mt-1 text-3xl font-semibold leading-none tracking-tight text-slate-950 tabular-nums">
             {value === null ? "—" : value.toLocaleString()}
           </p>
-          <p className="text-sm text-slate-600">{label}</p>
-          {hint ? <p className="mt-0.5 text-xs text-slate-500">{hint}</p> : null}
+          {hint ? <p className="mt-1.5 text-xs text-slate-500">{hint}</p> : null}
         </div>
       </CardContent>
     </Card>

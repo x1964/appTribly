@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  CalendarRange,
   ClipboardCheck,
   LayoutDashboard,
   MessageSquareText,
@@ -24,6 +25,7 @@ import { AdminMembers } from "@/features/admin/components/admin-members";
 import { AdminFeedbackInbox } from "@/features/admin/components/admin-feedback-inbox";
 import { AdminWarnings } from "@/features/admin/components/admin-warnings";
 import { AdminAuditTrail } from "@/features/admin/components/admin-audit-trail";
+import { cn } from "@/lib/utils";
 
 /**
  * The platform-admin console.
@@ -33,9 +35,11 @@ import { AdminAuditTrail } from "@/features/admin/components/admin-audit-trail";
  * are URL state (`features/admin/filters.ts`), so every panel is linkable and a
  * reload returns to the same place.
  *
- * Nothing here decides authorization. The page has already checked that the
- * caller is a platform admin, and every read and write underneath re-checks it
- * in the database.
+ * The frame is a real operations console: a slim identity bar, a sticky section
+ * rail on wide screens (the same links scroll horizontally on small ones), and
+ * the active section in the remaining column. Nothing here decides
+ * authorization. The page has already checked that the caller is a platform
+ * admin, and every read and write underneath re-checks it in the database.
  */
 
 const TAB_ICONS: Record<AdminTab, LucideIcon> = {
@@ -60,20 +64,24 @@ export function AdminConsole({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="rounded-2xl bg-slate-950 px-5 py-6 text-white sm:px-7 sm:py-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-sm font-medium text-brand-200">
-              <ClipboardCheck aria-hidden="true" className="size-4" /> Platform administration
-            </div>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+    <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <header className="relative overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-[0_30px_70px_-40px_rgba(3,46,22,0.8)] sm:px-8 sm:py-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(50rem_30rem_at_85%_-30%,rgba(0,201,80,0.25),transparent_65%)]"
+        />
+        <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-300">
+              <ClipboardCheck aria-hidden="true" className="size-3.5" />
+              Platform / Administration
+            </p>
+            <h1 className="mt-2.5 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
               Admin console
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-              Member growth, the safety queue, product feedback and every
-              administrative decision, read from the database with your own
-              account.
+            <p className="mt-2.5 max-w-2xl text-sm leading-6 text-slate-300">
+              Growth, safety queues, feedback and every administrative decision —
+              read live from the database under your own account.
             </p>
           </div>
           <Badge tone="brand" className="bg-brand-100 text-brand-950">
@@ -82,8 +90,104 @@ export function AdminConsole({
         </div>
       </header>
 
-      <nav aria-label="Admin sections" className="-mx-1 overflow-x-auto overscroll-x-contain">
-        <ul className="flex min-w-max items-center gap-1 px-1">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <AdminSectionRail filters={filters} counts={counts} />
+
+        <div className="min-w-0 flex-1">
+          {data.compatibility ? <AdminUpgradeNotice cause={data.compatibility} /> : null}
+
+          {filters.tab === "overview" ? <AdminOverview filters={filters} {...data} /> : null}
+          {filters.tab === "safety" ? <AdminSafetyQueue filters={filters} {...data} /> : null}
+          {filters.tab === "members" ? <AdminMembers filters={filters} {...data} /> : null}
+          {filters.tab === "feedback" ? <AdminFeedbackInbox filters={filters} {...data} /> : null}
+          {filters.tab === "warnings" ? <AdminWarnings filters={filters} {...data} /> : null}
+          {filters.tab === "audit" ? <AdminAuditTrail {...data} /> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The section navigation. On wide screens it is a sticky vertical rail; below
+ * `lg` the same links become a horizontally scrolling strip so the console
+ * stays usable on a phone.
+ */
+function AdminSectionRail({
+  filters,
+  counts,
+}: {
+  filters: AdminFilters;
+  counts: Partial<Record<AdminTab, number | null>>;
+}) {
+  const renderLink = (tab: AdminTab, label: string, className?: string) => {
+    const Icon = TAB_ICONS[tab];
+    const active = filters.tab === tab;
+    const count = counts[tab];
+    return (
+      <Link
+        key={tab}
+        href={adminHref(filters, { tab })}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
+          active
+            ? "bg-slate-950 text-white shadow-sm"
+            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+          className,
+        )}
+      >
+        <span
+          className={cn(
+            "grid size-8 shrink-0 place-items-center rounded-lg transition-colors",
+            active ? "bg-white/10 text-brand-300" : "bg-slate-100 text-slate-500 group-hover:bg-white group-hover:text-slate-700",
+          )}
+        >
+          <Icon aria-hidden="true" className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {typeof count === "number" && count > 0 ? (
+          <span
+            className={cn(
+              "rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+              active ? "bg-white/15 text-white" : "bg-slate-200 text-slate-700",
+            )}
+          >
+            {count}
+          </span>
+        ) : null}
+      </Link>
+    );
+  };
+
+  return (
+    <>
+      {/* Wide screens: the sticky rail. */}
+      <nav
+        aria-label="Admin sections"
+        className="hidden w-60 shrink-0 lg:sticky lg:top-6 lg:block"
+      >
+        <ul className="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+          {ADMIN_TABS.map((tab) => (
+            <li key={tab.id}>{renderLink(tab.id, tab.label)}</li>
+          ))}
+          <li className="mt-1 border-t border-slate-100 pt-2">
+            <Link
+              href="/admin/events"
+              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">
+                <CalendarRange aria-hidden="true" className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1 truncate">Events</span>
+            </Link>
+          </li>
+        </ul>
+      </nav>
+
+      {/* Small screens: the same destinations as a scrolling strip. */}
+      <nav aria-label="Admin sections" className="lg:hidden">
+        <ul className="flex min-w-max items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
           {ADMIN_TABS.map((tab) => {
             const Icon = TAB_ICONS[tab.id];
             const active = filters.tab === tab.id;
@@ -95,8 +199,8 @@ export function AdminConsole({
                   aria-current={active ? "page" : undefined}
                   className={
                     active
-                      ? "inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-3.5 text-sm font-medium text-white"
-                      : "inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                      ? "inline-flex h-10 items-center gap-2 rounded-full bg-slate-950 px-4 text-sm font-medium text-white"
+                      : "inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600"
                   }
                 >
                   <Icon aria-hidden="true" className="size-4 shrink-0" />
@@ -106,7 +210,7 @@ export function AdminConsole({
                       className={
                         active
                           ? "rounded-full bg-white/15 px-1.5 text-xs text-white"
-                          : "rounded-full bg-slate-200 px-1.5 text-xs text-slate-700"
+                          : "rounded-full bg-slate-100 px-1.5 text-xs text-slate-600"
                       }
                     >
                       {count}
@@ -119,23 +223,14 @@ export function AdminConsole({
           <li>
             <Link
               href="/admin/events"
-              className="inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600"
             >
               Events
             </Link>
           </li>
         </ul>
       </nav>
-
-      {data.compatibility ? <AdminUpgradeNotice cause={data.compatibility} /> : null}
-
-      {filters.tab === "overview" ? <AdminOverview filters={filters} {...data} /> : null}
-      {filters.tab === "safety" ? <AdminSafetyQueue filters={filters} {...data} /> : null}
-      {filters.tab === "members" ? <AdminMembers filters={filters} {...data} /> : null}
-      {filters.tab === "feedback" ? <AdminFeedbackInbox filters={filters} {...data} /> : null}
-      {filters.tab === "warnings" ? <AdminWarnings filters={filters} {...data} /> : null}
-      {filters.tab === "audit" ? <AdminAuditTrail {...data} /> : null}
-    </div>
+    </>
   );
 }
 
