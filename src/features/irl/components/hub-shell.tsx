@@ -32,7 +32,7 @@ export function IrlHubShell({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_-8%,#b7f2d3_0%,rgba(183,242,211,0.45)_38%,transparent_72%)]"
       />
 
-      <div className="relative mx-auto flex w-full max-w-sm flex-col px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
+      <div className="relative mx-auto flex w-full max-w-md flex-col px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
         <div className="flex items-center justify-between gap-3">
           <BackControl href={backHref} label={backLabel} />
 

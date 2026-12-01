@@ -80,7 +80,7 @@ export function LineCarousel({ children, label }: { children: ReactNode; label: 
           onClick={() => scrollByCard(-1)}
           aria-label="Previous IRL lines"
           className={cn(
-            "absolute left-0 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50",
+            "absolute left-0 top-1/2 z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 sm:grid",
             FOCUS_RING,
           )}
         >
@@ -94,7 +94,7 @@ export function LineCarousel({ children, label }: { children: ReactNode; label: 
           onClick={() => scrollByCard(1)}
           aria-label="Next IRL lines"
           className={cn(
-            "absolute right-0 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50",
+            "absolute right-0 top-1/2 z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 sm:grid",
             FOCUS_RING,
           )}
         >

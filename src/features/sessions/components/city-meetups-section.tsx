@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { SectionHeading } from "@/components/shared/section-heading";
 import { MeetupCard } from "@/features/sessions/components/meetup-card";
 import type { CityMeetups } from "@/features/sessions/queries";
 
@@ -27,28 +28,21 @@ export function CityMeetupsSection({
 
   return (
     <section className="mt-10" aria-labelledby="irl-city-meetups-heading">
-      <div className="flex items-center justify-between gap-3">
-        <h2
-          id="irl-city-meetups-heading"
-          className="flex items-center gap-2 text-lg font-black tracking-tight text-slate-950"
-        >
-          Meetups in {cityLabel}
-          <span
-            aria-label={`${result.total} ${result.total === 1 ? "meetup" : "meetups"}`}
-            className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-900"
+      <SectionHeading
+        id="irl-city-meetups-heading"
+        title={`Meetups in ${cityLabel}`}
+        count={result.total}
+        countLabel={`${result.total} ${result.total === 1 ? "meetup" : "meetups"}`}
+        action={
+          <Link
+            href={`/events?city=${encodeURIComponent(cityLabel)}`}
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
-            {result.total}
-          </span>
-        </h2>
-
-        <Link
-          href={`/events?city=${encodeURIComponent(cityLabel)}`}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          See all
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
-      </div>
+            See all
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        }
+      />
 
       <ul className="mt-3 flex flex-col gap-3">
         {result.items.map((meetup) => (

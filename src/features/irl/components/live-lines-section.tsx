@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, CalendarPlus, Clock3, MapPin, Sparkles } from "lucide-react";
+import { SectionHeading } from "@/components/shared/section-heading";
 import { ActivityVisual } from "@/features/irl/components/activity-visual";
-import { irlActivityHref, irlCityHref } from "@/features/irl/filters";
+import { irlActivityHref } from "@/features/irl/filters";
 import {
   areaLabels,
   cityLabel,
@@ -36,13 +37,10 @@ import type { IrlLiveLinesRead } from "@/features/irl/queries";
  */
 export function LiveLinesSection({
   result,
-  city,
   cityLabelText,
   className,
 }: {
   result: IrlLiveLinesRead;
-  /** The IRL city value the lines are filtered by, or null for every city. */
-  city: string | null;
   /** The heading's place name. Omitted when the read is not city-scoped. */
   cityLabelText?: string | null;
   className?: string;
@@ -63,41 +61,25 @@ export function LiveLinesSection({
   if (result.lines.length === 0) return null;
 
   const heading = cityLabelText ? `In line in ${cityLabelText}` : "In line right now";
-  const firstCity = result.lines[0]?.city ?? city;
-  const browseHref = firstCity ? irlCityHref(firstCity) : "/irl";
 
   return (
     <section className={className} aria-labelledby="live-lines-heading">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2
-            id="live-lines-heading"
-            className="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight text-slate-900"
-          >
-            {heading}
-            <span
-              aria-label={`${result.total} ${result.total === 1 ? "line" : "lines"}`}
-              className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-200"
-            >
-              {result.total}
-            </span>
-          </h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
-            People who are free for one of these plans. A place in line is interest, not a booked
-            meetup.
-          </p>
-        </div>
+      <SectionHeading
+        id="live-lines-heading"
+        title={heading}
+        count={result.total}
+        countLabel={`${result.total} ${result.total === 1 ? "line" : "lines"}`}
+        subtitle="People who are free for one of these plans. A place in line is interest, not a booked meetup."
+      />
 
-        <Link
-          href={browseHref}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          Open IRL
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
-      </div>
-
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+      {/*
+        One column, not `sm:grid-cols-2`: the hub's shell stays a narrow decision
+        column even on a desktop, so two member cards would each get ~180px and
+        wrap names, areas and the shared-interest sentence into unreadable
+        columns. The measure is what makes the card legible, so it wins over
+        filling the width.
+      */}
+      <ul className="mt-3 grid gap-3">
         {result.lines.map((line) => {
           const place = areaLabels(line.city, line.areas).join(" · ");
           const window = [daysSummary(line.days), timesSummary(line.times)]

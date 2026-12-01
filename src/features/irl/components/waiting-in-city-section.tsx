@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { SectionHeading } from "@/components/shared/section-heading";
 import { ActivityVisual } from "@/features/irl/components/activity-visual";
 import { irlActivityHref, irlLineHref } from "@/features/irl/filters";
 import {
@@ -55,15 +56,11 @@ export function WaitingInCitySection({
 
   return (
     <section className="mt-10" aria-labelledby="irl-waiting-heading">
-      <h2
+      <SectionHeading
         id="irl-waiting-heading"
-        className="text-lg font-black tracking-tight text-slate-950"
-      >
-        Waiting in {cityLabel}
-      </h2>
-      <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
-        Real plans people picked. A place in line is interest, not a confirmed meetup.
-      </p>
+        title={`Waiting in ${cityLabel}`}
+        subtitle="Real plans people picked. A place in line is interest, not a confirmed meetup."
+      />
 
       <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-[1.5rem] bg-white ring-1 ring-slate-900/5">
         {rows.map((row) => {

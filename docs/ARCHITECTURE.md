@@ -674,7 +674,7 @@ different: "who else is free near me, at the same kind of time?" It lives in
 
 | Route | Screen |
 | --- | --- |
-| `/irl` | "Find your people": the city filter (`?city=`), the ten-card activity grid with the real waiting counts, the conditional city Meetups section and the Connection Game card. The first-visit location prompt is mounted only when no city signal exists; with no city at all it shows an inline chooser and reads nothing. |
+| `/irl` | "Find your people": the city filter (`?city=`), the member's own line strip when one exists, the ten-card activity grid with the real waiting counts, the city's live lines, the conditional city Meetups section and the Connection Game card. The first-visit location prompt is mounted only when no city signal exists; with no city at all it shows an inline chooser and reads nothing. |
 | `/irl/meetups` | Redirect alias for `/irl`, carrying its query string. |
 | `/irl/meetups/city` | "Which city?": the one place a city is chosen, manually or with a single explicit "Use my current location" request. The choice comes back to the hub as `?city=` and is remembered in a cookie. |
 | `/irl/meetups/[activity]` | The activity screen (`?city=`): the real waiting count, the viewer's line, the real upcoming meetups for that activity and area with a join control, the safety note and the game. |
@@ -915,10 +915,13 @@ page and `/irl`, so a join or an interest cannot leave the feed's copy stale.
 ### Live lines on the Meetups surfaces (migration 0049)
 
 A line is availability, a meetup is a scheduled event. The hub used to show a
-member's line through the activity grid and the waiting list, but the Meetups
-sections only ever read `cowork_sessions`, so a member who got in line saw
-"nothing under Meetups" until somebody else hosted. 0049 closes that gap by
-letting the Meetups surfaces read the line **as itself**.
+member's line through the activity grid and a separate "Waiting in {city}" list,
+which repeated every count the grid already printed. It now states the member's
+own place in line once, above the grid (`YourLineSection`), and lets the live
+lines section name the other people; the Meetups sections used to read only
+`cowork_sessions`, so a member who got in line saw "nothing under Meetups" until
+somebody else hosted. 0049 closes that gap by letting the Meetups surfaces read
+the line **as itself**.
 
 * `getCityLiveLines(city, activity, limit)` (in `src/features/irl/queries.ts`)
   calls `irl_city_lines()`, a `security definer` read defined in
@@ -958,36 +961,34 @@ runs while the tab is hidden.
 
 ### The IRL discovery rail (`IrlDiscovery`, migration 0051)
 
-The signed-in feed no longer mounts this rail. `/feed` is:
+The signed-in feed mounts the rail as its own **IRL right now** section, between
+the sticky feed filters and the scheduled Meetups:
 
 ```
-PostComposer → FeedFilters → MeetupSection (scheduled meetups) → Feed
+PostComposer → FeedFilters → HomeIrlLines (live IRL queues) → MeetupSection → Feed
 ```
 
-The queue is a destination (`/irl`), not a block above the posts, so the feed
-reads neither the waiting counts nor the viewer's own line. `IrlDiscovery`,
-`IrlDiscoveryFallback` and `MeetupSection`'s optional `lead` slot remain in the
-codebase for a surface that wants the rail above the meetups, but nothing mounts
-them today.
-
-When it is mounted, `MeetupSection` takes the rail as its `lead` and renders it
-above the meetup cards in the same section; when there are no scheduled meetups
-the section still renders, because the queue is useful on its own. The
+`HomeIrlLines` resolves the city and reads the aggregate, then renders
+`IrlDiscovery`; the feed itself stays thin. The block has no visible heading,
+subtitle or extra call to action — the cards are the section, and each card
+already carries its own action — while an invisible `aria-label` names it for
+assistive technology. The rail stays between the filters and the scheduled
+meetups, so live queues and scheduled meetups read as two separate ideas rather
+than one mixed list. `MeetupSection`'s optional `lead` slot remains for a surface
+that wants the rail above the meetup cards, but the feed does not use it. The
 person-level surface (`LiveLinesSection`, `irl_feed_lines`) stays on `/irl` and
 `/events`, where there is room for it.
 
 The surface is a **horizontal rail of live queues**, one card per plan, drawn
-from the same aggregate the `/irl` hub counts. It has no wrapper of its own — the
-Meetups section already supplies the title and the spacing, so a second heading,
-frame or "Open IRL" button would be chrome around the same idea. Cards are
-ordered by the database's real waiting count — the plan with the most people is
-the first thing the member sees — while the viewer's own line is pinned above
-that ordering so the card they leave is never buried under busier plans. Ties
-keep the grid's order, so the rail does not shuffle between equal counts.
+from the same aggregate the `/irl` hub counts. Cards are ordered by the
+database's real waiting count — the plan with the most people is the first thing
+the member sees — while the viewer's own line is pinned above that ordering so
+the card they leave is never buried under busier plans. Ties keep the grid's
+order, so the rail does not shuffle between equal counts.
 `LineCarousel` owns the horizontal scroll (snap, native swipe and keyboard
 scrolling) and draws a **Next**/**Previous** button only while there is
 somewhere to go, so the control is never dead. A card is a share of the rail's
-width on a phone (`w-[86%]`, capped at `18rem`) rather than a fixed pixel width,
+width on a phone (`w-[80vw]`, capped at `19rem`) rather than a fixed pixel width,
 so the next card always peeks in and a 320px screen is not left with a sliver;
 the rail's own `overscroll-x-contain` keeps a swipe at either end from chaining
 to the page and painting blank body beside the layout, and `app-shell.tsx`
@@ -996,16 +997,16 @@ nothing is waiting at all the rail falls back to the spotlighted plan
 (`IRL_FEATURED_ACTIVITY`, `padel`) with a real zero, which keeps a way to start
 the first queue instead of hiding the section.
 
-Each card is self-contained: its plan, its real waiting count, the city, and the
-meetup vocabulary's two actions - **Interested** and **Going**. The `New` badge
-on the padel card is one product constant
-(`IRL_FEATURED_BADGE`), an editorial spotlight rather than a claim that the
-category shipped recently — padel has been a real `SESSION_CATEGORIES` value
-since 0030, so nothing derives the badge from a date or an invented `created_at`.
-Going links into the existing activity screen (`/irl/meetups/[activity]`), which
-owns the full queue and the place to narrow availability. There is no second
-"People waiting" block and no person-level rail on the home page: one card per
-plan, one reading of the queue.
+Each card is simple on purpose: the plan's own line icon in a soft brand tile,
+the plan's name, the city, the real waiting count and the meetup vocabulary's
+two actions - **Interested** and **Going**. The icon is decorative; the heading
+is the card's accessible name. The `New` badge on the padel card is one product constant (`IRL_FEATURED_BADGE`), an editorial spotlight
+rather than a claim that the category shipped recently — padel has been a real
+`SESSION_CATEGORIES` value since 0030, so nothing derives the badge from a date
+or an invented `created_at`. Going links into the existing activity screen
+(`/irl/meetups/[activity]`), which owns the full queue and the place to narrow
+availability. There is no second "People waiting" block and no person-level rail
+on the home page: one card per plan, one reading of the queue.
 
 **Joining from the box.** Interested is the place in line itself and must be one
 tap — the row already shows the city, so sending the member to a city/day/area

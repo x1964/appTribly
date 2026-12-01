@@ -398,6 +398,25 @@ export function queueStatusCopy(waiting: number | null, isMine = false): string 
   return waitingCopy(waiting);
 }
 
+/**
+ * The headline on a home IRL card.
+ *
+ * The aggregate never counts the viewer, so an own-line card says "You and N
+ * others" rather than presenting a total the database did not return. A card
+ * with nobody in line says so plainly; it does not invent demand.
+ */
+export function homeLineHeadline(count: number, isMine = false): string {
+  const people = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+
+  if (isMine) {
+    if (people === 0) return "You're first in line";
+    return people === 1 ? "You and 1 other" : `You and ${people} others`;
+  }
+
+  if (people === 0) return "No one in line yet";
+  return people === 1 ? "1 person in line" : `${people} people in line`;
+}
+
 /** The three multi-select answers a place in line is matched on. */
 export type IrlAvailability = {
   days: string[];

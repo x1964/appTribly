@@ -5,6 +5,7 @@ import {
   IRL_FEATURED_ACTIVITY,
   IRL_FEATURED_BADGE,
   featuredIrlActivity,
+  homeLineHeadline,
   liveLineCards,
   quickJoinAvailability,
   queueStatusCopy,
@@ -156,8 +157,27 @@ describe("queueStatusCopy", () => {
   });
 });
 
-describe("discovery counts rule", () => {
-  it("draws only real positive counts, and the viewer's own line at zero", () => {
+describe("home line headline", () => {
+  it("says the real count, singular only for one", () => {
+    expect(homeLineHeadline(0)).toBe("No one in line yet");
+    expect(homeLineHeadline(1)).toBe("1 person in line");
+    expect(homeLineHeadline(8)).toBe("8 people in line");
+  });
+
+  it("never counts the viewer inside the aggregate", () => {
+    // The database count excludes the caller, so own-line copy says "others".
+    expect(homeLineHeadline(0, true)).toBe("You're first in line");
+    expect(homeLineHeadline(1, true)).toBe("You and 1 other");
+    expect(homeLineHeadline(4, true)).toBe("You and 4 others");
+  });
+
+  it("treats a failed or negative count as no one, not as a number", () => {
+    expect(homeLineHeadline(-2)).toBe("No one in line yet");
+    expect(homeLineHeadline(Number.NaN)).toBe("No one in line yet");
+  });
+});
+
+describe("discovery counts rule", () => {  it("draws only real positive counts, and the viewer's own line at zero", () => {
     const rows = waitingActivities({ padel: 0, coffee: 3, games: -1 }, null);
     expect(rows.map((row) => row.value)).toEqual(["coffee"]);
 
@@ -219,24 +239,31 @@ describe("feed placement", () => {
     "utf8",
   );
 
-  it("orders the page: composer → filters → Meetups → feed", () => {
+  it("orders the page: composer → filters → IRL lines → Meetups → feed", () => {
     const composer = page.indexOf("<PostComposer");
     const filters = page.indexOf("<FeedFilters");
+    const irl = page.indexOf("<HomeIrlLines");
     const meetups = page.indexOf("<MeetupSection");
     const feed = page.indexOf("<FeedStream");
 
     expect(composer).toBeGreaterThan(-1);
     expect(filters).toBeGreaterThan(composer);
-    expect(meetups).toBeGreaterThan(filters);
+    expect(irl).toBeGreaterThan(filters);
+    expect(meetups).toBeGreaterThan(irl);
     expect(feed).toBeGreaterThan(meetups);
   });
 
-  it("keeps the IRL queue rail out of the feed", () => {
-    // The queue is a destination (`/irl`), not a block above the posts. The
-    // feed's Meetups section shows scheduled meetups only.
-    expect(page).not.toContain("<IrlDiscovery");
-    expect(page).not.toContain("getDiscoverableWaitingCounts");
-    expect(page).not.toContain("getMyLine");
+  it("mounts the IRL queue rail on the feed", () => {
+    // Home answers "is anybody doing something near me?" with the real queues,
+    // and the section above the posts is that answer.
+    expect(page).toContain("<HomeIrlLines");
+    const section = readFileSync(
+      new URL("../../src/features/irl/components/home-irl-lines.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(section).toContain("getDiscoverableWaitingCounts");
+    expect(section).toContain("getMyLine");
+    expect(section).toContain("<IrlDiscovery");
   });
 
   it("reuses the shared live refresh instead of adding a second poller", () => {
@@ -402,7 +429,7 @@ describe("IRL lines rail", () => {
     // One card per line, never a wrapped grid of unrelated boxes. The width is
     // a share of the rail so a phone always shows the next card peeking, and a
     // cap so a wide phone does not draw one card edge to edge.
-    expect(card).toContain("w-[86%] min-w-[15.5rem] max-w-[18rem] shrink-0 snap-start");
+    expect(card).toContain("w-[80vw] max-w-[19rem] shrink-0 snap-start");
     expect(carousel).toContain("snap-x snap-mandatory");
     expect(carousel).toContain("overflow-x-auto");
     // A swipe that reaches the end must not chain to the page and reveal the
@@ -430,11 +457,12 @@ describe("IRL lines rail", () => {
   });
 
   it("keeps each line's card self-contained", () => {
-    // Activity, count and both actions live inside the card, not in a shared
-    // footer that could look like it belongs to another line.
+    // Plan, its icon, the real count and both actions live inside the card, not
+    // in a shared footer that could look like it belongs to another line.
     const cardMarkup = card.slice(card.indexOf("rows.map((row)"), card.indexOf("</LineCarousel>"));
 
-    expect(cardMarkup).toContain("<ActivityVisual value={row.value}");
+    expect(cardMarkup).toContain("<SessionCategoryIcon category={row.value}");
+    expect(cardMarkup).toContain("homeLineHeadline(row.count, row.isMine)");
     expect(cardMarkup).toContain("<IrlInterestActions");
     expect(cardMarkup).toContain("activity={row.value}");
   });

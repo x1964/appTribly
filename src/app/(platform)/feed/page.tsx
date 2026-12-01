@@ -5,6 +5,8 @@ import { requireViewer } from "@/features/auth/queries";
 import { FeedFilters } from "@/features/feed/components/feed-filters";
 import { FeedStream } from "@/features/feed/components/feed-stream";
 import { PostComposer } from "@/features/feed/components/post-composer";
+import { HomeIrlLines } from "@/features/irl/components/home-irl-lines";
+import { IrlDiscoveryFallback } from "@/features/irl/components/irl-discovery";
 import { MeetupSection } from "@/features/sessions/components/meetup-section";
 import { MeetupsLiveRefresh } from "@/features/sessions/components/meetups-live-refresh";
 import {
@@ -37,11 +39,11 @@ import type { FeedFilters as FeedFilterState, FeedTab } from "@/types/domain";
  * The feed is **one column**, not a column plus a rail.
  *
  * That is the design reference:
- * composer, filter pills, the meetup strip, then posts with a tribe
- * recommendation dropped in between, all in a single centred column of the same
- * measure as the cards. There is no right-hand rail: a rail would have been a
- * second place to read the same facts, and would have squeezed the posts to pay
- * for it.
+ * composer, filter pills, the live IRL lines, the meetup strip, then posts with
+ * a tribe recommendation dropped in between, all in a single centred column of
+ * the same measure as the cards. There is no right-hand rail: a rail would have
+ * been a second place to read the same facts, and would have squeezed the posts
+ * to pay for it.
  *
  * The member-discovery strip that used to open the feed is gone on purpose:
  * recommending people belongs on Discover, and the feed stays on posts. Nothing
@@ -180,6 +182,11 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       <div className="sticky top-[var(--shell-topbar-height)] z-30 -mx-4 border-b border-slate-200/70 bg-slate-50/85 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
         <FeedFilters filters={filters} place={place} />
       </div>
+
+      <HomeIrlLines
+        requestedCity={firstParam(params.city)}
+        profileCity={viewer.profile?.city ?? null}
+      />
 
       <MeetupSection result={meetups} />
 
@@ -346,6 +353,7 @@ function FeedFallback() {
       <span className="sr-only">Home</span>
       <Skeleton className="h-[4.5rem] w-full rounded-2xl" />
       <Skeleton className="h-11 w-full rounded-xl" />
+      <IrlDiscoveryFallback />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-40 rounded-lg" />
         <div className="flex gap-3 overflow-hidden">

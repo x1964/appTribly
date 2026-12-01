@@ -1,34 +1,31 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
-import { ActivityVisual } from "@/features/irl/components/activity-visual";
 import { IrlInterestActions } from "@/features/irl/components/irl-interest-actions";
 import { LineCarousel } from "@/features/irl/components/line-carousel";
+import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
 import {
   IRL_FEATURED_ACTIVITY,
   IRL_FEATURED_BADGE,
   featuredIrlActivity,
+  homeLineHeadline,
   liveLineCards,
-  waitingCopy,
   type IrlCity,
   type WaitingActivity,
 } from "@/features/irl/rules";
 import type { IrlDiscoveryCountsRead, IrlQueueRead } from "@/features/irl/queries";
 
 /**
- * The IRL lines inside the feed's Meetups section.
+ * The IRL lines on the feed's home page.
  *
- * The surface is only the cards: one rail, one box per live queue, no wrapper of
- * its own. The Meetups section already provides the title and the spacing around
- * it, so a second heading, border and "Open IRL" button here would be chrome
- * around the same idea.
+ * One card per plan that really has people in line, most-waited first, with the
+ * viewer's own line pinned ahead of that ordering so the plan they belong to is
+ * never buried. A card carries only what a line actually has: the plan's icon,
+ * the plan, the real count and the city. It never prints a start time, a seat
+ * count or a venue, because a place in line has none of those.
  *
- * Cards are ordered most-waited first, with the viewer's own line pinned ahead of
- * that ordering so the card they leave is never buried under busier plans. A line
- * is not a scheduled meetup, so a card never prints a start time, a seat count or
- * a venue — only the plan, its real waiting count, the city, and the action.
- *
- * When nothing is waiting at all the rail falls back to the spotlighted plan
- * (padel) with a real zero, so the section still offers a way to start a queue.
+ * When nothing is live the rail keeps the spotlighted plan as the way in: it is
+ * a real activity with a real zero, not a placeholder. The viewer's own line is
+ * always kept, even at zero other members, which is what makes a line the member
+ * just created appear here immediately.
  *
  * Every number is a server aggregate (`irl_discoverable_waiting_counts`, 0051)
  * over exactly the people the viewer can discover. A failed read is said out
@@ -47,8 +44,14 @@ export function IrlDiscovery({
   line: IrlQueueRead;
 }) {
   // Without the queue schema there is no line to discover and no join control
-  // that could succeed. Draw nothing rather than a promise.
-  if (line.unsupported) return null;
+  // that could succeed. Say so once rather than drawing an empty rail.
+  if (line.unsupported) {
+    return (
+      <p className="text-xs text-slate-500">
+        The line is not available on this deployment yet. You can still browse IRL.
+      </p>
+    );
+  }
 
   const featured = featuredIrlActivity();
   const myActivity =
@@ -93,42 +96,46 @@ export function IrlDiscovery({
   return (
     <LineCarousel label={`IRL lines in ${city.label}`}>
       {rows.map((row) => {
-        const status = row.isMine
-          ? row.count > 0
-            ? `You're in the queue · ${waitingCopy(row.count)}`
-            : "You're in the queue"
-          : waitingCopy(row.count);
+        const featuredRow = row.value === IRL_FEATURED_ACTIVITY && !row.isMine;
 
         return (
           <li
             key={row.value}
-            className="w-[86%] min-w-[15.5rem] max-w-[18rem] shrink-0 snap-start sm:w-[18rem] sm:max-w-none"
+            className="w-[80vw] max-w-[19rem] shrink-0 snap-start sm:w-[19rem] sm:max-w-none"
           >
-            <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
-              <div className="flex gap-3">
-                <ActivityVisual value={row.value} size="md" />
+            <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_20px_40px_-30px_rgba(15,23,42,0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+              <div className="flex flex-1 flex-col p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800 ring-1 ring-brand-100">
+                    <SessionCategoryIcon category={row.value} className="size-5" />
+                  </span>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {row.value === IRL_FEATURED_ACTIVITY ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-1.5 py-0.5 text-[0.625rem] font-bold text-amber-950 ring-1 ring-amber-400/50">
-                        <Sparkles aria-hidden="true" className="size-3" />
-                        {IRL_FEATURED_BADGE}
-                      </span>
-                    ) : null}
-                    <h3 className="truncate text-sm font-semibold leading-snug text-slate-900">
-                      {row.label}
-                    </h3>
-                  </div>
-
-                  <p className="mt-1 text-xs font-semibold text-brand-700">{status}</p>
-                  <p className="mt-0.5 truncate text-xs text-slate-500">
-                    Join the queue to get matched · {city.label}
-                  </p>
+                  {featuredRow ? (
+                    <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-800 ring-1 ring-amber-200">
+                      {IRL_FEATURED_BADGE}
+                    </span>
+                  ) : row.isMine ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-brand-800 ring-1 ring-brand-200">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-500" />
+                      In line
+                    </span>
+                  ) : null}
                 </div>
+
+                <h3 className="mt-4 text-[15px] font-semibold leading-snug text-slate-900">
+                  {row.label}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">{city.label}</p>
+
+                <p className="mt-3 text-[1.35rem] font-semibold leading-none tracking-[-0.02em] text-slate-950">
+                  {homeLineHeadline(row.count, row.isMine)}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {row.isMine ? "Your place in line" : "Tap to join the queue"}
+                </p>
               </div>
 
-              <div className="mt-auto pt-3">
+              <div className="border-t border-slate-100 p-3">
                 <IrlInterestActions
                   city={city.value}
                   activity={row.value}
@@ -151,16 +158,13 @@ export function IrlDiscoveryFallback() {
       {[0, 1].map((key) => (
         <div
           key={key}
-          className="h-40 w-[86%] min-w-[15.5rem] max-w-[18rem] shrink-0 rounded-2xl border-2 border-brand-200 bg-white p-3.5 sm:w-[18rem] sm:max-w-none"
+          className="h-56 w-[80vw] max-w-[19rem] shrink-0 rounded-2xl border border-slate-200 bg-white p-4 sm:w-[19rem] sm:max-w-none"
         >
-          <div className="flex gap-3">
-            <div className="size-12 shrink-0 rounded-xl bg-slate-100" />
-            <div className="flex-1">
-              <div className="h-4 w-28 rounded bg-slate-100" />
-              <div className="mt-2 h-3 w-32 rounded bg-slate-100" />
-            </div>
-          </div>
-          <div className="mt-3 flex gap-2">
+          <div className="size-11 rounded-xl bg-slate-100" />
+          <div className="mt-4 h-4 w-32 rounded bg-slate-100" />
+          <div className="mt-2 h-3 w-20 rounded bg-slate-100" />
+          <div className="mt-4 h-6 w-28 rounded bg-slate-100" />
+          <div className="mt-4 flex gap-2">
             <div className="h-9 flex-1 rounded-md bg-slate-100" />
             <div className="h-9 flex-1 rounded-md bg-slate-100" />
           </div>

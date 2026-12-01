@@ -8,7 +8,7 @@ import { ConnectionGameCard } from "@/features/irl/components/connection-game-ca
 import { IrlHubShell } from "@/features/irl/components/hub-shell";
 import { LiveLinesSection } from "@/features/irl/components/live-lines-section";
 import { IrlLocationChooser, IrlLocationPrompt } from "@/features/irl/components/location-prompt";
-import { WaitingInCitySection } from "@/features/irl/components/waiting-in-city-section";
+import { YourLineSection } from "@/features/irl/components/your-line-section";
 import {
   IRL_CITY_COOKIE,
   IRL_LOCATION_PROMPT_COOKIE,
@@ -37,9 +37,8 @@ function first(value: string | string[] | undefined): string | null {
  *
  * One screen answers the question the reference asks: what would you actually
  * do? The ten plans are links into the existing line flow; the city is a filter
- * on this screen, the waiting list names the plans that already have people in
- * line, and the meetups below it are the real in-person rows already scheduled
- * in that city.
+ * on this screen, the member's own line is stated once above the grid, and the
+ * meetups below it are the real in-person rows already scheduled in that city.
  *
  * **Which city.** A `?city=` value wins, then the choice remembered in the city
  * cookie, then the viewer's live line, then the area on their profile. Unlike a
@@ -139,6 +138,10 @@ async function IrlHubScreen({ searchParams }: PageProps) {
           </Alert>
         ) : null}
 
+        {city && line.entry?.city === city.value ? (
+          <YourLineSection entry={line.entry} cityLabelText={city.label} />
+        ) : null}
+
         <div className="mt-5">
           <ActivityGrid
             city={city?.value ?? null}
@@ -149,21 +152,9 @@ async function IrlHubScreen({ searchParams }: PageProps) {
           />
         </div>
 
-        {city && waiting ? (
-          <WaitingInCitySection
-            city={city.value}
-            cityLabel={city.label}
-            counts={waiting.counts}
-            countsFailed={waiting.failed}
-            entry={line.entry?.city === city.value ? line.entry : null}
-            lineUnsupported={line.unsupported}
-          />
-        ) : null}
-
         {city && live ? (
           <LiveLinesSection
             result={live}
-            city={city.value}
             cityLabelText={city.label}
             className="mt-10"
           />
