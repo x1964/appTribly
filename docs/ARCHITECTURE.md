@@ -997,15 +997,18 @@ nothing is waiting at all the rail falls back to the spotlighted plan
 (`IRL_FEATURED_ACTIVITY`, `padel`) with a real zero, which keeps a way to start
 the first queue instead of hiding the section.
 
-Each card is simple on purpose: the plan's own line icon in a soft brand tile,
-the plan's name, the city, the real waiting count and the meetup vocabulary's
-two actions - **Interested** and **Going**. The icon is decorative; the heading
+Each card is drawn on the meetup card's compact anatomy: the plan's own line
+icon in a soft brand tile beside the plan's name, a status badge (`New` on the
+spotlighted padel card, `In line` on the viewer's own), the real waiting
+headline, the viewer's own saved days/times/areas when the card is theirs, and
+the place line. The whole head of the card links into the activity screen
+(`/irl/meetups/[activity]`) — the same destination as **Going** — while the
+inset footer keeps the meetup vocabulary's two pill actions, **Interested** and
+**Going** (`IrlInterestActions compact`). The icon is decorative; the heading
 is the card's accessible name. The `New` badge on the padel card is one product constant (`IRL_FEATURED_BADGE`), an editorial spotlight
 rather than a claim that the category shipped recently — padel has been a real
 `SESSION_CATEGORIES` value since 0030, so nothing derives the badge from a date
-or an invented `created_at`. Going links into the existing activity screen
-(`/irl/meetups/[activity]`), which owns the full queue and the place to narrow
-availability. There is no second "People waiting" block and no person-level rail
+or an invented `created_at`. There is no second "People waiting" block and no person-level rail
 on the home page: one card per plan, one reading of the queue.
 
 **Joining from the box.** Interested is the place in line itself and must be one

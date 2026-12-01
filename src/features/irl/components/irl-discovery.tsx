@@ -1,13 +1,18 @@
 import Link from "next/link";
+import { CalendarDays, Clock3, MapPin, Users } from "lucide-react";
 import { IrlInterestActions } from "@/features/irl/components/irl-interest-actions";
 import { LineCarousel } from "@/features/irl/components/line-carousel";
+import { irlActivityHref } from "@/features/irl/filters";
 import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
 import {
   IRL_FEATURED_ACTIVITY,
   IRL_FEATURED_BADGE,
+  areaLabels,
+  daysSummary,
   featuredIrlActivity,
   homeLineHeadline,
   liveLineCards,
+  timesSummary,
   type IrlCity,
   type WaitingActivity,
 } from "@/features/irl/rules";
@@ -97,46 +102,94 @@ export function IrlDiscovery({
     <LineCarousel label={`IRL lines in ${city.label}`}>
       {rows.map((row) => {
         const featuredRow = row.value === IRL_FEATURED_ACTIVITY && !row.isMine;
+        const mineEntry = row.isMine ? line.entry : null;
+        const areasText = mineEntry
+          ? areaLabels(mineEntry.city, mineEntry.areas).join(", ")
+          : "";
+        const place = areasText ? `${areasText} · ${city.label}` : city.label;
 
         return (
           <li
             key={row.value}
             className="w-[80vw] max-w-[19rem] shrink-0 snap-start sm:w-[19rem] sm:max-w-none"
           >
-            <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_20px_40px_-30px_rgba(15,23,42,0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-              <div className="flex flex-1 flex-col p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800 ring-1 ring-brand-100">
-                    <SessionCategoryIcon category={row.value} className="size-5" />
-                  </span>
+            <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white">
+              <Link
+                href={irlActivityHref(city.value, row.value)}
+                aria-label={`Open the ${row.label} line in ${city.label}`}
+                className="flex items-start gap-2.5 p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
+              >
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
+                  <SessionCategoryIcon category={row.value} className="size-6" />
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <h3
+                    className="truncate text-sm font-bold leading-tight text-slate-900"
+                    dir="auto"
+                  >
+                    {row.label}
+                  </h3>
 
                   {featuredRow ? (
-                    <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-800 ring-1 ring-amber-200">
+                    <span className="mt-1 inline-flex items-center rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-amber-800 ring-1 ring-amber-200">
                       {IRL_FEATURED_BADGE}
                     </span>
                   ) : row.isMine ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-brand-800 ring-1 ring-brand-200">
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-brand-800 ring-1 ring-brand-200">
                       <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-500" />
                       In line
                     </span>
                   ) : null}
+
+                  <p className="mt-1 truncate text-[13px] font-bold leading-tight text-slate-900">
+                    {homeLineHeadline(row.count, row.isMine)}
+                  </p>
+
+                  {mineEntry ? (
+                    <>
+                      <p className="mt-1 flex items-center gap-1 text-[11px] leading-tight text-slate-500">
+                        <CalendarDays
+                          aria-hidden="true"
+                          className="size-3 shrink-0 text-slate-400"
+                        />
+                        <span className="truncate">{daysSummary(mineEntry.days)}</span>
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] leading-tight text-slate-500">
+                        <Clock3
+                          aria-hidden="true"
+                          className="size-3 shrink-0 text-slate-400"
+                        />
+                        <span className="truncate">
+                          {timesSummary(mineEntry.times)}
+                        </span>
+                      </p>
+                    </>
+                  ) : null}
+
+                  <p className="mt-1 flex items-center gap-1 text-[11px] leading-tight text-slate-500">
+                    <MapPin aria-hidden="true" className="size-3 shrink-0 text-slate-400" />
+                    <span className="truncate" dir="auto">
+                      {place}
+                    </span>
+                  </p>
                 </div>
+              </Link>
 
-                <h3 className="mt-4 text-[15px] font-semibold leading-snug text-slate-900">
-                  {row.label}
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">{city.label}</p>
+              <div className="mx-2.5 mt-auto flex items-center justify-between gap-1.5 border-t border-slate-100 pb-2 pt-1.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500">
+                  <Users aria-hidden="true" className="size-3 shrink-0 text-slate-400" />
+                  <span className="truncate">
+                    {row.isMine
+                      ? "Your place in line"
+                      : row.count > 0
+                        ? "Open to join"
+                        : "Be the first"}
+                  </span>
+                </span>
 
-                <p className="mt-3 text-[1.35rem] font-semibold leading-none tracking-[-0.02em] text-slate-950">
-                  {homeLineHeadline(row.count, row.isMine)}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  {row.isMine ? "Your place in line" : "Tap to join the queue"}
-                </p>
-              </div>
-
-              <div className="border-t border-slate-100 p-3">
                 <IrlInterestActions
+                  compact
                   city={city.value}
                   activity={row.value}
                   activityLabel={row.label}
@@ -158,15 +211,22 @@ export function IrlDiscoveryFallback() {
       {[0, 1].map((key) => (
         <div
           key={key}
-          className="h-56 w-[80vw] max-w-[19rem] shrink-0 rounded-2xl border border-slate-200 bg-white p-4 sm:w-[19rem] sm:max-w-none"
+          className="flex h-44 w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-2xl border border-slate-100 bg-white p-2.5 sm:w-[19rem] sm:max-w-none"
         >
-          <div className="size-11 rounded-xl bg-slate-100" />
-          <div className="mt-4 h-4 w-32 rounded bg-slate-100" />
-          <div className="mt-2 h-3 w-20 rounded bg-slate-100" />
-          <div className="mt-4 h-6 w-28 rounded bg-slate-100" />
-          <div className="mt-4 flex gap-2">
-            <div className="h-9 flex-1 rounded-md bg-slate-100" />
-            <div className="h-9 flex-1 rounded-md bg-slate-100" />
+          <div className="flex items-start gap-2.5">
+            <div className="size-14 shrink-0 rounded-xl bg-slate-100" />
+            <div className="flex-1">
+              <div className="h-4 w-28 rounded bg-slate-100" />
+              <div className="mt-2 h-3.5 w-36 rounded bg-slate-100" />
+              <div className="mt-2 h-3 w-24 rounded bg-slate-100" />
+            </div>
+          </div>
+          <div className="mx-2.5 mt-auto flex items-center justify-between border-t border-slate-100 pb-2 pt-2">
+            <div className="h-3 w-24 rounded bg-slate-100" />
+            <div className="flex gap-1.5">
+              <div className="h-8 w-20 rounded-full bg-slate-100" />
+              <div className="h-8 w-14 rounded-full bg-slate-100" />
+            </div>
           </div>
         </div>
       ))}

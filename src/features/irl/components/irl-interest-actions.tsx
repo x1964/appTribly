@@ -14,6 +14,14 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 
 /**
+ * The compact footer's pill, sized like the meetup card's controls: 36px on a
+ * phone and 32px once there is a pointer, so the rail card's action row reads
+ * as the same system as `MeetupParticipation`'s compact pills.
+ */
+const PILL =
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:h-8";
+
+/**
  * The line card's two real actions: Interested and Going.
  *
  * "Interested" is the place in line itself, so it has to be one tap: the card
@@ -40,17 +48,84 @@ export function IrlInterestActions({
   activity,
   activityLabel,
   joined,
+  compact = false,
 }: {
   city: string;
   activity: string;
   activityLabel: string;
   /** True when the viewer's live line is this city and activity. */
   joined: boolean;
+  /** Pill row for the feed card's footer, matching the meetup card's controls. */
+  compact?: boolean;
 }) {
   const [state, action] = useActionState(joinIrlLineQuickAction, IDLE_ACTION_STATE);
 
   const message = state.status === "idle" ? null : state.message;
   const failed = state.status === "error";
+
+  if (compact) {
+    return (
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex items-center gap-1">
+          {joined ? (
+            <span
+              className={cn(
+                PILL,
+                "bg-brand-50 text-brand-800 ring-1 ring-brand-200",
+              )}
+            >
+              <Check aria-hidden="true" className="size-3.5 text-brand-700" />
+              Interested
+              <span className="sr-only"> — you are in this queue</span>
+            </span>
+          ) : (
+            <form action={action} className="shrink-0">
+              <input type="hidden" name="city" value={city} />
+              <input type="hidden" name="activity" value={activity} />
+              <SubmitButton
+                size="sm"
+                variant="ghost"
+                pendingLabel=""
+                ariaLabel={`Interested — join the line for ${activityLabel}`}
+                className={cn(
+                  PILL,
+                  "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
+                  FOCUS_RING,
+                )}
+              >
+                <Heart aria-hidden="true" className="size-3.5" />
+                Interested
+              </SubmitButton>
+            </form>
+          )}
+
+          <Link
+            href={irlActivityHref(city, activity)}
+            className={cn(
+              PILL,
+              "bg-brand-500 text-brand-950 shadow-sm hover:bg-brand-600",
+              FOCUS_RING,
+            )}
+          >
+            Going
+            <span className="sr-only"> — see who is in line for {activityLabel}</span>
+          </Link>
+        </div>
+
+        {!joined && message ? (
+          <p
+            role={failed ? "alert" : "status"}
+            className={cn(
+              "max-w-[12rem] text-right text-[10px] leading-tight",
+              failed ? "font-medium text-red-600" : "text-slate-500",
+            )}
+          >
+            {message}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="min-w-0">
