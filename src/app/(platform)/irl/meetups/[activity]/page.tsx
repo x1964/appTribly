@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { CalendarPlus, MapPin, Sparkles } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { ActivityLineCard } from "@/features/irl/components/activity-line-card";
 import { ActivityVisual } from "@/features/irl/components/activity-visual";
@@ -12,8 +12,6 @@ import { irlCityHref } from "@/features/irl/filters";
 import { IRL_CITY_COOKIE } from "@/features/irl/location";
 import { getActivityWaitingCounts, getMyLine } from "@/features/irl/queries";
 import {
-  ACTIVITY_CARD_STATE_LABELS,
-  activityCardState,
   activityMeta,
   isIrlActivity,
   resolveIrlCity,
@@ -25,7 +23,6 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
-import { cn } from "@/lib/utils";
 import type { RawSearchParams } from "@/features/discovery/filters";
 
 type PageProps = {
@@ -92,11 +89,6 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
   ]);
 
   const waitingCount = waiting.failed ? null : (waiting.counts[activity] ?? 0);
-  const isMine = line.entry?.city === city.value && line.entry.activityCategory === activity;
-  const state = activityCardState({
-    isMine,
-    meetups: meetups.failed ? null : meetups.total,
-  });
   const hostHref = `/events/new?format=in_person&category=${encodeURIComponent(
     activity,
   )}&city=${encodeURIComponent(city.label)}`;
@@ -112,20 +104,6 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
       title={meta.label}
       subtitle={meta.blurb}
     >
-      <div className="flex justify-center">
-        <span
-          className={cn(
-            "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold",
-            state === "in-line" && "bg-brand-500 text-brand-950",
-            state === "meetup" && "bg-brand-50 text-brand-900 ring-1 ring-brand-200",
-            state === "queue" && "bg-slate-100 text-slate-700",
-            state === "unknown" && "bg-slate-100 text-slate-500",
-          )}
-        >
-          {ACTIVITY_CARD_STATE_LABELS[state]}
-        </span>
-      </div>
-
       <div className="mt-5">
         <CitySwitcher active={city.value} activity={activity} />
       </div>
@@ -148,19 +126,13 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         </div>
       ) : meetups.items.length > 0 ? (
         <section className="mt-8" aria-labelledby="meetups-heading">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2
-                id="meetups-heading"
-                className="text-lg font-semibold tracking-tight text-slate-900"
-              >
-                Upcoming meetups
-              </h2>
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-                <MapPin aria-hidden="true" className="size-3.5" />
-                Real plans in {city.label}, soonest first.
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2
+              id="meetups-heading"
+              className="text-lg font-semibold tracking-tight text-slate-900"
+            >
+              Upcoming meetups
+            </h2>
             <ButtonLink href={hostHref} variant="outline" size="sm" className={TOUCH_HEIGHT}>
               <CalendarPlus aria-hidden="true" className="size-4" />
               Host a meetup
@@ -184,21 +156,6 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         </section>
       ) : null}
 
-      <Link
-        href="/irl/connection-game"
-        className="mt-6 flex items-center gap-4 rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_14px_30px_-24px_rgba(15,23,42,0.4)] ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"
-      >
-        <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-900">
-          <Sparkles aria-hidden="true" className="size-5" />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold text-slate-900">Connection game</span>
-          <span className="block text-xs text-slate-500">
-            A few questions to get past small talk, before or during the meetup.
-          </span>
-        </span>
-      </Link>
-
       <div className="mt-6">
         <SessionSafetyNote
           reportAction={
@@ -212,20 +169,22 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         />
       </div>
 
-      <div className="mt-8 flex flex-col items-center gap-3">
-        {/* Hosting stays available even when there is no meetup section to draw:
-            a real action, not an empty placeholder. */}
-        <ButtonLink href={hostHref} variant="outline" size="sm" className={TOUCH_HEIGHT}>
-          <CalendarPlus aria-hidden="true" className="size-4" />
-          Host a meetup in {city.label}
-        </ButtonLink>
-        <Link
-          href={allMeetupsHref}
-          className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
-        >
-          Browse every meetup in {city.label}
-        </Link>
-      </div>
+      {/* Hosting and browsing stay available even when there is no meetup
+          section to draw: real actions, not empty placeholders. */}
+      {meetups.items.length === 0 ? (
+        <div className="mt-8 flex flex-col items-center gap-3">
+          <ButtonLink href={hostHref} variant="outline" size="sm" className={TOUCH_HEIGHT}>
+            <CalendarPlus aria-hidden="true" className="size-4" />
+            Host a meetup in {city.label}
+          </ButtonLink>
+          <Link
+            href={allMeetupsHref}
+            className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
+          >
+            Browse every meetup in {city.label}
+          </Link>
+        </div>
+      ) : null}
     </IrlFlowShell>
   );
 }

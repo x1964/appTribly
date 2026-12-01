@@ -46,14 +46,12 @@ export function ActivityLineCard({
 }) {
   if (entry && entry.city === city && entry.activityCategory === activity) {
     return (
-      <section className="rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_32px_-26px_rgba(15,23,42,0.4)] ring-2 ring-brand-500">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-800">
-          <span aria-hidden="true" className="inline-block size-2 rounded-full bg-brand-500" />
+      <section className="rounded-2xl border border-brand-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-800">
+          <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-brand-500" />
           You&apos;re in line
         </p>
-        <h2 className="mt-2 text-lg font-semibold tracking-tight text-slate-900">
-          This is your current plan
-        </h2>
+
         <dl className="mt-3 space-y-2 text-sm">
           <div className="flex items-start justify-between gap-3">
             <dt className="flex items-center gap-1.5 text-slate-500">
@@ -78,21 +76,21 @@ export function ActivityLineCard({
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link
             href={irlLineHref()}
-            className={buttonClasses("primary", "md", "h-11 px-4", "pill")}
+            className={buttonClasses("primary", "md", "h-10 px-4", "pill")}
           >
             Open my line
             <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
           <Link
             href={irlStepHref(city, activity, "when")}
-            className="inline-flex h-11 items-center text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
+            className="inline-flex h-10 items-center text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
           >
             Change when or where
           </Link>
           <form action={leaveIrlLineAction} className="ms-auto">
             <button
               type="submit"
-              className="inline-flex h-11 items-center rounded-full px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+              className="inline-flex h-10 items-center rounded-full px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
             >
               Leave the line
             </button>
@@ -103,33 +101,38 @@ export function ActivityLineCard({
   }
 
   return (
-    <section className="rounded-3xl bg-white/85 p-5 ring-1 ring-white">
-      <p className="flex items-center gap-2 text-sm font-semibold text-brand-900">
-        <Users aria-hidden="true" className="size-4" />
-        {unsupported ? "The line is not available yet" : waitingCopy(waiting)}
-      </p>
-
+    <section className="rounded-2xl border border-slate-100 bg-white p-5">
       {unsupported ? (
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">
-          This deployment has no IRL queue table yet, so nothing can be written to the line. You
-          can still host a meetup with a public place, or browse the meetups already scheduled.
-        </p>
+        <>
+          <p className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Users aria-hidden="true" className="size-4 text-slate-400" />
+            The line is not available yet
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+            This deployment has no IRL queue table yet, so nothing can be written to the line.
+            You can still host a meetup with a public place, or browse the meetups already
+            scheduled.
+          </p>
+        </>
       ) : (
         <>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Getting in line saves the days, times and areas that work for you. It is a place in a
-            queue — not a confirmed meetup — and you can leave at any time.
+          <p className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Users aria-hidden="true" className="size-4 text-brand-700" />
+            {waitingCopy(waiting)}
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+            A place in line — not a confirmed meetup. You can leave anytime.
           </p>
 
           {entry ? (
             <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 ring-1 ring-amber-100">
-              You already have a line in {cityLabel(entry.city)}. Getting in line here replaces it.
+              You already have a line in {cityLabel(entry.city)}. Joining here replaces it.
             </p>
           ) : null}
 
           <Link
             href={irlStepHref(city, activity, "when")}
-            className={buttonClasses("primary", "md", "mt-4 h-11 px-5", "pill")}
+            className={buttonClasses("primary", "md", "mt-4 h-10 px-5", "pill")}
           >
             Get in line
             <ArrowRight aria-hidden="true" className="size-4" />
