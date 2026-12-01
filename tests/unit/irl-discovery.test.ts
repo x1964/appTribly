@@ -457,11 +457,11 @@ describe("IRL lines rail", () => {
   });
 
   it("keeps each line's card self-contained", () => {
-    // Plan, its icon, the real count and both actions live inside the card, not
-    // in a shared footer that could look like it belongs to another line.
+    // Plan, its visual, the real count and both actions live inside the card,
+    // not in a shared footer that could look like it belongs to another line.
     const cardMarkup = card.slice(card.indexOf("rows.map((row)"), card.indexOf("</LineCarousel>"));
 
-    expect(cardMarkup).toContain("<SessionCategoryIcon category={row.value}");
+    expect(cardMarkup).toContain('<ActivityVisual value={row.value} size="card"');
     expect(cardMarkup).toContain("homeLineHeadline(row.count, row.isMine)");
     expect(cardMarkup).toContain("<IrlInterestActions");
     expect(cardMarkup).toContain("activity={row.value}");

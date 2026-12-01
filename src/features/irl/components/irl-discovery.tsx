@@ -3,7 +3,7 @@ import { CalendarDays, Clock3, MapPin, Users } from "lucide-react";
 import { IrlInterestActions } from "@/features/irl/components/irl-interest-actions";
 import { LineCarousel } from "@/features/irl/components/line-carousel";
 import { irlActivityHref } from "@/features/irl/filters";
-import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
+import { ActivityVisual } from "@/features/irl/components/activity-visual";
 import {
   IRL_FEATURED_ACTIVITY,
   IRL_FEATURED_BADGE,
@@ -119,9 +119,7 @@ export function IrlDiscovery({
                 aria-label={`Open the ${row.label} line in ${city.label}`}
                 className="flex items-start gap-2.5 p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
               >
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
-                  <SessionCategoryIcon category={row.value} className="size-6" />
-                </span>
+                <ActivityVisual value={row.value} size="card" />
 
                 <div className="min-w-0 flex-1">
                   <h3
