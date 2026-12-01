@@ -138,6 +138,20 @@ describe("where a notification leads", () => {
     ).toBeNull();
   });
 
+  it("sends a safety-team warning to the safety settings", () => {
+    expect(
+      notificationAction({ kind: "admin_warning", subjectTribeName: null }),
+    ).toBe("sent you a message from the safety team");
+    expect(
+      notificationPath({
+        kind: "admin_warning",
+        actorUsername: "admin",
+        subjectId: null,
+        subjectTribeSlug: null,
+      }),
+    ).toBe("/settings/safety");
+  });
+
   it("sends a direct message to the real conversation", () => {
     expect(
       notificationPath({

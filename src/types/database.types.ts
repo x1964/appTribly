@@ -2111,6 +2111,7 @@ export type Database = {
         }[];
       };
       admin_issue_member_warning: { Args: { p_username: string; p_message: string }; Returns: undefined; };
+      acknowledge_member_warning: { Args: { p_warning: string }; Returns: undefined; };
       admin_member_warnings: { Args: Record<string, never>; Returns: { id: string; recipient_username: string; recipient_display_name: string; message: string; created_at: string; acknowledged_at: string | null }[]; };
       admin_dashboard_metrics: {
         Args: Record<string, never>;

@@ -25,24 +25,25 @@ const friendship = sqlFor("0011_friendship.sql");
 const circles = sqlFor("0022_circles_workspace.sql");
 const directMessages = sqlFor("0035_direct_message_notifications.sql");
 const realtime = sqlFor("0036_notifications_realtime.sql");
+const warningDismissal = sqlFor("0057_member_warning_dismissal.sql");
 
 describe("the kind catalogue matches the database", () => {
   it("lists every kind the latest constraint allows", () => {
-    const start = directMessages.indexOf("constraint notifications_kind_valid");
-    const end = directMessages.indexOf(");", start);
+    const start = warningDismissal.indexOf("constraint notifications_kind_valid");
+    const end = warningDismissal.indexOf(");", start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
 
     const allowed = [
-      ...directMessages.slice(start, end).matchAll(/'([a-z_]+)'/g),
+      ...warningDismissal.slice(start, end).matchAll(/'([a-z_]+)'/g),
     ].map((match) => match[1]!);
 
     expect(allowed.sort()).toEqual([...NOTIFICATION_KINDS].sort());
-    expect(allowed).toContain("direct_message");
+    expect(allowed).toContain("admin_warning");
   });
 
   it("keeps the kind constraint in every migration that widens it", () => {
-    for (const sql of [friendship, circles, directMessages]) {
+    for (const sql of [friendship, circles, directMessages, warningDismissal]) {
       expect(sql).toContain("drop constraint notifications_kind_valid");
       expect(sql).toContain("add constraint notifications_kind_valid");
     }
@@ -108,6 +109,32 @@ describe("direct-message notifications", () => {
       "public.is_direct_conversation_participant(n.subject_id)",
     );
     expect(directMessages).toContain("n.subject_type = 'conversation'");
+  });
+});
+
+describe("member-warning dismissal", () => {
+  it("lets only the recipient acknowledge, through a definer function", () => {
+    expect(warningDismissal).toContain(
+      "create or replace function public.acknowledge_member_warning(p_warning uuid)",
+    );
+    expect(warningDismissal).toContain("security definer");
+    expect(warningDismissal).toContain("and recipient_id = v_user");
+    expect(warningDismissal).toContain("grant execute on function public.acknowledge_member_warning(uuid) to authenticated");
+    // Nobody may delete a warning row directly: expiry is the definer's job.
+    expect(warningDismissal).not.toContain("grant delete on public.member_warnings");
+    expect(warningDismissal).not.toMatch(/create policy \w+ on public\.member_warnings for delete/i);
+  });
+
+  it("purges dismissed warnings after a day and schedules it when pg_cron exists", () => {
+    expect(warningDismissal).toContain("interval '24 hours'");
+    expect(warningDismissal).toContain("acknowledged_at is not null");
+    expect(warningDismissal).toContain("pg_cron");
+    expect(warningDismissal).toContain("tribly-member-warning-purge");
+  });
+
+  it("files the warning in the inbox from the issuer, never from the member", () => {
+    expect(warningDismissal).toContain("perform public.create_notification(v_recipient, v_admin, 'admin_warning')");
+    expect(warningDismissal).toContain("if not public.is_platform_admin()");
   });
 });
 

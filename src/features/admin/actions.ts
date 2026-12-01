@@ -95,6 +95,37 @@ export async function setAdminProfileVerificationAction(
 }
 
 /**
+ * The member closes their own safety-team banner.
+ *
+ * The definer function re-derives the recipient from `auth.uid()` and only
+ * stamps `acknowledged_at` on the caller's row, so a tampered id can never
+ * dismiss somebody else's warning — and the same call runs the 24-hour purge
+ * (0057), which is why there is no DELETE grant on `member_warnings`.
+ */
+export async function acknowledgeMemberWarningAction(
+  warningId: string,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId) {
+    return errorState("Your session expired. Sign in again and retry.");
+  }
+  if (typeof warningId !== "string" || !/^[0-9a-f-]{36}$/i.test(warningId)) {
+    return errorState("That message is no longer available.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("acknowledge_member_warning", {
+    p_warning: warningId,
+  });
+  if (error) return errorState(toUserMessage(error, "We could not dismiss that message."));
+
+  // The banner lives in the shared shell, so the whole layout is revalidated.
+  revalidatePath("/", "layout");
+  return successState("Message dismissed.");
+}
+
+/**
  * Closes or reopens one feedback note.
  *
  * The review timestamp and the reviewer are written by the definer function from

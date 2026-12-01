@@ -1308,6 +1308,7 @@ export const NOTIFICATION_KINDS = [
   "friend_accepted",
   "circle_invitation",
   "direct_message",
+  "admin_warning",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

@@ -63,6 +63,8 @@ export function notificationAction(item: {
       return `invited you to ${item.subjectCircleName ?? "a circle"}`;
     case "direct_message":
       return "sent you a message";
+    case "admin_warning":
+      return "sent you a message from the safety team";
   }
 }
 
@@ -102,6 +104,11 @@ export function notificationPath(item: {
       // notification, so the preview cannot leak a private line and the link
       // opens the real thread where access is checked again.
       return item.subjectId ? directConversationHref(item.subjectId) : null;
+    case "admin_warning":
+      // The warning's full text lives on the banner and in the member's own
+      // record; the inbox row leads to the safety settings where reports and
+      // blocks already live.
+      return "/settings/safety";
   }
 }
 
