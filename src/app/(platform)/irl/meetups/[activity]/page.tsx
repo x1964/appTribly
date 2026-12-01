@@ -16,7 +16,6 @@ import {
   resolveIrlCity,
 } from "@/features/irl/rules";
 import { MeetupList } from "@/features/sessions/components/meetup-list";
-import { SessionSafetyNote } from "@/features/sessions/components/session-safety-note";
 import { getCityMeetups } from "@/features/sessions/queries";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink, TOUCH_HEIGHT } from "@/components/ui/button";
@@ -166,33 +165,14 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         </section>
       ) : null}
 
-      <div>
-        <SessionSafetyNote
-          reportAction={
-            <>
-              <Link href="/feedback" className="font-medium text-brand-800 underline">
-                Report a problem
-              </Link>{" "}
-              if something breaks the rules; in an emergency, contact local services first.
-            </>
-          }
-        />
-      </div>
-
-      {/* Hosting and browsing stay available even when there is no meetup
-          section to draw: real actions, not empty placeholders. */}
+      {/* Hosting stays available even when there is no meetup section to
+          draw: a real action, not an empty placeholder. */}
       {meetups.items.length === 0 ? (
         <div className="flex flex-col items-center gap-3">
           <ButtonLink href={hostHref} variant="outline" size="sm" className={TOUCH_HEIGHT}>
             <CalendarPlus aria-hidden="true" className="size-4" />
             Host a meetup in {city.label}
           </ButtonLink>
-          <Link
-            href={allMeetupsHref}
-            className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
-          >
-            Browse every meetup in {city.label}
-          </Link>
         </div>
       ) : null}
     </div>
