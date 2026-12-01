@@ -12,7 +12,7 @@ import {
 /**
  * The admin console's URL state.
  *
- * The console is one route with six tabs, so the tab, the safety filter, the
+ * The console is one route with eight tabs, so the tab, the safety filter, the
  * feedback filter and the member search all live in the query string: a link
  * from the overview to "open reports" is a link to real data, and a reload lands
  * on the same screen. Unknown values fall back to the default instead of

@@ -77,12 +77,77 @@ export type AdminMember = {
   displayName: string;
   isVerified: boolean;
   isAdmin: boolean;
+  /** Null when the deployment predates 0058 (the column does not exist yet). */
+  isSuspended: boolean | null;
+  suspendedAt: string | null;
   country: string | null;
   city: string | null;
   joinedAt: string | null;
   postCount: number | null;
   warningCount: number | null;
   openReportCount: number | null;
+};
+
+export type AdminPostItem = {
+  id: string;
+  authorUsername: string;
+  authorDisplayName: string;
+  excerpt: string;
+  commentCount: number;
+  likeCount: number;
+  createdAt: string;
+};
+
+export type AdminCommentItem = {
+  id: string;
+  postId: string;
+  postExcerpt: string;
+  authorUsername: string;
+  authorDisplayName: string;
+  excerpt: string;
+  createdAt: string;
+};
+
+export type AdminCommunity = {
+  id: string;
+  slug: string;
+  name: string;
+  visibility: string;
+  ownerUsername: string;
+  ownerDisplayName: string;
+  memberCount: number;
+  postCount: number;
+  createdAt: string;
+};
+
+export type AdminAnalyticsDay = {
+  day: string;
+  newMembers: number;
+  posts: number;
+  comments: number;
+};
+
+export type AdminAnalytics = {
+  daily: AdminAnalyticsDay[];
+  totals: {
+    members: number;
+    members7d: number;
+    posts7d: number;
+    comments30d: number;
+    suspended: number;
+  };
+};
+
+/**
+ * The 0058 control surfaces: content moderation, community management and
+ * analytics. `null` on the console means the deployment has not applied
+ * 0058 yet — the classic sections keep working and the new tabs say so.
+ */
+export type AdminControls = {
+  posts: AdminPostItem[];
+  comments: AdminCommentItem[];
+  communities: AdminCommunity[];
+  analytics: AdminAnalytics | null;
 };
 
 export type AdminFeedback = {
@@ -133,6 +198,8 @@ export type AdminConsole =
       reportCounts: AdminReportCounts;
       reports: AdminReport[];
       members: AdminMember[];
+      /** Null until 0058 is applied; the new tabs explain instead of guessing. */
+      controls: AdminControls | null;
       feedback: AdminFeedback[];
       warnings: AdminWarning[];
       actions: AdminAction[];
@@ -251,6 +318,11 @@ export const getAdminConsole = cache(
 
     const countRow = statusCounts.data?.[0];
 
+    // The 0058 control surfaces are read separately: on a deployment that has
+    // not applied the migration they simply stay null instead of dragging the
+    // whole console into compatibility mode.
+    const controls = await readAdminControls(supabase);
+
     return {
       status: "authorized",
       compatibility: null,
@@ -298,6 +370,8 @@ export const getAdminConsole = cache(
         displayName: row.display_name,
         isVerified: row.is_verified,
         isAdmin: row.is_admin,
+        isSuspended: row.is_suspended ?? null,
+        suspendedAt: row.suspended_at ?? null,
         country: row.country ?? null,
         city: row.city,
         joinedAt: row.joined_at,
@@ -305,6 +379,7 @@ export const getAdminConsole = cache(
         warningCount: Number(row.warning_count),
         openReportCount: Number(row.open_report_count),
       })),
+      controls,
       feedback: (inbox.data ?? []).map((row) => ({
         id: row.id,
         authorUsername: row.author_username,
@@ -426,6 +501,8 @@ async function readClassicConsole(
       displayName: row.display_name,
       isVerified: row.is_verified,
       isAdmin: false,
+      isSuspended: null,
+      suspendedAt: null,
       country: null,
       city: null,
       joinedAt: null,
@@ -433,6 +510,7 @@ async function readClassicConsole(
       warningCount: null,
       openReportCount: null,
     })),
+    controls: null,
     feedback: (feedbackResult.data ?? []).map((row) => ({
       id: row.id,
       authorUsername: row.author_username,
@@ -452,5 +530,106 @@ async function readClassicConsole(
       acknowledgedAt: row.acknowledged_at,
     })),
     actions: [],
+  };
+}
+
+/**
+ * Reads the 0058 control surfaces.
+ *
+ * Returns null when any of the new functions is missing or fails — the
+ * deployment then shows the new tabs' upgrade notice while every classic
+ * section keeps working. A denied read cannot happen here (the console's own
+ * reads already passed the same admin check), so every failure is treated as
+ * "0058 not fully applied" and logged once.
+ */
+async function readAdminControls(
+  supabase: SupabaseClient<Database>,
+): Promise<AdminControls | null> {
+  const [posts, comments, communities, analytics] = await Promise.all([
+    supabase.rpc("admin_recent_posts", { p_limit: 30 }),
+    supabase.rpc("admin_recent_comments", { p_limit: 30 }),
+    supabase.rpc("admin_community_directory"),
+    supabase.rpc("admin_analytics"),
+  ]);
+
+  const failure = [posts.error, comments.error, communities.error, analytics.error].find(
+    (error) => error !== null,
+  );
+  if (failure) {
+    console.error("[admin] 0058 control reads unavailable:", failure.message);
+    return null;
+  }
+
+  return {
+    posts: (posts.data ?? []).map((row) => ({
+      id: row.id,
+      authorUsername: row.author_username,
+      authorDisplayName: row.author_display_name,
+      excerpt: row.excerpt,
+      commentCount: Number(row.comment_count),
+      likeCount: Number(row.like_count),
+      createdAt: row.created_at,
+    })),
+    comments: (comments.data ?? []).map((row) => ({
+      id: row.id,
+      postId: row.post_id,
+      postExcerpt: row.post_excerpt,
+      authorUsername: row.author_username,
+      authorDisplayName: row.author_display_name,
+      excerpt: row.excerpt,
+      createdAt: row.created_at,
+    })),
+    communities: (communities.data ?? []).map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      visibility: row.visibility,
+      ownerUsername: row.owner_username,
+      ownerDisplayName: row.owner_display_name,
+      memberCount: Number(row.member_count),
+      postCount: Number(row.post_count),
+      createdAt: row.created_at,
+    })),
+    analytics: parseAdminAnalytics(analytics.data),
+  };
+}
+
+/**
+ * The analytics document is jsonb, so it is validated field by field: a shape
+ * the console does not recognise degrades to "no chart", never to invented
+ * numbers.
+ */
+function parseAdminAnalytics(raw: unknown): AdminAnalytics | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const doc = raw as { daily?: unknown; totals?: unknown };
+  if (!Array.isArray(doc.daily) || typeof doc.totals !== "object" || doc.totals === null) {
+    return null;
+  }
+
+  const totals = doc.totals as Record<string, unknown>;
+  const num = (value: unknown): number => (typeof value === "number" ? value : 0);
+
+  const daily: AdminAnalyticsDay[] = [];
+  for (const entry of doc.daily) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const day = entry as Record<string, unknown>;
+    if (typeof day.day !== "string") continue;
+    daily.push({
+      day: day.day,
+      newMembers: num(day.new_members),
+      posts: num(day.posts),
+      comments: num(day.comments),
+    });
+  }
+
+  return {
+    daily,
+    totals: {
+      members: num(totals.members),
+      members7d: num(totals.members_7d),
+      posts7d: num(totals.posts_7d),
+      comments30d: num(totals.comments_30d),
+      suspended: num(totals.suspended),
+    },
   };
 }

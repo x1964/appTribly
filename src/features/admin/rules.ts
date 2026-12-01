@@ -13,6 +13,8 @@ export const ADMIN_TABS = [
   { id: "overview", label: "Overview" },
   { id: "safety", label: "Safety" },
   { id: "members", label: "Members" },
+  { id: "content", label: "Content" },
+  { id: "communities", label: "Communities" },
   { id: "feedback", label: "Feedback" },
   { id: "warnings", label: "Warnings" },
   { id: "audit", label: "Audit" },
@@ -121,6 +123,11 @@ const ADMIN_ACTION_LABELS: Record<string, string> = {
   "profile.unverified": "Removed a profile verification",
   "feedback.reviewed": "Closed a feedback note",
   "feedback.reopened": "Reopened a feedback note",
+  "member.suspended": "Suspended a member",
+  "member.unsuspended": "Restored a member",
+  "post.deleted": "Deleted a post",
+  "comment.deleted": "Deleted a comment",
+  "community.deleted": "Deleted a community",
 };
 
 /** One sentence for an audit row, with a readable fallback for future actions. */

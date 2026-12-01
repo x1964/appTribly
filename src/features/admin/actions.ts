@@ -159,3 +159,137 @@ export async function setAdminFeedbackReviewedAction(
   revalidatePath("/admin");
   return successState(reviewed === "true" ? "Feedback closed." : "Feedback reopened.");
 }
+
+/**
+ * Suspends or restores a member.
+ *
+ * `admin_set_member_suspension` re-derives the admin from `auth.uid()`, refuses
+ * self-suspension and platform-admin targets, and requires a reason when
+ * suspending — the reason lands in the audit log, never on the member's row.
+ */
+export async function setAdminMemberSuspensionAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+
+  const profileId = formData.get("profileId");
+  const suspend = formData.get("suspend");
+  const reason = formData.get("reason");
+  if (typeof profileId !== "string" || !/^[0-9a-f-]{36}$/i.test(profileId)) {
+    return errorState("That member is no longer available.");
+  }
+  if (suspend !== "true" && suspend !== "false") {
+    return errorState("Choose whether to suspend or restore the member.");
+  }
+  const reasonText = typeof reason === "string" ? reason.trim() : "";
+  if (suspend === "true" && (reasonText.length < 5 || reasonText.length > 500)) {
+    return errorState("Give a short reason for the suspension (5–500 characters).");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_set_member_suspension", {
+    p_profile_id: profileId,
+    p_suspend: suspend === "true",
+    p_reason: suspend === "true" ? reasonText : null,
+  });
+  if (error) return errorState(toUserMessage(error, "We could not update that member."));
+
+  revalidatePath("/admin");
+  return successState(suspend === "true" ? "Member suspended." : "Member restored.");
+}
+
+/**
+ * Deletes a post as a platform admin.
+ *
+ * The definer function returns the post's picture object paths before the row
+ * goes, so the storage objects are removed here — the same cleanup the
+ * author-only delete performs.
+ */
+export async function adminDeletePostAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+
+  const postId = formData.get("postId");
+  if (typeof postId !== "string" || !/^[0-9a-f-]{36}$/i.test(postId)) {
+    return errorState("That post is no longer available.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("admin_delete_post", { p_post: postId });
+  if (error) return errorState(toUserMessage(error, "We could not delete that post."));
+
+  const paths = (data ?? []).map((row) => row.object_path).filter(Boolean);
+  if (paths.length > 0) {
+    const { error: storageError } = await supabase.storage
+      .from("post-images")
+      .remove(paths);
+    if (storageError) {
+      console.error("[admin] failed to remove post images:", storageError.message);
+    }
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/feed", "layout");
+  return successState("Post deleted.");
+}
+
+/** Deletes one comment as a platform admin. */
+export async function adminDeleteCommentAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+
+  const commentId = formData.get("commentId");
+  if (typeof commentId !== "string" || !/^[0-9a-f-]{36}$/i.test(commentId)) {
+    return errorState("That comment is no longer available.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_delete_post_comment", {
+    p_comment: commentId,
+  });
+  if (error) return errorState(toUserMessage(error, "We could not delete that comment."));
+
+  revalidatePath("/admin");
+  revalidatePath("/feed", "layout");
+  return successState("Comment deleted.");
+}
+
+/**
+ * Deletes a community as a platform admin.
+ *
+ * `admin_delete_community` applies the same cleanup as the owner-only
+ * `delete_community` — posts, memberships, chat, projects, tasks, gallery rows
+ * and links — but the actor is the admin, re-derived from `auth.uid()`.
+ */
+export async function adminDeleteCommunityAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+
+  const tribeId = formData.get("tribeId");
+  if (typeof tribeId !== "string" || !/^[0-9a-f-]{36}$/i.test(tribeId)) {
+    return errorState("That community is no longer available.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_delete_community", { p_tribe: tribeId });
+  if (error) return errorState(toUserMessage(error, "We could not delete that community."));
+
+  revalidatePath("/admin");
+  revalidatePath("/tribes", "layout");
+  return successState("Community deleted.");
+}

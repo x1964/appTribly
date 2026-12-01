@@ -103,6 +103,14 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   POST_RATE_LIMITED:
     "You have posted a lot in the last hour. Give it a few minutes, then post again.",
   POST_NOT_FOUND: "That post no longer exists.",
+  COMMENT_NOT_FOUND: "That comment no longer exists.",
+  MEMBER_SUSPENDED:
+    "Your account is suspended, so you cannot publish posts or comments right now.",
+  PROFILE_SUSPENSION_ADMIN_ONLY: "Only a platform administrator can change suspension.",
+  CANNOT_SUSPEND_SELF: "You cannot suspend your own account.",
+  CANNOT_SUSPEND_ADMIN: "Platform administrators cannot be suspended.",
+  SUSPENSION_REASON_REQUIRED: "Give a short reason for the suspension (5–500 characters).",
+  SUSPENSION_INVALID: "That suspension request is not valid.",
   POST_NOT_IN_COMMUNITY: "Only a post written inside a community can be published this way.",
   COMMUNITY_NOT_PUBLIC:
     "Only a public community can publish to the global feed. Change the community's privacy first.",

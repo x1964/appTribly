@@ -1373,18 +1373,30 @@ as true for the current session. The admin page and its database functions
 enforce authorization independently. The top bar has no site-wide search box;
 searches scoped to a specific feature remain with that feature.
 
-The console is one route with six URL-driven tabs — Overview, Safety, Members,
-Feedback, Warnings and Audit (`features/admin/filters.ts`). The tab, the report
-filter, the feedback filter and the member search live in the query string, so
-every panel is linkable. Reads come from `security definer` functions only:
-`admin_overview_metrics()`, `admin_report_queue()`, `admin_directory()`,
-`admin_warning_log()`, `admin_feedback_inbox()` and `admin_action_log()` (0041).
-Every write — resolving a report, verifying a profile, warning a member,
+The console is one route with eight URL-driven tabs — Overview, Safety, Members,
+Content, Communities, Feedback, Warnings and Audit (`features/admin/filters.ts`).
+The tab, the report filter, the feedback filter and the member search live in
+the query string, so every panel is linkable. Reads come from `security definer`
+functions only: `admin_overview_metrics()`, `admin_report_queue()`,
+`admin_directory()`, `admin_warning_log()`, `admin_feedback_inbox()` and
+`admin_action_log()` (0041), plus the 0058 control reads
+(`admin_recent_posts()`, `admin_recent_comments()`, `admin_community_directory()`,
+`admin_analytics()`). Every write — resolving a report, verifying a profile,
+warning a member, suspending a member, deleting a post, comment or community,
 closing a feedback note — appends a row to `admin_actions` in the same
 transaction, and `admin_actions` has no member policies: the trail is written
 and read by definer functions alone. A deployment that has not applied 0041
 still gets a working console from the 0026/0027 read models; counts it cannot
-measure stay absent rather than becoming zero.
+measure stay absent rather than becoming zero. Likewise, a deployment without
+0058 keeps every classic section and shows an upgrade notice on the Content,
+Communities tab and hides the analytics chart (`controls` is null).
+
+Member suspension (0058) lives on `profiles.suspended_at`, protected by the
+same admin-only trigger pattern as `verified_at`. `admin_set_member_suspension()`
+refuses self-suspension, platform-admin targets and missing reasons; write
+triggers on `posts` and `post_comments` then refuse new content from a
+suspended author with `MEMBER_SUSPENDED`. Reads are untouched, so history
+stays visible.
 
 The desktop rail is the design reference's full list, in this order:
 

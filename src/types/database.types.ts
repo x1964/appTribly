@@ -1140,6 +1140,7 @@ export type Database = {
           gender: string | null;
           country: string | null;
           verified_at: string | null;
+          suspended_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1159,6 +1160,7 @@ export type Database = {
           gender?: string | null;
           country?: string | null;
           verified_at?: string | null;
+          suspended_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1178,6 +1180,7 @@ export type Database = {
           gender?: string | null;
           country?: string | null;
           verified_at?: string | null;
+          suspended_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -2204,6 +2207,8 @@ export type Database = {
           display_name: string;
           is_verified: boolean;
           is_admin: boolean;
+          is_suspended: boolean;
+          suspended_at: string | null;
           city: string | null;
           country: string | null;
           joined_at: string;
@@ -2211,6 +2216,64 @@ export type Database = {
           warning_count: number;
           open_report_count: number;
         }[];
+      };
+      admin_set_member_suspension: {
+        Args: { p_profile_id: string; p_suspend: boolean; p_reason: string | null };
+        Returns: undefined;
+      };
+      admin_delete_post: {
+        Args: { p_post: string };
+        Returns: { object_path: string }[];
+      };
+      admin_delete_post_comment: {
+        Args: { p_comment: string };
+        Returns: undefined;
+      };
+      admin_recent_posts: {
+        Args: { p_limit?: number };
+        Returns: {
+          id: string;
+          author_username: string;
+          author_display_name: string;
+          excerpt: string;
+          comment_count: number;
+          like_count: number;
+          created_at: string;
+        }[];
+      };
+      admin_recent_comments: {
+        Args: { p_limit?: number };
+        Returns: {
+          id: string;
+          post_id: string;
+          post_excerpt: string;
+          author_username: string;
+          author_display_name: string;
+          excerpt: string;
+          created_at: string;
+        }[];
+      };
+      admin_delete_community: {
+        Args: { p_tribe: string };
+        Returns: undefined;
+      };
+      admin_community_directory: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          slug: string;
+          name: string;
+          visibility: string;
+          owner_username: string;
+          owner_display_name: string;
+          member_count: number;
+          post_count: number;
+          created_at: string;
+        }[];
+      };
+      admin_analytics: {
+        Args: Record<string, never>;
+        Returns: Json;
       };
       admin_warning_log: {
         Args: Record<string, never>;

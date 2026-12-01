@@ -22,10 +22,12 @@ import type {
  * The member's own profile row.
  *
  * `birth_date` is omitted on purpose: since 0048 the `authenticated` role has no
- * SELECT privilege on that column, so the API never returns it. The type mirrors
- * what a query can actually read rather than the full table.
+ * SELECT privilege on that column, so the API never returns it. `suspended_at`
+ * (0058) is likewise withheld — suspension state is read only through admin
+ * definer functions. The type mirrors what a query can actually read rather
+ * than the full table.
  */
-export type ProfileRow = Omit<Tables<"profiles">, "birth_date">;
+export type ProfileRow = Omit<Tables<"profiles">, "birth_date" | "suspended_at">;
 
 export type ProfileSummary = {
   id: string;

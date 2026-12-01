@@ -180,10 +180,12 @@ describe("adminActionLabel", () => {
     expect(adminActionLabel("profile.verified")).toBe("Verified a profile");
     expect(adminActionLabel("warning.issued")).toBe("Sent a member warning");
     expect(adminActionLabel("feedback.reopened")).toBe("Reopened a feedback note");
+    expect(adminActionLabel("member.suspended")).toBe("Suspended a member");
+    expect(adminActionLabel("community.deleted")).toBe("Deleted a community");
   });
 
   it("falls back for an action a newer database might write", () => {
-    expect(adminActionLabel("member.suspended")).toBe("member · suspended");
+    expect(adminActionLabel("member.banned")).toBe("member · banned");
   });
 });
 

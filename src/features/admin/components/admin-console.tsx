@@ -1,7 +1,9 @@
 import Link from "next/link";
 import {
+  Building2,
   CalendarRange,
   ClipboardCheck,
+  FileText,
   LayoutDashboard,
   MessageSquareText,
   ScrollText,
@@ -22,6 +24,8 @@ import type {
 import { AdminOverview } from "@/features/admin/components/admin-overview";
 import { AdminSafetyQueue } from "@/features/admin/components/admin-safety-queue";
 import { AdminMembers } from "@/features/admin/components/admin-members";
+import { AdminContent } from "@/features/admin/components/admin-content";
+import { AdminCommunities } from "@/features/admin/components/admin-communities";
 import { AdminFeedbackInbox } from "@/features/admin/components/admin-feedback-inbox";
 import { AdminWarnings } from "@/features/admin/components/admin-warnings";
 import { AdminAuditTrail } from "@/features/admin/components/admin-audit-trail";
@@ -30,8 +34,9 @@ import { cn } from "@/lib/utils";
 /**
  * The platform-admin console.
  *
- * Six sections of one route: Overview, Safety, Members, Feedback, Warnings and
- * Audit. The tab, the safety filter, the feedback filter and the member search
+ * Eight sections of one route: Overview, Safety, Members, Content, Communities,
+ * Feedback, Warnings and Audit. The tab, the safety filter, the feedback
+ * filter and the member search
  * are URL state (`features/admin/filters.ts`), so every panel is linkable and a
  * reload returns to the same place.
  *
@@ -46,6 +51,8 @@ const TAB_ICONS: Record<AdminTab, LucideIcon> = {
   overview: LayoutDashboard,
   safety: ShieldAlert,
   members: Users,
+  content: FileText,
+  communities: Building2,
   feedback: MessageSquareText,
   warnings: TriangleAlert,
   audit: ScrollText,
@@ -99,6 +106,8 @@ export function AdminConsole({
           {filters.tab === "overview" ? <AdminOverview filters={filters} {...data} /> : null}
           {filters.tab === "safety" ? <AdminSafetyQueue filters={filters} {...data} /> : null}
           {filters.tab === "members" ? <AdminMembers filters={filters} {...data} /> : null}
+          {filters.tab === "content" ? <AdminContent {...data} /> : null}
+          {filters.tab === "communities" ? <AdminCommunities {...data} /> : null}
           {filters.tab === "feedback" ? <AdminFeedbackInbox filters={filters} {...data} /> : null}
           {filters.tab === "warnings" ? <AdminWarnings filters={filters} {...data} /> : null}
           {filters.tab === "audit" ? <AdminAuditTrail {...data} /> : null}
