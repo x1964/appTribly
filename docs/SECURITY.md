@@ -1109,6 +1109,13 @@ reworded at any time.
   is never rendered, forwarded or logged — only the machine code is, and only as a
   notice key. A failed exchange logs the Supabase error *code*, never the code,
   token or authorize URL.
+* **The origin inside emailed callback URLs is deployment-controlled.** The
+  `redirectTo`/`emailRedirectTo` values are built by `getRequestOrigin()`: a
+  configured `SITE_URL` (server-only, bare http(s) origin) wins, and otherwise
+  the `X-Forwarded-Host`/`Host` headers are reduced to a bare origin — never the
+  client-supplied `Origin` header, which has no authority. Deployments that can
+  set `SITE_URL` should: it makes the emailed links immune to host-header
+  forgery even before Supabase's own redirect allowlist is consulted.
 * **Account linking is Supabase's decision, not the app's.** When a Google
   identity arrives with an address that already belongs to a confirmed account,
   Supabase Auth links the identity to that existing user (its documented

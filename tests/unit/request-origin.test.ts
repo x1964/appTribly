@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { requestOriginFromHeaders } from "@/lib/request-origin-rules";
+import {
+  configuredSiteOrigin,
+  requestOriginFromHeaders,
+} from "@/lib/request-origin-rules";
 
 describe("requestOriginFromHeaders", () => {
   const host = {
@@ -33,5 +36,30 @@ describe("requestOriginFromHeaders", () => {
         forwardedProtocol: "https",
       }),
     ).toBe("http://localhost:3000");
+  });
+});
+
+describe("configuredSiteOrigin", () => {
+  it("accepts a bare https origin", () => {
+    expect(configuredSiteOrigin("https://app.tribly.example")).toBe(
+      "https://app.tribly.example",
+    );
+  });
+
+  it("trims surrounding whitespace", () => {
+    expect(configuredSiteOrigin("  https://app.tribly.example  ")).toBe(
+      "https://app.tribly.example",
+    );
+  });
+
+  it("rejects values that are not a bare origin", () => {
+    expect(configuredSiteOrigin("https://app.tribly.example/path")).toBeNull();
+    expect(configuredSiteOrigin("https://app.tribly.example?x=1")).toBeNull();
+    expect(configuredSiteOrigin("https://user@app.tribly.example")).toBeNull();
+    expect(configuredSiteOrigin("javascript:alert(1)")).toBeNull();
+    expect(configuredSiteOrigin("not a url")).toBeNull();
+    expect(configuredSiteOrigin("")).toBeNull();
+    expect(configuredSiteOrigin(null)).toBeNull();
+    expect(configuredSiteOrigin(undefined)).toBeNull();
   });
 });

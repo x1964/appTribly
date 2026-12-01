@@ -16,6 +16,31 @@ function originForHost(host: string | null, protocol: string | null): string | n
 }
 
 /**
+ * The origin a deployment declares for itself, when `SITE_URL` is configured.
+ *
+ * Host and forwarded-host headers are chosen by the client, so a deployment
+ * that can name its own canonical origin should: the auth callback URLs built
+ * from this value end up in confirmation and password-recovery emails, and a
+ * forged host must never be able to move them. Only a bare http(s) origin is
+ * accepted — a path, query, credentials or a non-web scheme means the value is
+ * not an origin and is ignored.
+ */
+export function configuredSiteOrigin(value: string | null | undefined): string | null {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Selects a callback origin without trusting an attacker-supplied Origin header.
  *
  * The callback URL always comes from the deployment host. `origin` is retained
