@@ -31,7 +31,7 @@ export function AuthCard({
 }) {
   return (
     <div className="w-full max-w-[27rem]">
-      <div className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-white p-6 shadow-[0_48px_100px_-32px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.05)] sm:p-8">
+      <div className="relative overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white p-6 shadow-[0_24px_60px_-30px_rgba(3,46,22,0.25),0_1px_2px_rgba(15,23,42,0.05)] sm:p-8">
         <div
           aria-hidden="true"
           className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(to_right,transparent,rgba(0,201,80,0.7),transparent)]"
@@ -62,7 +62,7 @@ export function AuthCard({
       </div>
 
       {footer ? (
-        <div className="mt-6 text-center text-sm text-white/55">{footer}</div>
+        <div className="mt-6 text-center text-sm text-slate-500">{footer}</div>
       ) : null}
     </div>
   );

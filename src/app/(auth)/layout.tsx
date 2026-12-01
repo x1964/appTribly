@@ -30,34 +30,35 @@ const FLOATING_INTERESTS = [
 /**
  * The stage behind the authentication card.
  *
- * It is drawn with light rather than images: one broad green wash from above,
+ * It is drawn with light rather than images: one broad brand wash from above,
  * a soft halo directly behind the card, a masked technical grid and three
- * concentric rings. The rings and the grid are what give the page depth without
- * putting anything behind the form that could compete with it.
+ * concentric rings — the same green-on-warm-white vocabulary as the marketing
+ * landing. The rings and the grid are what give the page depth without putting
+ * anything behind the form that could compete with it.
  *
  * Purely decorative, so it is `aria-hidden` and sits in a `-z-10` layer.
  */
 function AuthBackdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(90rem_58rem_at_50%_-24%,rgba(0,201,80,0.22),transparent_62%)]" />
-      <div className="absolute left-1/2 top-1/2 h-[38rem] w-[70rem] max-w-none -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-[50%] bg-[linear-gradient(90deg,transparent,rgba(0,201,80,0.14),transparent)] blur-[90px]" />
-      <div className="absolute left-1/2 top-1/2 size-[56rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(0,201,80,0.2),transparent_62%)] blur-3xl" />
-      <div className="absolute left-1/2 top-1/2 size-[52rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" />
-      <div className="absolute left-1/2 top-1/2 size-[40rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" />
-      <div className="absolute left-1/2 top-1/2 size-[30rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-400/10" />
-      <div className="absolute inset-x-0 top-1/2 h-px bg-[linear-gradient(to_right,transparent,rgba(0,201,80,0.18),transparent)]" />
-      <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:5rem_5rem] [mask-image:radial-gradient(ellipse_at_center,black_18%,transparent_70%)]" />
-      <div className="absolute -left-48 bottom-0 size-[34rem] rounded-full bg-brand-500/10 blur-[130px]" />
+      <div className="absolute inset-0 bg-[radial-gradient(90rem_58rem_at_50%_-24%,rgba(0,201,80,0.12),transparent_62%)]" />
+      <div className="absolute left-1/2 top-1/2 h-[38rem] w-[70rem] max-w-none -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-[50%] bg-[linear-gradient(90deg,transparent,rgba(0,201,80,0.08),transparent)] blur-[90px]" />
+      <div className="absolute left-1/2 top-1/2 size-[56rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(0,201,80,0.08),transparent_62%)] blur-3xl" />
+      <div className="absolute left-1/2 top-1/2 size-[52rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-900/[0.05]" />
+      <div className="absolute left-1/2 top-1/2 size-[40rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-900/[0.04]" />
+      <div className="absolute left-1/2 top-1/2 size-[30rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-200/60" />
+      <div className="absolute inset-x-0 top-1/2 h-px bg-[linear-gradient(to_right,transparent,rgba(0,201,80,0.14),transparent)]" />
+      <div className="absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,rgba(15,23,42,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.04)_1px,transparent_1px)] [background-size:5rem_5rem] [mask-image:radial-gradient(ellipse_at_center,black_18%,transparent_70%)]" />
+      <div className="absolute -left-48 bottom-0 size-[34rem] rounded-full bg-brand-100/60 blur-[130px]" />
 
       <div className="absolute inset-0 hidden xl:block">
         {FLOATING_INTERESTS.map((interest) => (
           <span
             key={interest.value}
             style={{ animationDelay: interest.delay }}
-            className={`absolute ${interest.placement} inline-flex animate-float-slow items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-white/45 backdrop-blur-sm`}
+            className={`absolute ${interest.placement} inline-flex animate-float-slow items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-xs font-medium text-slate-500 shadow-sm backdrop-blur-sm`}
           >
-            <span className="size-1.5 rounded-full bg-brand-400/70" />
+            <span className="size-1.5 rounded-full bg-brand-400" />
             {interestLabel(interest.value)}
           </span>
         ))}
@@ -82,15 +83,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <main
       id="main"
-      className="relative isolate flex min-h-dvh flex-1 flex-col overflow-x-clip bg-[#040a06] text-white [color-scheme:dark]"
+      className="relative isolate flex min-h-dvh flex-1 flex-col overflow-x-clip bg-[#f7f7f2] text-slate-900"
     >
       <AuthBackdrop />
 
       <header className="relative z-10 mx-auto flex w-full max-w-[76rem] items-center justify-between gap-4 px-5 py-5 [@media(max-height:50rem)]:py-3 sm:px-8">
-        <Logo className="text-white" accentClassName="text-brand-400" size="md" />
+        <Logo size="md" />
         <Link
           href="/"
-          className="group inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-white/70 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/50"
+          className="group inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-4 py-2 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
         >
           Back to home
           <ArrowUpRight
@@ -104,16 +105,16 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         {children}
       </div>
 
-      <footer className="relative z-10 mx-auto flex w-full max-w-[76rem] flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-5 text-[11px] text-white/45 [@media(max-height:50rem)]:py-3 sm:px-8">
+      <footer className="relative z-10 mx-auto flex w-full max-w-[76rem] flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-5 text-[11px] text-slate-500 [@media(max-height:50rem)]:py-3 sm:px-8">
         <p>Tribly — Interest-first social discovery</p>
         <nav aria-label="Legal and support" className="flex items-center gap-5">
-          <Link href="/privacy" className="transition-colors hover:text-white">
+          <Link href="/privacy" className="transition-colors hover:text-slate-900">
             Privacy
           </Link>
-          <Link href="/terms" className="transition-colors hover:text-white">
+          <Link href="/terms" className="transition-colors hover:text-slate-900">
             Terms
           </Link>
-          <Link href="/contact" className="transition-colors hover:text-white">
+          <Link href="/contact" className="transition-colors hover:text-slate-900">
             Contact
           </Link>
         </nav>

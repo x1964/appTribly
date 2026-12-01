@@ -43,7 +43,7 @@ async function ResetPasswordScreen() {
             Need a new link?{" "}
             <Link
               href="/forgot-password"
-              className="font-semibold text-brand-300 underline decoration-brand-300/40 underline-offset-4 transition-colors hover:text-brand-200"
+              className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-4 transition-colors hover:text-brand-900"
             >
               Request another reset email
             </Link>
