@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireViewer } from "@/features/auth/queries";
 import { ActivityVisual } from "@/features/irl/components/activity-visual";
 import { IrlFlowShell } from "@/features/irl/components/flow-shell";
@@ -8,7 +8,14 @@ import { DayPicker } from "@/features/irl/components/day-picker";
 import { irlActivityHref, parseIrlStep } from "@/features/irl/filters";
 import { readRememberedIrlCity } from "@/features/irl/location-server";
 import { getDayWaitingCounts, getMyLine } from "@/features/irl/queries";
-import { activityMeta, isIrlActivity, resolveIrlCity } from "@/features/irl/rules";
+import {
+  activityMeta,
+  isGatedIrlActivity,
+  isIrlActivity,
+  irlActivityUnlocked,
+  resolveIrlCity,
+} from "@/features/irl/rules";
+import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Skeleton } from "@/components/ui/feedback";
 import type { RawSearchParams } from "@/features/discovery/filters";
@@ -50,6 +57,16 @@ async function IrlWhenScreen({ params, searchParams }: PageProps) {
   });
 
   const step = parseIrlStep(query);
+
+  // A gated plan that is still locked sends the member back to the activity
+  // screen, which is where the lock and the progress are explained.
+  if (isGatedIrlActivity(activity)) {
+    const outings = await getMyAttendedIrlMeetupsCount();
+    if (!irlActivityUnlocked(outings)) {
+      redirect(`${irlActivityHref(city.value, activity)}#irl-locked-heading`);
+    }
+  }
+
   const waiting = await getDayWaitingCounts(city.value, activity);
 
   return (

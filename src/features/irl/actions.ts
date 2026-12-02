@@ -17,8 +17,12 @@ import {
 import {
   findIrlActivity,
   findIrlCity,
+  isGatedIrlActivity,
+  irlActivityUnlocked,
+  irlGateMessage,
   quickJoinAvailability,
 } from "@/features/irl/rules";
+import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
 import { irlLineSchema, irlLineFormValues, uniqueValues } from "@/features/irl/schemas";
 import { IRL_LINE_TTL_HOURS } from "@/lib/constants";
 import {
@@ -80,6 +84,15 @@ export async function joinIrlLineAction(
   }
 
   const input = parsed.data;
+
+  // The four gated plans ask for real IRL history first. The count is read
+  // here, in the action, so a crafted request hits the same check the cards
+  // and the activity screen already show.
+  if (isGatedIrlActivity(input.activity)) {
+    const outings = await getMyAttendedIrlMeetupsCount();
+    if (!irlActivityUnlocked(outings)) return errorState(irlGateMessage(outings));
+  }
+
   const expiresAt = new Date(Date.now() + IRL_LINE_TTL_HOURS * 60 * 60 * 1000).toISOString();
 
   const supabase = await createSupabaseServerClient();
@@ -144,6 +157,11 @@ export async function joinIrlLineQuickAction(
   if (!city) return errorState(PRODUCT_ERRORS["irl-city-invalid"].message);
   if (!activity) {
     return errorState("That plan is not one Tribly supports. Open IRL and pick another.");
+  }
+
+  if (isGatedIrlActivity(activity.value)) {
+    const outings = await getMyAttendedIrlMeetupsCount();
+    if (!irlActivityUnlocked(outings)) return errorState(irlGateMessage(outings));
   }
 
   const supabase = await createSupabaseServerClient();

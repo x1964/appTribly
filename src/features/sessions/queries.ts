@@ -599,6 +599,37 @@ export const getSessionById = cache(
   },
 );
 
+/**
+ * How many real in-person meetups the viewer has already been to.
+ *
+ * This is the "outings" count the IRL gate reads: a past, still-scheduled
+ * in-person session the viewer joined or hosted. Cancelled rows and online
+ * sessions do not count — going out means being in a room with people. The
+ * count comes from the same `v_cowork_session_listing` view every other read
+ * uses, so it is computed under the member's own RLS and cannot be pointed at
+ * somebody else.
+ *
+ * Returns `null` when the read fails: callers must treat that as "unproven",
+ * never as zero and never as enough.
+ */
+export const getMyAttendedIrlMeetupsCount = cache(async (): Promise<number | null> => {
+  const supabase = await createSupabaseServerClient();
+  const { count, error } = await supabase
+    .from("v_cowork_session_listing")
+    .select("id", { count: "exact", head: true })
+    .eq("format", "in_person")
+    .eq("status", "scheduled")
+    .lt("starts_at", new Date().toISOString())
+    .or("is_joined.eq.true,is_host.eq.true");
+
+  if (error) {
+    console.error("[sessions] failed to count the viewer's past meetups:", error.message);
+    return null;
+  }
+
+  return count ?? 0;
+});
+
 export const getSessionParticipants = cache(
   async (sessionId: string): Promise<SessionParticipant[]> => {
     const supabase = await createSupabaseServerClient();

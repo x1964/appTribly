@@ -21,10 +21,17 @@ import {
   isIrlCityValue,
   isIrlDay,
   isIrlTime,
+  isGatedIrlActivity,
+  IRL_GATED_ACTIVITIES,
+  IRL_OUTINGS_REQUIRED,
+  irlActivityUnlocked,
+  irlGateMessage,
   lineSummary,
   matchIrlCity,
   matchReason,
   meetupCopy,
+  outingProgress,
+  outingProgressCopy,
   resolveIrlCity,
   timeLabel,
   timesSummary,
@@ -495,5 +502,54 @@ describe("irlLineSchema", () => {
       irlLineSchema.safeParse(lineInput({ times: ["morning", "afternoon", "evening", "morning"] }))
         .success,
     ).toBe(false);
+  });
+});
+
+describe("the outing gate", () => {
+  it("gates exactly the last four grid plans", () => {
+    expect(IRL_GATED_ACTIVITIES).toEqual(["reading", "dance", "music", "trivia"]);
+    for (const activity of IRL_ACTIVITIES) {
+      expect(isGatedIrlActivity(activity.value)).toBe(
+        IRL_GATED_ACTIVITIES.includes(
+          activity.value as (typeof IRL_GATED_ACTIVITIES)[number],
+        ),
+      );
+    }
+    // The gate is a product decision on real categories: every gated value is
+    // still a stored session category the database accepts.
+    for (const value of IRL_GATED_ACTIVITIES) {
+      expect(SESSION_CATEGORY_VALUES).toContain(value);
+    }
+  });
+
+  it("unlocks only at the required count, and a failed read never unlocks", () => {
+    expect(irlActivityUnlocked(null)).toBe(false);
+    expect(irlActivityUnlocked(0)).toBe(false);
+    expect(irlActivityUnlocked(IRL_OUTINGS_REQUIRED - 1)).toBe(false);
+    expect(irlActivityUnlocked(IRL_OUTINGS_REQUIRED)).toBe(true);
+    expect(irlActivityUnlocked(IRL_OUTINGS_REQUIRED + 4)).toBe(true);
+  });
+
+  it("reports honest progress, clamped and never negative", () => {
+    expect(outingProgress(null)).toEqual({ done: 0, remaining: IRL_OUTINGS_REQUIRED });
+    expect(outingProgress(0)).toEqual({ done: 0, remaining: IRL_OUTINGS_REQUIRED });
+    expect(outingProgress(1)).toEqual({ done: 1, remaining: 2 });
+    expect(outingProgress(99)).toEqual({ done: IRL_OUTINGS_REQUIRED, remaining: 0 });
+    expect(outingProgress(-3)).toEqual({ done: 0, remaining: IRL_OUTINGS_REQUIRED });
+  });
+
+  it("words the locked card and the locked screen without inventing counts", () => {
+    expect(outingProgressCopy(null)).toBe(
+      `Unlocks after ${IRL_OUTINGS_REQUIRED} real meetups`,
+    );
+    expect(outingProgressCopy(0)).toBe(`Unlocks after ${IRL_OUTINGS_REQUIRED} real meetups`);
+    expect(outingProgressCopy(1)).toBe("2 outings to unlock");
+    expect(outingProgressCopy(2)).toBe("1 outing to unlock");
+    expect(outingProgressCopy(3)).toBe("Unlocked");
+
+    expect(irlGateMessage(null)).toContain("could not check");
+    expect(irlGateMessage(0)).toContain(`${IRL_OUTINGS_REQUIRED} real meetups`);
+    expect(irlGateMessage(1)).toContain("2 more to go");
+    expect(irlGateMessage(2)).toContain("one more real meetup");
   });
 });

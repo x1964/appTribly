@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { ArrowLeft, CalendarPlus } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Lock } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { ActivityLineCard } from "@/features/irl/components/activity-line-card";
 import { ActivityVisual } from "@/features/irl/components/activity-visual";
@@ -12,9 +12,16 @@ import { IRL_CITY_COOKIE } from "@/features/irl/location";
 import { getActivityWaitingCounts, getMyLine } from "@/features/irl/queries";
 import {
   activityMeta,
+  isGatedIrlActivity,
   isIrlActivity,
+  irlActivityUnlocked,
+  irlGateMessage,
+  IRL_OUTINGS_REQUIRED,
+  outingProgress,
+  outingProgressCopy,
   resolveIrlCity,
 } from "@/features/irl/rules";
+import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
 import { MeetupList } from "@/features/sessions/components/meetup-list";
 import { getCityMeetups } from "@/features/sessions/queries";
 import { Alert } from "@/components/ui/alert";
@@ -81,10 +88,14 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
     profileCity: viewer.profile?.city ?? null,
   });
 
-  const [waiting, meetups] = await Promise.all([
+  const gated = isGatedIrlActivity(activity);
+  const [waiting, meetups, outings] = await Promise.all([
     getActivityWaitingCounts(city.value),
     getCityMeetups(city.label, activity),
+    gated ? getMyAttendedIrlMeetupsCount() : Promise.resolve(null),
   ]);
+  const locked = gated && !irlActivityUnlocked(outings);
+  const { done, remaining } = outingProgress(outings);
 
   const waitingCount = waiting.failed ? null : (waiting.counts[activity] ?? 0);
   const hostHref = `/events/new?format=in_person&category=${encodeURIComponent(
@@ -121,19 +132,61 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         </div>
       </header>
 
-      <ActivityLineCard
-        city={city.value}
-        activity={activity}
-        entry={line.entry}
-        waiting={waitingCount}
-        unsupported={line.unsupported}
-      />
+      {locked ? (
+        <section
+          aria-labelledby="irl-locked-heading"
+          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]"
+        >
+          <p className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Lock aria-hidden="true" className="size-4 text-slate-400" />
+            <span id="irl-locked-heading">{meta.label} is locked for now</span>
+          </p>
 
-      {meetups.failed ? (
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+            {irlGateMessage(outings)}
+          </p>
+
+          <div
+            className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-100"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={IRL_OUTINGS_REQUIRED}
+            aria-valuenow={done}
+            aria-label={outingProgressCopy(outings)}
+          >
+            <div
+              className="h-full rounded-full bg-brand-500 transition-[width]"
+              style={{ width: `${(done / IRL_OUTINGS_REQUIRED) * 100}%` }}
+            />
+          </div>
+          <p className="mt-2 text-xs font-semibold text-slate-500">
+            {done} of {IRL_OUTINGS_REQUIRED} outings · {remaining} to go
+          </p>
+
+          <p className="mt-4 text-sm">
+            <Link
+              href="/events"
+              className="font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
+            >
+              Browse meetups to attend
+            </Link>
+          </p>
+        </section>
+      ) : (
+        <ActivityLineCard
+          city={city.value}
+          activity={activity}
+          entry={line.entry}
+          waiting={waitingCount}
+          unsupported={line.unsupported}
+        />
+      )}
+
+      {!locked && meetups.failed ? (
         <Alert tone="error" title="We could not load the meetups">
           <p>Refresh the page to try again. Nothing was changed.</p>
         </Alert>
-      ) : meetups.items.length > 0 ? (
+      ) : !locked && meetups.items.length > 0 ? (
         <section aria-labelledby="meetups-heading">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2
@@ -167,7 +220,7 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
 
       {/* Hosting stays available even when there is no meetup section to
           draw: a real action, not an empty placeholder. */}
-      {meetups.items.length === 0 ? (
+      {!locked && meetups.items.length === 0 ? (
         <div className="flex flex-col items-center gap-3">
           <ButtonLink href={hostHref} variant="outline" size="sm" className={TOUCH_HEIGHT}>
             <CalendarPlus aria-hidden="true" className="size-4" />

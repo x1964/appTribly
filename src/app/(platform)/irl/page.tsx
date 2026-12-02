@@ -1,10 +1,8 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { requireViewer } from "@/features/auth/queries";
 import { ActivityGrid } from "@/features/irl/components/activity-grid";
 import { CityPill } from "@/features/irl/components/city-pill";
-import { ConnectionGameCard } from "@/features/irl/components/connection-game-card";
 import { IrlHubShell } from "@/features/irl/components/hub-shell";
 import { LiveLinesSection } from "@/features/irl/components/live-lines-section";
 import { IrlLocationChooser, IrlLocationPrompt } from "@/features/irl/components/location-prompt";
@@ -16,9 +14,7 @@ import {
 } from "@/features/irl/location";
 import { getActivityWaitingCounts, getCityLiveLines, getMyLine } from "@/features/irl/queries";
 import { resolveOptionalIrlCity } from "@/features/irl/rules";
-import { CityMeetupsSection } from "@/features/sessions/components/city-meetups-section";
-import { MeetupsLiveRefresh } from "@/features/sessions/components/meetups-live-refresh";
-import { getCityUpcomingMeetups } from "@/features/sessions/queries";
+import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -38,20 +34,27 @@ function first(value: string | string[] | undefined): string | null {
  * One screen answers the question the reference asks: what would you actually
  * do? The ten plans are links into the existing line flow; the city is a filter
  * on this screen, the member's own line is stated once above the grid, and the
- * meetups below it are the real in-person rows already scheduled in that city.
+ * live lines below it are real members free for a plan right now — collapsed
+ * to one row until the member opens them, because they are context, not the
+ * question the page exists to answer.
  *
  * **Which city.** A `?city=` value wins, then the choice remembered in the city
  * cookie, then the viewer's live line, then the area on their profile. Unlike a
  * filter that has to draw something, the hub is allowed to have no city: when
  * none of those signals exists it shows an inline chooser and omits every
- * count and meetup read instead of silently opening Alexandria. The first-visit
+ * count and line read instead of silently opening Alexandria. The first-visit
  * dialog asks once; its "Not now" path leaves the inline chooser in place.
  *
  * **Every number is real.** The waiting counts come from the database aggregate
- * for the chosen city (never including the viewer); the Meetups section reads
- * the same `v_cowork_session_listing` rows as the events directory. A failed
- * waiting read is reported as unavailable, never drawn as a zero. A failed
- * meetup read renders no section at all: an unconfirmed empty is not an empty.
+ * for the chosen city (never including the viewer); the live lines come from
+ * `irl_city_lines()`. A failed waiting read is reported as unavailable, never
+ * drawn as a zero.
+ *
+ * **The outing gate.** The last four plans (reading, dance, music, trivia)
+ * render locked with their honest progress until the member has attended
+ * enough real in-person meetups; the count comes from
+ * `getMyAttendedIrlMeetupsCount()` and `null` — an unread count — locks them,
+ * because the gate exists to prove history.
  *
  * The city is a query parameter so the grid keeps its identity while the cards
  * change, and the city line above the grid opens the one place a city is
@@ -90,10 +93,10 @@ async function IrlHubScreen({ searchParams }: PageProps) {
   });
   const hasCitySignal = city !== null;
 
-  const [waiting, meetups, live] = await Promise.all([
+  const [waiting, live, outings] = await Promise.all([
     city ? getActivityWaitingCounts(city.value) : Promise.resolve(null),
-    city ? getCityUpcomingMeetups(city.label, 4) : Promise.resolve(null),
     city ? getCityLiveLines(city.value, null, 4) : Promise.resolve(null),
+    getMyAttendedIrlMeetupsCount(),
   ]);
 
   const notice = productFeedbackFromSearchParams(params);
@@ -149,6 +152,7 @@ async function IrlHubScreen({ searchParams }: PageProps) {
             countsFailed={waiting?.failed ?? false}
             currentActivity={currentActivity}
             lineUnsupported={line.unsupported}
+            outings={outings}
           />
         </div>
 
@@ -156,37 +160,9 @@ async function IrlHubScreen({ searchParams }: PageProps) {
           <LiveLinesSection
             result={live}
             cityLabelText={city.label}
-            className="mt-10"
+            className="mt-6"
           />
         ) : null}
-
-        {city && meetups ? (
-          <CityMeetupsSection cityLabel={city.label} result={meetups} />
-        ) : null}
-
-        <MeetupsLiveRefresh />
-
-        <section className="mt-12" aria-labelledby="irl-already-together">
-          <h2
-            id="irl-already-together"
-            className="text-center text-xl font-black tracking-tight text-slate-950"
-          >
-            Already together?
-          </h2>
-
-          <div className="mt-4">
-            <ConnectionGameCard />
-          </div>
-
-          <p className="mt-4 text-center">
-            <Link
-              href="/irl/my-activity"
-              className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-            >
-              My IRL
-            </Link>
-          </p>
-        </section>
       </IrlHubShell>
     </>
   );

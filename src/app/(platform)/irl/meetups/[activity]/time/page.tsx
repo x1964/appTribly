@@ -6,7 +6,15 @@ import { TimePicker } from "@/features/irl/components/time-picker";
 import { irlStepHref, parseIrlStep } from "@/features/irl/filters";
 import { readRememberedIrlCity } from "@/features/irl/location-server";
 import { getMyLine } from "@/features/irl/queries";
-import { activityMeta, isIrlActivity, resolveIrlCity } from "@/features/irl/rules";
+import {
+  activityMeta,
+  isGatedIrlActivity,
+  isIrlActivity,
+  irlActivityUnlocked,
+  resolveIrlCity,
+} from "@/features/irl/rules";
+import { irlActivityHref } from "@/features/irl/filters";
+import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Skeleton } from "@/components/ui/feedback";
 import type { RawSearchParams } from "@/features/discovery/filters";
@@ -49,6 +57,13 @@ async function IrlTimeScreen({ params, searchParams }: PageProps) {
   const step = parseIrlStep(query);
   if (step.days.length === 0) {
     redirect(irlStepHref(city.value, activity, "when"));
+  }
+
+  if (isGatedIrlActivity(activity)) {
+    const outings = await getMyAttendedIrlMeetupsCount();
+    if (!irlActivityUnlocked(outings)) {
+      redirect(`${irlActivityHref(city.value, activity)}#irl-locked-heading`);
+    }
   }
 
   return (

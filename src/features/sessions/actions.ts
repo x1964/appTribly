@@ -13,6 +13,12 @@ import {
 } from "@/features/sessions/schemas";
 import { seatsLabel } from "@/features/sessions/rules";
 import {
+  isGatedIrlActivity,
+  irlActivityUnlocked,
+  irlGateMessage,
+} from "@/features/irl/rules";
+import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
+import {
   collectFieldErrors,
   errorState,
   successState,
@@ -283,6 +289,21 @@ export async function joinSessionAction(
   if (!sessionId.success) return errorState("That session reference is not valid.");
 
   const supabase = await createSupabaseServerClient();
+
+  // The four gated plans ask for real IRL history before a seat is taken.
+  // The category is read under the member's own RLS; a session that cannot be
+  // read falls through to `join_cowork_session`, which applies its own rules.
+  const { data: session } = await supabase
+    .from("cowork_sessions")
+    .select("activity_category")
+    .eq("id", sessionId.data)
+    .maybeSingle();
+
+  if (session && isGatedIrlActivity(session.activity_category)) {
+    const outings = await getMyAttendedIrlMeetupsCount();
+    if (!irlActivityUnlocked(outings)) return errorState(irlGateMessage(outings));
+  }
+
   const { data, error } = await supabase.rpc("join_cowork_session", {
     p_session_id: sessionId.data,
   });

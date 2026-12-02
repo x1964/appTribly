@@ -660,3 +660,76 @@ export function isIrlTime(value: string): value is IrlTime {
 export function isIrlCityValue(value: string): value is IrlCityValue {
   return IRL_CITIES.some((city) => city.value === value);
 }
+
+/* ---------------------------------------------------------------------------
+ * The outing gate
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The plans that stay locked until a member has real IRL history.
+ *
+ * Reading, dance, music and trivia are the grid's last four cards. They are
+ * still real meetup categories — the database accepts them everywhere — but
+ * Tribly asks a member to have actually gone out with people a few times
+ * before offering them. The rule is a product decision, not a security one:
+ * it is enforced in the Server Actions and in what the screens offer, and a
+ * crafted request hits the same action checks.
+ *
+ * An "outing" is one past in-person meetup the member joined or hosted —
+ * counted by `getMyAttendedIrlMeetupsCount()` in `features/sessions/queries.ts`.
+ */
+export const IRL_GATED_ACTIVITIES = ["reading", "dance", "music", "trivia"] as const;
+
+/** How many real outings unlock the gated plans. */
+export const IRL_OUTINGS_REQUIRED = 3;
+
+export function isGatedIrlActivity(value: string): boolean {
+  return (IRL_GATED_ACTIVITIES as readonly string[]).includes(value);
+}
+
+/**
+ * Whether the member may open a gated plan.
+ *
+ * `outings` is the database count, or `null` when it could not be read. A
+ * failed read never unlocks: the gate exists to prove history, and an
+ * unproven count is not history.
+ */
+export function irlActivityUnlocked(outings: number | null): boolean {
+  return outings !== null && outings >= IRL_OUTINGS_REQUIRED;
+}
+
+/**
+ * The progress the locked card and the locked screen both state: how many of
+ * the required outings are done, and how many remain. A `null` count is an
+ * unknown, drawn as zero progress rather than a invented number.
+ */
+export function outingProgress(outings: number | null): {
+  done: number;
+  remaining: number;
+} {
+  const done =
+    outings === null ? 0 : Math.min(Math.max(Math.floor(outings), 0), IRL_OUTINGS_REQUIRED);
+  return { done, remaining: IRL_OUTINGS_REQUIRED - done };
+}
+
+/** The caption under a locked grid card: "2 outings to unlock". */
+export function outingProgressCopy(outings: number | null): string {
+  const { remaining } = outingProgress(outings);
+  if (remaining === 0) return "Unlocked";
+  if (remaining === IRL_OUTINGS_REQUIRED) {
+    return `Unlocks after ${IRL_OUTINGS_REQUIRED} real meetups`;
+  }
+  return remaining === 1 ? "1 outing to unlock" : `${remaining} outings to unlock`;
+}
+
+/** The sentence a locked activity screen and a refused action both use. */
+export function irlGateMessage(outings: number | null): string {
+  if (outings === null) {
+    return "We could not check your meetup history just now. Try again in a moment.";
+  }
+  const { remaining } = outingProgress(outings);
+  if (remaining === 1) {
+    return "This plan opens after one more real meetup — join or host an in-person meetup first.";
+  }
+  return `This plan opens after ${IRL_OUTINGS_REQUIRED} real meetups — ${remaining} more to go. Join or host in-person meetups to unlock it.`;
+}

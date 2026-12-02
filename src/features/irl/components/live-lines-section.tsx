@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarPlus, Clock3, MapPin, Sparkles } from "lucide-react";
-import { SectionHeading } from "@/components/shared/section-heading";
+import { LiveLinesDisclosure } from "@/features/irl/components/live-lines-disclosure";
 import { ActivityVisual } from "@/features/irl/components/activity-visual";
 import { irlActivityHref } from "@/features/irl/filters";
 import {
@@ -63,15 +63,13 @@ export function LiveLinesSection({
   const heading = cityLabelText ? `In line in ${cityLabelText}` : "In line right now";
 
   return (
-    <section className={className} aria-labelledby="live-lines-heading">
-      <SectionHeading
-        id="live-lines-heading"
-        title={heading}
-        count={result.total}
-        countLabel={`${result.total} ${result.total === 1 ? "line" : "lines"}`}
-        subtitle="People who are free for one of these plans. A place in line is interest, not a booked meetup."
-      />
-
+    <LiveLinesDisclosure
+      title={heading}
+      count={result.total}
+      countLabel={`${result.total} ${result.total === 1 ? "line" : "lines"}`}
+      subtitle="People who are free for one of these plans. A place in line is interest, not a booked meetup."
+      className={className}
+    >
       {/*
         One column, not `sm:grid-cols-2`: the hub's shell stays a narrow decision
         column even on a desktop, so two member cards would each get ~180px and
@@ -179,6 +177,6 @@ export function LiveLinesSection({
           {cityLabelText ? ` in ${cityLabelText}` : ""}.
         </p>
       ) : null}
-    </section>
+    </LiveLinesDisclosure>
   );
 }
