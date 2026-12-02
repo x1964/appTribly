@@ -22,7 +22,6 @@ import {
 import { sessionMatchesInterests } from "@/features/sessions/rules";
 import {
   getMyNextSession,
-  getSessionCities,
   getSessionsInRange,
   searchSessions,
 } from "@/features/sessions/queries";
@@ -77,9 +76,8 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
   // hero and the week strip only exist for the cards view — the other views
   // have their own shapes.
   const now = new Date();
-  const [result, cities, nextSession, weekSessions] = await Promise.all([
+  const [result, nextSession, weekSessions] = await Promise.all([
     filters.view === "cards" ? searchSessions(filters) : Promise.resolve(null),
-    getSessionCities(),
     filters.view === "cards" ? getMyNextSession() : Promise.resolve(null),
     filters.view === "cards" && filters.when === "upcoming"
       ? getSessionsInRange(filters, {
@@ -139,7 +137,7 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
         <UpNextSession session={nextSession} />
       ) : null}
 
-      <SessionFilterBar filters={filters} cities={cities} />
+      <SessionFilterBar filters={filters} />
 
       {filters.view === "cards" &&
       filters.when === "upcoming" &&

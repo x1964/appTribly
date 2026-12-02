@@ -1,13 +1,6 @@
 import Link from "next/link";
-import { ChevronDown, MapPin, SlidersHorizontal } from "lucide-react";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { SelectField } from "@/components/ui/form";
 import { SessionCategoryChips } from "@/features/sessions/components/session-category-chips";
-import {
-  EMPTY_SESSION_FILTERS,
-  sessionQueryString,
-} from "@/features/sessions/filters";
-import { SESSION_DATE_WINDOWS, SESSION_FORMATS } from "@/lib/constants";
+import { sessionQueryString } from "@/features/sessions/filters";
 import { cn } from "@/lib/utils";
 import type { CoworkSessionFilters } from "@/types/domain";
 
@@ -21,43 +14,18 @@ const WHEN_TABS = [
 /**
  * Discovery controls for the event list.
  *
- * `when` and the activity chips are links rather than form fields, so switching
- * between them keeps the search term, area and date window, and every view is a
- * shareable URL that works without JavaScript. The remaining controls live in a
- * collapsed panel: the reference page keeps its first screen to the title,
- * search, view switcher and the list, so the full filter form opens only when a
- * member asks for it or when one of its filters is already active.
+ * Two rows of links, nothing else: the `when` tabs pick the lens (upcoming,
+ * past, hosting, joined) and the activity chips narrow within it. Every control
+ * is a shareable URL that keeps the search term and works without JavaScript.
+ *
+ * The old collapsed "Filters" panel — area, date window, format and the
+ * free-seat toggle — was removed: those URL parameters still parse, but the
+ * product no longer offers controls for them.
  */
-export function SessionFilterBar({
-  filters,
-  cities,
-}: {
-  filters: CoworkSessionFilters;
-  cities: string[];
-}) {
+export function SessionFilterBar({ filters }: { filters: CoworkSessionFilters }) {
   const hrefFor = (
     overrides: Parameters<typeof sessionQueryString>[1] = {},
   ): string => `/events${sessionQueryString(filters, overrides)}`;
-
-  const resetFilters = {
-    ...EMPTY_SESSION_FILTERS,
-    when: filters.when,
-    // Resetting the narrowing filters should not throw the reader out of the
-    // calendar month or the schedule they were looking at.
-    view: filters.view,
-    month: filters.month,
-  };
-  const resetHref = `/events${sessionQueryString(resetFilters)}`;
-  const showUpcomingControls = filters.when === "upcoming";
-
-  // The search lives in the page header, so it is not counted here. The panel
-  // opens on a real narrowing filter, not merely because a search term exists.
-  const panelFilterCount =
-    (filters.format ? 1 : 0) +
-    (filters.category ? 1 : 0) +
-    (filters.city ? 1 : 0) +
-    (showUpcomingControls && filters.within !== "any" ? 1 : 0) +
-    (showUpcomingControls && filters.openOnly ? 1 : 0);
 
   return (
     <div id="meetups" className="flex scroll-mt-24 flex-col gap-3">
@@ -92,128 +60,6 @@ export function SessionFilterBar({
       </div>
 
       <SessionCategoryChips filters={filters} />
-
-      <details
-        open={panelFilterCount > 0}
-        className="group rounded-2xl border border-slate-200 bg-white"
-      >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
-          <span className="inline-flex items-center gap-2">
-            <SlidersHorizontal aria-hidden="true" className="size-4 text-slate-500" />
-            Filters
-            {panelFilterCount > 0 ? (
-              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brand-50 px-1.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-200">
-                {panelFilterCount}
-              </span>
-            ) : null}
-          </span>
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 text-slate-400 transition-transform group-open:rotate-180"
-          />
-        </summary>
-
-        <form
-          method="get"
-          action="/events"
-          className="flex flex-col gap-4 border-t border-slate-100 p-4 sm:p-5"
-        >
-          {filters.when !== "upcoming" ? (
-            <input type="hidden" name="when" value={filters.when} />
-          ) : null}
-          {filters.category ? (
-            <input type="hidden" name="category" value={filters.category} />
-          ) : null}
-          {/* The search field now lives in the page header; keep the term when
-              the member applies a different area or format. */}
-          {filters.q ? <input type="hidden" name="q" value={filters.q} /> : null}
-          {filters.view !== "cards" ? (
-            <input type="hidden" name="view" value={filters.view} />
-          ) : null}
-          {filters.month ? <input type="hidden" name="month" value={filters.month} /> : null}
-
-          {/* Activity is chosen on the visible chip row above, not in this
-              form; the hidden input keeps the choice when the member applies
-              an area, format or date window. */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <label htmlFor="sessions-city" className="text-sm font-medium text-slate-800">
-                Area
-              </label>
-              <div className="relative mt-1.5">
-                <MapPin
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
-                />
-                <select
-                  id="sessions-city"
-                  name="city"
-                  defaultValue={filters.city ?? ""}
-                  className="min-h-10 w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-base text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:text-sm"
-                >
-                  <option value="">Any area</option>
-                  {cities.map((city) => (
-                    <option key={city} value={city}>
-                      {city}
-                    </option>
-                  ))}
-                  {filters.city && !cities.includes(filters.city) ? (
-                    <option value={filters.city}>{filters.city}</option>
-                  ) : null}
-                </select>
-              </div>
-            </div>
-
-            {showUpcomingControls ? (
-              <SelectField
-                id="sessions-within"
-                name="within"
-                label="When"
-                options={SESSION_DATE_WINDOWS.map((window) => ({
-                  value: window.value,
-                  label: window.label,
-                }))}
-                defaultValue={filters.within}
-              />
-            ) : null}
-
-            <SelectField
-              id="sessions-format"
-              name="format"
-              label="Format"
-              options={SESSION_FORMATS.map((format) => ({
-                value: format.value,
-                label: format.label,
-              }))}
-              defaultValue={filters.format ?? ""}
-              placeholder="Any format"
-            />
-          </div>
-
-          {showUpcomingControls ? (
-            <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 px-3 text-sm text-slate-700 hover:bg-slate-50">
-              <input
-                type="checkbox"
-                name="open"
-                value="1"
-                defaultChecked={filters.openOnly}
-                className="size-4 rounded border-slate-300 text-brand-700 focus:ring-brand-500/40"
-              />
-              Only sessions with a free seat
-            </label>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" variant="secondary" size="sm">
-              <SlidersHorizontal aria-hidden="true" className="size-4" />
-              Apply filters
-            </Button>
-            <ButtonLink href={resetHref} variant="ghost" size="sm">
-              Reset
-            </ButtonLink>
-          </div>
-        </form>
-      </details>
     </div>
   );
 }
