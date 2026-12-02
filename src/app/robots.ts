@@ -32,6 +32,7 @@ export default function robots(): MetadataRoute.Robots {
         "/members/",
         "/messages/",
         "/onboarding/",
+        "/offline",
         "/reset-password",
         "/sessions/",
         "/settings/",

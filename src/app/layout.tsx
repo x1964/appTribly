@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
 import { ZoomGuard } from "@/components/layout/zoom-guard";
+import { ServiceWorkerRegister } from "@/components/layout/service-worker-register";
 import "./globals.css";
 
 const PRODUCTION_ORIGIN = "https://triblly.vercel.app";
@@ -136,6 +137,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           * it only refuses Safari's gesture events.
           */}
         <ZoomGuard />
+        {/*
+          * The service worker is what makes the site installable and what
+          * answers navigations when the connection drops. It registers in
+          * production only — see the component.
+          */}
+        <ServiceWorkerRegister />
         {/*
           * Toasts sit above the phone's bottom navigation instead of under it.
           * `mobileOffset` is the phone gutter: the bar is 60px plus the device
