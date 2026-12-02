@@ -23,9 +23,13 @@
  * 2 exists: there is no "safe half" of an HTML response to keep.
  */
 
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `tribly-static-${VERSION}`;
-const OFFLINE_URL = "/offline";
+/*
+ * A self-contained document, not a Next.js route: it needs no client chunks,
+ * so it still renders when the very thing that failed was a chunk load.
+ */
+const OFFLINE_URL = "/offline.html";
 
 /*
  * What install guarantees: the offline document itself, plus the brand icons
