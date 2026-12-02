@@ -1,8 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import type { ZodError } from "zod";
-import { getViewer } from "@/features/auth/queries";
 import { isEgyptianPhone, RSVP_MAX_INTERESTS } from "./rules";
 import { eventSlugSchema, rsvpSchema } from "./schemas";
 import { MEETUP_COPY } from "./copy";
@@ -164,61 +162,4 @@ export async function recordCommunityEventView(slug: string): Promise<void> {
   if (!parsed.success || !isSupabaseConfigured()) return;
   const supabase = await createSupabaseServerClient();
   await supabase.rpc("record_community_event_view", { p_slug: parsed.data });
-}
-
-// ---------------------------------------------------------------------------
-// Admin actions
-// ---------------------------------------------------------------------------
-
-async function requireAdminAction(): Promise<ActionState | null> {
-  const viewer = await getViewer();
-  if (viewer.status !== "ready") {
-    return errorState("Please sign in again and retry.");
-  }
-  const supabase = await createSupabaseServerClient();
-  const { data: isAdmin, error } = await supabase.rpc("is_platform_admin");
-  if (error || isAdmin !== true) {
-    return errorState("Only a platform administrator can do that.");
-  }
-  return null;
-}
-
-export async function updateCommunityEventAction(
-  eventId: string,
-  capacity: number,
-  status: string,
-): Promise<ActionState> {
-  const denied = await requireAdminAction();
-  if (denied) return denied;
-
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_update_community_event", {
-    p_event_id: eventId,
-    p_capacity: capacity,
-    p_status: status,
-  });
-  if (error) return errorState(error.message ?? "Could not update the event.");
-
-  revalidatePath("/admin/events");
-  revalidatePath("/meetups");
-  revalidatePath("/meetups/[slug]", "page");
-  return successState("Event updated.");
-}
-
-export async function setEventRegistrationStatusAction(
-  registrationId: string,
-  status: string,
-): Promise<ActionState> {
-  const denied = await requireAdminAction();
-  if (denied) return denied;
-
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_set_event_registration_status", {
-    p_registration_id: registrationId,
-    p_status: status,
-  });
-  if (error) return errorState(error.message ?? "Could not update the registration.");
-
-  revalidatePath("/admin/events");
-  return successState("Registration updated.");
 }

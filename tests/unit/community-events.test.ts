@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  conversionPercent,
   eventWhenLabel,
-  interestDisplayLabel,
   isEgyptianPhone,
   normalizeEgyptianPhone,
-  popularInterests,
-  registrationsCsv,
   reminderLink,
   reminderMessage,
   seatsLabelFor,
@@ -111,52 +107,6 @@ describe("dates and seats", () => {
     expect(seatsLabelFor(15, 15)).toBe("full");
     expect(seatsLabelFor(10, 15)).toBe("5");
     expect(seatsLabelFor(null, 15)).toBeNull();
-  });
-});
-
-describe("analytics helpers", () => {
-  it("computes conversion only when there were views", () => {
-    expect(conversionPercent(100, 25)).toBe(25);
-    expect(conversionPercent(0, 10)).toBeNull();
-    expect(conversionPercent(3, 1)).toBeCloseTo(33.3, 1);
-  });
-});
-
-describe("interests", () => {
-  it("labels known and unknown interest values", () => {
-    expect(interestDisplayLabel("photography")).toBe("Photography");
-    expect(interestDisplayLabel("not_real")).toBe("not real");
-  });
-
-  it("ranks popular interests by count", () => {
-    const popular = popularInterests([
-      { interests: ["photography", "hiking"] },
-      { interests: ["photography"] },
-      { interests: ["chess", "hiking", "photography"] },
-    ]);
-    expect(popular[0]).toMatchObject({ value: "photography", count: 3 });
-    expect(popular.map((entry) => entry.value)).toContain("hiking");
-  });
-});
-
-describe("CSV export", () => {
-  it("quotes cells and escapes embedded quotes", () => {
-    const csv = registrationsCsv(
-      [
-        {
-          id: "1",
-          fullName: 'Ahmed "the photographer" Ali',
-          phone: "201012345678",
-          interests: ["photography", "hiking"],
-          status: "confirmed",
-          registeredAt: "2026-12-01T10:00:00Z",
-        },
-      ],
-      { title: "Tribly Smouha Meetup", startsAt: "2026-12-07T16:30:00Z" },
-    );
-    expect(csv).toContain('"Ahmed ""the photographer"" Ali"');
-    expect(csv).toContain("Photography; Hiking");
-    expect(csv).toContain("whatsapp");
   });
 });
 

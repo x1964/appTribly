@@ -1,13 +1,11 @@
-import { INTEREST_OPTIONS } from "@/lib/constants";
-
 /**
  * Pure rules for public community events and their RSVP registrations.
  *
  * Everything here is deliberately free of I/O so the phone normalisation, the
  * WhatsApp link shape and the reminder wording are unit-testable. The database
  * re-checks the same rules inside `register_for_community_event` — these
- * functions exist so the form can fail fast and the admin screen can render
- * links without a round trip.
+ * functions exist so the form can fail fast and the page can render links
+ * without a round trip.
  */
 
 export type CommunityEventStatus = "draft" | "published" | "cancelled" | "completed";
@@ -29,17 +27,10 @@ export type CommunityEvent = {
   status: CommunityEventStatus;
 };
 
-export type EventRegistration = {
-  id: string;
-  fullName: string;
-  /** Normalised digits-only Egyptian mobile (201XXXXXXXXXX). */
-  phone: string;
-  interests: string[];
-  status: "confirmed" | "cancelled";
-  registeredAt: string;
-};
-
 export type MeetupLang = "ar" | "en";
+
+export const RSVP_MAX_INTERESTS = 5;
+export const RSVP_MIN_INTERESTS = 1;
 
 // ---------------------------------------------------------------------------
 // Phone numbers
@@ -202,86 +193,4 @@ export function seatsLabelFor(confirmed: number | null, capacity: number): strin
   if (confirmed === null) return null;
   const left = seatsLeft(confirmed, capacity);
   return left === 0 ? "full" : `${left}`;
-}
-
-// ---------------------------------------------------------------------------
-// Analytics
-// ---------------------------------------------------------------------------
-
-/** RSVP conversion as a whole percentage; null when there were no views. */
-export function conversionPercent(views: number, registrations: number): number | null {
-  if (views <= 0) return null;
-  return Math.round((registrations / views) * 1000) / 10;
-}
-
-// ---------------------------------------------------------------------------
-// Interests
-// ---------------------------------------------------------------------------
-
-export const RSVP_MAX_INTERESTS = 5;
-export const RSVP_MIN_INTERESTS = 1;
-
-const INTEREST_LABEL = new Map<string, string>(
-  INTEREST_OPTIONS.map((option) => [option.value, option.label]),
-);
-
-/** Display label for a stored interest value; unknown values are humanised. */
-export function interestDisplayLabel(value: string): string {
-  return INTEREST_LABEL.get(value) ?? value.replace(/_/g, " ");
-}
-
-/**
- * Aggregates registration interests into `{ value, count }` rows, most popular
- * first — the "most popular interests" the admin dashboard asks for.
- */
-export function popularInterests(
-  registrations: ReadonlyArray<{ interests: string[] }>,
-  limit = 10,
-): { value: string; label: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const registration of registrations) {
-    for (const value of registration.interests) {
-      counts.set(value, (counts.get(value) ?? 0) + 1);
-    }
-  }
-  return [...counts.entries()]
-    .map(([value, count]) => ({ value, label: interestDisplayLabel(value), count }))
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
-    .slice(0, limit);
-}
-
-// ---------------------------------------------------------------------------
-// CSV
-// ---------------------------------------------------------------------------
-
-function csvCell(value: string): string {
-  // Quote every cell and double embedded quotes — attendee names are free text.
-  return `"${value.replace(/"/g, '""')}"`;
-}
-
-/**
- * The attendee export. Columns are exactly what the admin needs to contact
- * people on WhatsApp; nothing else is stored, so nothing else is exported.
- */
-export function registrationsCsv(
-  registrations: ReadonlyArray<EventRegistration>,
-  event: Pick<CommunityEvent, "title" | "startsAt">,
-): string {
-  const header = ["name", "whatsapp", "interests", "status", "registered_at"];
-  const lines = registrations.map((registration) =>
-    [
-      registration.fullName,
-      registration.phone,
-      registration.interests.map(interestDisplayLabel).join("; "),
-      registration.status,
-      registration.registeredAt,
-    ]
-      .map(csvCell)
-      .join(","),
-  );
-  return [
-    `# ${event.title} — ${event.startsAt}`,
-    header.map(csvCell).join(","),
-    ...lines,
-  ].join("\r\n");
 }

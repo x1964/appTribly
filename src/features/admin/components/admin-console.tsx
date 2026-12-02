@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   Building2,
-  CalendarRange,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
@@ -180,17 +179,6 @@ function AdminSectionRail({
           {ADMIN_TABS.map((tab) => (
             <li key={tab.id}>{renderLink(tab.id, tab.label)}</li>
           ))}
-          <li className="mt-1 border-t border-slate-100 pt-2">
-            <Link
-              href="/admin/events"
-              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">
-                <CalendarRange aria-hidden="true" className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1 truncate">Events</span>
-            </Link>
-          </li>
         </ul>
       </nav>
 
@@ -229,14 +217,6 @@ function AdminSectionRail({
               </li>
             );
           })}
-          <li>
-            <Link
-              href="/admin/events"
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600"
-            >
-              Events
-            </Link>
-          </li>
         </ul>
       </nav>
     </>
