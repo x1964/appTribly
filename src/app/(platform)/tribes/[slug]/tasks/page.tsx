@@ -97,11 +97,7 @@ async function TribeTasksScreen({
       <CommunitySectionHeading
         icon={ListChecks}
         title="Tasks"
-        description={
-          tasks.length === 0
-            ? "Nothing on the board. Break the next piece of work into something somebody can finish."
-            : `${tasks.length} on the board`
-        }
+        description={tasks.length === 0 ? undefined : `${tasks.length} on the board`}
         action={
           <ButtonLink
             href={`/tribes/${tribe.slug}/tasks/new`}
@@ -115,10 +111,7 @@ async function TribeTasksScreen({
       />
 
       {tasks.length === 0 ? (
-        <EmptyState
-          title="No tasks yet"
-          description="Tasks can belong to a project or stand on their own. The board is visible to the whole tribe."
-        />
+        <EmptyState title="No tasks yet" />
       ) : (
         <div className="grid gap-4 lg:grid-cols-3">
           {columns.map((column) => (

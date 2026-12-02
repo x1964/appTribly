@@ -59,7 +59,6 @@ async function TribeGalleryScreen({ params }: { params: Params }) {
       <CommunitySectionHeading
         icon={Images}
         title="Gallery"
-        description="Pictures members have shared with this community."
       />
 
       <Card>

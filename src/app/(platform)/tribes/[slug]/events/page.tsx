@@ -62,7 +62,6 @@ async function TribeEventsScreen({ params }: { params: Params }) {
       <CommunitySectionHeading
         icon={CalendarDays}
         title="Events"
-        description="Meetups and sessions this community has scheduled."
         action={
           canHost ? (
             <ButtonLink
@@ -100,12 +99,12 @@ async function TribeEventsScreen({ params }: { params: Params }) {
       )}
 
       <p className="text-sm text-slate-600">
-        Looking for what already happened?{" "}
+        Past events live under{" "}
         <Link
           href={`/tribes/${tribe.slug}/experiences`}
           className="font-medium text-brand-700 hover:text-brand-800"
         >
-          See the community&apos;s experiences
+          Experiences
         </Link>
         .
       </p>

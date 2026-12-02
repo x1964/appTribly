@@ -29,9 +29,6 @@ export function CommunityGallery({
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-10 text-center">
         <p className="text-sm font-medium text-slate-700">No pictures yet</p>
-        <p className="mt-1 text-sm text-slate-500">
-          Members can add a picture of something the community did, made or saw.
-        </p>
       </div>
     );
   }

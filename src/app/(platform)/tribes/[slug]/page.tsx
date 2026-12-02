@@ -336,15 +336,14 @@ async function TribeOverviewScreen({
                 <CardTitle>Your workspace</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-slate-500">
                   {tribe.messageCount === 0
-                    ? "Nobody has written in the chat yet."
-                    : pluralize(tribe.messageCount, "message") + " in the chat."}
+                    ? "No messages yet."
+                    : pluralize(tribe.messageCount, "message")}
                   {tribe.lastMessageAt ? (
                     <>
-                      {" "}
-                      Last message{" "}
-                      <LocalDateTime value={tribe.lastMessageAt} mode="relative" />.
+                      {" · last "}
+                      <LocalDateTime value={tribe.lastMessageAt} mode="relative" />
                     </>
                   ) : null}
                 </p>
@@ -368,8 +367,7 @@ async function TribeOverviewScreen({
                 <Lock aria-hidden="true" className="mx-auto size-6 text-slate-400" />
                 <p className="text-sm font-medium text-slate-700">The inside is for members</p>
                 <p className="text-sm text-slate-600">
-                  Posts, events, the gallery and the member list open once you are in. Use the join
-                  control above to take the next step.
+                  Join to see posts, events, the gallery and members.
                 </p>
               </CardContent>
             </Card>
@@ -377,10 +375,7 @@ async function TribeOverviewScreen({
 
           {tribe.isManager ? (
             <Card>
-              <CardContent className="flex flex-col gap-3 pt-5">
-                <p className="text-sm text-slate-600">
-                  Change the details, privacy or pictures of this community.
-                </p>
+              <CardContent className="pt-5">
                 <ButtonLink
                   href={`/tribes/${tribe.slug}/settings`}
                   variant="outline"

@@ -28,8 +28,7 @@ export function TribeInvitePanel({ tribeId }: { tribeId: string }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-sm text-slate-600">
-          They get the invitation on their dashboard and can accept or decline it. Until they accept
-          they can see the tribe exists, but none of its content.
+          They can accept or decline it from their dashboard.
         </p>
 
         <form action={invite} className="flex flex-col gap-3 sm:flex-row sm:items-start">

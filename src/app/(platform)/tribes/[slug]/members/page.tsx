@@ -60,7 +60,6 @@ async function TribeMembersScreen({ params }: { params: Params }) {
       <CommunitySectionHeading
         icon={Users}
         title="Members"
-        description="The people in this community, with the role each one holds."
         action={
           <Badge tone="neutral">
             {members.active.length} {members.active.length === 1 ? "member" : "members"}

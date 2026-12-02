@@ -106,10 +106,7 @@ export function TribeMembersPanel({
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <p className="text-sm text-slate-600">
-              These members have an invitation they have not answered yet. They can already see this
-              tribe, and nothing else, until they accept.
-            </p>
+            <p className="text-sm text-slate-600">Waiting for an answer.</p>
             {members.invited.map((member) => (
               <div
                 key={member.userId}
@@ -233,8 +230,7 @@ export function TribeMembersPanel({
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <p className="text-sm text-slate-600">
-              Handing the tribe over makes you a moderator and the new owner takes full control.
-              This cannot be undone by you.
+              You become a moderator; the new owner takes full control.
             </p>
             <div className="flex flex-wrap gap-2">
               {members.active

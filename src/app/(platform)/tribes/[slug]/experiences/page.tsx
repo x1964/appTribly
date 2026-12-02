@@ -59,7 +59,6 @@ async function TribeExperiencesScreen({ params }: { params: Params }) {
       <CommunitySectionHeading
         icon={History}
         title="Experiences"
-        description="What this community has already done together, newest first."
       />
 
       {past.failed ? (

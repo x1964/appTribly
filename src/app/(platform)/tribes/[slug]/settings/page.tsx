@@ -89,8 +89,7 @@ async function TribeSettingsScreen({
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
       <Alert tone="info">
-        Changes are visible to members immediately. The address is permanent: changing it would break
-        every link that already points at this community.
+        Changes apply immediately. The community address is permanent.
       </Alert>
 
       <Card>

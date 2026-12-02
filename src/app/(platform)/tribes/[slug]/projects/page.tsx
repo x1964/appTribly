@@ -97,7 +97,7 @@ async function TribeProjectsScreen({
         title="Projects"
         description={
           projects.length === 0
-            ? "Nothing recorded yet. Add the first thing this community is building."
+            ? undefined
             : Object.entries(counts)
                 .map(([status, count]) => `${count} ${projectStatusLabel(status).toLowerCase()}`)
                 .join(" · ")
@@ -115,10 +115,7 @@ async function TribeProjectsScreen({
       />
 
       {projects.length === 0 ? (
-        <EmptyState
-          title="No projects yet"
-          description="A project is a small, honest record: what it is, who owns it, and where it stands."
-        />
+        <EmptyState title="No projects yet" />
       ) : (
         <div className="flex flex-col gap-4">
           {projects.map((project) => (
@@ -140,9 +137,7 @@ async function TribeProjectsScreen({
 
       {isModerator ? (
         <p className="text-xs text-slate-500">
-          As a{" "}
-          {tribe.viewerRole === "owner" ? "community owner" : "moderator"} you can edit and delete every
-          project here. Members can edit the ones they own.{" "}
+          Moderators can edit every project; members can edit their own.{" "}
           <Link href={`/tribes/${tribe.slug}/tasks`} className="underline">
             Tasks
           </Link>{" "}

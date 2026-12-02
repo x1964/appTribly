@@ -60,7 +60,6 @@ async function TribeAffiliationsScreen({ params }: { params: Params }) {
       <CommunitySectionHeading
         icon={Network}
         title="Linked communities"
-        description="Communities this one has chosen to point members towards."
         action={
           affiliations.length > 0 ? (
             <Badge tone="neutral">

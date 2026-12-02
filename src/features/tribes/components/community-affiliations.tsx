@@ -27,12 +27,7 @@ export function CommunityAffiliations({
   if (items.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-10 text-center">
-        <p className="text-sm font-medium text-slate-700">No linked tribes yet</p>
-        <p className="mt-1 text-sm text-slate-500">
-          {canManage
-            ? "Link a related community below to help members find it."
-            : "This community has not linked any other communities yet."}
-        </p>
+        <p className="text-sm font-medium text-slate-700">No linked communities yet</p>
       </div>
     );
   }
