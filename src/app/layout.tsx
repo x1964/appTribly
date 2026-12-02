@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
 import { ZoomGuard } from "@/components/layout/zoom-guard";
+import { BootSplash } from "@/components/layout/boot-splash";
 import { ServiceWorkerRegister } from "@/components/layout/service-worker-register";
 import "./globals.css";
 
@@ -131,6 +132,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        {/*
+          * The launch splash is server-rendered markup, so the logo and the
+          * ring are the first thing a member sees on a full page load; the
+          * client component lifts it once the window is ready.
+          */}
+        <BootSplash />
         {/*
           * Safari has ignored `user-scalable=no` since iOS 10, so the viewport
           * meta tag alone cannot stop a pinch there. The guard owns no markup;
