@@ -37,7 +37,7 @@ describe("profile verification badge", () => {
     expect(markup).toContain('aria-label="Verified account"');
     expect(markup).toContain("Tribly Member</span>");
     expect(markup).toContain("inline-flex max-w-full flex-wrap items-center");
-    expect(markup).toContain("size-5 shrink-0");
+    expect(markup).toContain("size-6 shrink-0");
   });
 
   it("does not show a badge for an unverified profile", () => {
