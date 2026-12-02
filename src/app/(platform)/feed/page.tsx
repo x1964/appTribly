@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { FeedFilters } from "@/features/feed/components/feed-filters";
+import { FeedHeader } from "@/features/feed/components/feed-header";
 import { FeedStream } from "@/features/feed/components/feed-stream";
 import { PostComposer } from "@/features/feed/components/post-composer";
 import { HomeIrlLines } from "@/features/irl/components/home-irl-lines";
@@ -139,11 +140,11 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 pt-4 sm:gap-5 sm:px-6 sm:pb-10 sm:pt-6">
       {/*
-        No visible page header: the composer and the sticky view switcher are
-        the page's first elements, the way a feed app opens. The h1 stays for
-        the document outline and assistive tech only.
+        A quiet greeting opens the page, then the composer and the sticky view
+        switcher follow — the same order a feed app uses, with the member's own
+        name and clock doing the welcoming rather than a banner.
       */}
-      <h1 className="sr-only">Home</h1>
+      <FeedHeader firstName={firstNameOf(viewer.profile?.display_name)} />
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
@@ -233,6 +234,12 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
       )}
     </div>
   );
+}
+
+/** The member's first name for the greeting, or null when there is none. */
+function firstNameOf(displayName: string | null | undefined): string | null {
+  const first = displayName?.trim().split(/\s+/)[0];
+  return first && first.length > 0 ? first : null;
 }
 
 function emptyAction(filters: FeedFilterState): React.ReactNode {
@@ -350,7 +357,10 @@ function emptyDescription(tab: FeedTab, place: FeedPlace): React.ReactNode {
 function FeedFallback() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 pt-4 sm:gap-5 sm:px-6 sm:pb-10 sm:pt-6">
-      <span className="sr-only">Home</span>
+      <div className="flex flex-col gap-1.5" aria-hidden="true">
+        <Skeleton className="h-7 w-56 rounded-lg" />
+        <Skeleton className="h-5 w-40 rounded-md" />
+      </div>
       <Skeleton className="h-[4.5rem] w-full rounded-2xl" />
       <Skeleton className="h-11 w-full rounded-xl" />
       <IrlDiscoveryFallback />

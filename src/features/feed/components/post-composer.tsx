@@ -126,7 +126,7 @@ export function PostComposer({
       ref={rootRef}
       id="composer"
       className={cn(
-        "scroll-mt-24 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-[padding] duration-200",
+        "scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-[padding] duration-200",
         expanded ? "p-4" : "p-3",
       )}
     >
