@@ -10,7 +10,6 @@ import {
   MapPin,
   MessageSquare,
   Settings2,
-  Users,
 } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { PostCard } from "@/features/feed/components/post-card";
@@ -185,12 +184,19 @@ async function TribeOverviewScreen({
                     <MessageSquare aria-hidden="true" className="size-4 text-slate-500" />
                     Recent posts
                   </CardTitle>
-                  <Link
-                    href={`/tribes/${tribe.slug}/posts`}
-                    className="text-sm font-medium text-brand-700 hover:text-brand-800"
-                  >
-                    See all
-                  </Link>
+                  <span className="flex items-center gap-2">
+                    {posts && !posts.failed ? (
+                      <Badge tone="neutral">
+                        {posts.total} {posts.total === 1 ? "post" : "posts"}
+                      </Badge>
+                    ) : null}
+                    <Link
+                      href={`/tribes/${tribe.slug}/posts`}
+                      className="text-sm font-medium text-brand-700 hover:text-brand-800"
+                    >
+                      See all
+                    </Link>
+                  </span>
                 </CardHeader>
                 <CardContent>
                   {posts?.failed ? (
@@ -282,78 +288,6 @@ async function TribeOverviewScreen({
 
         <aside className="flex flex-col gap-5">
           <Card>
-            <CardHeader>
-              <CardTitle>At a glance</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <dl className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                    Members
-                  </dt>
-                  <dd className="mt-0.5 text-lg font-semibold text-slate-900">
-                    {tribe.memberCount}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                    Messages
-                  </dt>
-                  <dd className="mt-0.5 text-lg font-semibold text-slate-900">
-                    {tribe.messageCount}
-                  </dd>
-                </div>
-                {posts ? (
-                  <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                      Posts
-                    </dt>
-                    <dd className="mt-0.5 text-lg font-semibold text-slate-900">{posts.total}</dd>
-                  </div>
-                ) : null}
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                    Since
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-slate-900">
-                    <LocalDateTime value={tribe.createdAt} mode="date" />
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="flex flex-col gap-1 text-sm text-slate-600">
-                <p className="flex items-center gap-2">
-                  <Users aria-hidden="true" className="size-4 text-slate-400" />
-                  {tribe.visibility === "public"
-                    ? "Open to everyone"
-                    : tribe.visibility === "password"
-                      ? "Joining needs the community password"
-                      : tribe.visibility === "invite_only"
-                        ? "Invitation only"
-                        : "Requests are reviewed"}
-                </p>
-                {place ? (
-                  <p className="flex items-center gap-2">
-                    <MapPin aria-hidden="true" className="size-4 text-slate-400" />
-                    {place}
-                  </p>
-                ) : null}
-                {tribe.ownerUsername ? (
-                  <p>
-                    Founded by{" "}
-                    <Link
-                      href={profileHref(tribe.ownerUsername)}
-                      className="font-medium text-slate-800 underline hover:text-slate-950"
-                    >
-                      {tribe.ownerDisplayName ?? tribe.ownerUsername}
-                    </Link>
-                  </p>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
             <CardHeader className="flex-row items-center justify-between gap-3">
               <CardTitle>Members</CardTitle>
               <Link
@@ -417,6 +351,9 @@ async function TribeOverviewScreen({
                 <div className="flex flex-wrap gap-2">
                   <ButtonLink href={`/tribes/${tribe.slug}/projects`} variant="outline" size="sm">
                     Projects
+                  </ButtonLink>
+                  <ButtonLink href={`/tribes/${tribe.slug}/tasks`} variant="outline" size="sm">
+                    Tasks
                   </ButtonLink>
                   <ButtonLink href={`/tribes/${tribe.slug}/chat`} size="sm">
                     Open the chat

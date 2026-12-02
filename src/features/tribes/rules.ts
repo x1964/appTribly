@@ -200,7 +200,7 @@ export function tribeTabs(
     { id: "posts", label: "Posts", href: `${base}/posts` },
     { id: "events", label: "Events", href: `${base}/events` },
     { id: "gallery", label: "Gallery", href: `${base}/gallery` },
-    { id: "tribes", label: "Tribes", href: `${base}/tribes` },
+    { id: "tribes", label: "Links", href: `${base}/tribes` },
     { id: "experiences", label: "Experiences", href: `${base}/experiences` },
     { id: "members", label: "Members", href: `${base}/members` },
   ];
