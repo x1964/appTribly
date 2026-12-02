@@ -196,7 +196,7 @@ export function tribeTabs(
 ): TribeTab[] {
   const base = `/tribes/${slug}`;
   const tabs: TribeTab[] = [
-    { id: "overview", label: "All", href: base },
+    { id: "overview", label: "Overview", href: base },
     { id: "posts", label: "Posts", href: `${base}/posts` },
     { id: "events", label: "Events", href: `${base}/events` },
     { id: "gallery", label: "Gallery", href: `${base}/gallery` },

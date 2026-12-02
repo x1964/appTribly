@@ -41,8 +41,11 @@ const TAB_ICONS: Record<TribeTabId, LucideIcon> = {
  * `features/tribes/rules.ts`, so the navigation and its test cannot drift. The
  * icons are decoration; the label is the link's accessible name.
  *
- * Rendered inside a horizontal scroller, because ten tabs do not fit a phone and
- * wrapping them would push the content further down the page.
+ * Ten tabs do not fit a phone, so the bar scrolls sideways inside its own
+ * bounds (`overscroll-x-contain` keeps the page from scrolling with it). The
+ * active tab carries a brand underline that sits on the bar's bottom rule —
+ * the same "you are here" language as a document tab, which reads better than
+ * a floating pill once there are this many destinations.
  */
 export function TribeTabs({ slug, tabs }: { slug: string; tabs: TribeTab[] }) {
   const pathname = usePathname();
@@ -53,25 +56,28 @@ export function TribeTabs({ slug, tabs }: { slug: string; tabs: TribeTab[] }) {
   return (
     <nav
       aria-label="Community sections"
-      className="-mx-4 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:px-0"
+      className="-mx-4 overflow-x-auto overscroll-x-contain border-b border-slate-200 px-4 sm:mx-0 sm:px-0"
     >
-      <ul className="flex min-w-max items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs">
+      <ul className="flex min-w-max items-stretch gap-1">
         {tabs.map((tab) => {
           const isActive = tab.id === active;
           const Icon = TAB_ICONS[tab.id];
           return (
-            <li key={tab.id}>
+            <li key={tab.id} className="flex">
               <Link
                 href={tab.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                  "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-brand-50 text-brand-900 ring-1 ring-brand-200"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                    ? "border-brand-500 text-brand-900"
+                    : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900",
                 )}
               >
-                <Icon aria-hidden="true" className="size-4" />
+                <Icon
+                  aria-hidden="true"
+                  className={cn("size-4", isActive ? "text-brand-600" : "text-slate-400")}
+                />
                 {tab.label}
               </Link>
             </li>

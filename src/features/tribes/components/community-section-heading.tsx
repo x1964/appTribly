@@ -16,7 +16,7 @@ export function CommunitySectionHeading({
 }: {
   icon: LucideIcon;
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -27,7 +27,7 @@ export function CommunitySectionHeading({
         </span>
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h2>
-          <p className="text-sm text-slate-600">{description}</p>
+          {description ? <p className="text-sm text-slate-600">{description}</p> : null}
         </div>
       </div>
       {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}

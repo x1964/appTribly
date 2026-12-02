@@ -7,14 +7,12 @@ import { PostCard } from "@/features/feed/components/post-card";
 import { PostComposer } from "@/features/feed/components/post-composer";
 import { searchTribePosts } from "@/features/feed/queries";
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
-import { CommunitySectionHeading } from "@/features/tribes/components/community-section-heading";
 import { getTribeBySlug } from "@/features/tribes/queries";
 import { isActiveMember } from "@/features/tribes/rules";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { requestTime } from "@/lib/request-time";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -89,19 +87,6 @@ async function TribePostsScreen({
   return (
     <div className="flex flex-col gap-4">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
-
-      <CommunitySectionHeading
-        icon={MessageSquare}
-        title="Discussion"
-        description="Posts stay inside this community by default. Its owner or an admin can publish one to the global feed."
-        action={
-          result.failed ? undefined : (
-            <Badge tone="neutral">
-              {result.total} {result.total === 1 ? "post" : "posts"}
-            </Badge>
-          )
-        }
-      />
 
       {viewer.profile ? (
         <PostComposer
