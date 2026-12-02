@@ -80,7 +80,7 @@ export function PostCard({
     : POST_AUDIENCE_LABELS[post.audience];
 
   return (
-    <Card className="rounded-xl border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-[border-color,box-shadow] duration-200 hover:border-slate-300 hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)]">
+    <Card className="rounded-xl border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-[border-color] duration-200 hover:border-slate-300">
       <article aria-labelledby={headingId} className="flex min-w-0 flex-col p-4">
         <header className="flex items-start gap-2.5 sm:gap-3">
           <Avatar
