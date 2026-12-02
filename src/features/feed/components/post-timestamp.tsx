@@ -10,7 +10,7 @@ import { formatUtcDateTime } from "@/lib/utils";
  *
  * The text is `formatPostTimestamp`'s — `now`, `5m`, `3h`, `2d`, then the calendar
  * date — and this is the only component that draws it, so a post never ages
- * differently on the feed, on a member's profile and on its own page.
+ * differently on the feed and on a member's profile.
  *
  * Nothing here ticks. Each mounted timestamp registers the instant it is showing
  * with the shared `timestampClock`, which holds a single timeout for the soonest

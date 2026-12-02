@@ -490,28 +490,6 @@ export const countAuthorPosts = cache(async (authorId: string): Promise<number |
   return count ?? 0;
 });
 
-/** One post, or null when it does not exist or the viewer may not see it. */
-export const getPostById = cache(async (id: string): Promise<FeedPost | null> => {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("v_post_feed")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (error) {
-    console.error("[feed] failed to load a post:", error.message);
-    return null;
-  }
-
-  if (!data) return null;
-
-  const post = mapPost(data);
-  await signPostImages(supabase, [post]);
-
-  return post;
-});
-
 export type PostCommentsResult = {
   comments: FeedComment[];
   total: number;

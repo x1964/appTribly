@@ -260,11 +260,6 @@ export function isMissingAuthorCountryError(
   return error?.code === "42703" && (error.message ?? "").includes("author_country");
 }
 
-/** Canonical path of a post — what the feed, the detail page and "copy link" use. */
-export function postPath(postId: string): string {
-  return `/feed/${postId}`;
-}
-
 /** The server-created post timestamp anchors a focus post's live countdown. */
 export function focusEndsAt(createdAt: string, durationMinutes: number): number | null {
   const startedAt = Date.parse(createdAt);

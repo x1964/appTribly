@@ -26,15 +26,9 @@ import { profileHref } from "@/lib/username";
  * costs a scroll to the bottom of a long thread. The replies are read on the way
  * past it.
  *
- * Two ways in, because the same thread has to serve two pages:
- *
- *   * the feed and a profile pass no `initial`, so the thread reads its own first
- *     page the moment it is opened. That is the point of it being a client
- *     component: a page of ten posts does not load ten threads nobody asked for,
- *     and the read happens on the tap that wants it.
- *   * a post's own page already has the comments, so it passes them as `initial`
- *     and the thread renders them with no round trip and no spinner on a page
- *     whose entire subject is the post.
+ * Nothing is fetched until the thread is opened. That is the point of it being
+ * a client component: a page of ten posts does not load ten threads nobody asked
+ * for, and the read happens on the tap that wants it.
  *
  * Whatever the source, the list on screen belongs to this component. Posting or
  * deleting re-reads through the same `loadCommentsAction` the first read used, so
@@ -48,7 +42,6 @@ import { profileHref } from "@/lib/username";
 export function PostCommentThread({
   id,
   postId,
-  initial,
   renderedAt,
   commentsDisabled = false,
   onTotalChange,
@@ -56,8 +49,6 @@ export function PostCommentThread({
   /** Anchor id, so the button that opens the thread can point at it. */
   id: string;
   postId: string;
-  /** Comments the page already read, or absent on a feed where they were not. */
-  initial?: PostCommentsResult;
   /** The post card's render time, for the comments drawn with it on the server. */
   renderedAt?: number;
   /** True when the author turned comments off: existing replies stay readable. */
@@ -65,7 +56,7 @@ export function PostCommentThread({
   /** Reports the authoritative count back, for the button that opened the thread. */
   onTotalChange?: (total: number) => void;
 }) {
-  const [result, setResult] = useState<PostCommentsResult | null>(initial ?? null);
+  const [result, setResult] = useState<PostCommentsResult | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
 
   /**
@@ -76,13 +67,11 @@ export function PostCommentThread({
    */
   const read = useCallback(() => loadCommentsAction(postId), [postId]);
 
-  // Runs once. A thread handed server-rendered comments has nothing to read; one
-  // without reads exactly once, however often the parent re-renders.
+  // Runs once, however often the parent re-renders.
   const startedRef = useRef(false);
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    if (initial) return;
 
     let cancelled = false;
     void (async () => {
@@ -95,7 +84,7 @@ export function PostCommentThread({
     return () => {
       cancelled = true;
     };
-  }, [initial, read, onTotalChange]);
+  }, [read, onTotalChange]);
 
   /** Re-reads the thread after a comment was added or removed. */
   const reload = useCallback(async () => {

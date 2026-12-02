@@ -12,7 +12,6 @@ import {
   isMissingAuthorCountryError,
   isOverLimit,
   POST_COLLAPSE_THRESHOLD,
-  postPath,
   previewContent,
   shouldCollapseContent,
   splitPostContent,
@@ -166,9 +165,6 @@ describe("feed vocabulary", () => {
     expect(feedTabHelp("global", place)).toBe("Every post on Tribly, newest first.");
   });
 
-  it("builds the canonical post path", () => {
-    expect(postPath("abc")).toBe("/feed/abc");
-  });
 });
 
 describe("focus posts", () => {

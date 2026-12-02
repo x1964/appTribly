@@ -165,12 +165,9 @@ export function AdminContent({ controls }: AdminData) {
                           {comment.authorDisplayName}
                         </Link>
                         <span className="text-xs text-slate-400">@{comment.authorUsername}</span>
-                        <Link
-                          href={`/feed/${comment.postId}`}
-                          className="text-xs text-brand-700 hover:text-brand-900 hover:underline"
-                        >
+                        <span className="text-xs text-brand-700">
                           on: {comment.postExcerpt}…
-                        </Link>
+                        </span>
                       </div>
                       <p className="mt-1.5 line-clamp-3 text-sm leading-6 text-slate-700">
                         {comment.excerpt}

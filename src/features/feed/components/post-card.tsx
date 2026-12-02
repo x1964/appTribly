@@ -1,19 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Building2, Globe, Lock, Users } from "lucide-react";
 import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
 import { PostFocusTimer } from "@/features/feed/components/post-focus-timer";
+import { PostForm } from "@/features/feed/components/post-form";
 import { PostImages } from "@/features/feed/components/post-images";
 import { PostTimestamp } from "@/features/feed/components/post-timestamp";
-import { postPath } from "@/features/feed/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { POST_AUDIENCE_LABELS } from "@/lib/constants";
-import type { PostCommentsResult } from "@/features/feed/queries";
 import type { FeedPost } from "@/types/domain";
 import { profileHref } from "@/lib/username";
 
@@ -35,16 +36,12 @@ import { profileHref } from "@/lib/username";
  * row; nothing here is a constant guess. Sharing lives in the actions menu; the
  * footer keeps the like, comment and save controls.
  *
- * `detail` renders the post on its own page: the text is not collapsed and the
- * heading level is higher, because there it is the page subject. `comments` does
- * the same job for the thread underneath — pass the comments a page already read
- * and the thread opens with them, rather than fetching what it was just given.
+ * There is no standalone post page: comments open in place under the card and
+ * the author's own posts edit inline through the same composer the feed uses.
  */
 export function PostCard({
   post,
   renderedAt,
-  detail = false,
-  comments,
   returnTo,
 }: {
   post: FeedPost;
@@ -57,15 +54,13 @@ export function PostCard({
    * hydrate against the same "now".
    */
   renderedAt: number;
-  detail?: boolean;
-  /** Comments already read by the page. Omit on a feed, where they are not. */
-  comments?: PostCommentsResult;
-  /** Where a publication action should return to. Defaults to the post page. */
+  /** Where a publication action should return to. Defaults to the feed. */
   returnTo?: string;
 }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const authorName = post.authorDisplayName ?? post.authorUsername ?? "A member";
   const authorHref = post.authorUsername ? profileHref(post.authorUsername) : null;
-  const Heading = detail ? "h1" : "h2";
   const headingId = `post-${post.id}-heading`;
   const audienceIcon = post.tribeId
     ? Building2
@@ -91,7 +86,7 @@ export function PostCard({
           />
 
           <div className="min-w-0 flex-1">
-            <Heading
+            <h2
               id={headingId}
               className="break-words text-[15px] leading-snug font-semibold text-slate-900"
             >
@@ -105,7 +100,7 @@ export function PostCard({
               ) : (
                 authorName
               )}
-            </Heading>
+            </h2>
 
             {/*
               The byline is the design reference's: three facts held apart by
@@ -124,22 +119,11 @@ export function PostCard({
               ) : null}
 
               {/*
-                The timestamp is the way to the post's own page. It is the
-                convention readers already know, and it matters more now that the
-                comment button opens the thread in place: without this, a post's
-                page would have no link to it from the feed at all.
+                When the post was written. There is no standalone post page —
+                comments open in place and edits happen inline — so the age is
+                information, not a link.
               */}
-              {detail ? (
-                <PostTimestamp value={post.createdAt} renderedAt={renderedAt} />
-              ) : (
-                <Link
-                  href={postPath(post.id)}
-                  className="rounded hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-                >
-                  <PostTimestamp value={post.createdAt} renderedAt={renderedAt} />
-                  <span className="sr-only"> — open this post</span>
-                </Link>
-              )}
+              <PostTimestamp value={post.createdAt} renderedAt={renderedAt} />
 
               {post.isEdited ? (
                 <span>
@@ -188,7 +172,7 @@ export function PostCard({
             </div>
           </div>
 
-          <PostActionsMenu post={post} returnTo={returnTo} />
+          <PostActionsMenu post={post} returnTo={returnTo} onEdit={() => setEditing(true)} />
         </header>
 
         <div className="mt-3 min-w-0">
@@ -200,7 +184,37 @@ export function PostCard({
               Check-in activity
             </Link>
           ) : null}
-          <PostContent content={post.content} collapsible={!detail} />
+          {editing ? (
+            <PostForm
+              mode="edit"
+              postId={post.id}
+              defaults={{
+                content: post.content,
+                tribeId: post.tribeId ?? "",
+                focusMinutes: post.focusDurationMinutes,
+                audience: post.audience,
+                commentsDisabled: post.commentsDisabled,
+                images: post.images.map((image) => ({
+                  id: image.id,
+                  url: image.url,
+                })),
+              }}
+              tribeOptions={[]}
+              compact
+              lockedCommunity={
+                post.tribeId
+                  ? { id: post.tribeId, name: post.tribeName ?? "Community" }
+                  : undefined
+              }
+              onCancel={() => setEditing(false)}
+              onPosted={() => {
+                setEditing(false);
+                router.refresh();
+              }}
+            />
+          ) : (
+            <PostContent content={post.content} collapsible />
+          )}
         </div>
 
         {post.images.length > 0 ? <PostImages images={post.images} /> : null}
@@ -225,7 +239,6 @@ export function PostCard({
             isBookmarked={post.isBookmarked}
             commentCount={post.commentCount}
             commentsDisabled={post.commentsDisabled}
-            initialComments={comments}
             renderedAt={renderedAt}
           />
         </footer>

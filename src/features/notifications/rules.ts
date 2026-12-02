@@ -73,7 +73,8 @@ export function notificationAction(item: {
  *
  * A follow leads to the follower's profile — which is also the only way to learn
  * who follows you, since the follower count deliberately exposes no list. A post
- * notification leads to the post and a tribe notification to the tribe. A friend
+ * notification leads to the feed (posts have no standalone page) and a tribe
+ * notification to the tribe. A friend
  * request leads to the requests list on /connections rather than to the asker's
  * profile: the asker's profile can only offer the same two answers, and standing
  * on the member page to answer a request leaves every other request unanswered.
@@ -93,7 +94,7 @@ export function notificationPath(item: {
       return FRIEND_REQUESTS_HREF;
     case "post_like":
     case "post_comment":
-      return item.subjectId ? `/feed/${item.subjectId}` : null;
+      return "/feed";
     case "tribe_invitation":
     case "membership_approved":
       return item.subjectTribeSlug ? `/tribes/${item.subjectTribeSlug}` : null;

@@ -311,7 +311,6 @@ export async function createPostAction(
   // community until a manager publishes it — so the community's own pages are
   // revalidated as well.
   revalidatePath("/feed");
-  revalidatePath(`/feed/${data.id}`);
   if (input.tribeId) revalidatePath("/tribes", "layout");
 
   return successState(
@@ -416,7 +415,6 @@ export async function updatePostAction(
   if (!data) return errorState("Only the author can edit a post.");
 
   revalidatePath("/feed");
-  revalidatePath(`/feed/${postId.data}`);
   if (input.tribeId) revalidatePath("/tribes", "layout");
 
   return successState("Your post is updated.");
@@ -448,8 +446,8 @@ export async function deletePostAction(formData: FormData): Promise<void> {
 
   if (error || !data) {
     const code = error ? "NOT_AUTHORIZED" : "post-not-found";
-    revalidatePath(`/feed/${postId.data}`);
-    redirect(`/feed/${postId.data}?error=${code}`);
+    revalidatePath("/feed");
+    redirect(`/feed?error=${code}`);
   }
 
   // The objects go with the rows, so the bucket does not keep what the post no
@@ -517,7 +515,6 @@ export async function publishPostToGlobalAction(formData: FormData): Promise<voi
   }
 
   revalidatePath("/feed");
-  revalidatePath(`/feed/${postId.data}`);
   revalidatePath("/tribes", "layout");
 
   redirect(feedbackPath(destination, { notice: "post-published-to-global" }));
@@ -552,7 +549,6 @@ export async function removePostFromGlobalAction(formData: FormData): Promise<vo
   }
 
   revalidatePath("/feed");
-  revalidatePath(`/feed/${postId.data}`);
   revalidatePath("/tribes", "layout");
 
   redirect(feedbackPath(destination, { notice: "post-removed-from-global" }));
@@ -753,7 +749,6 @@ export async function createCommentAction(
     return errorState(toUserMessage(error, "We could not post your comment. Please try again."));
   }
 
-  revalidatePath(`/feed/${postId.data}`);
   revalidatePath("/feed");
   revalidatePath("/tribes", "layout");
 
@@ -794,9 +789,8 @@ export async function deleteCommentAction(formData: FormData): Promise<ActionSta
   }
   if (!data) return errorState("Only the author can delete a comment.");
 
-  // The post's own page and any other page showing the count should not keep
-  // serving the one we just removed.
-  revalidatePath(`/feed/${postId.data}`);
+  // Any other page showing the count should not keep serving the one we just
+  // removed.
   revalidatePath("/feed");
 
   return successState("Your comment is deleted.");

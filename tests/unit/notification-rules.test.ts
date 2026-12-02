@@ -88,7 +88,7 @@ describe("where a notification leads", () => {
     ).toBe("/lina");
   });
 
-  it("sends a like and a comment to the post", () => {
+  it("sends a like and a comment to the feed", () => {
     expect(
       notificationPath({
         kind: "post_like",
@@ -96,7 +96,7 @@ describe("where a notification leads", () => {
         subjectId: "post-1",
         subjectTribeSlug: null,
       }),
-    ).toBe("/feed/post-1");
+    ).toBe("/feed");
     expect(
       notificationPath({
         kind: "post_comment",
@@ -104,7 +104,7 @@ describe("where a notification leads", () => {
         subjectId: "post-2",
         subjectTribeSlug: null,
       }),
-    ).toBe("/feed/post-2");
+    ).toBe("/feed");
   });
 
   it("sends the two tribe kinds to the tribe", () => {
@@ -193,20 +193,20 @@ describe("where a notification leads", () => {
   it("has nowhere to go when the read model did not resolve the subject", () => {
     expect(
       notificationPath({
-        kind: "post_like",
-        actorUsername: "lina",
-        subjectId: null,
-        subjectTribeSlug: null,
-      }),
-    ).toBeNull();
-    expect(
-      notificationPath({
         kind: "membership_approved",
         actorUsername: "lina",
         subjectId: "tribe-1",
         subjectTribeSlug: null,
       }),
     ).toBeNull();
+    expect(
+      notificationPath({
+        kind: "post_like",
+        actorUsername: "lina",
+        subjectId: null,
+        subjectTribeSlug: null,
+      }),
+    ).toBe("/feed");
   });
 });
 

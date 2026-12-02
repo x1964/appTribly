@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Bookmark, MessageCircle, ThumbsUp } from "lucide-react";
 import { setPostBookmarkAction, setPostLikeAction } from "@/features/feed/actions";
 import { PostCommentThread } from "@/features/feed/components/post-comment-thread";
-import type { PostCommentsResult } from "@/features/feed/queries";
 import { Alert } from "@/components/ui/alert";
 import { TOUCH_HEIGHT } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -32,7 +31,6 @@ export function PostEngagement({
   isBookmarked,
   commentCount,
   commentsDisabled = false,
-  initialComments,
   renderedAt,
 }: {
   postId: string;
@@ -42,19 +40,13 @@ export function PostEngagement({
   commentCount: number;
   /** True when the author turned comments off; the thread stays readable. */
   commentsDisabled?: boolean;
-  /**
-   * Comments the page already read. Their presence is also the signal that the
-   * thread starts open: a page that went to the trouble of loading them is a page
-   * about this post, and one that did not is a feed.
-   */
-  initialComments?: PostCommentsResult;
   /** The instant the post card was rendered at, passed on to the thread. */
   renderedAt: number;
 }) {
   const [liked, setLiked] = useState(isLiked);
   const [count, setCount] = useState(likeCount);
   const [bookmarked, setBookmarked] = useState(isBookmarked);
-  const [commentsOpen, setCommentsOpen] = useState(Boolean(initialComments));
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentTotal, setCommentTotal] = useState(commentCount);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -217,7 +209,6 @@ export function PostEngagement({
         <PostCommentThread
           id={threadId}
           postId={postId}
-          initial={initialComments}
           renderedAt={renderedAt}
           commentsDisabled={commentsDisabled}
           onTotalChange={setCommentTotal}
