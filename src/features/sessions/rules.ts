@@ -7,6 +7,11 @@
  * every one of them inside a transaction.
  */
 
+import {
+  SESSION_CATEGORY_INTEREST_MATCHES,
+  type SessionCategory,
+} from "@/lib/constants";
+
 export type SessionState = "cancelled" | "past" | "hosting" | "joined" | "full" | "open";
 
 export type SessionStateInput = {
@@ -215,4 +220,25 @@ export function canExpressInterest(input: {
   const start = new Date(input.startsAt).getTime();
   if (Number.isNaN(start)) return false;
   return start > (input.now ?? new Date()).getTime();
+}
+
+/**
+ * Whether an event's activity category lines up with one of the member's
+ * picked interests.
+ *
+ * The two vocabularies differ (`dance` vs `dancing`), so the comparison goes
+ * through the curated `SESSION_CATEGORY_INTEREST_MATCHES` table — never a
+ * substring or a guess. A member with no interests, an unknown category or a
+ * category with no mapped interests all answer `false`, which is what keeps
+ * the "Matches your interests" badge honest.
+ */
+export function sessionMatchesInterests(
+  category: string | null | undefined,
+  interests: readonly string[],
+): boolean {
+  if (!category || interests.length === 0) return false;
+  const matches = SESSION_CATEGORY_INTEREST_MATCHES[category as SessionCategory];
+  if (!matches || matches.length === 0) return false;
+  const picked = new Set(interests);
+  return matches.some((interest) => picked.has(interest));
 }

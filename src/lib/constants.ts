@@ -513,6 +513,107 @@ export const SESSION_CATEGORY_VALUES = SESSION_CATEGORIES.map(
 ) as [SessionCategory, ...SessionCategory[]];
 
 /**
+ * The member interests that make an event category worth flagging as
+ * "matches your interests" on the events directory.
+ *
+ * The interest catalogue and the event categories are different vocabularies —
+ * a member picks `dancing`, an event is filed under `dance` — so the link is a
+ * curated mapping rather than a string comparison. A category the member did
+ * not pick an interest for simply draws no badge; nothing is inferred and no
+ * interest is ever invented. `sessionMatchesInterests` in
+ * `features/sessions/rules.ts` is the only reader.
+ */
+export const SESSION_CATEGORY_INTEREST_MATCHES: Record<SessionCategory, readonly string[]> = {
+  coworking: [
+    "startups",
+    "entrepreneurship",
+    "digital_marketing",
+    "ecommerce",
+    "content_creation",
+    "learning",
+    "conversation",
+  ],
+  coffee: ["coffee_roasting", "conversation"],
+  study: [
+    "learning",
+    "language_learning",
+    "critical_thinking",
+    "problem_solving",
+    "mathematics",
+    "science",
+    "psychology",
+    "debating",
+    "history",
+  ],
+  outdoors: [
+    "hiking",
+    "running",
+    "camping",
+    "rock_climbing",
+    "parkour",
+    "urban_exploration",
+    "fishing",
+    "surfing",
+    "sailing",
+    "scuba_diving",
+    "photography",
+    "bird_watching",
+    "environmentalism",
+    "travel",
+  ],
+  games: ["gaming", "board_games", "chess"],
+  creative: [
+    "art",
+    "painting",
+    "drawing",
+    "sketching",
+    "graphic_design",
+    "creativity",
+    "photography",
+    "calligraphy",
+    "crafts",
+    "pottery",
+    "knitting",
+    "woodworking",
+    "diy_projects",
+    "3d_printing",
+    "origami",
+    "cosplay",
+    "content_creation",
+    "writing",
+  ],
+  community: ["volunteering", "community_building", "conversation", "debating", "culture"],
+  food: ["cooking", "baking", "veganism", "coffee_roasting"],
+  wellness: [
+    "yoga",
+    "meditation",
+    "mindfulness",
+    "personal_development",
+    "gym",
+    "swimming",
+    "martial_arts",
+    "running",
+    "ambition",
+  ],
+  padel: ["tennis", "table_tennis"],
+  "movie-night": ["anime_manga", "comic_books", "gaming"],
+  reading: ["reading", "writing", "philosophy", "history", "culture", "comic_books", "psychology"],
+  dance: ["dancing", "music"],
+  music: ["music", "singing"],
+  trivia: [
+    "chess",
+    "board_games",
+    "debating",
+    "critical_thinking",
+    "gaming",
+    "history",
+    "science",
+    "psychology",
+    "mathematics",
+  ],
+};
+
+/**
  * The illustrations a host may pick for a meetup.
  *
  * These are the only four pictures the product ships (public/img/), so the

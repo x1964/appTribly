@@ -7,6 +7,7 @@ import {
   seatFillPercent,
   seatsLabel,
   sessionEndsAt,
+  sessionMatchesInterests,
   sessionState,
   sessionStateLabel,
 } from "@/features/sessions/rules";
@@ -121,5 +122,26 @@ describe("seatFillPercent", () => {
   it("clamps rather than overflowing when capacity was lowered below the joined count", () => {
     expect(seatFillPercent(7, 6)).toBe(100);
     expect(seatFillPercent(1, 0)).toBe(0);
+  });
+});
+
+describe("sessionMatchesInterests", () => {
+  it("matches through the curated vocabulary, not the raw string", () => {
+    // `dance` is the event category; `dancing` is the interest slug.
+    expect(sessionMatchesInterests("dance", ["dancing"])).toBe(true);
+    expect(sessionMatchesInterests("reading", ["reading"])).toBe(true);
+    expect(sessionMatchesInterests("music", ["singing"])).toBe(true);
+  });
+
+  it("answers false for an exact string that is not a mapped interest", () => {
+    // "padel" is a category, never an interest slug — only mapped interests count.
+    expect(sessionMatchesInterests("padel", ["padel"])).toBe(false);
+    expect(sessionMatchesInterests("padel", ["tennis"])).toBe(true);
+  });
+
+  it("answers false with no interests, no category or an unknown category", () => {
+    expect(sessionMatchesInterests("reading", [])).toBe(false);
+    expect(sessionMatchesInterests(null, ["reading"])).toBe(false);
+    expect(sessionMatchesInterests("not-a-category", ["reading"])).toBe(false);
   });
 });

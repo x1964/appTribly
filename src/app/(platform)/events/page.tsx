@@ -6,6 +6,8 @@ import { EventsCalendarSection } from "@/features/sessions/components/events-cal
 import { EventsScheduleSection } from "@/features/sessions/components/events-schedule-section";
 import { SessionCard } from "@/features/sessions/components/session-card";
 import { SessionFilterBar } from "@/features/sessions/components/session-filter-bar";
+import { UpcomingWeekStrip } from "@/features/sessions/components/upcoming-week-strip";
+import { UpNextSession } from "@/features/sessions/components/up-next-session";
 import {
   SessionSearch,
   SessionViewSwitcher,
@@ -17,7 +19,13 @@ import {
   parseSessionFilters,
   sessionQueryString,
 } from "@/features/sessions/filters";
-import { getSessionCities, searchSessions } from "@/features/sessions/queries";
+import { sessionMatchesInterests } from "@/features/sessions/rules";
+import {
+  getMyNextSession,
+  getSessionCities,
+  getSessionsInRange,
+  searchSessions,
+} from "@/features/sessions/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
@@ -28,6 +36,8 @@ import type { RawSearchParams } from "@/features/discovery/filters";
 import type { CoworkSessionFilters } from "@/types/domain";
 
 type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string }>;
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 function emptyCopy(when: CoworkSessionFilters["when"]): string {
   if (when === "past") return "No finished sessions yet.";
@@ -63,10 +73,22 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
   const filters = parseSessionFilters(params);
 
   // Cards are paginated; Calendar and Schedule run their own bounded reads. A
-  // page never fetches the card page and then throws it away.
-  const [result, cities] = await Promise.all([
+  // page never fetches the card page and then throws it away. The "up next"
+  // hero and the week strip only exist for the cards view — the other views
+  // have their own shapes.
+  const now = new Date();
+  const [result, cities, nextSession, weekSessions] = await Promise.all([
     filters.view === "cards" ? searchSessions(filters) : Promise.resolve(null),
     getSessionCities(),
+    filters.view === "cards" ? getMyNextSession() : Promise.resolve(null),
+    filters.view === "cards" && filters.when === "upcoming"
+      ? getSessionsInRange(filters, {
+          from: now.toISOString(),
+          to: new Date(now.getTime() + WEEK_MS).toISOString(),
+          limit: 8,
+          scheduledOnly: true,
+        })
+      : Promise.resolve(null),
   ]);
 
   const feedback = productFeedbackFromSearchParams(params);
@@ -84,6 +106,8 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
 
   const rawDay = Array.isArray(params.day) ? params.day[0] : params.day;
   const initialDay = isDateKey(rawDay) ? rawDay : null;
+
+  const memberInterests = viewer.profile?.interests ?? [];
 
   const firstResult =
     result && result.total > 0 ? (result.page - 1) * result.pageSize + 1 : 0;
@@ -111,7 +135,19 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
 
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
+      {filters.view === "cards" && nextSession ? (
+        <UpNextSession session={nextSession} />
+      ) : null}
+
       <SessionFilterBar filters={filters} cities={cities} />
+
+      {filters.view === "cards" &&
+      filters.when === "upcoming" &&
+      weekSessions &&
+      !weekSessions.failed &&
+      weekSessions.items.length > 0 ? (
+        <UpcomingWeekStrip sessions={weekSessions.items} />
+      ) : null}
 
       {filters.view === "calendar" ? (
         <EventsCalendarSection filters={filters} unit="event" initialDay={initialDay} />
@@ -140,7 +176,14 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
                 <>{emptyCopy(filters.when)}</>
               )
             }
-            action={<ButtonLink href={hostHref}>Host a session</ButtonLink>}
+            action={
+              <>
+                <ButtonLink href={hostHref}>Host a session</ButtonLink>
+                <ButtonLink href="/irl" variant="outline">
+                  Or join the IRL line
+                </ButtonLink>
+              </>
+            }
           />
         ) : (
           <div className="flex flex-col gap-3">
@@ -153,7 +196,13 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
             <ul className="grid gap-3 sm:grid-cols-2">
               {result.items.map((session) => (
                 <li key={session.id}>
-                  <SessionCard session={session} />
+                  <SessionCard
+                    session={session}
+                    matchesInterests={sessionMatchesInterests(
+                      session.activityCategory,
+                      memberInterests,
+                    )}
+                  />
                 </li>
               ))}
             </ul>

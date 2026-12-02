@@ -13,10 +13,15 @@ import type { CoworkSessionSummary } from "@/types/domain";
  */
 export function SessionCard({
   session,
+  matchesInterests = false,
   className,
 }: {
   session: CoworkSessionSummary;
+  /** Forwarded to `MeetupCard`; see its docstring. */
+  matchesInterests?: boolean;
   className?: string;
 }) {
-  return <MeetupCard meetup={session} className={className} />;
+  return (
+    <MeetupCard meetup={session} matchesInterests={matchesInterests} className={className} />
+  );
 }

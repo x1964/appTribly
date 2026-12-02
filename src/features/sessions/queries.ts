@@ -149,6 +149,12 @@ export type SessionRange = {
   to: string;
   order?: "asc" | "desc";
   limit?: number;
+  /**
+   * Restrict to still-scheduled rows. Calendar and Schedule deliberately do
+   * not set this — they mark cancelled events instead of hiding them — but a
+   * "coming up" strip must never offer a cancelled seat.
+   */
+  scheduledOnly?: boolean;
 };
 
 export type SessionRangeResult = {
@@ -189,6 +195,7 @@ export async function getSessionsInRange(
   else if (filters.when === "past") query = query.lt("starts_at", new Date().toISOString());
 
   if (filters.openOnly) query = query.gt("available_places", 0);
+  if (range.scheduledOnly) query = query.eq("status", "scheduled");
 
   const { data, error } = await query;
 
@@ -540,6 +547,36 @@ export const getMyIrlMeetups = cache(async (): Promise<MyIrlMeetups> => {
     hosting: hostingItems,
     failed: false,
   };
+});
+
+/**
+ * The viewer's nearest upcoming session, hosted or joined.
+ *
+ * `/events` asks a personal question the directory views cannot answer in one
+ * row: "what is my next event?" `is_host` and `is_joined` are computed by
+ * `v_cowork_session_listing` from the caller's own rows, so this read cannot be
+ * pointed at another member. A failed read answers `null` — the hero simply
+ * does not render rather than claiming there is nothing coming up.
+ */
+export const getMyNextSession = cache(async (): Promise<CoworkSessionSummary | null> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("v_cowork_session_listing")
+    .select("*")
+    .eq("status", "scheduled")
+    .gt("starts_at", new Date().toISOString())
+    .or("is_host.eq.true,is_joined.eq.true")
+    .order("starts_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[sessions] failed to load the viewer's next session:", error.message);
+    return null;
+  }
+
+  return data ? mapSession(data) : null;
 });
 
 /**

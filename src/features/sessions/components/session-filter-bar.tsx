@@ -2,17 +2,12 @@ import Link from "next/link";
 import { ChevronDown, MapPin, SlidersHorizontal } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/form";
-import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
+import { SessionCategoryChips } from "@/features/sessions/components/session-category-chips";
 import {
   EMPTY_SESSION_FILTERS,
   sessionQueryString,
 } from "@/features/sessions/filters";
-import {
-  SESSION_CATEGORIES,
-  SESSION_DATE_WINDOWS,
-  SESSION_FORMATS,
-} from "@/lib/constants";
-import { sessionCategoryLabel } from "@/lib/labels";
+import { SESSION_DATE_WINDOWS, SESSION_FORMATS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { CoworkSessionFilters } from "@/types/domain";
 
@@ -96,6 +91,8 @@ export function SessionFilterBar({
         </nav>
       </div>
 
+      <SessionCategoryChips filters={filters} />
+
       <details
         open={panelFilterCount > 0}
         className="group rounded-2xl border border-slate-200 bg-white"
@@ -135,50 +132,9 @@ export function SessionFilterBar({
           ) : null}
           {filters.month ? <input type="hidden" name="month" value={filters.month} /> : null}
 
-          <div className="flex flex-col gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-              Activity
-            </p>
-            <div
-              role="group"
-              aria-label="Filter events by activity"
-              className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-            >
-              <Link
-                href={hrefFor({ category: null, page: 1 })}
-                aria-current={filters.category === null ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium",
-                  filters.category === null
-                    ? "border-brand-300 bg-brand-50 text-brand-900"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
-                )}
-              >
-                All activities
-              </Link>
-
-              {SESSION_CATEGORIES.map((category) => {
-                const active = filters.category === category.value;
-                return (
-                  <Link
-                    key={category.value}
-                    href={hrefFor({ category: category.value, page: 1 })}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium",
-                      active
-                        ? "border-brand-300 bg-brand-50 text-brand-900"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
-                    )}
-                  >
-                    <SessionCategoryIcon category={category.value} className="size-4" />
-                    {sessionCategoryLabel(category.value)}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-
+          {/* Activity is chosen on the visible chip row above, not in this
+              form; the hidden input keeps the choice when the member applies
+              an area, format or date window. */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label htmlFor="sessions-city" className="text-sm font-medium text-slate-800">

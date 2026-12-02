@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, MapPin, Users, Video } from "lucide-react";
+import { Building2, MapPin, Sparkles, Users, Video } from "lucide-react";
 import { MeetupActivityTile } from "@/features/sessions/components/meetup-activity-tile";
 import { MeetupCountdown } from "@/features/sessions/components/meetup-countdown";
 import { MeetupDateTime } from "@/features/sessions/components/meetup-date-time";
@@ -40,9 +40,16 @@ import type { CoworkSessionSummary } from "@/types/domain";
  */
 export function MeetupCard({
   meetup,
+  matchesInterests = false,
   className,
 }: {
   meetup: CoworkSessionSummary;
+  /**
+   * The directory decided this event's activity lines up with one of the
+   * member's picked interests (`sessionMatchesInterests`). It is a badge, not
+   * a filter — callers that do not know the member's interests leave it off.
+   */
+  matchesInterests?: boolean;
   className?: string;
 }) {
   const now = new Date(requestTime());
@@ -117,6 +124,13 @@ export function MeetupCard({
               <span className="truncate" dir="auto">
                 {meetup.communityName}
               </span>
+            </span>
+          ) : null}
+
+          {matchesInterests ? (
+            <span className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-brand-800 ring-1 ring-brand-200">
+              <Sparkles aria-hidden="true" className="size-2.5 shrink-0" />
+              <span className="truncate">Matches your interests</span>
             </span>
           ) : null}
 
