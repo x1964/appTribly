@@ -108,6 +108,13 @@
    */
   --animate-wave-drift: wave-drift 15s ease-in-out infinite;
   --animate-wave-bob: wave-bob 7s ease-in-out infinite;
+  /*
+   * The product screen's arrival. `(platform)/template.tsx` remounts on every
+   * client-side navigation, so this plays once per screen change — a quick
+   * fade-and-settle that reads as a native push, not a page reload. Kept under
+   * a quarter second: it is a transition, not a ceremony.
+   */
+  --animate-screen-in: screen-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes reveal {
@@ -254,6 +261,17 @@
   }
 }
 
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /*
  * The landing page's scroll reveal.
  *
@@ -343,6 +361,14 @@ html {
    * patch; mobile browsers with overlay scrollbars are unaffected.
    */
   scrollbar-gutter: stable;
+  /*
+   * The document never rubber-bands into the browser's own gestures: no
+   * pull-to-refresh, no edge glow. On a phone the page is the app — scrolling
+   * past the top or bottom should stop, the way a native screen does, instead
+   * of revealing the browser underneath. Inner scrollers keep their own
+   * `overscroll-contain`, so a dialog or rail still feels bounded.
+   */
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -471,6 +497,22 @@ summary {
 }
 
 /*
+ * Chrome is not content. A long-press on a control is a slow tap, not an
+ * invitation to select its label or summon iOS's link callout — both read as
+ * the page being a document rather than an app. Content text (`p`, `span`,
+ * article bodies) keeps normal selection everywhere else.
+ */
+button,
+[role="button"],
+summary,
+nav a,
+[role="navigation"] a {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/*
  * iOS zooms the whole page when a focused field's text is smaller than 16px,
  * which looks like the layout suddenly breaking in the middle of typing. The
  * product's dense form type is fine on a desktop; on a phone the fields keep
@@ -542,18 +584,7 @@ summary {
 }
 
 /*
- * Installed-app presentation.
- *
- * A standalone window has no address bar, so the page owns the whole viewport:
- * a downward drag on Android would otherwise pull the browser's refresh gesture
- * into a screen that is meant to feel native, and the grey tap flash belongs to
- * a document, not an app. The mobile bottom bar already folds in
- * `env(safe-area-inset-bottom)`, so the home indicator never covers it.
+ * Installed-app presentation needs no rules of its own: the overscroll lock,
+ * tap-highlight removal and callout suppression above are global, so an
+ * added-to-home-screen window behaves exactly like the browser tab did.
  */
-@media (display-mode: standalone) {
-  html,
-  body {
-    overscroll-behavior-y: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-}

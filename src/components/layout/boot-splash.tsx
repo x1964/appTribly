@@ -33,18 +33,26 @@ export function BootSplash() {
       window.setTimeout(() => setPhase("gone"), 300);
     };
 
-    const onReady = () => window.setTimeout(finish, 450);
+    /*
+     * `DOMContentLoaded`, not `load`: the splash only needs the document's
+     * markup, and waiting for every image and stylesheet meant the brand
+     * screen sat over content that was already usable underneath. The shell
+     * and its Suspense skeletons are in the initial HTML, so they can take
+     * over the moment the parser finishes — data keeps streaming in behind
+     * them, which is what makes the app feel instant instead of blocked.
+     */
+    const onReady = () => window.setTimeout(finish, 350);
 
-    if (document.readyState === "complete") {
-      onReady();
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", onReady, { once: true });
     } else {
-      window.addEventListener("load", onReady, { once: true });
+      onReady();
     }
 
     const safety = window.setTimeout(finish, 5000);
 
     return () => {
-      window.removeEventListener("load", onReady);
+      document.removeEventListener("DOMContentLoaded", onReady);
       window.clearTimeout(safety);
     };
   }, []);
