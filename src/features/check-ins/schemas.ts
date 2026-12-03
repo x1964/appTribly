@@ -18,6 +18,8 @@ export const checkInFormSchema = z.object({
 
 export const favoriteSchema = z.object({ checkInId: z.string().uuid(), favorite: z.boolean() });
 
+export const friendFavoriteSchema = z.object({ friendId: z.string().uuid(), favorite: z.boolean() });
+
 export const reminderSchema = z.object({
   enabled: z.boolean(),
   firstReminderTime: z.string().regex(/^\d{2}:\d{2}$/),

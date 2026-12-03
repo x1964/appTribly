@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getViewer } from "@/features/auth/queries";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import type { Tables } from "@/types/database.types";
-import type { CheckIn, CheckInAuthor, CheckInItem, CheckInPage } from "@/features/check-ins/types";
+import type { CheckIn, CheckInAuthor, CheckInBoardItem, CheckInBoardPerson, CheckInItem, CheckInPage } from "@/features/check-ins/types";
 
 const PAGE_SIZE = 12;
 
@@ -98,6 +98,49 @@ export async function getCheckIn(id: string): Promise<CheckIn | null> {
   ]);
   const items = ((itemRows ?? []) as ItemRow[]).map((item) => ({ id: item.id, title: item.title_snapshot, emoji: item.emoji_snapshot, position: item.position }));
   return mapCheckIn(row as CheckInRow, items, new Set((favoriteRows ?? []).map((item) => item.check_in_id).filter((item): item is string => item !== null)), viewer.userId, profileRow ? mapAuthor(profileRow as ProfileRow) : null);
+}
+
+/**
+ * The board: the viewer plus every accepted friend, with today's status.
+ *
+ * Everything privacy-sensitive was decided inside `check_in_board()` — the
+ * function returns content columns only for Check-ins `check_in_is_visible`
+ * allows, so this mapper never has to (and never may) second-guess it. A
+ * missing RPC (0064 not applied yet) degrades to an empty board rather than an
+ * error page.
+ */
+export async function getCheckInBoard(): Promise<CheckInBoardPerson[]> {
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("check_in_board");
+  if (error) {
+    console.error("[check-ins] failed to load board:", error.message);
+    return [];
+  }
+  return (data ?? []).map((row) => ({
+    id: row.person_id,
+    username: row.username,
+    displayName: row.display_name,
+    avatarUrl: avatarPublicUrl(row.avatar_path),
+    isSelf: row.is_self,
+    isFavorite: row.is_favorite,
+    checkedInToday: row.checked_in_today,
+    checkInVisibility: row.check_in_visibility === "only_me" ? "only_me" : row.check_in_visibility === "friends" ? "friends" : null,
+    entry:
+      row.check_in_id && row.check_in_date
+        ? {
+            id: row.check_in_id,
+            date: row.check_in_date,
+            note: row.note,
+            visibility: row.check_in_visibility === "only_me" ? "only_me" : "friends",
+            items: ((row.items ?? []) as CheckInBoardItem[]).map((item) => ({
+              title: item.title,
+              emoji: item.emoji,
+            })),
+          }
+        : null,
+  }));
 }
 
 export async function getReminderSettings() {

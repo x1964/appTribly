@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Globe, Lock, Users } from "lucide-react";
+import { Building2, ClipboardCheck, Globe, Lock, Users } from "lucide-react";
 import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
@@ -179,8 +179,9 @@ export function PostCard({
           {post.postKind === "check_in" && post.checkInId ? (
             <Link
               href={`/check-ins/${post.checkInId}`}
-              className="mb-2 inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800 hover:bg-brand-100"
+              className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800 ring-1 ring-brand-100 transition hover:bg-brand-100"
             >
+              <ClipboardCheck aria-hidden="true" className="size-3.5" />
               Check-in activity
             </Link>
           ) : null}

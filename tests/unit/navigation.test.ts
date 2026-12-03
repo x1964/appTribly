@@ -3,6 +3,7 @@ import {
   MOBILE_NAV_IDS,
   activeNavItemId,
   groupItems,
+  isChromelessRoute,
   isNavItemActive,
   mobileNavItems,
   navigationItems,
@@ -242,6 +243,24 @@ describe("pageTitleFor", () => {
   it("returns nothing for a pathname it does not know", () => {
     expect(pageTitleFor("/")).toBeNull();
     expect(pageTitleFor("/login")).toBeNull();
+  });
+
+  it("titles the Check-ins surface", () => {
+    expect(pageTitleFor("/check-ins")).toBe("Check-ins");
+    expect(pageTitleFor("/check-ins/8b1c")).toBe("Check-ins");
+  });
+});
+
+describe("isChromelessRoute", () => {
+  it("hides the sidebar on focus routes and their children", () => {
+    expect(isChromelessRoute("/check-ins")).toBe(true);
+    expect(isChromelessRoute("/check-ins/8b1c-…")).toBe(true);
+  });
+
+  it("keeps the sidebar everywhere else", () => {
+    expect(isChromelessRoute("/feed")).toBe(false);
+    expect(isChromelessRoute("/check-inside")).toBe(false);
+    expect(isChromelessRoute(null)).toBe(false);
   });
 });
 

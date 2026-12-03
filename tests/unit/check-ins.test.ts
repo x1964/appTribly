@@ -40,3 +40,23 @@ describe("Check-in migration invariants", () => {
     expect(migration).toContain("alter table public.check_ins enable row level security;");
   });
 });
+
+describe("Check-in stats migration invariants", () => {
+  const migration = readFileSync("supabase/migrations/0062_check_in_activity_stats.sql", "utf8");
+
+  it("scopes the stats read to the caller", () => {
+    expect(migration).toContain("public.my_check_in_activity");
+    expect(migration).toContain("c.user_id = auth.uid()");
+    expect(migration).toContain("security definer");
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain("grant execute on function public.my_check_in_activity() to authenticated;");
+  });
+
+  it("keeps the feed activity text derived inside the database", () => {
+    expect(migration).toContain("public.check_in_activity_content(p_check_in)");
+    expect(migration).toContain("checked in");
+    // The RPCs must call the check-in-keyed helper, not the dropped user-keyed one.
+    expect(migration).toContain("public.check_in_activity_content(v_check_in)");
+    expect(migration).toContain("public.check_in_activity_content(p_check_in)");
+  });
+});

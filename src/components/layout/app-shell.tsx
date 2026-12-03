@@ -4,6 +4,7 @@ import { AppTopNavbar } from "@/components/layout/app-top-navbar";
 import { InstallPromptListener } from "@/components/layout/install-prompt-listener";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
+import { SidebarVisibility } from "@/components/layout/sidebar-visibility";
 import { MemberWarningBanner } from "@/features/admin/components/member-warning-banner";
 
 /**
@@ -35,15 +36,20 @@ import { MemberWarningBanner } from "@/features/admin/components/member-warning-
  *   * < 768px  — no sidebar, bottom navigation, compact top bar.
  *   * 768px+   — icon rail sidebar, bottom navigation retired.
  *   * 1024px+  — full sidebar, collapsible from the top bar.
+ *
+ * Focus routes (`CHROMELESS_ROUTE_PREFIXES`) drop the sidebar entirely at every
+ * breakpoint; `SidebarVisibility` is the one place that decision is made.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <InstallPromptListener />
       <div className="flex min-h-full w-full flex-1">
-        <Suspense fallback={<AppSidebarFallback />}>
-          <AppSidebar />
-        </Suspense>
+        <SidebarVisibility>
+          <Suspense fallback={<AppSidebarFallback />}>
+            <AppSidebar />
+          </Suspense>
+        </SidebarVisibility>
 
         <div className="flex min-h-full w-full min-w-0 flex-1 flex-col pb-[calc(var(--shell-bottom-nav-height)+var(--shell-safe-bottom)+1rem)] md:pb-0">
           <Suspense fallback={<AppTopNavbarFallback />}>

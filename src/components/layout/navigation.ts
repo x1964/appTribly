@@ -300,6 +300,25 @@ export function isNavItemActive(
 }
 
 /**
+ * Focus routes render without the desktop sidebar. These are single-task
+ * surfaces — a tracker, a flow — where the app rail competes with the work
+ * instead of serving it. The top navbar and the mobile bottom bar stay: they
+ * carry the session chrome (bell, account) and, on a phone, the only
+ * navigation there is.
+ *
+ * The list lives here, next to the navigation it amends, so "which routes are
+ * chromeless" is answered in one place rather than inside a component.
+ */
+export const CHROMELESS_ROUTE_PREFIXES = ["/check-ins"] as const;
+
+export function isChromelessRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return CHROMELESS_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
  * Which destination the current pathname belongs to, or `null` when the route
  * is not a navigation destination (onboarding, for example).
  *
@@ -326,6 +345,7 @@ export function activeNavItemId(
  * nothing rather than a title that would be wrong.
  */
 const PAGE_TITLES: ReadonlyArray<{ path: string; title: string; exact?: boolean }> = [
+  { path: "/check-ins", title: "Check-ins" },
   { path: "/feed", title: "Home", exact: true },
   { path: "/feed", title: "Post" },
   { path: "/discover", title: "Discovery" },

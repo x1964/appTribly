@@ -172,6 +172,9 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   ASSESSMENT_NOT_COMPLETED: "Complete the assessment first, then you can edit your answers.",
   CHECK_IN_MIGRATION_MISSING:
     "Check-ins need a database update before they can be saved. Apply migrations 0054 and 0055, then try again.",
+  CHECK_IN_FAVORITE_INVALID: "That is not a valid favorite.",
+  CHECK_IN_FAVORITE_NOT_FRIEND:
+    "Only your connections can be favorite friends.",
   // Public community events and RSVP (0056)
   EVENT_UNAVAILABLE: "That event is not open for registration.",
   NAME_INVALID: "Enter your full name.",

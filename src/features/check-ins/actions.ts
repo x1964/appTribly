@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getViewer } from "@/features/auth/queries";
-import { checkInFormSchema, favoriteSchema, reminderSchema } from "@/features/check-ins/schemas";
+import { checkInFormSchema, favoriteSchema, friendFavoriteSchema, reminderSchema } from "@/features/check-ins/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { toUserMessage } from "@/lib/errors";
 import type { ActionState } from "@/types/domain";
@@ -67,6 +68,7 @@ export async function saveCheckInAction(_previous: CheckInActionState, formData:
 export async function deleteCheckInAction(checkInId: string): Promise<CheckInActionState> {
   const viewer = await getViewer();
   if (viewer.status !== "ready") return errorState("Your session has expired. Sign in again.");
+  if (!z.string().uuid().safeParse(checkInId).success) return errorState("That Check-in is not available.");
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("delete_check_in", { p_check_in: checkInId });
   if (error || !data) return errorState("We could not delete that Check-in.");
@@ -85,6 +87,24 @@ export async function setCheckInFavoriteAction(checkInId: string, favorite: bool
   if (error) return errorState("We could not update Favorites.");
   revalidatePath("/check-ins");
   return { status: "success", message: favorite ? "Added to Favorites." : "Removed from Favorites." };
+}
+
+export async function setCheckInFriendFavoriteAction(friendId: string, favorite: boolean): Promise<CheckInActionState> {
+  const parsed = friendFavoriteSchema.safeParse({ friendId, favorite });
+  if (!parsed.success) return errorState("That friend is not available.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session has expired. Sign in again.");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("set_check_in_friend_favorite", {
+    p_friend: parsed.data.friendId,
+    p_favorite: parsed.data.favorite,
+  });
+  if (error) {
+    const named = toUserMessage(error, "We could not update favorites.");
+    return errorState(named);
+  }
+  revalidatePath("/check-ins");
+  return { status: "success", message: favorite ? "Added to favorite friends." : "Removed from favorite friends." };
 }
 
 export async function saveReminderSettingsAction(_previous: CheckInActionState, formData: FormData): Promise<CheckInActionState> {

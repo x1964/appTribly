@@ -985,6 +985,12 @@ export type Database = {
         Update: { user_id?: string; check_in_id?: string; created_at?: string };
         Relationships: [];
       };
+      check_in_friend_favorites: {
+        Row: { user_id: string; friend_id: string; created_at: string };
+        Insert: { user_id: string; friend_id: string; created_at?: string };
+        Update: { user_id?: string; friend_id?: string; created_at?: string };
+        Relationships: [];
+      };
       check_in_reminder_settings: {
         Row: { user_id: string; enabled: boolean; first_reminder_time: string; second_reminder_time: string; timezone: string; updated_at: string; };
         Insert: { user_id: string; enabled?: boolean; first_reminder_time?: string; second_reminder_time?: string; timezone?: string; updated_at?: string; };
@@ -1954,6 +1960,26 @@ export type Database = {
       delete_check_in: { Args: { p_check_in: string }; Returns: boolean; };
       set_check_in_favorite: { Args: { p_check_in: string; p_favorite: boolean }; Returns: boolean; };
       set_check_in_reminder_settings: { Args: { p_enabled: boolean; p_first_reminder_time: string; p_second_reminder_time: string; p_timezone: string }; Returns: undefined; };
+      my_check_in_activity: { Args: Record<string, never>; Returns: { day: string; check_in_count: number; item_count: number }[] };
+      set_check_in_friend_favorite: { Args: { p_friend: string; p_favorite: boolean }; Returns: boolean; };
+      check_in_board: {
+        Args: Record<string, never>;
+        Returns: {
+          person_id: string;
+          username: string | null;
+          display_name: string;
+          avatar_path: string | null;
+          is_self: boolean;
+          is_favorite: boolean;
+          checked_in_today: boolean;
+          check_in_visible: boolean;
+          check_in_id: string | null;
+          check_in_date: string | null;
+          check_in_visibility: string | null;
+          note: string | null;
+          items: Json | null;
+        }[];
+      };
       append_leaf_turn: {
         Args: {
           p_conversation_id: string | null;
