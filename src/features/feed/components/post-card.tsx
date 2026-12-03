@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { POST_AUDIENCE_LABELS } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import type { FeedPost } from "@/types/domain";
 import { profileHref } from "@/lib/username";
 
@@ -247,25 +248,46 @@ export function PostCard({
 /**
  * The call to action under a Check-in post.
  *
- * The post itself is only a teaser — "X submitted their check-in" — so the
- * button is the whole interaction. `checkInVisible` was resolved on the server
+ * The post itself is only a teaser — "X submitted their check-in" — so this
+ * panel is the whole interaction. `checkInVisible` was resolved on the server
  * by `visible_check_in_ids`, the same rule the Check-in page enforces: open
  * posts get "View check-in", locked ones get "Check in to see" and land on the
  * board where filing today's Check-in is what unlocks them.
  */
 function CheckInPostAction({ post }: { post: FeedPost }) {
-  if (post.checkInVisible) {
-    return (
-      <ButtonLink href={`/check-ins/${post.checkInId}`} variant="outline" size="sm" className="mt-3">
-        <ClipboardCheck aria-hidden="true" className="size-4" />
-        View check-in
-      </ButtonLink>
-    );
-  }
+  const open = Boolean(post.checkInVisible);
   return (
-    <ButtonLink href="/check-ins" variant="primary" size="sm" className="mt-3">
-      <Lock aria-hidden="true" className="size-4" />
-      Check in to see
-    </ButtonLink>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/70 px-4 py-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-lg",
+            open ? "bg-brand-100 text-brand-700" : "bg-white text-slate-400 ring-1 ring-slate-200",
+          )}
+        >
+          {open ? (
+            <ClipboardCheck aria-hidden="true" className="size-4.5" />
+          ) : (
+            <Lock aria-hidden="true" className="size-4" />
+          )}
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900">
+            {open ? "Check-in shared" : "Daily Check-in"}
+          </p>
+          <p className="text-xs text-slate-500">
+            {open ? "See what they checked in for." : "Check in to see their check-in."}
+          </p>
+        </div>
+      </div>
+      <ButtonLink
+        href={open ? `/check-ins/${post.checkInId}` : "/check-ins"}
+        variant={open ? "outline" : "primary"}
+        size="sm"
+        className="shrink-0"
+      >
+        {open ? "View check-in" : "Check in to see"}
+      </ButtonLink>
+    </div>
   );
 }
