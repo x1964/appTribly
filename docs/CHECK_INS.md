@@ -2,7 +2,7 @@
 
 The Check-ins feature uses the existing `posts` table and `v_global_feed`. A successful `create_check_in` RPC inserts the Check-in, its item snapshots, and exactly one `posts` row with `post_kind = 'check_in'` in one database transaction. The post stores `check_in_id`, and the unique partial index prevents duplicate activity posts.
 
-Apply `0054_check_ins.sql` before using the feature. `0055_check_in_reminder_schedule.sql` registers a five-minute `pg_cron` job when the `pg_cron` extension is already enabled. `0063_check_in_table_privileges.sql` grants `authenticated` SELECT on the check-in tables (0054 created the tables but never granted privileges, which surfaced as `permission denied for table check_ins`). The migrations are intentionally not applied by the local agent.
+Apply `0054_check_ins.sql` before using the feature. `0068_member_local_check_in_day.sql` adds `profiles.timezone` (synced from the browser by `CheckInTimezoneSync`) and derives "today" from it, so a member's Check-in day is their own calendar day rather than the database's UTC date. `0055_check_in_reminder_schedule.sql` registers a five-minute `pg_cron` job when the `pg_cron` extension is already enabled. `0063_check_in_table_privileges.sql` grants `authenticated` SELECT on the check-in tables (0054 created the tables but never granted privileges, which surfaced as `permission denied for table check_ins`). The migrations are intentionally not applied by the local agent.
 
 `0062_check_in_activity_stats.sql` upgrades the feed activity text to name the checked-in activities ("Sara checked in — Coding, Reading") and adds `my_check_in_activity()`, the caller-scoped per-day rollup behind the streak/week helpers in `rules.ts`.
 

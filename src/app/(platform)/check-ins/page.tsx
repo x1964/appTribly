@@ -11,6 +11,7 @@ import {
 import { CheckInBoard } from "@/features/check-ins/components/check-in-board";
 import { CheckInCard } from "@/features/check-ins/components/check-in-card";
 import { CheckInComposerDialog } from "@/features/check-ins/components/check-in-composer-dialog";
+import { CheckInTimezoneSync } from "@/features/check-ins/components/check-in-timezone-sync";
 import { CheckInFavorites } from "@/features/check-ins/components/check-in-favorites";
 import { ReminderDialog } from "@/features/check-ins/components/reminder-dialog";
 import type { CheckInComposerInitial } from "@/features/check-ins/components/check-in-composer";
@@ -95,6 +96,7 @@ async function CheckInsScreen({ searchParams }: { searchParams: SearchParams }) 
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pb-10 pt-5 sm:px-6 sm:pt-7">
+      <CheckInTimezoneSync />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link

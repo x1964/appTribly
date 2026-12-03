@@ -1147,6 +1147,7 @@ export type Database = {
           country: string | null;
           verified_at: string | null;
           suspended_at: string | null;
+          timezone: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1167,6 +1168,7 @@ export type Database = {
           country?: string | null;
           verified_at?: string | null;
           suspended_at?: string | null;
+          timezone?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1187,6 +1189,7 @@ export type Database = {
           country?: string | null;
           verified_at?: string | null;
           suspended_at?: string | null;
+          timezone?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1961,6 +1964,7 @@ export type Database = {
       set_check_in_favorite: { Args: { p_check_in: string; p_favorite: boolean }; Returns: boolean; };
       set_check_in_reminder_settings: { Args: { p_enabled: boolean; p_first_reminder_time: string; p_second_reminder_time: string; p_timezone: string }; Returns: undefined; };
       my_check_in_activity: { Args: Record<string, never>; Returns: { day: string; check_in_count: number; item_count: number }[] };
+      member_local_today: { Args: Record<string, never>; Returns: string };
       visible_check_in_ids: { Args: { p_ids: string[] }; Returns: { check_in_id: string }[] };
       set_check_in_friend_favorite: { Args: { p_friend: string; p_favorite: boolean }; Returns: boolean; };
       check_in_board: {

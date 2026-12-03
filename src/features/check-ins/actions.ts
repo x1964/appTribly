@@ -107,6 +107,28 @@ export async function setCheckInFriendFavoriteAction(friendId: string, favorite:
   return { status: "success", message: favorite ? "Added to favorite friends." : "Removed from favorite friends." };
 }
 
+const timezoneSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[A-Za-z][A-Za-z0-9_+\/-]*$/, "That does not look like a timezone name.");
+
+/**
+ * Stores the browser's IANA timezone on the member's profile so the
+ * Check-in RPCs can compute "today" in the member's own day. Best-effort and
+ * silent: a failure here only means the feature falls back to the database
+ * date until the next visit.
+ */
+export async function syncCheckInTimezoneAction(timezone: string): Promise<void> {
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId) return;
+  const parsed = timezoneSchema.safeParse(timezone);
+  if (!parsed.success) return;
+  const supabase = await createSupabaseServerClient();
+  await supabase.from("profiles").update({ timezone: parsed.data }).eq("id", viewer.userId);
+}
+
 export async function saveReminderSettingsAction(_previous: CheckInActionState, formData: FormData): Promise<CheckInActionState> {
   const viewer = await getViewer();
   if (viewer.status !== "ready") return errorState("Your session has expired. Sign in again.");
