@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Heart, Lock, Pencil, Trash2, Users } from "lucide-react";
+import { Globe2, Heart, Lock, Pencil, Trash2, Users } from "lucide-react";
 import { deleteCheckInAction, setCheckInFavoriteAction } from "@/features/check-ins/actions";
+import { checkInVisibilityLabel } from "@/features/check-ins/rules";
 import type { CheckIn } from "@/features/check-ins/types";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +43,8 @@ export function CheckInCard({
     !checkIn.isOwner && checkIn.author?.username ? profileHref(checkIn.author.username) : null;
   const [, month, day] = checkIn.checkInDate.split("-");
   const monthLabel = MONTH_ABBREVIATIONS[Number(month) - 1] ?? "";
-  const onlyMe = checkIn.visibility === "only_me";
+  const VisibilityIcon =
+    checkIn.visibility === "only_me" ? Lock : checkIn.visibility === "friends" ? Users : Globe2;
 
   function toggleFavorite() {
     const next = !favorite;
@@ -105,9 +107,9 @@ export function CheckInCard({
             ) : null}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <Badge tone={onlyMe ? "neutral" : "brand"}>
-              {onlyMe ? <Lock aria-hidden="true" className="size-3" /> : <Users aria-hidden="true" className="size-3" />}
-              {onlyMe ? "Only me" : "Connections"}
+            <Badge tone={checkIn.visibility === "only_me" ? "neutral" : "brand"}>
+              <VisibilityIcon aria-hidden="true" className="size-3" />
+              {checkInVisibilityLabel(checkIn.visibility)}
             </Badge>
             <span className="text-xs text-slate-400">
               {checkIn.items.length} {checkIn.items.length === 1 ? "activity" : "activities"}

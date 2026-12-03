@@ -1,4 +1,4 @@
-export type CheckInVisibility = "friends" | "only_me";
+export type CheckInVisibility = "everyone" | "friends" | "only_me";
 
 export type CheckInItem = {
   id: string;

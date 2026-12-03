@@ -20,6 +20,12 @@ describe("Check-in input", () => {
     expect(checkInFormSchema.safeParse({ checkInDate: "2026-11-01", visibility: "friends", items: [] }).success).toBe(false);
     expect(checkInFormSchema.safeParse({ checkInDate: "not-a-date", visibility: "friends", items: [{ title: "Reading", emoji: "📚" }] }).success).toBe(false);
   });
+
+  it("accepts the everyone audience and still rejects unknown values", () => {
+    const items = [{ title: "Reading", emoji: "📚" }];
+    expect(checkInFormSchema.safeParse({ checkInDate: "2026-11-01", visibility: "everyone", items }).success).toBe(true);
+    expect(checkInFormSchema.safeParse({ checkInDate: "2026-11-01", visibility: "public", items }).success).toBe(false);
+  });
 });
 
 describe("Check-in migration invariants", () => {

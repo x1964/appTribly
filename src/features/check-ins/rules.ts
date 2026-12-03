@@ -157,6 +157,12 @@ export function checkInRailStatus(person: CheckInBoardPerson): "done" | "pending
   return person.checkedInToday ? "done" : "pending";
 }
 
+const VISIBILITY_LABELS: Record<CheckInVisibility, string> = {
+  everyone: "Everyone",
+  friends: "Connections",
+  only_me: "Only me",
+};
+
 export function checkInVisibilityLabel(visibility: CheckInVisibility): string {
-  return visibility === "only_me" ? "Only me" : "Connections";
+  return VISIBILITY_LABELS[visibility];
 }

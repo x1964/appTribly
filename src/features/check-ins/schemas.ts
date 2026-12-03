@@ -9,7 +9,7 @@ export const checkInFormSchema = z.object({
   checkInId: z.string().uuid().optional().or(z.literal("")),
   checkInDate: z.string().date(),
   note: z.string().trim().max(2000).optional().or(z.literal("")),
-  visibility: z.enum(["friends", "only_me"]),
+  visibility: z.enum(["everyone", "friends", "only_me"]),
   items: z
     .array(itemSchema)
     .min(1, "Add at least one activity.")

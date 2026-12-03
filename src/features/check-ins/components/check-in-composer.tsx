@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
-import { Lock, Plus, Sparkles, Trash2, Users } from "lucide-react";
+import { Globe2, Lock, Plus, Sparkles, Trash2, Users } from "lucide-react";
 import { saveCheckInAction, type CheckInActionState } from "@/features/check-ins/actions";
+import type { CheckInVisibility } from "@/features/check-ins/types";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,7 @@ export type CheckInComposerInitial = {
   id?: string;
   checkInDate?: string;
   note?: string | null;
-  visibility?: "friends" | "only_me";
+  visibility?: CheckInVisibility;
   items?: DraftItem[];
 };
 
@@ -97,9 +98,10 @@ export function CheckInComposer({
         </label>
         <fieldset className="flex flex-col gap-1.5">
           <legend className="text-sm font-medium text-slate-800">Share with</legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {(
               [
+                { value: "everyone", label: "Everyone", icon: Globe2, hint: "Any member can see it" },
                 { value: "friends", label: "Connections", icon: Users, hint: "Friends can see it" },
                 { value: "only_me", label: "Only me", icon: Lock, hint: "Private to you" },
               ] as const
@@ -112,7 +114,7 @@ export function CheckInComposer({
                   type="radio"
                   name="visibility"
                   value={option.value}
-                  defaultChecked={option.value === "friends" ? initial?.visibility !== "only_me" : initial?.visibility === "only_me"}
+                  defaultChecked={(initial?.visibility ?? "everyone") === option.value}
                   className="sr-only"
                 />
                 <option.icon aria-hidden="true" className="size-4 shrink-0" />

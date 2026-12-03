@@ -4,13 +4,25 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getViewer } from "@/features/auth/queries";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import type { Tables } from "@/types/database.types";
-import type { CheckIn, CheckInAuthor, CheckInBoardItem, CheckInBoardPerson, CheckInItem, CheckInPage } from "@/features/check-ins/types";
+import type { CheckIn, CheckInAuthor, CheckInBoardItem, CheckInBoardPerson, CheckInItem, CheckInPage, CheckInVisibility } from "@/features/check-ins/types";
 
 const PAGE_SIZE = 12;
 
 type CheckInRow = Tables<"check_ins">;
 type ItemRow = Tables<"check_in_items">;
 type ProfileRow = Pick<Tables<"profiles">, "id" | "username" | "display_name" | "avatar_path">;
+
+/**
+ * The stored visibility is text in the database; anything that is not one of
+ * the three known values is read as the widest audience it could have been
+ * written as before 0067 — 'friends'. Unknown future values fail closed to
+ * 'friends', never to 'everyone'.
+ */
+function mapVisibility(value: string | null | undefined): CheckInVisibility {
+  if (value === "everyone") return "everyone";
+  if (value === "only_me") return "only_me";
+  return "friends";
+}
 
 function mapCheckIn(
   row: CheckInRow,
@@ -24,7 +36,7 @@ function mapCheckIn(
     userId: row.user_id,
     checkInDate: row.check_in_date,
     note: row.note,
-    visibility: row.visibility === "only_me" ? "only_me" : "friends",
+    visibility: mapVisibility(row.visibility),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     items,
@@ -126,14 +138,14 @@ export async function getCheckInBoard(): Promise<CheckInBoardPerson[]> {
     isSelf: row.is_self,
     isFavorite: row.is_favorite,
     checkedInToday: row.checked_in_today,
-    checkInVisibility: row.check_in_visibility === "only_me" ? "only_me" : row.check_in_visibility === "friends" ? "friends" : null,
+    checkInVisibility: row.check_in_visibility ? mapVisibility(row.check_in_visibility) : null,
     entry:
       row.check_in_id && row.check_in_date
         ? {
             id: row.check_in_id,
             date: row.check_in_date,
             note: row.note,
-            visibility: row.check_in_visibility === "only_me" ? "only_me" : "friends",
+            visibility: mapVisibility(row.check_in_visibility),
             items: ((row.items ?? []) as CheckInBoardItem[]).map((item) => ({
               title: item.title,
               emoji: item.emoji,
