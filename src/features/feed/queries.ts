@@ -158,6 +158,36 @@ async function signPostImages(
   }
 }
 
+/**
+ * Marks each check-in post with whether the viewer may open the Check-in.
+ *
+ * A check-in post is only a teaser ("X submitted their check-in"); the card
+ * picks "View check-in" vs "Check in to see" from this flag. One RPC answers
+ * for the whole page — `visible_check_in_ids` runs the same
+ * `check_in_is_visible` rule the detail page enforces, so the button can
+ * never promise content the page will refuse. When the RPC is missing or
+ * fails the flag stays unset and the card fails closed.
+ */
+async function markCheckInVisibility(
+  supabase: SupabaseClient<Database>,
+  posts: FeedPost[],
+): Promise<void> {
+  const ids = [...new Set(posts.map((post) => post.checkInId).filter((id): id is string => Boolean(id)))];
+  if (ids.length === 0) return;
+
+  const { data, error } = await supabase.rpc("visible_check_in_ids", { p_ids: ids });
+  if (error) {
+    console.error("[feed] failed to resolve check-in visibility:", error.message);
+    return;
+  }
+
+  const visible = new Set((data ?? []).map((row) => row.check_in_id));
+  for (const post of posts) {
+    if (!post.checkInId) continue;
+    post.checkInVisible = post.isAuthor || visible.has(post.checkInId);
+  }
+}
+
 export type FeedSearchResult = Paginated<FeedPost> & {
   failed: boolean;
   /**
@@ -301,7 +331,7 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
 
   const total = count ?? 0;
   const items = (data ?? []).map(mapPost);
-  await signPostImages(supabase, items);
+  await Promise.all([signPostImages(supabase, items), markCheckInVisibility(supabase, items)]);
 
   return {
     items,
@@ -367,7 +397,7 @@ export async function searchFeedPageAfter(
   const rows = data ?? [];
   const hasMore = rows.length > FEED_PAGE_SIZE;
   const items = rows.slice(0, FEED_PAGE_SIZE).map(mapPost);
-  await signPostImages(supabase, items);
+  await Promise.all([signPostImages(supabase, items), markCheckInVisibility(supabase, items)]);
 
   const last = items.at(-1);
   return {
@@ -410,7 +440,7 @@ export async function searchTribePosts(
 
   const total = count ?? 0;
   const items = (data ?? []).map(mapPost);
-  await signPostImages(supabase, items);
+  await Promise.all([signPostImages(supabase, items), markCheckInVisibility(supabase, items)]);
 
   return {
     items,
@@ -453,7 +483,7 @@ export async function searchAuthorPosts(
 
   const total = count ?? 0;
   const items = (data ?? []).map(mapPost);
-  await signPostImages(supabase, items);
+  await Promise.all([signPostImages(supabase, items), markCheckInVisibility(supabase, items)]);
 
   return {
     items,

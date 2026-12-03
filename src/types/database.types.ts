@@ -1961,6 +1961,7 @@ export type Database = {
       set_check_in_favorite: { Args: { p_check_in: string; p_favorite: boolean }; Returns: boolean; };
       set_check_in_reminder_settings: { Args: { p_enabled: boolean; p_first_reminder_time: string; p_second_reminder_time: string; p_timezone: string }; Returns: undefined; };
       my_check_in_activity: { Args: Record<string, never>; Returns: { day: string; check_in_count: number; item_count: number }[] };
+      visible_check_in_ids: { Args: { p_ids: string[] }; Returns: { check_in_id: string }[] };
       set_check_in_friend_favorite: { Args: { p_friend: string; p_favorite: boolean }; Returns: boolean; };
       check_in_board: {
         Args: Record<string, never>;

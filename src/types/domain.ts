@@ -554,6 +554,12 @@ export type FeedPost = {
   postKind?: FeedPostKind;
   checkInId?: string | null;
   /**
+   * For a check-in post: whether the viewer may open the Check-in itself
+   * (0065). Absent means "not answered" — the card fails closed and offers
+   * the unlock button rather than promising content it cannot show.
+   */
+  checkInVisible?: boolean;
+  /**
    * True when the viewer is an owner/admin of a public community and may
    * therefore publish or revoke this post's global distribution.
    */

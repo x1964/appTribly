@@ -13,6 +13,7 @@ import { PostImages } from "@/features/feed/components/post-images";
 import { PostTimestamp } from "@/features/feed/components/post-timestamp";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { POST_AUDIENCE_LABELS } from "@/lib/constants";
 import type { FeedPost } from "@/types/domain";
@@ -176,15 +177,6 @@ export function PostCard({
         </header>
 
         <div className="mt-3 min-w-0">
-          {post.postKind === "check_in" && post.checkInId ? (
-            <Link
-              href={`/check-ins/${post.checkInId}`}
-              className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800 ring-1 ring-brand-100 transition hover:bg-brand-100"
-            >
-              <ClipboardCheck aria-hidden="true" className="size-3.5" />
-              Check-in activity
-            </Link>
-          ) : null}
           {editing ? (
             <PostForm
               mode="edit"
@@ -218,6 +210,10 @@ export function PostCard({
           )}
         </div>
 
+        {post.postKind === "check_in" && post.checkInId ? (
+          <CheckInPostAction post={post} />
+        ) : null}
+
         {post.images.length > 0 ? <PostImages images={post.images} /> : null}
 
         {post.focusDurationMinutes ? (
@@ -245,5 +241,31 @@ export function PostCard({
         </footer>
       </article>
     </Card>
+  );
+}
+
+/**
+ * The call to action under a Check-in post.
+ *
+ * The post itself is only a teaser — "X submitted their check-in" — so the
+ * button is the whole interaction. `checkInVisible` was resolved on the server
+ * by `visible_check_in_ids`, the same rule the Check-in page enforces: open
+ * posts get "View check-in", locked ones get "Check in to see" and land on the
+ * board where filing today's Check-in is what unlocks them.
+ */
+function CheckInPostAction({ post }: { post: FeedPost }) {
+  if (post.checkInVisible) {
+    return (
+      <ButtonLink href={`/check-ins/${post.checkInId}`} variant="outline" size="sm" className="mt-3">
+        <ClipboardCheck aria-hidden="true" className="size-4" />
+        View check-in
+      </ButtonLink>
+    );
+  }
+  return (
+    <ButtonLink href="/check-ins" variant="primary" size="sm" className="mt-3">
+      <Lock aria-hidden="true" className="size-4" />
+      Check in to see
+    </ButtonLink>
   );
 }

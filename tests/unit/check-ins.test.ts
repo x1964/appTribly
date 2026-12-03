@@ -60,3 +60,34 @@ describe("Check-in stats migration invariants", () => {
     expect(migration).toContain("public.check_in_activity_content(p_check_in)");
   });
 });
+
+describe("Check-in feed teaser migration invariants", () => {
+  const migration = readFileSync("supabase/migrations/0065_check_in_feed_teaser.sql", "utf8");
+
+  it("keeps the teaser text generic so a locked Check-in leaks nothing", () => {
+    expect(migration).toContain("submitted their check-in");
+    // The item names must not be reachable from the post body.
+    expect(migration).not.toContain("title_snapshot");
+    // Historical posts are rewritten to the generic text.
+    expect(migration).toContain("update public.posts");
+    expect(migration).toContain("post_kind = 'check_in'");
+  });
+
+  it("lets the post follow its audience while the Check-in keeps its gate", () => {
+    // The recreated policy drops the check_in_is_visible clause for posts…
+    const policy = migration.slice(migration.indexOf("create policy posts_select_visible"));
+    expect(policy).toContain("audience = 'friends'");
+    expect(policy).toContain("public.friendship_status(auth.uid(), author_id) = 'friends'");
+    expect(policy.slice(0, policy.indexOf(";"))).not.toContain("check_in_is_visible");
+    // …but the visibility helper itself is untouched by this migration.
+    expect(migration).not.toContain("create or replace function public.check_in_is_visible");
+  });
+
+  it("answers teaser visibility in one batched, caller-scoped RPC", () => {
+    expect(migration).toContain("public.visible_check_in_ids(p_ids uuid[])");
+    expect(migration).toContain("public.check_in_is_visible(c.id)");
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain("revoke all on function public.visible_check_in_ids(uuid[]) from public, anon;");
+    expect(migration).toContain("grant execute on function public.visible_check_in_ids(uuid[]) to authenticated;");
+  });
+});

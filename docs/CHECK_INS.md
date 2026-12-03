@@ -14,6 +14,8 @@ Apply `0054_check_ins.sql` before using the feature. `0055_check_in_reminder_sch
 - **History** — `getCheckIns()` paginated list of visible check-ins with `CheckInCard`s; `?edit=<id>` and `?compose=1` open the composer dialog, `?reminders=1` opens reminder settings.
 - **Favorites** — friend favourites live in `check_in_friend_favorites` (PK user_id + friend_id), toggled by `set_check_in_friend_favorite()`. Saved (heart) check-ins still render below via `getCheckIns({ favoritesOnly: true })`.
 
+`0065_check_in_feed_teaser.sql` turns the feed post into a teaser: its content is the generic "X submitted their check-in" (item names no longer live in `posts.content`, and old posts are rewritten), the post follows its normal audience rules so friends always see the teaser, and `visible_check_in_ids()` lets the feed pick "View check-in" vs "Check in to see" — the same `check_in_is_visible` rule the detail page enforces.
+
 The composer (`CheckInComposer`) and reminder settings are shared between the dialog hosts and the `[id]` detail page; both accept `onSuccess` so dialog hosts can close on submit.
 
 The reminder dispatcher is `public.dispatch_check_in_reminders()`. It writes an idempotent delivery row only when the viewer has reminders enabled and has not completed a Check-in for the local date. If the hosted Supabase project does not expose `pg_cron`, enable that extension through the project dashboard or schedule the function from the project's approved scheduler. The application does not use browser timers and does not claim that reminders are active until the server-side scheduler is present.
