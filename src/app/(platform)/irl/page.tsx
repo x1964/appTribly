@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { requireViewer } from "@/features/auth/queries";
 import { ActivityGrid } from "@/features/irl/components/activity-grid";
 import { CityPill } from "@/features/irl/components/city-pill";
+import { ConnectionGameCard } from "@/features/irl/components/connection-game-card";
 import { IrlHubShell } from "@/features/irl/components/hub-shell";
 import { LiveLinesSection } from "@/features/irl/components/live-lines-section";
 import { IrlLocationChooser, IrlLocationPrompt } from "@/features/irl/components/location-prompt";
@@ -163,6 +165,28 @@ async function IrlHubScreen({ searchParams }: PageProps) {
             className="mt-6"
           />
         ) : null}
+
+        <section className="mt-10" aria-labelledby="irl-already-together">
+          <h2
+            id="irl-already-together"
+            className="text-lg font-semibold tracking-tight text-slate-900"
+          >
+            Already together?
+          </h2>
+
+          <div className="mt-3">
+            <ConnectionGameCard />
+          </div>
+
+          <p className="mt-4 text-center">
+            <Link
+              href="/irl/my-activity"
+              className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            >
+              My IRL
+            </Link>
+          </p>
+        </section>
       </IrlHubShell>
     </>
   );

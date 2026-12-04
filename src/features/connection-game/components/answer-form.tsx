@@ -47,7 +47,7 @@ export function AnswerForm({
 
       <Field
         htmlFor={id}
-        label={editable ? "Your answer" : "Your answer"}
+        label="Your answer"
         hint={
           editable
             ? "You can change this until the host reveals the round."

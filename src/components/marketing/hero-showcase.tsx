@@ -48,12 +48,12 @@ export function HeroShowcase() {
     <figure className="relative mx-auto w-full max-w-[34rem] lg:mx-0">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_60%_30%,rgba(0,201,80,0.3),transparent_65%)] blur-2xl"
+        className="pointer-events-none absolute -inset-10 -z-10 animate-glow rounded-[3rem] bg-[radial-gradient(circle_at_60%_30%,rgba(0,201,80,0.3),transparent_65%)] blur-2xl"
       />
 
       <div
         aria-hidden="true"
-        className="relative rounded-[1.9rem] border border-white/10 bg-[#fbfbf7] p-4 shadow-[0_50px_120px_-40px_rgba(0,0,0,0.85)] sm:rounded-[2.1rem] sm:p-5"
+        className="relative animate-float-slow rounded-[1.9rem] border border-white/10 bg-[#fbfbf7] p-4 shadow-[0_50px_120px_-40px_rgba(0,0,0,0.85)] sm:rounded-[2.1rem] sm:p-5"
       >
         <div className="flex items-center justify-between gap-3">
           <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">

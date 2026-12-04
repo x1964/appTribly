@@ -66,26 +66,22 @@ async function IrlGameScreen({ searchParams }: PageProps) {
         <ConnectionGameLobby lobby={lobby} />
       )}
 
-      <section className="mt-10" aria-labelledby="connection-game-table">
-        <div className="flex items-start gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-brand-300">
-            <MessageCircle aria-hidden="true" className="size-5" />
+      <section className="mt-8" aria-labelledby="connection-game-table">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+            <MessageCircle aria-hidden="true" className="size-4" />
           </span>
           <div className="min-w-0">
             <h2
               id="connection-game-table"
-              className="text-lg font-semibold tracking-tight text-slate-900"
+              className="text-base font-semibold tracking-tight text-slate-900"
             >
               At the table, without phones
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              One phone holds the questions and reads them out. Nothing is typed, stored or sent;
-              shuffle the deck and pass it around.
-            </p>
           </div>
         </div>
 
-        <div className="mt-4">
+        <div className="mt-3">
           <ConnectionGame />
         </div>
       </section>
