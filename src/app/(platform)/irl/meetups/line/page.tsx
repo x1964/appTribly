@@ -180,15 +180,8 @@ async function IrlLineScreen() {
           </div>
 
           <p className="text-sm text-slate-600">{lineSummary(result.failed ? null : matches.length)}</p>
-          <p className="text-sm text-slate-600">
-            People who match your areas and days appear here as they join.
-          </p>
 
           <LineActions refreshSeconds={IRL_LINE_REFRESH_SECONDS} />
-
-          <p className="text-xs text-slate-500">
-            This page checks again every {IRL_LINE_REFRESH_SECONDS} seconds.
-          </p>
         </div>
       </section>
 
