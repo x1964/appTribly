@@ -1,10 +1,34 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, ChevronDown, MapPin } from "lucide-react";
-import { selectIrlCityAction } from "@/features/irl/actions";
+import { useRouter } from "next/navigation";
+import { Check, ChevronDown, LocateFixed, MapPin } from "lucide-react";
+import { selectIrlCityAction, rememberIrlCityAction } from "@/features/irl/actions";
+import { irlCityHref } from "@/features/irl/filters";
 import { IRL_CITIES } from "@/lib/constants";
+import { PRODUCT_ERRORS } from "@/lib/notices";
 import { cn } from "@/lib/utils";
+import { TriblySpinner } from "@/components/ui/tribly-loader";
+
+type LocationErrorCode =
+  | "location-denied"
+  | "location-unavailable"
+  | "location-timeout"
+  | "location-unsupported"
+  | "location-outside";
+
+function errorCodeForPosition(error: GeolocationPositionError | null): LocationErrorCode {
+  switch (error?.code) {
+    case 1:
+      return "location-denied";
+    case 2:
+      return "location-unavailable";
+    case 3:
+      return "location-timeout";
+    default:
+      return "location-unavailable";
+  }
+}
 
 /**
  * The city line above the grid.
@@ -12,14 +36,17 @@ import { cn } from "@/lib/utils";
  * The city is a filter on this screen rather than a separate step: the member is
  * choosing what to do here, and the city is the answer to "where". It is drawn as
  * one compact chip with the place's name and a chevron. Tapping the chip opens
- * a dropdown with every supported city, so the member can switch without leaving
- * the hub.
+ * a dropdown with GPS detection and every supported city, so the member can
+ * switch without leaving the hub.
  */
 export function CityPill({ city, label }: { city: string; label: string }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [selectedCity, setSelectedCity] = useState(city);
   const [pending, startTransition] = useTransition();
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<LocationErrorCode | null>(null);
+  const router = useRouter();
 
   // Close on Escape and outside click
   useEffect(() => {
@@ -49,6 +76,7 @@ export function CityPill({ city, label }: { city: string; label: string }) {
   function handleCitySelect(optionValue: string) {
     setSelectedCity(optionValue);
     setOpen(false);
+    setLocationError(null);
     startTransition(async () => {
       const formData = new FormData();
       formData.append("city", optionValue);
@@ -56,12 +84,70 @@ export function CityPill({ city, label }: { city: string; label: string }) {
     });
   }
 
+  function handleLocate() {
+    if (locating || pending) return;
+
+    setLocationError(null);
+
+    if (
+      typeof window === "undefined" ||
+      !window.isSecureContext ||
+      typeof navigator === "undefined" ||
+      !("geolocation" in navigator)
+    ) {
+      setLocationError("location-unsupported");
+      return;
+    }
+
+    setLocating(true);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          startTransition(async () => {
+            try {
+              const result = await rememberIrlCityAction(
+                position.coords.latitude,
+                position.coords.longitude,
+              );
+
+              if (result.status === "found") {
+                setOpen(false);
+                router.push(irlCityHref(result.city));
+                return;
+              }
+
+              setLocationError(
+                result.status === "outside" ? "location-outside" : "location-unavailable",
+              );
+            } catch {
+              setLocationError("location-unavailable");
+            } finally {
+              setLocating(false);
+            }
+          });
+        },
+        (error) => {
+          setLocating(false);
+          setLocationError(errorCodeForPosition(error));
+        },
+        {
+          enableHighAccuracy: false,
+          timeout: 10_000,
+          maximumAge: 5 * 60 * 1000,
+        },
+      );
+    } catch {
+      setLocating(false);
+      setLocationError("location-unavailable");
+    }
+  }
+
   return (
     <div ref={containerRef} className="relative mx-auto inline-block">
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        disabled={pending}
+        disabled={pending || locating}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={`Change city. Currently ${label}.`}
@@ -76,8 +162,33 @@ export function CityPill({ city, label }: { city: string; label: string }) {
       </button>
 
       {open ? (
-        <div className="absolute left-1/2 top-full z-50 mt-2 w-56 -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-1 shadow-lg">
-          <ul role="listbox" aria-label="Choose a city">
+        <div className="absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-1 shadow-lg">
+          {/* GPS detection option */}
+          <div className="border-b border-slate-100 p-1">
+            <button
+              type="button"
+              onClick={handleLocate}
+              disabled={locating || pending}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-brand-50 disabled:opacity-50"
+            >
+              {locating ? (
+                <TriblySpinner size="xs" />
+              ) : (
+                <LocateFixed aria-hidden="true" className="size-4 text-brand-700" />
+              )}
+              <span className="flex-1 font-medium">
+                {locating ? "Finding your location…" : "Use my current location"}
+              </span>
+            </button>
+            {locationError ? (
+              <p className="px-3 py-2 text-xs text-amber-700">
+                {PRODUCT_ERRORS[locationError]?.message}
+              </p>
+            ) : null}
+          </div>
+
+          {/* Manual city list */}
+          <ul role="listbox" aria-label="Choose a city" className="pt-1">
             {IRL_CITIES.map((option) => {
               const isActive = option.value === selectedCity;
               return (
@@ -85,7 +196,7 @@ export function CityPill({ city, label }: { city: string; label: string }) {
                   <button
                     type="button"
                     onClick={() => handleCitySelect(option.value)}
-                    disabled={pending}
+                    disabled={pending || locating}
                     className={cn(
                       "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors disabled:opacity-50",
                       isActive
