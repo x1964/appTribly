@@ -251,8 +251,8 @@ export function AccountMenu({
           variant === "sidebar" && "gap-3 lg:gap-5",
           variant === "sidebar" &&
             (collapsed
-              ? "h-14 justify-center px-2"
-              : "h-14 justify-center px-2 lg:justify-start lg:px-3"),
+              ? "h-12 justify-center px-2"
+              : "h-12 justify-center px-2 lg:justify-start lg:px-3"),
           variant === "sidebar" &&
             (active
               ? "bg-slate-100 font-semibold text-neutral-900"

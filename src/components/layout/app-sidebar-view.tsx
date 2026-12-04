@@ -27,9 +27,9 @@ const ROW_ACTIVE = "bg-slate-100 font-semibold text-neutral-900";
  * The desktop sidebar, drawn from the design reference.
  *
  * It is one continuous rail in two halves: the destinations above a hairline,
- * then the member's own communities — the only scrolling list — and a pinned
- * bottom block with Feedback and the Account row. The reference's rows are 56px tall with a
- * 12px inset, an 8px gap and a 24px icon; the labels are the product's nav type
+ * then the member's own communities — the only list allowed to scroll — and a
+ * pinned bottom block with Feedback. The reference's rows are 40px tall with a
+ * 12px inset and a 28px icon; the labels are the product's nav type
  * (14px / 20px, medium, #171717), not the reference's original 17px. The destinations and the Account row stay put; only the list
  * under "Your communities" scrolls, and it does so without a visible scrollbar.
  *
@@ -114,9 +114,9 @@ export function AppSidebarView({
 
       <nav
         aria-label="Primary"
-        className="flex min-h-0 flex-1 flex-col px-3 pb-2 pt-4 lg:pt-7 [@media(max-height:700px)]:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col px-3 pb-1 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex flex-col gap-1">
           {mainItems.map((item) => {
             const active = item.id === activeId;
 
@@ -136,7 +136,7 @@ export function AppSidebarView({
                 >
                   <item.icon
                     aria-hidden="true"
-                    className={cn("size-6 shrink-0", active && "text-brand-700")}
+                    className={cn("size-7 shrink-0", active && "text-brand-700")}
                   />
                   <span className={cn("truncate", textVisibility)}>{item.label}</span>
                 </Link>
@@ -166,9 +166,9 @@ export function AppSidebarView({
 
         <section
           aria-labelledby="sidebar-communities-heading"
-          className="mt-5 flex min-h-0 flex-1 flex-col overflow-hidden border-t border-slate-200 pt-4"
+          className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden border-t border-slate-200 pt-3"
         >
-          <div className="flex shrink-0 justify-center px-4 pb-3 lg:justify-start">
+          <div className="flex shrink-0 justify-center px-4 pb-2 lg:justify-start">
             <h2 id="sidebar-communities-heading">
               <Link
                 href="/tribes"
@@ -181,7 +181,7 @@ export function AppSidebarView({
               >
                 <Users
                   aria-hidden="true"
-                  className={cn("size-5 shrink-0", collapsed ? "inline" : "lg:hidden")}
+                  className={cn("size-6 shrink-0", collapsed ? "inline" : "lg:hidden")}
                 />
                 <span
                   className={cn(
@@ -196,24 +196,18 @@ export function AppSidebarView({
           </div>
 
           {/*
-            Only this list scrolls. The destinations, the Account row and the
-            section heading stay put, so the rail never slides under the fold
-            control while someone looks for a community. The scrollbar is
+            Only this list may scroll, and only when the viewport is too short
+            for even the compacted rail: the destinations, the Account row, the
+            section heading and Feedback stay pinned. The scrollbar is
             hidden: at the collapsed width a classic desktop scrollbar takes a
             fifth of the rail and shifts every icon off centre. The list still
             scrolls with the wheel, trackpad and keyboard, and the `-mx-1.5
             px-1.5` bleed gives the 2px focus ring at a 2px offset room inside
             the clipping edge.
-
-            Below 700px of viewport height the fixed destinations alone no longer
-            leave a usable list, so the nav itself becomes the scroller (still
-            without a visible scrollbar) and this list reverts to its natural
-            height. That keeps every destination and community reachable on a
-            short laptop or a phone held sideways.
           */}
-          <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:700px)]:flex-none [@media(max-height:700px)]:overflow-visible">
+          <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {communities.length > 0 ? (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-1.5">
                 {communities.map((community) => {
                   const href = `/tribes/${community.slug}`;
                   const active =
@@ -236,7 +230,7 @@ export function AppSidebarView({
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "flex size-6 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold ring-1",
+                            "flex size-7 shrink-0 items-center justify-center rounded-md text-[12px] font-semibold ring-1",
                             active
                               ? "bg-brand-100 text-brand-700 ring-brand-200"
                               : "bg-brand-50 text-brand-800 ring-brand-100",
@@ -272,10 +266,10 @@ export function AppSidebarView({
         */}
         <div
           aria-hidden="true"
-          className={cn("mt-3 h-px shrink-0 bg-slate-200", collapsed && "mx-auto w-6")}
+          className={cn("mt-2 h-px shrink-0 bg-slate-200", collapsed && "mx-auto w-6")}
         />
 
-        <div className="flex shrink-0 flex-col gap-1 bg-white pt-2">
+        <div className="flex shrink-0 flex-col gap-1 bg-white pt-1">
           <Link
             href={FEEDBACK_HREF}
             aria-current={pathname === FEEDBACK_HREF ? "page" : undefined}
@@ -290,7 +284,7 @@ export function AppSidebarView({
           >
             <MessageSquarePlus
               aria-hidden="true"
-              className={cn("size-6 shrink-0", pathname === FEEDBACK_HREF && "text-brand-700")}
+              className={cn("size-7 shrink-0", pathname === FEEDBACK_HREF && "text-brand-700")}
             />
             <span className={cn("truncate", textVisibility)}>Feedback</span>
           </Link>
