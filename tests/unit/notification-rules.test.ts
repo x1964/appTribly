@@ -66,6 +66,16 @@ describe("what a notification says", () => {
     ).toBe("invited you to a circle");
   });
 
+  it("describes the event review kinds", () => {
+    // The broadcast's actor is the host; the rejection's actor is the reviewer.
+    expect(notificationAction({ kind: "event_live", subjectTribeName: null })).toBe(
+      "has an event live",
+    );
+    expect(notificationAction({ kind: "event_rejected", subjectTribeName: null })).toBe(
+      "did not approve your event submission",
+    );
+  });
+
   it("does not put a private message body in a row", () => {
     expect(
       notificationAction({
@@ -171,6 +181,33 @@ describe("where a notification leads", () => {
     ).toBeNull();
   });
 
+  it("sends an approved event to the event and a rejection to the directory", () => {
+    expect(
+      notificationPath({
+        kind: "event_live",
+        actorUsername: "lina",
+        subjectId: "session-1",
+        subjectTribeSlug: null,
+      }),
+    ).toBe("/events/session-1");
+    expect(
+      notificationPath({
+        kind: "event_live",
+        actorUsername: "lina",
+        subjectId: null,
+        subjectTribeSlug: null,
+      }),
+    ).toBe("/events");
+    expect(
+      notificationPath({
+        kind: "event_rejected",
+        actorUsername: "admin",
+        subjectId: null,
+        subjectTribeSlug: null,
+      }),
+    ).toBe("/events");
+  });
+
   it("sends a friend request to the screen where it is answered", () => {
     expect(
       notificationPath({
@@ -222,6 +259,9 @@ describe("which stored kinds this build can speak", () => {
       "friend_accepted",
       "circle_invitation",
       "direct_message",
+      "admin_warning",
+      "event_live",
+      "event_rejected",
     ]) {
       expect(isNotificationKind(kind)).toBe(true);
     }
@@ -263,6 +303,15 @@ describe("the bell's label and badge", () => {
     );
     expect(notificationBellLabel(3, false)).toBe("Notifications, 3 unread");
   });
+
+  it("announces a due daily check-in alongside the other states", () => {
+    expect(notificationBellLabel(0, false, true)).toBe("Notifications, daily check-in due");
+    expect(notificationBellLabel(null, false, true)).toBe("Notifications, daily check-in due");
+    expect(notificationBellLabel(3, true, true)).toBe(
+      "Notifications, 3 unread, profile setup to finish, daily check-in due",
+    );
+    expect(notificationBellLabel(3, false, false)).toBe("Notifications, 3 unread");
+  });
 });
 
 describe("what the bell's badge slot draws", () => {
@@ -279,6 +328,13 @@ describe("what the bell's badge slot draws", () => {
     expect(notificationIndicator(null, true)).toBe("setup");
     expect(notificationIndicator(null, false)).toBe("none");
     expect(notificationIndicator(0, false)).toBe("none");
+  });
+
+  it("treats the check-in nudge like any other standing nudge", () => {
+    expect(notificationIndicator(0, false, true)).toBe("setup");
+    expect(notificationIndicator(null, false, true)).toBe("setup");
+    expect(notificationIndicator(2, false, true)).toBe("unread");
+    expect(notificationIndicator(0, false, false)).toBe("none");
   });
 });
 

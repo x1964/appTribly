@@ -38,9 +38,11 @@ export function SessionSeats({
           <Users aria-hidden="true" className="size-3.5 text-slate-400" />
           {cancelled
             ? "Cancelled — no seats"
-            : past
-              ? `${joinedCount} ${joinedCount === 1 ? "person" : "people"} joined`
-              : seatsLabel(availablePlaces, capacity)}
+            : state === "pending"
+              ? "Pending review — no seats yet"
+              : past
+                ? `${joinedCount} ${joinedCount === 1 ? "person" : "people"} joined`
+                : seatsLabel(availablePlaces, capacity)}
         </span>
         {!cancelled ? (
           <span className="text-slate-500">

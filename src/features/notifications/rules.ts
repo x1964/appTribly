@@ -65,6 +65,10 @@ export function notificationAction(item: {
       return "sent you a message";
     case "admin_warning":
       return "sent you a message from the safety team";
+    case "event_live":
+      return "has an event live";
+    case "event_rejected":
+      return "did not approve your event submission";
   }
 }
 
@@ -110,6 +114,14 @@ export function notificationPath(item: {
       // record; the inbox row leads to the safety settings where reports and
       // blocks already live.
       return "/settings/safety";
+    case "event_live":
+      // The approved event itself; the read model only keeps the row while the
+      // session is still scheduled and openable, so the link always lands.
+      return item.subjectId ? `/events/${item.subjectId}` : "/events";
+    case "event_rejected":
+      // The submission is gone; the events directory is where the member
+      // starts over.
+      return "/events";
   }
 }
 
@@ -117,32 +129,36 @@ export function notificationPath(item: {
 export function notificationBellLabel(
   unreadCount: number | null,
   setupPending = false,
+  checkInPending = false,
 ): string {
   const unread =
     unreadCount !== null && unreadCount > 0 ? `${unreadCount} unread` : null;
   // Said out loud even when the badge is already drawing it, because the dot is
   // decoration and the button is what a screen reader reads.
   const setup = setupPending ? "profile setup to finish" : null;
-  return ["Notifications", unread, setup].filter(Boolean).join(", ");
+  const checkIn = checkInPending ? "daily check-in due" : null;
+  return ["Notifications", unread, setup, checkIn].filter(Boolean).join(", ");
 }
 
 /**
  * What the bell's badge slot draws.
  *
  * One slot, two meanings, and the real number always wins: a member with unread
- * notifications sees the count, and the profile-setup nudge — which is not a
- * count and must never be added to one — takes the slot only when there is no
- * number to draw. It is a dot, never a digit, so it cannot be read as "you have
- * one notification", and it is the same signal the panel opens with.
+ * notifications sees the count, and a standing nudge — profile setup or the
+ * daily Check-in, neither of which is a count and must never be added to one —
+ * takes the slot only when there is no number to draw. It is a dot, never a
+ * digit, so it cannot be read as "you have one notification", and it is the
+ * same signal the panel opens with.
  */
 export type NotificationIndicator = "unread" | "setup" | "none";
 
 export function notificationIndicator(
   unreadCount: number | null,
   setupPending: boolean,
+  checkInPending = false,
 ): NotificationIndicator {
   if (unreadCount !== null && unreadCount > 0) return "unread";
-  return setupPending ? "setup" : "none";
+  return setupPending || checkInPending ? "setup" : "none";
 }
 
 /** The line beside the panel heading. Null when there is nothing to count. */

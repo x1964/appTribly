@@ -2288,6 +2288,27 @@ export type Database = {
         Args: { p_tribe: string };
         Returns: undefined;
       };
+      admin_pending_sessions: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          title: string;
+          format: string;
+          activity_category: string;
+          city: string | null;
+          starts_at: string;
+          duration_minutes: number;
+          capacity: number;
+          community_name: string | null;
+          host_username: string | null;
+          host_display_name: string | null;
+          created_at: string;
+        }[];
+      };
+      admin_review_session: {
+        Args: { p_session_id: string; p_approve: boolean };
+        Returns: undefined;
+      };
       admin_community_directory: {
         Args: Record<string, never>;
         Returns: {

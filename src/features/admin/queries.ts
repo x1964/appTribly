@@ -150,6 +150,21 @@ export type AdminControls = {
   analytics: AdminAnalytics | null;
 };
 
+export type AdminPendingEvent = {
+  id: string;
+  title: string;
+  format: string;
+  activityCategory: string;
+  city: string | null;
+  startsAt: string;
+  durationMinutes: number;
+  capacity: number;
+  communityName: string | null;
+  hostUsername: string | null;
+  hostDisplayName: string | null;
+  createdAt: string;
+};
+
 export type AdminFeedback = {
   id: string;
   authorUsername: string;
@@ -200,6 +215,8 @@ export type AdminConsole =
       members: AdminMember[];
       /** Null until 0058 is applied; the new tabs explain instead of guessing. */
       controls: AdminControls | null;
+      /** Null until 0072 is applied; the Events tab explains instead of guessing. */
+      pendingEvents: AdminPendingEvent[] | null;
       feedback: AdminFeedback[];
       warnings: AdminWarning[];
       actions: AdminAction[];
@@ -321,7 +338,10 @@ export const getAdminConsole = cache(
     // The 0058 control surfaces are read separately: on a deployment that has
     // not applied the migration they simply stay null instead of dragging the
     // whole console into compatibility mode.
-    const controls = await readAdminControls(supabase);
+    const [controls, pendingEvents] = await Promise.all([
+      readAdminControls(supabase),
+      readPendingEvents(supabase),
+    ]);
 
     return {
       status: "authorized",
@@ -380,6 +400,7 @@ export const getAdminConsole = cache(
         openReportCount: Number(row.open_report_count),
       })),
       controls,
+      pendingEvents,
       feedback: (inbox.data ?? []).map((row) => ({
         id: row.id,
         authorUsername: row.author_username,
@@ -511,6 +532,7 @@ async function readClassicConsole(
       openReportCount: null,
     })),
     controls: null,
+    pendingEvents: null,
     feedback: (feedbackResult.data ?? []).map((row) => ({
       id: row.id,
       authorUsername: row.author_username,
@@ -592,6 +614,44 @@ async function readAdminControls(
     })),
     analytics: parseAdminAnalytics(analytics.data),
   };
+}
+
+/**
+ * The 0072 event review queue.
+ *
+ * Read separately for the same reason as the 0058 controls: on a deployment
+ * that has not applied the migration the Events tab says so while every other
+ * section keeps working. The function re-checks `is_platform_admin()` itself.
+ */
+async function readPendingEvents(
+  supabase: SupabaseClient<Database>,
+): Promise<AdminPendingEvent[] | null> {
+  const { data, error } = await supabase.rpc("admin_pending_sessions");
+
+  if (error) {
+    // PGRST202 is PostgREST saying the function is not in its schema cache —
+    // the expected state on a deployment that has not applied 0072 yet, so it
+    // is not a fault worth logging on every console load.
+    if (error.code !== "PGRST202") {
+      console.error("[admin] pending-event queue unavailable:", error.message);
+    }
+    return null;
+  }
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    title: row.title,
+    format: row.format,
+    activityCategory: row.activity_category,
+    city: row.city,
+    startsAt: row.starts_at,
+    durationMinutes: row.duration_minutes,
+    capacity: Number(row.capacity),
+    communityName: row.community_name,
+    hostUsername: row.host_username,
+    hostDisplayName: row.host_display_name,
+    createdAt: row.created_at,
+  }));
 }
 
 /**

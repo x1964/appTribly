@@ -57,6 +57,7 @@ type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string 
 
 const STATE_TONES: Record<SessionState, BadgeTone> = {
   cancelled: "danger",
+  pending: "warning",
   past: "neutral",
   hosting: "brand",
   joined: "info",
@@ -116,7 +117,12 @@ async function SessionScreen({
   // finished for every visible control, and its details are no longer editable.
   const hasStarted = new Date(session.startsAt).getTime() <= now.getTime();
   const displayState = hasStarted && state === "hosting" ? "past" : state;
-  const canEdit = session.isHost && session.status === "scheduled" && !hasStarted;
+  // A pending submission stays editable: the host may fix details while the
+  // review is still open, and the review always sees the latest version.
+  const canEdit =
+    session.isHost &&
+    (session.status === "scheduled" || session.status === "pending") &&
+    !hasStarted;
   const interestAllowed =
     !isOnline &&
     session.interestedCount !== null &&

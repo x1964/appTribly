@@ -1,9 +1,11 @@
 import "server-only";
 
+import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getViewer } from "@/features/auth/queries";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import type { Tables } from "@/types/database.types";
+import { CHECK_IN_REMINDER_NUDGE, checkInReminderDue, type CheckInReminderNudge } from "@/features/check-ins/rules";
 import type { CheckIn, CheckInAuthor, CheckInBoardItem, CheckInBoardPerson, CheckInItem, CheckInPage, CheckInVisibility } from "@/features/check-ins/types";
 
 const PAGE_SIZE = 12;
@@ -162,3 +164,42 @@ export async function getReminderSettings() {
   const { data } = await supabase.from("check_in_reminder_settings").select("*").eq("user_id", viewer.userId).maybeSingle();
   return data;
 }
+
+/**
+ * The bell's daily Check-in card, or null when there is nothing to nudge.
+ *
+ * Derived, never stored — the same contract as the profile-setup nudge: it is
+ * drawn while reminders are enabled and the member's own day
+ * (`member_local_today()`, their timezone) has no Check-in, and it disappears
+ * by itself the moment `create_check_in` lands. Every read fails closed to
+ * null: a database without 0054/0068 applied, or a member with reminders off,
+ * simply gets no card rather than an error or an invented nudge.
+ */
+export const getCheckInReminderNudge = cache(async (): Promise<CheckInReminderNudge | null> => {
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId) return null;
+  const supabase = await createSupabaseServerClient();
+
+  const { data: settings, error: settingsError } = await supabase
+    .from("check_in_reminder_settings")
+    .select("enabled")
+    .eq("user_id", viewer.userId)
+    .maybeSingle();
+  if (settingsError || settings?.enabled !== true) return null;
+
+  const { data: today, error: todayError } = await supabase.rpc("member_local_today");
+  if (todayError || typeof today !== "string") return null;
+
+  const { data: done, error: doneError } = await supabase
+    .from("check_ins")
+    .select("id")
+    .eq("user_id", viewer.userId)
+    .eq("check_in_date", today)
+    .limit(1)
+    .maybeSingle();
+  if (doneError) return null;
+
+  return checkInReminderDue({ enabled: true, checkedInToday: Boolean(done) })
+    ? CHECK_IN_REMINDER_NUDGE
+    : null;
+});

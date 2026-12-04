@@ -158,6 +158,23 @@ export function MeetupParticipation({
     );
   }
 
+  if (state === "pending") {
+    if (!compact) {
+      return (
+        <p className="flex items-center gap-2 text-sm text-slate-600">
+          <CalendarClock aria-hidden="true" className="size-4" />
+          This meetup is waiting for review before it goes live.
+        </p>
+      );
+    }
+
+    return (
+      <span className={cn(PILL, "bg-amber-50 text-amber-800")}>
+        Pending review
+      </span>
+    );
+  }
+
   // Open or full.
   return (
     <div className={cn("flex flex-col", compact ? "items-end gap-1" : "gap-2")}>

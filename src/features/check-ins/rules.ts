@@ -166,3 +166,66 @@ const VISIBILITY_LABELS: Record<CheckInVisibility, string> = {
 export function checkInVisibilityLabel(visibility: CheckInVisibility): string {
   return VISIBILITY_LABELS[visibility];
 }
+
+// ---------------------------------------------------------------------------
+// The daily reminder nudge
+// ---------------------------------------------------------------------------
+
+/**
+ * The bell's standing "check in today" card.
+ *
+ * Like the profile-setup nudge it is derived, never stored: it is drawn while
+ * the member's reminders are on and today's Check-in does not exist yet, and it
+ * leaves on its own the moment `create_check_in` writes the row — there is no
+ * read state to maintain and nothing to mark. It is a nudge, not a notification:
+ * no actor acted, so it is never counted in the badge and never needs a row in
+ * `public.notifications`.
+ */
+export const CHECK_IN_REMINDER_NUDGE = {
+  title: "Daily check-in",
+  actionLabel: "Check in",
+  href: "/check-ins",
+} as const;
+
+export type CheckInReminderNudge = {
+  title: string;
+  actionLabel: string;
+  href: string;
+};
+
+/**
+ * Whether the nudge should be drawn: reminders are on and the member's own
+ * day has no Check-in yet. `checkedInToday` is decided against
+ * `member_local_today()` — the member's timezone, not the server's.
+ */
+export function checkInReminderDue({
+  enabled,
+  checkedInToday,
+}: {
+  enabled: boolean;
+  checkedInToday: boolean;
+}): boolean {
+  return enabled && !checkedInToday;
+}
+
+/**
+ * Milliseconds until the next local midnight — the moment "today" becomes
+ * tomorrow and the nudge is allowed back.
+ *
+ * Local, not UTC: the member's Check-in day is their own
+ * (`member_local_today()` follows `profiles.timezone`, which is synced from
+ * the browser), so the device clock is the same day boundary the database
+ * uses.
+ */
+export function msUntilLocalMidnight(nowMs: number): number {
+  const now = new Date(nowMs);
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return Math.max(0, next.getTime() - nowMs);
+}
+
+/** `HH:MM:SS` for the reminder card's live countdown. */
+export function checkInResetClock(milliseconds: number): string {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1_000));
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
+}

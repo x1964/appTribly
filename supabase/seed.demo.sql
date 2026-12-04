@@ -123,7 +123,7 @@ begin
 
   -- Demo meetups -----------------------------------------------------------
   insert into public.cowork_sessions
-    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city)
+    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city, status)
   values (
     v_owner,
     'Demo -- Golden hour photo walk',
@@ -134,11 +134,12 @@ begin
     'Alexandria -- Stanley bridge, public entrance',
     6,
     'creative',
-    'Alexandria'
+    'Alexandria',
+    'scheduled'
   );
 
   insert into public.cowork_sessions
-    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city)
+    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city, status)
   values (
     v_second,
     'Demo -- Sunday reading table',
@@ -149,11 +150,12 @@ begin
     'Cairo -- a public cafe in Zamalek (exact table shared with participants)',
     8,
     'reading',
-    'Cairo'
+    'Cairo',
+    'scheduled'
   );
 
   insert into public.cowork_sessions
-    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city)
+    (host_id, title, description, starts_at, duration_minutes, format, location_text, capacity, activity_category, city, status)
   values (
     v_owner,
     'Demo -- Board games night',
@@ -164,7 +166,8 @@ begin
     'Alexandria -- a public community space in Smouha',
     10,
     'games',
-    'Alexandria'
+    'Alexandria',
+    'scheduled'
   );
 
   -- Demo feed posts --------------------------------------------------------

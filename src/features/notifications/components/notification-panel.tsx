@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { MouseEvent as ReactMouseEvent, RefObject } from "react";
-import { ArrowRight, BellOff, RefreshCw, Sparkles, X } from "lucide-react";
+import { useEffect, useState, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
+import { ArrowRight, BellOff, RefreshCw, Sparkles, Sprout, Timer, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
@@ -15,6 +15,11 @@ import {
   notificationPath,
   notificationUnreadLabel,
 } from "@/features/notifications/rules";
+import {
+  checkInResetClock,
+  msUntilLocalMidnight,
+  type CheckInReminderNudge,
+} from "@/features/check-ins/rules";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
 import { cn } from "@/lib/utils";
 import type { NotificationItem } from "@/types/domain";
@@ -51,6 +56,7 @@ export function NotificationPanel({
   error,
   actionError,
   setup,
+  checkIn,
   onClose,
   onRetry,
   onMarkAll,
@@ -76,6 +82,12 @@ export function NotificationPanel({
    * above the list without an actor, a timestamp or a read state.
    */
   setup: ProfileSetupNudge | null;
+  /**
+   * The daily Check-in nudge, or null when the member checked in today or has
+   * reminders off. Like `setup` it is derived on the server — not a row, not a
+   * count — and it leaves by itself the moment a Check-in exists.
+   */
+  checkIn: CheckInReminderNudge | null;
   onClose: () => void;
   onRetry: () => void;
   onMarkAll: () => void;
@@ -137,6 +149,7 @@ export function NotificationPanel({
         </div>
 
         {setup ? <ProfileSetupCard setup={setup} onSelect={onClose} /> : null}
+        {checkIn ? <CheckInNudgeCard nudge={checkIn} onSelect={onClose} /> : null}
 
         {actionError && !error ? (
           <div className="px-1.5 pb-1.5">
@@ -272,6 +285,69 @@ function NotificationRow({
     </Link>
   ) : (
     <div className={className}>{content}</div>
+  );
+}
+
+/**
+ * The daily Check-in card, drawn above the inbox for the same reason as the
+ * profile-setup card: nothing happened and nobody acted, so there is no row to
+ * read — the card is derived from the member's reminder settings and whether
+ * today's Check-in exists, which is also why it vanishes on its own after a
+ * Check-in and returns with the next day.
+ */
+function CheckInNudgeCard({
+  nudge,
+  onSelect,
+}: {
+  nudge: CheckInReminderNudge;
+  onSelect: () => void;
+}) {
+  return (
+    <div className="mx-1.5 mb-1.5 flex items-center gap-3 rounded-xl border border-brand-200 bg-brand-50/80 px-3 py-2.5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-brand-700 shadow-sm ring-1 ring-brand-100">
+        <Sprout aria-hidden="true" className="size-4.5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold leading-tight text-brand-900">{nudge.title}</p>
+        <CheckInCountdown />
+      </div>
+      <Link
+        href={nudge.href}
+        onClick={onSelect}
+        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-700"
+      >
+        {nudge.actionLabel}
+        <ArrowRight aria-hidden="true" className="size-3.5" />
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * The live "new day in HH:MM:SS" line inside the Check-in card.
+ *
+ * It ticks once a second against the device's local midnight — the same day
+ * boundary `member_local_today()` uses, since the stored timezone is synced
+ * from this browser. When it reaches zero the day has rolled over, and on the
+ * next server render the card either stays (still no Check-in) or is gone
+ * (one was filed); the countdown itself simply starts over.
+ */
+function CheckInCountdown() {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  return (
+    <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-brand-800/70">
+      <Timer aria-hidden="true" className="size-3 shrink-0" />
+      <span className="font-mono tabular-nums tracking-tight">
+        {checkInResetClock(msUntilLocalMidnight(now))}
+      </span>
+      <span>until new day</span>
+    </p>
   );
 }
 

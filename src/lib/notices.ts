@@ -73,7 +73,10 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
     tone: "success",
     message: "Ownership transferred. You are now a moderator of this community.",
   },
-  "session-created": { tone: "success", message: "Event scheduled." },
+  "session-created": {
+    tone: "success",
+    message: "Event submitted — the team reviews it before it goes live.",
+  },
   "session-updated": { tone: "success", message: "Event updated." },
   "session-cancelled": { tone: "info", message: "Event cancelled." },
   "session-joined": { tone: "success", message: "You are in. The host can see you joined." },

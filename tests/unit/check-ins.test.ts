@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkInFormSchema } from "@/features/check-ins/schemas";
+import { checkInReminderDue, checkInResetClock, msUntilLocalMidnight } from "@/features/check-ins/rules";
 
 describe("Check-in input", () => {
   it("accepts multiple activities and visibility", () => {
@@ -25,6 +26,32 @@ describe("Check-in input", () => {
     const items = [{ title: "Reading", emoji: "📚" }];
     expect(checkInFormSchema.safeParse({ checkInDate: "2026-11-01", visibility: "everyone", items }).success).toBe(true);
     expect(checkInFormSchema.safeParse({ checkInDate: "2026-11-01", visibility: "public", items }).success).toBe(false);
+  });
+});
+
+describe("the daily reminder nudge", () => {
+  it("is due only while reminders are on and today has no Check-in", () => {
+    expect(checkInReminderDue({ enabled: true, checkedInToday: false })).toBe(true);
+    expect(checkInReminderDue({ enabled: true, checkedInToday: true })).toBe(false);
+    expect(checkInReminderDue({ enabled: false, checkedInToday: false })).toBe(false);
+    expect(checkInReminderDue({ enabled: false, checkedInToday: true })).toBe(false);
+  });
+
+  it("counts down to the next local midnight and formats it as HH:MM:SS", () => {
+    // Local-time constructors keep the expectation timezone-independent.
+    const tenThirty = new Date(2026, 0, 15, 10, 30, 0).getTime();
+    expect(msUntilLocalMidnight(tenThirty)).toBe(13.5 * 3_600_000);
+    // One second before midnight leaves exactly one second.
+    const almostMidnight = new Date(2026, 0, 15, 23, 59, 59).getTime();
+    expect(msUntilLocalMidnight(almostMidnight)).toBe(1_000);
+    // Exactly midnight belongs to the new day: a full day remains.
+    const midnight = new Date(2026, 0, 16, 0, 0, 0).getTime();
+    expect(msUntilLocalMidnight(midnight)).toBe(24 * 3_600_000);
+
+    expect(checkInResetClock(0)).toBe("00:00:00");
+    expect(checkInResetClock(3_723_000)).toBe("01:02:03");
+    expect(checkInResetClock(86_399_000)).toBe("23:59:59");
+    expect(checkInResetClock(90_061_000)).toBe("25:01:01");
   });
 });
 

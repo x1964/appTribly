@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   Building2,
+  CalendarClock,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
@@ -24,6 +25,7 @@ import { AdminOverview } from "@/features/admin/components/admin-overview";
 import { AdminSafetyQueue } from "@/features/admin/components/admin-safety-queue";
 import { AdminMembers } from "@/features/admin/components/admin-members";
 import { AdminContent } from "@/features/admin/components/admin-content";
+import { AdminEvents } from "@/features/admin/components/admin-events";
 import { AdminCommunities } from "@/features/admin/components/admin-communities";
 import { AdminFeedbackInbox } from "@/features/admin/components/admin-feedback-inbox";
 import { AdminWarnings } from "@/features/admin/components/admin-warnings";
@@ -51,6 +53,7 @@ const TAB_ICONS: Record<AdminTab, LucideIcon> = {
   safety: ShieldAlert,
   members: Users,
   content: FileText,
+  events: CalendarClock,
   communities: Building2,
   feedback: MessageSquareText,
   warnings: TriangleAlert,
@@ -65,6 +68,7 @@ export function AdminConsole({
 }: AuthorizedConsole & { filters: AdminFilters }) {
   const counts: Partial<Record<AdminTab, number | null>> = {
     safety: data.metrics.openReportCount,
+    events: data.pendingEvents?.length ?? null,
     feedback: data.metrics.unreviewedFeedbackCount,
     warnings: data.metrics.unacknowledgedWarningCount,
   };
@@ -106,6 +110,7 @@ export function AdminConsole({
           {filters.tab === "safety" ? <AdminSafetyQueue filters={filters} {...data} /> : null}
           {filters.tab === "members" ? <AdminMembers filters={filters} {...data} /> : null}
           {filters.tab === "content" ? <AdminContent {...data} /> : null}
+          {filters.tab === "events" ? <AdminEvents {...data} /> : null}
           {filters.tab === "communities" ? <AdminCommunities {...data} /> : null}
           {filters.tab === "feedback" ? <AdminFeedbackInbox filters={filters} {...data} /> : null}
           {filters.tab === "warnings" ? <AdminWarnings filters={filters} {...data} /> : null}

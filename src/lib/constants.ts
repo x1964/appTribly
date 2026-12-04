@@ -1410,6 +1410,8 @@ export const NOTIFICATION_KINDS = [
   "circle_invitation",
   "direct_message",
   "admin_warning",
+  "event_live",
+  "event_rejected",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

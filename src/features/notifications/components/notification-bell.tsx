@@ -15,6 +15,7 @@ import {
   notificationBellLabel,
   notificationIndicator,
 } from "@/features/notifications/rules";
+import type { CheckInReminderNudge } from "@/features/check-ins/rules";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
 import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { getSupabaseRealtimeClient } from "@/lib/supabase/browser";
@@ -43,10 +44,13 @@ import type { NotificationItem } from "@/types/domain";
 export function NotificationBell({
   unreadCount,
   setup,
+  checkIn,
   userId,
 }: {
   unreadCount: number | null;
   setup: ProfileSetupNudge | null;
+  /** The daily Check-in nudge, derived on the server like `setup`. */
+  checkIn: CheckInReminderNudge | null;
   /** The signed-in member's id, used only to filter their Realtime channel. */
   userId: string | null;
 }) {
@@ -67,7 +71,8 @@ export function NotificationBell({
   const openRef = useRef(false);
   const panelId = useId();
   const setupPending = setup !== null;
-  const indicator = notificationIndicator(badge, setupPending);
+  const checkInPending = checkIn !== null;
+  const indicator = notificationIndicator(badge, setupPending, checkInPending);
 
   // A new server render is the source of truth. The local copy exists so a read
   // clears the badge without a page refresh; it is reset when the prop changes,
@@ -329,7 +334,7 @@ export function NotificationBell({
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={notificationBellLabel(badge, setupPending)}
+        aria-label={notificationBellLabel(badge, setupPending, checkInPending)}
         className={cn(TOPBAR_CONTROL, "relative")}
       >
         <Bell aria-hidden="true" className="size-5" />
@@ -364,6 +369,7 @@ export function NotificationBell({
           error={error}
           actionError={actionError}
           setup={setup}
+          checkIn={checkIn}
           onClose={() => close(true)}
           onRetry={() => void loadInbox()}
           onMarkAll={() => void markAllRead()}

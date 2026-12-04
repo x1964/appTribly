@@ -14,6 +14,7 @@ export const ADMIN_TABS = [
   { id: "safety", label: "Safety" },
   { id: "members", label: "Members" },
   { id: "content", label: "Content" },
+  { id: "events", label: "Events" },
   { id: "communities", label: "Communities" },
   { id: "feedback", label: "Feedback" },
   { id: "warnings", label: "Warnings" },

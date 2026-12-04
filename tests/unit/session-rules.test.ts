@@ -31,6 +31,16 @@ describe("sessionState", () => {
     expect(state({ status: "cancelled" })).toBe("cancelled");
   });
 
+  it("is pending for a submission waiting on review, host or not", () => {
+    // Only the host (and reviewers) can ever read a pending row; for them the
+    // truthful state is the review queue, not "hosting".
+    expect(state({ status: "pending" })).toBe("pending");
+    expect(state({ status: "pending", isHost: true })).toBe("pending");
+    expect(state({ status: "pending", startsAt: "2026-04-18T08:00:00.000Z" })).toBe(
+      "pending",
+    );
+  });
+
   it("is hosting for the host, even once it has started", () => {
     expect(state({ isHost: true })).toBe("hosting");
     expect(state({ isHost: true, startsAt: "2026-04-18T08:00:00.000Z" })).toBe("hosting");
@@ -62,6 +72,7 @@ describe("session state labels and controls", () => {
     expect(sessionStateLabel("open")).toBe("Open");
     expect(sessionStateLabel("past")).toBe("Finished");
     expect(sessionStateLabel("hosting")).toBe("You are hosting");
+    expect(sessionStateLabel("pending")).toBe("Pending review");
   });
 
   it("only open sessions can be joined", () => {
@@ -69,6 +80,7 @@ describe("session state labels and controls", () => {
     expect(canJoinSession("full")).toBe(false);
     expect(canJoinSession("joined")).toBe(false);
     expect(canJoinSession("hosting")).toBe(false);
+    expect(canJoinSession("pending")).toBe(false);
     expect(canJoinSession("past")).toBe(false);
   });
 

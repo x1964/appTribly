@@ -51,7 +51,9 @@ export function SessionJoinButton({
         )}
         {state === "hosting"
           ? `You are hosting this ${noun} — your place is already reserved.`
-          : state === "cancelled"
+          : state === "pending"
+            ? `This ${noun} is waiting for review before it goes live.`
+            : state === "cancelled"
             ? `This ${noun} was cancelled by the host.`
             : state === "past"
               ? `This ${noun} has already finished.`

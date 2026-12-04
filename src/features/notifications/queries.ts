@@ -66,7 +66,8 @@ function toNotificationItem(row: Tables<"v_notification_list">): NotificationIte
     row.subject_type === "post" ||
     row.subject_type === "tribe" ||
     row.subject_type === "circle" ||
-    row.subject_type === "conversation"
+    row.subject_type === "conversation" ||
+    row.subject_type === "session"
       ? row.subject_type
       : null;
 

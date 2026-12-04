@@ -12,7 +12,14 @@ import {
   type SessionCategory,
 } from "@/lib/constants";
 
-export type SessionState = "cancelled" | "past" | "hosting" | "joined" | "full" | "open";
+export type SessionState =
+  | "cancelled"
+  | "pending"
+  | "past"
+  | "hosting"
+  | "joined"
+  | "full"
+  | "open";
 
 export type SessionStateInput = {
   status: string;
@@ -25,6 +32,10 @@ export type SessionStateInput = {
 
 export function sessionState(input: SessionStateInput): SessionState {
   if (input.status === "cancelled") return "cancelled";
+  // Pending is checked before hosting: only the host (and reviewers) can ever
+  // read a pending row, and for them "waiting for review" is the truthful
+  // state — it is not a live event they are hosting yet.
+  if (input.status === "pending") return "pending";
   if (input.isHost) return "hosting";
   const now = input.now ?? new Date();
   if (new Date(input.startsAt).getTime() <= now.getTime()) return "past";
@@ -35,6 +46,7 @@ export function sessionState(input: SessionStateInput): SessionState {
 
 export const SESSION_STATE_LABELS: Record<SessionState, string> = {
   cancelled: "Cancelled",
+  pending: "Pending review",
   past: "Finished",
   hosting: "You are hosting",
   joined: "You are in",

@@ -33,6 +33,8 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   SESSION_FULL: "This session just filled up. Try another one, or host your own.",
   SESSION_CANCELLED: "This session has been cancelled by the host.",
   SESSION_ALREADY_STARTED: "This session has already started.",
+  SESSION_NOT_PENDING: "That event is no longer waiting for review.",
+  SESSION_STATUS_LOCKED: "That status change is not allowed.",
   HOST_CANNOT_JOIN_OWN_SESSION: "You are hosting this session.",
   // Meetup hosting abuse limits (0049)
   HOSTING_TOO_FAST:

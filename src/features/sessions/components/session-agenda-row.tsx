@@ -17,6 +17,7 @@ import type { CoworkSessionSummary } from "@/types/domain";
 
 const STATE_TONES: Record<SessionState, BadgeTone> = {
   cancelled: "danger",
+  pending: "warning",
   past: "neutral",
   hosting: "brand",
   joined: "info",

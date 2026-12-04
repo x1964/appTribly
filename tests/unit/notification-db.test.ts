@@ -26,24 +26,27 @@ const circles = sqlFor("0022_circles_workspace.sql");
 const directMessages = sqlFor("0035_direct_message_notifications.sql");
 const realtime = sqlFor("0036_notifications_realtime.sql");
 const warningDismissal = sqlFor("0057_member_warning_dismissal.sql");
+const eventApproval = sqlFor("0072_event_approval.sql");
 
 describe("the kind catalogue matches the database", () => {
   it("lists every kind the latest constraint allows", () => {
-    const start = warningDismissal.indexOf("constraint notifications_kind_valid");
-    const end = warningDismissal.indexOf(");", start);
+    const start = eventApproval.indexOf("constraint notifications_kind_valid");
+    const end = eventApproval.indexOf(");", start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
 
     const allowed = [
-      ...warningDismissal.slice(start, end).matchAll(/'([a-z_]+)'/g),
+      ...eventApproval.slice(start, end).matchAll(/'([a-z_]+)'/g),
     ].map((match) => match[1]!);
 
     expect(allowed.sort()).toEqual([...NOTIFICATION_KINDS].sort());
     expect(allowed).toContain("admin_warning");
+    expect(allowed).toContain("event_live");
+    expect(allowed).toContain("event_rejected");
   });
 
   it("keeps the kind constraint in every migration that widens it", () => {
-    for (const sql of [friendship, circles, directMessages, warningDismissal]) {
+    for (const sql of [friendship, circles, directMessages, warningDismissal, eventApproval]) {
       expect(sql).toContain("drop constraint notifications_kind_valid");
       expect(sql).toContain("add constraint notifications_kind_valid");
     }
@@ -155,7 +158,7 @@ describe("live delivery", () => {
 
 describe("the read model stays caller-scoped", () => {
   it("is a security_invoker view over the RLS-protected table", () => {
-    for (const sql of [base, directMessages]) {
+    for (const sql of [base, directMessages, eventApproval]) {
       expect(sql).toContain("create or replace view public.v_notification_list");
       expect(sql).toContain("with (security_invoker = true)");
     }
@@ -169,5 +172,23 @@ describe("the read model stays caller-scoped", () => {
     expect(latest).toContain("public.is_circle_member(c.id, auth.uid())");
     expect(latest).toContain("public.is_direct_conversation_participant(n.subject_id)");
     expect(latest).toContain("public.friendship_status(auth.uid(), n.actor_id)");
+  });
+});
+
+describe("event approval notifications", () => {
+  it("lets a session be a subject and keeps the row only while it is openable", () => {
+    expect(eventApproval).toContain("'session'");
+    expect(eventApproval).toContain("n.subject_type = 'session'");
+    expect(eventApproval).toContain("s.status = 'scheduled'");
+    expect(eventApproval).toContain("public.tribe_viewable_by(s.community_id, auth.uid())");
+  });
+
+  it("broadcasts the approval inside the review function, never from a member", () => {
+    expect(eventApproval).toContain("insert into public.notifications");
+    expect(eventApproval).toContain("'event_live'");
+    expect(eventApproval).toContain("'event_rejected'");
+    expect(eventApproval).toContain("p.suspended_at is null");
+    expect(eventApproval).toContain("p.id <> v_host");
+    expect(eventApproval).toContain("if not public.is_platform_admin()");
   });
 });

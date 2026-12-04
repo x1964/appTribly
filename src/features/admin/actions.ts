@@ -293,3 +293,45 @@ export async function adminDeleteCommunityAction(
   revalidatePath("/tribes", "layout");
   return successState("Community deleted.");
 }
+
+/**
+ * Approves or rejects a pending member event (0072).
+ *
+ * `admin_review_session` re-derives the admin from `auth.uid()`; approving
+ * publishes the session and broadcasts the `event_live` notification inside
+ * the same transaction, rejecting deletes the submission and tells the host.
+ */
+export async function adminReviewSessionAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return errorState("Tribly is not connected to Supabase yet.");
+  const viewer = await getViewer();
+  if (viewer.status !== "ready") return errorState("Your session expired. Sign in again and retry.");
+
+  const sessionId = formData.get("sessionId");
+  const decision = formData.get("decision");
+  if (typeof sessionId !== "string" || !/^[0-9a-f-]{36}$/i.test(sessionId)) {
+    return errorState("That event is no longer available.");
+  }
+  if (decision !== "approve" && decision !== "reject") {
+    return errorState("Choose a valid review decision.");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_review_session", {
+    p_session_id: sessionId,
+    p_approve: decision === "approve",
+  });
+  if (error) return errorState(toUserMessage(error, "We could not review that event."));
+
+  revalidatePath("/admin");
+  revalidatePath("/events", "layout");
+  revalidatePath("/feed", "layout");
+  revalidatePath("/irl", "layout");
+  return successState(
+    decision === "approve"
+      ? "Event approved — every member was notified."
+      : "Event rejected — the host was notified.",
+  );
+}

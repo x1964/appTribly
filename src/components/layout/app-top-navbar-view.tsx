@@ -13,6 +13,7 @@ import {
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { cn } from "@/lib/utils";
+import type { CheckInReminderNudge } from "@/features/check-ins/rules";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
 
 /**
@@ -64,12 +65,14 @@ export function AppTopNavbarView({
   userId,
   unreadCount,
   setup,
+  checkIn,
   isAdmin,
 }: {
   user: ShellUser | null;
   userId: string | null;
   unreadCount: number | null;
   setup: ProfileSetupNudge | null;
+  checkIn: CheckInReminderNudge | null;
   isAdmin: boolean;
 }) {
   const pathname = usePathname();
@@ -110,7 +113,12 @@ export function AppTopNavbarView({
           ) : null}
 
           {user ? (
-            <NotificationBell unreadCount={unreadCount} setup={setup} userId={userId} />
+            <NotificationBell
+              unreadCount={unreadCount}
+              setup={setup}
+              checkIn={checkIn}
+              userId={userId}
+            />
           ) : null}
 
           {/*
