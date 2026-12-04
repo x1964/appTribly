@@ -24,10 +24,12 @@ import type {
  * `birth_date` is omitted on purpose: since 0048 the `authenticated` role has no
  * SELECT privilege on that column, so the API never returns it. `suspended_at`
  * (0058) is likewise withheld — suspension state is read only through admin
- * definer functions. The type mirrors what a query can actually read rather
- * than the full table.
+ * definer functions. `timezone` (0068) stays out too: only the Check-in
+ * security-definer functions read it, so the API never has to return it — and
+ * the app keeps working on a database where the migration is not applied yet.
+ * The type mirrors what a query can actually read rather than the full table.
  */
-export type ProfileRow = Omit<Tables<"profiles">, "birth_date" | "suspended_at">;
+export type ProfileRow = Omit<Tables<"profiles">, "birth_date" | "suspended_at" | "timezone">;
 
 export type ProfileSummary = {
   id: string;
