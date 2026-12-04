@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { ArrowLeft, CalendarPlus, Lock } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, Lock, MapPin, Users } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { ActivityLineCard } from "@/features/irl/components/activity-line-card";
 import { ActivityVisual } from "@/features/irl/components/activity-visual";
@@ -19,7 +19,9 @@ import {
   IRL_OUTINGS_REQUIRED,
   outingProgress,
   outingProgressCopy,
+  meetupCopy,
   resolveIrlCity,
+  waitingCopy,
 } from "@/features/irl/rules";
 import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
 import { MeetupList } from "@/features/sessions/components/meetup-list";
@@ -98,6 +100,8 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
   const { done, remaining } = outingProgress(outings);
 
   const waitingCount = waiting.failed ? null : (waiting.counts[activity] ?? 0);
+  const meetupTotal = meetups.failed ? null : meetups.total;
+  const hasMeetups = meetupTotal !== null && meetupTotal > 0;
   const hostHref = `/events/new?format=in_person&category=${encodeURIComponent(
     activity,
   )}&city=${encodeURIComponent(city.label)}`;
@@ -115,19 +119,51 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         Back to meetups in {city.label}
       </Link>
 
-      <header className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
-        <div className="flex items-start gap-4">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
-            <ActivityVisual value={activity} size="md" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-slate-950">
-              {meta.label}
-            </h1>
-            <p className="mt-1 text-sm leading-relaxed text-slate-500">{meta.blurb}</p>
+      <header className="relative overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.05),0_16px_40px_-24px_rgba(15,23,42,0.15)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-brand-200/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/4 size-72 rounded-full bg-lime-200/30 blur-3xl"
+        />
+
+        <div className="relative p-6 sm:p-8">
+          <div className="flex items-start gap-5">
+            <span className="flex size-20 shrink-0 items-center justify-center rounded-[1.4rem] bg-gradient-to-br from-brand-50 to-brand-100/60 ring-1 ring-brand-100 shadow-sm sm:size-24">
+              <ActivityVisual value={activity} size="lg" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-700">
+                In-person meetups · {city.label}
+              </p>
+              <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+                {meta.label}
+              </h1>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500">
+                {meta.blurb}
+              </p>
+            </div>
           </div>
+
+          <ul className="mt-7 flex flex-wrap gap-2" aria-label="Plan details">
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">
+              <MapPin aria-hidden="true" className="size-3.5 text-brand-600" />
+              {city.label}
+            </li>
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">
+              <Users aria-hidden="true" className="size-3.5 text-brand-600" />
+              {waitingCopy(waitingCount)}
+            </li>
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">
+              <CalendarDays aria-hidden="true" className="size-3.5 text-brand-600" />
+              {meetupCopy(meetupTotal)}
+            </li>
+          </ul>
         </div>
-        <div className="mt-4 border-t border-slate-100 pt-4">
+
+        <div className="relative border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:px-6">
           <CitySwitcher active={city.value} activity={activity} align="start" />
         </div>
       </header>
@@ -135,7 +171,7 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
       {locked ? (
         <section
           aria-labelledby="irl-locked-heading"
-          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]"
+          className="rounded-[1.7rem] border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]"
         >
           <p className="flex items-center gap-2 text-base font-semibold text-slate-900">
             <Lock aria-hidden="true" className="size-4 text-slate-400" />
@@ -182,51 +218,53 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
         />
       )}
 
-      {!locked && meetups.failed ? (
-        <Alert tone="error" title="We could not load the meetups">
-          <p>Refresh the page to try again. Nothing was changed.</p>
-        </Alert>
-      ) : !locked && meetups.items.length > 0 ? (
+      {!locked && (meetups.failed || hasMeetups) ? (
         <section aria-labelledby="meetups-heading">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2
-              id="meetups-heading"
-              className="text-lg font-semibold tracking-tight text-slate-900"
-            >
-              Upcoming meetups
-            </h2>
+            <div className="flex items-center gap-2.5">
+              <h2
+                id="meetups-heading"
+                className="text-lg font-semibold tracking-tight text-slate-900"
+              >
+                Upcoming meetups in {city.label}
+              </h2>
+              {hasMeetups ? (
+                <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-800 ring-1 ring-brand-200">
+                  {meetupTotal}
+                </span>
+              ) : null}
+            </div>
             <ButtonLink href={hostHref} variant="outline" size="sm" className={TOUCH_HEIGHT}>
               <CalendarPlus aria-hidden="true" className="size-4" />
               Host a meetup
             </ButtonLink>
           </div>
 
-          <div className="mt-3">
-            <MeetupList meetups={meetups.items} />
-          </div>
+          {meetups.failed ? (
+            <div className="mt-3">
+              <Alert tone="error" title="We could not load the meetups">
+                <p>Refresh the page to try again. Nothing was changed.</p>
+              </Alert>
+            </div>
+          ) : hasMeetups ? (
+            <>
+              <div className="mt-3">
+                <MeetupList meetups={meetups.items} />
+              </div>
 
-          {meetups.total > meetups.items.length ? (
-            <p className="mt-3 text-center">
-              <Link
-                href={allMeetupsHref}
-                className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
-              >
-                See all {meetups.total} meetups for this activity
-              </Link>
-            </p>
+              {meetups.total > meetups.items.length ? (
+                <p className="mt-3 text-center">
+                  <Link
+                    href={allMeetupsHref}
+                    className="text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
+                  >
+                    See all {meetups.total} meetups for this activity
+                  </Link>
+                </p>
+              ) : null}
+            </>
           ) : null}
         </section>
-      ) : null}
-
-      {/* Hosting stays available even when there is no meetup section to
-          draw: a real action, not an empty placeholder. */}
-      {!locked && meetups.items.length === 0 ? (
-        <div className="flex flex-col items-center gap-3">
-          <ButtonLink href={hostHref} variant="outline" size="sm" className={TOUCH_HEIGHT}>
-            <CalendarPlus aria-hidden="true" className="size-4" />
-            Host a meetup in {city.label}
-          </ButtonLink>
-        </div>
       ) : null}
     </div>
   );
