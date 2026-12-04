@@ -144,13 +144,33 @@ export function RsvpForm({
 
 export function RsvpLangToggle({ slug, lang }: { slug: string; lang: MeetupLang }) {
   const next = otherLang(lang);
+  const isArabic = lang === "ar";
+
   return (
     <a
       href={`/meetups/${slug}?lang=${next}`}
-      className="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-brand-300 hover:text-brand-800"
+      className="group inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition-all hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 hover:shadow-md"
       hrefLang={next}
     >
-      {MEETUP_COPY[lang].langToggleLabel}
+      <span className="text-base leading-none">
+        {isArabic ? "🇬🇧" : "🇪🇬"}
+      </span>
+      <span className="font-semibold">
+        {isArabic ? "English" : "العربية"}
+      </span>
+      <svg
+        className="size-3 transition-transform group-hover:translate-x-0.5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M9 5l7 7-7 7"
+        />
+      </svg>
     </a>
   );
 }
