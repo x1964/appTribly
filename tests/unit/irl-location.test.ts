@@ -48,16 +48,16 @@ describe("nearestIrlCity", () => {
     });
   });
 
-  it("maps Giza to Cairo", () => {
+  it("maps Giza to Giza", () => {
     const giza = { latitude: 30.0131, longitude: 31.2089 };
     const nearest = nearestIrlCity(giza);
-    expect(nearest?.city.value).toBe("cairo");
+    expect(nearest?.city.value).toBe("giza");
     expect(nearest?.distanceKm).toBeLessThan(15);
   });
 
-  it("maps 6th of October City to Cairo", () => {
+  it("maps 6th of October City to Giza", () => {
     const sixthOfOctober = { latitude: 29.9285, longitude: 30.9188 };
-    expect(nearestIrlCity(sixthOfOctober)?.city.value).toBe("cairo");
+    expect(nearestIrlCity(sixthOfOctober)?.city.value).toBe("giza");
   });
 
   it("reports a point outside every supported radius as outside", () => {

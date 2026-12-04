@@ -1,24 +1,28 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { leaveIrlLineAction } from "@/features/irl/actions";
 import { IrlFlowShell } from "@/features/irl/components/flow-shell";
 import { LineActions } from "@/features/irl/components/line-actions";
-import { LineBlobs } from "@/features/irl/components/line-blobs";
+import { LineMap, PIN_TONE_RINGS } from "@/features/irl/components/line-map";
+import { ActivityVisual } from "@/features/irl/components/activity-visual";
 import { irlCityHref, irlStepHref } from "@/features/irl/filters";
 import { getLineMatches, getMyLine } from "@/features/irl/queries";
 import {
   activityMeta,
   areaLabels,
+  blobTone,
   cityLabel,
   daysSummary,
+  findIrlCity,
   lineSummary,
   matchReason,
   timesSummary,
 } from "@/features/irl/rules";
 import { IRL_LINE_REFRESH_SECONDS } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Skeleton } from "@/components/ui/feedback";
@@ -72,6 +76,8 @@ async function IrlLineScreen() {
   const result = await getLineMatches();
   const meta = activityMeta(entry.activityCategory);
   const matches = result.matches;
+  const city = findIrlCity(entry.city);
+  const areaText = areaLabels(entry.city, entry.areas).join(", ");
   const subtitle = result.failed
     ? "We could not check the line just now."
     : matches.length === 0
@@ -97,121 +103,143 @@ async function IrlLineScreen() {
       title="You're in line"
       subtitle={<span className="font-medium text-brand-800">{subtitle}</span>}
     >
-      <div className="relative -mx-4 h-[42vh] min-h-72 overflow-hidden sm:-mx-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(255,255,255,0.85),transparent_68%)]"
-        />
-        <LineBlobs matches={matches} city={entry.city} />
-      </div>
-
-      <div className="mt-6 flex flex-col items-center gap-3">
-        <div className="relative flex flex-col items-center">
-          <span
-            aria-hidden="true"
-            className="absolute -top-1.5 left-1/2 h-1.5 w-16 -translate-x-1/2 overflow-hidden rounded-full bg-brand-200"
-          >
-            <span className="block h-full w-1/2 animate-pulse rounded-full bg-brand-500" />
+      {/* Your plan, up front */}
+      <section className="animate-fade-up rounded-[1.7rem] border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_32px_-26px_rgba(15,23,42,0.4)]">
+        <div className="flex items-center gap-4">
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-[1.2rem] bg-gradient-to-br from-brand-50 to-brand-100/60 ring-1 ring-brand-100">
+            <ActivityVisual value={entry.activityCategory} size="lg" />
           </span>
-          <p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm">
-            <span
-              aria-hidden="true"
-              className="inline-block size-2.5 animate-pulse rounded-full bg-brand-500"
-            />
-            {result.failed
-              ? "line check failed"
-              : matches.length > 0
-                ? "your people are here"
-                : "finding your people"}
-          </p>
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-300 px-2.5 py-1 text-[11px] font-bold text-lime-950">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-lime-800" />
+              You&apos;re in line
+            </span>
+            <p className="mt-1.5 truncate text-lg font-bold text-slate-900">
+              {meta.label} · {cityLabel(entry.city)}
+            </p>
+          </div>
+          <Link
+            href={irlStepHref(entry.city, entry.activityCategory, "when")}
+            className="shrink-0 text-xs font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
+          >
+            Change
+          </Link>
         </div>
 
-        <p className="text-center text-sm text-slate-600">
-          {lineSummary(result.failed ? null : matches.length)}
-        </p>
+        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Your plan">
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">
+            <CalendarDays aria-hidden="true" className="size-3.5 text-brand-600" />
+            {daysSummary(entry.days)} · {timesSummary(entry.times)}
+          </li>
+          <li
+            className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-100"
+            title={areaText}
+          >
+            <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-brand-600" />
+            <span className="max-w-[13rem] truncate">{areaText}</span>
+          </li>
+        </ul>
+      </section>
 
-        <p className="text-center text-sm text-slate-600">
-          People who match your areas and days appear here as they join.
-        </p>
+      {/* The line, on the map */}
+      {city ? (
+        <section className="mt-5 animate-fade-up" style={{ animationDelay: "90ms" }}>
+          <div className="mb-2.5 flex items-center justify-between px-1">
+            <h2 className="text-sm font-bold text-slate-900">Your line on the map</h2>
+            <span className="text-[11px] font-semibold text-slate-500">
+              {matches.length > 0 ? `${matches.length} matched` : "waiting for matches"}
+            </span>
+          </div>
+          <LineMap city={city} myAreas={entry.areas} matches={matches} />
+        </section>
+      ) : null}
 
-        <LineActions refreshSeconds={IRL_LINE_REFRESH_SECONDS} />
+      <section
+        className="mt-5 animate-fade-up rounded-[1.7rem] bg-white/85 p-5 ring-1 ring-white backdrop-blur-sm"
+        style={{ animationDelay: "160ms" }}
+      >
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="relative flex flex-col items-center">
+            <span
+              aria-hidden="true"
+              className="absolute -top-1.5 left-1/2 h-1.5 w-16 -translate-x-1/2 overflow-hidden rounded-full bg-brand-200"
+            >
+              <span className="block h-full w-1/2 animate-pulse rounded-full bg-brand-500" />
+            </span>
+            <p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-900/5">
+              <span
+                aria-hidden="true"
+                className="inline-block size-2.5 animate-pulse rounded-full bg-brand-500"
+              />
+              {result.failed
+                ? "line check failed"
+                : matches.length > 0
+                  ? "your people are here"
+                  : "finding your people"}
+            </p>
+          </div>
 
-        <p className="text-center text-xs text-slate-500">
-          This page checks again every {IRL_LINE_REFRESH_SECONDS} seconds.
-        </p>
-      </div>
+          <p className="text-sm text-slate-600">{lineSummary(result.failed ? null : matches.length)}</p>
+          <p className="text-sm text-slate-600">
+            People who match your areas and days appear here as they join.
+          </p>
+
+          <LineActions refreshSeconds={IRL_LINE_REFRESH_SECONDS} />
+
+          <p className="text-xs text-slate-500">
+            This page checks again every {IRL_LINE_REFRESH_SECONDS} seconds.
+          </p>
+        </div>
+      </section>
 
       {matches.length > 0 ? (
-        <section className="mt-8 rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_32px_-26px_rgba(15,23,42,0.4)] ring-1 ring-slate-900/5">
+        <section
+          className="mt-6 animate-fade-up rounded-[1.7rem] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_32px_-26px_rgba(15,23,42,0.4)] ring-1 ring-slate-900/5"
+          style={{ animationDelay: "220ms" }}
+        >
           <h2 className="text-base font-semibold text-slate-900">Open to the same plan</h2>
           <p className="mt-1 text-xs text-slate-500">
             Same city, same activity, at least one shared area and day.
           </p>
-          <ul className="mt-3 divide-y divide-slate-100">
-            {matches.map((match) => (
-              <li key={match.memberId} className="flex items-center gap-3 py-3">
-                <Avatar name={match.displayName} src={match.avatarUrl} size="md" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900">{match.displayName}</p>
-                  <p className="text-xs text-slate-500">
-                    {matchReason(entry.city, match.sharedAreas, match.sharedDays)}
-                    {match.sharedTimes.length > 0
-                      ? ` · ${timesSummary(match.sharedTimes)}`
-                      : " · any time"}
-                  </p>
+          <ul className="mt-3 flex flex-col gap-2.5">
+            {matches.map((match, index) => (
+              <li
+                key={match.memberId}
+                className="animate-fade-up"
+                style={{ animationDelay: `${index * 70}ms` }}
+              >
+                <div className="flex items-center gap-3 rounded-2xl bg-slate-50/70 p-3 ring-1 ring-slate-900/5">
+                  <span
+                    className={cn(
+                      "rounded-full ring-2 ring-offset-2 ring-offset-slate-50/70",
+                      PIN_TONE_RINGS[blobTone(match.memberId)] ?? "ring-slate-300",
+                    )}
+                  >
+                    <Avatar name={match.displayName} src={match.avatarUrl} size="md" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {match.displayName}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {matchReason(entry.city, match.sharedAreas, match.sharedDays)}
+                      {match.sharedTimes.length > 0
+                        ? ` · ${timesSummary(match.sharedTimes)}`
+                        : " · any time"}
+                    </p>
+                  </div>
+                  <Link
+                    href={profileHref(match.username)}
+                    className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 ring-1 ring-slate-200 transition hover:border-brand-400 hover:text-brand-900 hover:ring-brand-300"
+                  >
+                    Profile
+                  </Link>
                 </div>
-                <Link
-                  href={profileHref(match.username)}
-                  className="shrink-0 rounded-full border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:border-brand-400 hover:text-brand-900"
-                >
-                  Profile
-                </Link>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-
-      <section className="mt-6 rounded-3xl bg-white/80 p-5 ring-1 ring-white">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900">Your line</h2>
-          <Link
-            href={irlStepHref(entry.city, entry.activityCategory, "when")}
-            className="text-xs font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900"
-          >
-            Change
-          </Link>
-        </div>
-        <dl className="mt-3 space-y-2 text-sm">
-          <div className="flex items-start justify-between gap-3">
-            <dt className="flex items-center gap-1.5 text-slate-500">
-              <Activity aria-hidden="true" className="size-3.5" />
-              Plan
-            </dt>
-            <dd className="text-right font-medium text-slate-900">
-              <span aria-hidden="true">{meta.emoji}</span> {meta.label}
-            </dd>
-          </div>
-          <div className="flex items-start justify-between gap-3">
-            <dt className="flex items-center gap-1.5 text-slate-500">
-              <CalendarDays aria-hidden="true" className="size-3.5" />
-              When
-            </dt>
-            <dd className="text-right font-medium text-slate-900">
-              {daysSummary(entry.days)} · {timesSummary(entry.times)}
-            </dd>
-          </div>
-          <div className="flex items-start justify-between gap-3">
-            <dt className="flex items-center gap-1.5 text-slate-500">
-              <MapPin aria-hidden="true" className="size-3.5" />
-              Where
-            </dt>
-            <dd className="max-w-[60%] text-right font-medium text-slate-900">
-              {areaLabels(entry.city, entry.areas).join(", ")} · {cityLabel(entry.city)}
-            </dd>
-          </div>
-        </dl>
-      </section>
 
       <div className="mt-8 flex flex-col items-center gap-2">
         <Link

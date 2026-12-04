@@ -141,20 +141,31 @@ const OFF_GRID_ACTIVITIES: Partial<
 /**
  * Profile areas that are really a supported city under another name.
  *
- * A profile is free text, so somebody who lives in Giza should open on Cairo
- * rather than on the first city in the list. The map is deliberately small and
- * explicit: it is product configuration, not a geocoder, and an unlisted place
- * still falls through to the city label match.
+ * A profile is free text, so somebody who writes "Giza Governorate" should
+ * open on Giza rather than on the first city in the list. The map is
+ * deliberately small and explicit: it is product configuration, not a
+ * geocoder, and an unlisted place still falls through to the city label match.
  */
 const IRL_CITY_ALIASES: Record<string, IrlCityValue> = {
-  giza: "cairo",
-  "giza, egypt": "cairo",
-  "giza governorate": "cairo",
-  "6th of october": "cairo",
-  "6th of october city": "cairo",
-  "sheikh zayed": "cairo",
-  "sheikh zayed city": "cairo",
-  "new giza": "cairo",
+  "giza, egypt": "giza",
+  "giza governorate": "giza",
+  "6th of october": "giza",
+  "6th of october city": "giza",
+  "sheikh zayed": "giza",
+  "sheikh zayed city": "giza",
+  "new giza": "giza",
+  dakahlia: "dakahlia",
+  ghurbia: "gharbia",
+  ghurabia: "gharbia",
+  qalyubia: "qalyubia",
+  sharqia: "sharqia",
+  monufia: "monufia",
+  beheira: "beheira",
+  "new valley": "new-valley",
+  "north sinai": "north-sinai",
+  "south sinai": "south-sinai",
+  "red sea": "red-sea",
+  matruh: "matruh",
 };
 
 export function findIrlCity(value: string): IrlCity | null {

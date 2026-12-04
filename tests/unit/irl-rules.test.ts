@@ -222,9 +222,9 @@ describe("IRL cities and areas", () => {
   });
 
   it("recognises a profile area under another name, including Giza", () => {
-    expect(matchIrlCity("Giza")?.value).toBe(CAIRO);
-    expect(matchIrlCity("Giza, Egypt")?.value).toBe(CAIRO);
-    expect(matchIrlCity("6th of October City")?.value).toBe(CAIRO);
+    expect(matchIrlCity("Giza")?.value).toBe("giza");
+    expect(matchIrlCity("Giza, Egypt")?.value).toBe("giza");
+    expect(matchIrlCity("6th of October City")?.value).toBe("giza");
     expect(matchIrlCity("Alexandria, Egypt")?.value).toBe(ALEXANDRIA);
     expect(matchIrlCity("  cairo  ")?.value).toBe(CAIRO);
     expect(matchIrlCity("Nowhere")).toBeNull();

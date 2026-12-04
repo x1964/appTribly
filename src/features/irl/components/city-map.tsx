@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  * a crowded area can be read without leaving the screen.
  */
 
-const AREA_POINTS: Record<string, Record<string, { x: number; y: number }>> = {
+export const AREA_POINTS: Record<string, Record<string, { x: number; y: number }>> = {
   alexandria: {
     downtown: { x: 40, y: 58 },
     "stanley-gleem": { x: 51, y: 37 },
@@ -37,6 +37,34 @@ const AREA_POINTS: Record<string, Record<string, { x: number; y: number }>> = {
   },
 };
 
+/**
+ * Where an area's pin sits on the sketch. Alexandria and Cairo have hand-placed
+ * points; every other governorate falls back to a stable hash position inside
+ * the land band so new cities need no coordinate table to get a usable map.
+ */
+export function areaPoint(
+  cityValue: string,
+  areaValue: string,
+): { x: number; y: number } {
+  const placed = AREA_POINTS[cityValue]?.[areaValue];
+  if (placed) return placed;
+  let hash = 0;
+  const key = `${cityValue}:${areaValue}`;
+  for (let index = 0; index < key.length; index += 1) {
+    hash = (hash * 31 + key.charCodeAt(index)) >>> 0;
+  }
+  return {
+    x: 12 + (hash % 77),
+    y: 18 + ((hash >>> 8) % 58),
+  };
+}
+
+export function CityMapArt({ cityValue }: { cityValue: string }) {
+  if (cityValue === "alexandria") return <AlexandriaArt />;
+  if (cityValue === "cairo") return <CairoArt />;
+  return <GenericCityArt cityValue={cityValue} />;
+}
+
 const ZOOM_STEP = 0.25;
 const MAX_ZOOM = 1.5;
 
@@ -49,7 +77,6 @@ export function CityMap({
   selected: readonly string[];
   onToggle: (area: string) => void;
 }) {
-  const points = AREA_POINTS[city.value] ?? {};
   const [zoom, setZoom] = useState(1);
 
   return (
@@ -75,12 +102,11 @@ export function CityMap({
             </linearGradient>
           </defs>
 
-          {city.value === "alexandria" ? <AlexandriaArt /> : <CairoArt />}
+          <CityMapArt cityValue={city.value} />
 
           <g opacity="0.85">
             {city.areas.map((area) => {
-              const point = points[area.value];
-              if (!point) return null;
+              const point = areaPoint(city.value, area.value);
               return (
                 <circle
                   key={area.value}
@@ -97,8 +123,7 @@ export function CityMap({
 
         <div className="absolute inset-0">
           {city.areas.map((area) => {
-            const point = points[area.value];
-            if (!point) return null;
+            const point = areaPoint(city.value, area.value);
             const active = selected.includes(area.value);
             return (
               <button
@@ -155,7 +180,7 @@ export function CityMap({
   );
 }
 
-function AlexandriaArt() {
+export function AlexandriaArt() {
   return (
     <>
       <rect width="800" height="420" fill="#eef2e4" />
@@ -188,7 +213,7 @@ function AlexandriaArt() {
   );
 }
 
-function CairoArt() {
+export function CairoArt() {
   return (
     <>
       <rect width="800" height="420" fill="#f1efe3" />
@@ -214,6 +239,39 @@ function CairoArt() {
 
       <ellipse cx="650" cy="372" rx="96" ry="40" fill="#dceccf" opacity="0.8" />
       <ellipse cx="222" cy="200" rx="64" ry="42" fill="#e4edd7" opacity="0.7" />
+    </>
+  );
+}
+
+/**
+ * The schematic backdrop for every governorate without bespoke artwork: a
+ * landmass, a watercourse, a road network and green pockets. It is honest
+ * about being a sketch — the pins are the product, the geography is a hint.
+ */
+export function GenericCityArt({ cityValue }: { cityValue: string }) {
+  return (
+    <>
+      <rect width="800" height="420" fill="#f2f1e6" />
+      <path
+        d="M300 0 C 340 80 300 160 330 240 C 356 310 330 370 350 420 L 420 420 C 400 370 426 310 400 240 C 370 160 410 80 370 0 Z"
+        fill={`url(#irl-nile-${cityValue})`}
+      />
+      <path
+        d="M300 0 C 340 80 300 160 330 240 C 356 310 330 370 350 420"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="4"
+        opacity="0.7"
+      />
+
+      <path d="M40 130 C 220 110 420 118 780 96" fill="none" stroke="#ffffff" strokeWidth="7" />
+      <path d="M30 300 C 240 286 460 292 790 272" fill="none" stroke="#e6c98d" strokeWidth="6" />
+      <path d="M140 420 C 220 340 260 260 300 190 C 330 130 350 70 370 0" fill="none" stroke="#ffffff" strokeWidth="5" />
+      <path d="M520 420 C 500 330 510 250 500 170 C 492 100 500 50 512 0" fill="none" stroke="#e6c98d" strokeWidth="4" />
+
+      <ellipse cx="620" cy="340" rx="110" ry="48" fill="#dceccf" opacity="0.85" />
+      <ellipse cx="180" cy="230" rx="80" ry="52" fill="#e4edd7" opacity="0.75" />
+      <ellipse cx="660" cy="140" rx="70" ry="40" fill="#e4edd7" opacity="0.6" />
     </>
   );
 }

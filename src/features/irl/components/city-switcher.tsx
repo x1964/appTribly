@@ -40,8 +40,8 @@ export function CitySwitcher({
     <nav
       aria-label="City"
       className={cn(
-        "flex flex-wrap items-center gap-1.5",
-        align === "center" ? "justify-center" : "justify-start",
+        "flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        align === "center" ? "justify-start sm:justify-center" : "justify-start",
       )}
     >
       {IRL_CITIES.map((city) => {
@@ -53,7 +53,7 @@ export function CitySwitcher({
             href={href(city.value)}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:h-9 sm:px-3",
+              "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:h-9 sm:px-3",
               isActive
                 ? "bg-slate-900 text-white"
                 : "bg-white text-slate-700 ring-1 ring-slate-900/5 hover:bg-slate-50",
