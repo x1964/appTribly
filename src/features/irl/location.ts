@@ -8,7 +8,7 @@ import { findIrlCity, type IrlCity } from "@/features/irl/rules";
  * after an explicit tap, the server turns those coordinates into the nearest
  * supported city, and only the city is remembered. The coordinates are never
  * written to a cookie, a table or a log, and they are never sent to a third
- * party: the supported cities are configured below.
+ * party: the only two supported cities are configured below.
  *
  * Keeping this file free of `server-only` lets the same haversine rule run in a
  * unit test, in a Server Action and (if a screen ever needs it) in the browser.
@@ -20,7 +20,7 @@ export type GeoPoint = { latitude: number; longitude: number };
  * The centre of each supported city.
  *
  * These are city centres, not a member's position: they are product
- * configuration used to answer "which supported city is closest?", and the
+ * configuration used to answer "which of the two cities is closest?", and the
  * distance is deliberately coarse. A point within the radius is treated as that
  * city; a point outside every radius is reported as outside the supported area
  * rather than snapped to the nearest city on the planet.
@@ -28,40 +28,14 @@ export type GeoPoint = { latitude: number; longitude: number };
 export const IRL_CITY_COORDINATES: Record<IrlCityValue, GeoPoint> = {
   alexandria: { latitude: 31.2001, longitude: 29.9187 },
   cairo: { latitude: 30.0444, longitude: 31.2357 },
-  giza: { latitude: 30.0131, longitude: 31.2089 },
-  qalyubia: { latitude: 30.2334, longitude: 31.1865 },
-  sharqia: { latitude: 30.5875, longitude: 31.5027 },
-  dakahlia: { latitude: 31.0409, longitude: 31.3785 },
-  gharbia: { latitude: 30.7865, longitude: 30.9956 },
-  "kafr-el-sheikh": { latitude: 31.1167, longitude: 30.95 },
-  monufia: { latitude: 30.4167, longitude: 31.2333 },
-  beheira: { latitude: 31.0415, longitude: 30.4767 },
-  damietta: { latitude: 31.4165, longitude: 31.8133 },
-  "beni-suef": { latitude: 29.0759, longitude: 31.0972 },
-  minya: { latitude: 28.1099, longitude: 30.7503 },
-  assiut: { latitude: 27.1806, longitude: 31.1839 },
-  sohag: { latitude: 26.5567, longitude: 31.695 },
-  qena: { latitude: 26.155, longitude: 32.7161 },
-  luxor: { latitude: 25.6872, longitude: 32.6396 },
-  aswan: { latitude: 24.0889, longitude: 32.8998 },
-  fayoum: { latitude: 29.3084, longitude: 30.8428 },
-  "new-valley": { latitude: 25.6907, longitude: 30.5533 },
-  suez: { latitude: 29.9668, longitude: 32.5498 },
-  ismailia: { latitude: 30.5965, longitude: 32.2715 },
-  "port-said": { latitude: 31.2653, longitude: 32.3019 },
-  "north-sinai": { latitude: 31.1325, longitude: 33.8003 },
-  "south-sinai": { latitude: 27.9158, longitude: 34.33 },
-  "red-sea": { latitude: 27.2579, longitude: 33.8116 },
-  matruh: { latitude: 31.3548, longitude: 27.2372 },
 };
 
 /**
  * How far a position may be from a city centre and still count as that city.
  *
- * The radius covers each metro area without letting one city's reach swallow a
- * neighbour: the Delta capitals sit roughly 60–120 km apart, so the nearest
- * centre wins long before the radius does. It is a product decision, not a
- * claim about where members live.
+ * Alexandria and Cairo are roughly 180 km apart, so 80 km covers each metro
+ * area without the two overlapping. It is a product decision, not a claim about
+ * where members live.
  */
 export const IRL_NEAREST_CITY_RADIUS_KM = 80;
 

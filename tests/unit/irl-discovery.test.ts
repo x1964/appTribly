@@ -219,7 +219,7 @@ describe("resolveOptionalIrlCity", () => {
       "cairo",
     );
     // The profile is free text: a known alias still resolves.
-    expect(resolveOptionalIrlCity({ profileCity: "Giza" })?.value).toBe("giza");
+    expect(resolveOptionalIrlCity({ profileCity: "Giza" })?.value).toBe("cairo");
   });
 
   it("ignores an unknown requested city rather than displaying it", () => {
