@@ -15,11 +15,11 @@ import { cn } from "@/lib/utils";
 import type { SidebarCommunity } from "@/types/domain";
 
 /*
- * One type for every sidebar row: 14px / 20px, medium (500), normal tracking,
+ * One type for every sidebar row: 13px / 18px, medium (500), tight tracking,
  * #171717 (`neutral-900`). The active row keeps its fill and its bolder weight;
  * only the colour is shared, which is what makes the rail read as one list.
  */
-const ROW = "flex h-14 items-center gap-3 rounded-xl text-sm leading-5 tracking-normal transition-colors";
+const ROW = "flex h-10 items-center gap-2.5 rounded-lg text-[13px] leading-[18px] tracking-tight transition-colors";
 const ROW_IDLE = "font-medium text-neutral-900 hover:bg-slate-50";
 const ROW_ACTIVE = "bg-slate-100 font-semibold text-neutral-900";
 
@@ -102,12 +102,12 @@ export function AppSidebarView({
           aria-pressed={collapsed}
           aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
           title={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
-          className="hidden h-12 w-full items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-flex"
+          className="hidden h-8 w-full items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-flex"
         >
           {collapsed ? (
-            <ChevronRight aria-hidden="true" className="size-5" />
+            <ChevronRight aria-hidden="true" className="size-4" />
           ) : (
-            <ChevronLeft aria-hidden="true" className="size-5" />
+            <ChevronLeft aria-hidden="true" className="size-4" />
           )}
         </button>
       </div>
