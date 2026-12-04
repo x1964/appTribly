@@ -280,6 +280,7 @@ export async function createPostAction(
     .maybeSingle();
 
   if (error || !data) {
+    console.error("[feed] post insert failed:", error?.code, error?.message);
     await removePostImages(supabase, paths);
     return errorState(toUserMessage(error, "We could not publish your post. Please try again."));
   }
