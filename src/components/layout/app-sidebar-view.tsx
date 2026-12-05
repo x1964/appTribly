@@ -18,8 +18,10 @@ import type { SidebarCommunity } from "@/types/domain";
  * One type for every sidebar row: 13px / 18px, medium (500), tight tracking,
  * #171717 (`neutral-900`). The active row keeps its fill and its bolder weight;
  * only the colour is shared, which is what makes the rail read as one list.
+ * `group` lets the icon tile react to the row's hover without a second state.
  */
-const ROW = "flex h-10 items-center gap-2.5 rounded-lg text-[13px] leading-[18px] tracking-tight transition-colors";
+const ROW =
+  "group flex h-10 items-center gap-2.5 rounded-lg text-[13px] leading-[18px] tracking-tight transition-colors";
 const ROW_IDLE = "font-medium text-neutral-900 hover:bg-slate-50";
 const ROW_ACTIVE = "bg-slate-100 font-semibold text-neutral-900";
 
@@ -29,7 +31,8 @@ const ROW_ACTIVE = "bg-slate-100 font-semibold text-neutral-900";
  * It is one continuous rail in two halves: the destinations above a hairline,
  * then the member's own communities — the only list allowed to scroll — and a
  * pinned bottom block with Feedback. The reference's rows are 40px tall with a
- * 12px inset and a 28px icon; the labels are the product's nav type
+ * 12px inset; every destination leads with a 36px icon tile (slate at rest,
+ * brand when active) so the rail reads as one set of matched chips. The labels are the product's nav type
  * (14px / 20px, medium, #171717), not the reference's original 17px. The destinations and the Account row stay put; only the list
  * under "Your communities" scrolls, and it does so without a visible scrollbar.
  *
@@ -130,14 +133,21 @@ export function AppSidebarView({
                     ROW,
                     collapsed
                       ? "justify-center px-2"
-                      : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-4",
+                      : "justify-center px-2 lg:justify-start lg:gap-3 lg:px-4",
                     active ? ROW_ACTIVE : ROW_IDLE,
                   )}
                 >
-                  <item.icon
+                  <span
                     aria-hidden="true"
-                    className={cn("size-7 shrink-0", active && "text-brand-700")}
-                  />
+                    className={cn(
+                      "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+                      active
+                        ? "bg-brand-100 text-brand-700"
+                        : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70 group-hover:text-slate-800",
+                    )}
+                  >
+                    <item.icon className="size-[18px]" strokeWidth={2} />
+                  </span>
                   <span className={cn("truncate", textVisibility)}>{item.label}</span>
                 </Link>
               </li>
@@ -223,14 +233,14 @@ export function AppSidebarView({
                           ROW,
                           collapsed
                             ? "justify-center px-2"
-                            : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-4",
+                            : "justify-center px-2 lg:justify-start lg:gap-3 lg:px-4",
                           active ? ROW_ACTIVE : ROW_IDLE,
                         )}
                       >
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "flex size-7 shrink-0 items-center justify-center rounded-md text-[12px] font-semibold ring-1",
+                            "flex size-9 shrink-0 items-center justify-center rounded-lg text-[13px] font-semibold ring-1",
                             active
                               ? "bg-brand-100 text-brand-700 ring-brand-200"
                               : "bg-brand-50 text-brand-800 ring-brand-100",
@@ -278,14 +288,21 @@ export function AppSidebarView({
               ROW,
               collapsed
                 ? "justify-center px-2"
-                : "justify-center px-2 lg:justify-start lg:gap-4 lg:px-4",
+                : "justify-center px-2 lg:justify-start lg:gap-3 lg:px-4",
               pathname === FEEDBACK_HREF ? ROW_ACTIVE : ROW_IDLE,
             )}
           >
-            <MessageSquarePlus
+            <span
               aria-hidden="true"
-              className={cn("size-7 shrink-0", pathname === FEEDBACK_HREF && "text-brand-700")}
-            />
+              className={cn(
+                "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+                pathname === FEEDBACK_HREF
+                  ? "bg-brand-100 text-brand-700"
+                  : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70 group-hover:text-slate-800",
+              )}
+            >
+              <MessageSquarePlus className="size-[18px]" strokeWidth={2} />
+            </span>
             <span className={cn("truncate", textVisibility)}>Feedback</span>
           </Link>
         </div>
