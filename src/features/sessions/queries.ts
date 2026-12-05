@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { PAGINATION } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { avatarPublicUrl } from "@/lib/supabase/storage";
+import { avatarPublicUrl, communityAssetPublicUrl } from "@/lib/supabase/storage";
 import { likePattern, paginationRange, sanitizeSearchTerm, totalPages } from "@/lib/utils";
 import { monthQueryRange } from "@/features/sessions/calendar";
 import { sessionWindowBounds } from "@/features/sessions/filters";
@@ -55,6 +55,13 @@ function mapSession(row: Tables<"v_cowork_session_listing">): CoworkSessionSumma
     communityId: row.community_id ?? null,
     communitySlug: row.community_slug ?? null,
     communityName: row.community_name ?? null,
+    // A deployment without 0076 returns a view without the column; `typeof`
+    // keeps that a null avatar instead of a crash. Community pictures live in
+    // the `community-assets` bucket, not `avatars`.
+    communityAvatarUrl:
+      typeof row.community_avatar_path === "string"
+        ? communityAssetPublicUrl(row.community_avatar_path)
+        : null,
   };
 }
 

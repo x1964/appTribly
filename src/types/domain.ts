@@ -391,6 +391,8 @@ export type CoworkSessionSummary = {
   communityId: string | null;
   communitySlug: string | null;
   communityName: string | null;
+  /** Public Storage URL for the community's avatar, or null for the letter tile. */
+  communityAvatarUrl: string | null;
 };
 
 /** One picture in a community gallery (read through the signed-URL read model). */

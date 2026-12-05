@@ -1633,6 +1633,7 @@ export type Database = {
           community_id: string | null;
           community_slug: string | null;
           community_name: string | null;
+          community_avatar_path: string | null;
         };
         Relationships: [];
       };

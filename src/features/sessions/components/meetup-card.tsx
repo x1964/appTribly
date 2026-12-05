@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Building2, MapPin, Sparkles, Users, Video } from "lucide-react";
 import { MeetupActivityTile } from "@/features/sessions/components/meetup-activity-tile";
@@ -120,7 +121,18 @@ export function MeetupCard({
 
           {meetup.communityName ? (
             <span className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-600">
-              <Building2 aria-hidden="true" className="size-2.5 shrink-0" />
+              {meetup.communityAvatarUrl ? (
+                <Image
+                  src={meetup.communityAvatarUrl}
+                  alt=""
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="size-3.5 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <Building2 aria-hidden="true" className="size-2.5 shrink-0" />
+              )}
               <span className="truncate" dir="auto">
                 {meetup.communityName}
               </span>

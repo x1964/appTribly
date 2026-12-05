@@ -94,7 +94,10 @@ async function TribePostsScreen({
   const feedback = productFeedbackFromSearchParams(query);
 
   return (
-    <div className="flex flex-col gap-4">
+    // Same reading width as the main feed (`max-w-2xl`): post cards are a
+    // text surface, and stretching them to the workspace's 6xl leaves a
+    // ragged line length on desktop.
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
       <nav

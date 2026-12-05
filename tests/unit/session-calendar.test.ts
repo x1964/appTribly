@@ -47,6 +47,7 @@ function event(
     communityId: null,
     communitySlug: null,
     communityName: null,
+    communityAvatarUrl: null,
     ...overrides,
   };
 }
