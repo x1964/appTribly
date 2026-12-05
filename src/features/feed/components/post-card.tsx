@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, ClipboardCheck, Globe, Lock, Users } from "lucide-react";
+import { Archive, Building2, ClipboardCheck, Globe, Lock, Users } from "lucide-react";
 import { PostActionsMenu } from "@/features/feed/components/post-actions-menu";
 import { PostContent } from "@/features/feed/components/post-content";
 import { PostEngagement } from "@/features/feed/components/post-engagement";
@@ -45,6 +45,7 @@ export function PostCard({
   post,
   renderedAt,
   returnTo,
+  onArchived,
 }: {
   post: FeedPost;
   /**
@@ -58,6 +59,8 @@ export function PostCard({
   renderedAt: number;
   /** Where a publication action should return to. Defaults to the feed. */
   returnTo?: string;
+  /** Called after a successful archive/restore so the list can drop the row. */
+  onArchived?: () => void;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -155,6 +158,18 @@ export function PostCard({
               </Badge>
 
               {/*
+                The member's own archive mark (0074). It only ever appears where
+                the post is still listed on purpose — a community board or the
+                Archived view — because the global feed views exclude it.
+              */}
+              {post.isArchived ? (
+                <Badge tone="outline">
+                  <Archive aria-hidden="true" className="size-3" />
+                  Archived
+                </Badge>
+              ) : null}
+
+              {/*
                 Distribution is a second, separate fact from the audience. A
                 community post is community-only by default; this pill appears
                 once an owner or admin approved it for the global feed, and is
@@ -174,7 +189,12 @@ export function PostCard({
             </div>
           </div>
 
-          <PostActionsMenu post={post} returnTo={returnTo} onEdit={() => setEditing(true)} />
+          <PostActionsMenu
+            post={post}
+            returnTo={returnTo}
+            onEdit={() => setEditing(true)}
+            onArchived={onArchived}
+          />
         </header>
 
         <div className="mt-3 min-w-0">

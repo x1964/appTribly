@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import {
+  Archive,
   Building2,
   Globe,
   HeartHandshake,
@@ -55,6 +56,7 @@ const TAB_ICONS: Record<FeedTab, LucideIcon> = {
   communities: Users,
   friends: HeartHandshake,
   "just-you": User,
+  archived: Archive,
 };
 
 /*

@@ -16,6 +16,7 @@ export const FEED_TAB_VALUES = [
   "communities",
   "friends",
   "just-you",
+  "archived",
 ] as const;
 
 export const DEFAULT_FEED_TAB: FeedTab = "global";

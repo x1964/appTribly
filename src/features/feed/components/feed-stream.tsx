@@ -4,6 +4,7 @@ import { Fragment, useEffect, useReducer, useRef } from "react";
 import { loadMoreFeedPostsAction } from "@/features/feed/actions";
 import { FeedLoadMore } from "@/features/feed/components/feed-load-more";
 import { PostCard } from "@/features/feed/components/post-card";
+import { SwipeToArchive } from "@/features/feed/components/swipe-to-archive";
 import { TribeRecommendationCard } from "@/features/feed/components/tribe-recommendation-card";
 import {
   feedLoadMorePhase,
@@ -130,7 +131,12 @@ export function FeedStream({
   }
 
   const phase = feedLoadMorePhase(state);
-  const recommendationByPost = recommendationSlots(state.posts.length, recommendations.length);
+  // Community suggestions between posts make no sense inside the Archived
+  // view — that list is a management surface, not a discovery one.
+  const recommendationByPost =
+    state.tab === "archived"
+      ? new Map<number, number>()
+      : recommendationSlots(state.posts.length, recommendations.length);
 
   return (
     <>
@@ -138,14 +144,27 @@ export function FeedStream({
         {state.posts.map((post, index) => {
           const recommendation = recommendationByPost.get(index);
 
+          const dropPost = () => dispatch({ type: "remove", postId: post.id });
+          const canArchive = !post.isAuthor && post.isArchived !== true;
+          const card = (
+            <PostCard
+              post={post}
+              renderedAt={renderedAt}
+              returnTo={state.tab === "global" ? "/feed" : `/feed?tab=${state.tab}`}
+              onArchived={dropPost}
+            />
+          );
+
           return (
             <Fragment key={post.id}>
               <li>
-                <PostCard
-                  post={post}
-                  renderedAt={renderedAt}
-                  returnTo={state.tab === "global" ? "/feed" : `/feed?tab=${state.tab}`}
-                />
+                {canArchive ? (
+                  <SwipeToArchive postId={post.id} enabled onArchived={dropPost}>
+                    {card}
+                  </SwipeToArchive>
+                ) : (
+                  card
+                )}
               </li>
               {recommendation !== undefined ? (
                 <li>

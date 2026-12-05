@@ -3,6 +3,7 @@ import {
   publishPostToGlobalAction,
   removePostFromGlobalAction,
 } from "@/features/feed/actions";
+import { ArchivePostButton } from "@/features/feed/components/archive-post-button";
 import { canManagePost } from "@/features/feed/rules";
 import { Ellipsis, Globe2, Pencil, Trash } from "lucide-react";
 import { FriendControl } from "@/features/friends/components/friend-control";
@@ -36,11 +37,14 @@ export function PostActionsMenu({
   post,
   returnTo,
   onEdit,
+  onArchived,
 }: {
   post: FeedPost;
   returnTo?: string;
   /** Opens the card's inline editor; only meaningful for the post's author. */
   onEdit?: () => void;
+  /** Called after a successful archive/restore so the list can drop the row. */
+  onArchived?: () => void;
 }) {
   const canManage = canManagePost(post.isAuthor);
   const destination = returnTo ?? "/feed";
@@ -115,6 +119,17 @@ export function PostActionsMenu({
           </>
         ) : (
           <>
+            {/*
+              Archive is the member's own "not for me" mark (0074): reversible,
+              so no confirmation, and offered on every post that is not the
+              viewer's own — the author deletes instead.
+            */}
+            <ArchivePostButton
+              postId={post.id}
+              archived={post.isArchived === true}
+              onDone={onArchived}
+            />
+
             {post.authorFriendshipStatus ? (
               <div className="mt-0.5 flex flex-col gap-0.5 border-t border-slate-100 pt-1.5">
                 <FriendControl

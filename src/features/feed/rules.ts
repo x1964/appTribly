@@ -189,6 +189,7 @@ const STATIC_TAB_LABELS: Record<Exclude<FeedTab, "country" | "city">, string> = 
   communities: "Communities",
   friends: "Connections",
   "just-you": "Just You",
+  archived: "Archived",
 };
 
 /**
@@ -240,6 +241,7 @@ export function feedTabHelp(tab: FeedTab, place: FeedPlace = EMPTY_FEED_PLACE): 
     communities: "Only posts that were shared inside a community you can see.",
     friends: "Posts from members you are connected with.",
     "just-you": "Only the posts you wrote.",
+    archived: "Posts you archived. Restore one anytime.",
   };
   return help[tab];
 }
@@ -258,6 +260,16 @@ export function isMissingAuthorCountryError(
   error: { code?: string | null; message?: string | null } | null | undefined,
 ): boolean {
   return error?.code === "42703" && (error.message ?? "").includes("author_country");
+}
+
+/** The migration that adds `is_archived` to the feed views and `post_archives`. */
+export const FEED_ARCHIVE_MIGRATION = "0074_post_archives.sql";
+
+/** True for PostgREST/Postgres saying the `is_archived` column is missing. */
+export function isMissingIsArchivedError(
+  error: { code?: string | null; message?: string | null } | null | undefined,
+): boolean {
+  return error?.code === "42703" && (error.message ?? "").includes("is_archived");
 }
 
 /** The server-created post timestamp anchors a focus post's live countdown. */

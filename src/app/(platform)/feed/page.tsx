@@ -67,6 +67,7 @@ const EMPTY_TITLE: Record<Exclude<FeedTab, "country" | "city">, string> = {
   communities: "No community posts yet",
   friends: "None of your connections have posted yet",
   "just-you": "You have not posted yet",
+  archived: "Nothing archived yet",
 };
 
 function emptyTitle(tab: FeedTab, place: FeedPlace, isFiltered: boolean): string {
@@ -183,14 +184,23 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
         <FeedFilters filters={filters} place={place} />
       </div>
 
-      <HomeIrlLines
-        requestedCity={firstParam(params.city)}
-        profileCity={viewer.profile?.city ?? null}
-      />
+      {/*
+        The Archived view is a management list, not a discovery surface: the IRL
+        lines and meetup promos stay out of it so restoring a post is the only
+        thing on the page.
+      */}
+      {filters.tab === "archived" ? null : (
+        <>
+          <HomeIrlLines
+            requestedCity={firstParam(params.city)}
+            profileCity={viewer.profile?.city ?? null}
+          />
 
-      <MeetupSection result={meetups} />
+          <MeetupSection result={meetups} />
 
-      <MeetupsLiveRefresh />
+          <MeetupsLiveRefresh />
+        </>
+      )}
 
       {result.failed ? (
         result.missingMigration ? (
@@ -335,6 +345,15 @@ function emptyDescription(tab: FeedTab, place: FeedPlace): React.ReactNode {
     return (
       <>
         Your posts live here. Write one above and it will also appear in Global.
+      </>
+    );
+  }
+
+  if (tab === "archived") {
+    return (
+      <>
+        Posts you archive leave your feed but are never deleted. Swipe one away or use its menu,
+        then bring it back here anytime.
       </>
     );
   }

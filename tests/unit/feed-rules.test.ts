@@ -10,6 +10,7 @@ import {
   focusEndsAt,
   focusTimeLeft,
   isMissingAuthorCountryError,
+  isMissingIsArchivedError,
   isOverLimit,
   POST_COLLAPSE_THRESHOLD,
   previewContent,
@@ -124,6 +125,7 @@ describe("feed vocabulary", () => {
     expect(feedTabLabel("communities", place)).toBe("Communities");
     expect(feedTabLabel("friends", place)).toBe("Connections");
     expect(feedTabLabel("just-you", place)).toBe("Just You");
+    expect(feedTabLabel("archived", place)).toBe("Archived");
   });
 
   it("uses the member's own country, never a product default", () => {
@@ -144,6 +146,7 @@ describe("feed vocabulary", () => {
       "communities",
       "friends",
       "just-you",
+      "archived",
     ]);
     expect(availableFeedTabs(place)).toEqual([
       "global",
@@ -152,6 +155,7 @@ describe("feed vocabulary", () => {
       "communities",
       "friends",
       "just-you",
+      "archived",
     ]);
   });
 
@@ -163,8 +167,15 @@ describe("feed vocabulary", () => {
       "Posts by members whose profile city is Alexandria.",
     );
     expect(feedTabHelp("global", place)).toBe("Every post on Tribly, newest first.");
+    expect(feedTabHelp("archived", place)).toBe("Posts you archived. Restore one anytime.");
   });
 
+  it("recognises a database without the archive migration", () => {
+    expect(isMissingIsArchivedError({ code: "42703", message: "column is_archived does not exist" })).toBe(true);
+    expect(isMissingIsArchivedError({ code: "42703", message: "column author_country does not exist" })).toBe(false);
+    expect(isMissingIsArchivedError({ code: "PGRST205", message: "is_archived" })).toBe(false);
+    expect(isMissingIsArchivedError(null)).toBe(false);
+  });
 });
 
 describe("focus posts", () => {

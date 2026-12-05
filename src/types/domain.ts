@@ -577,6 +577,12 @@ export type FeedPost = {
    * then draws no relationship row rather than guessing one.
    */
   authorFriendshipStatus?: FriendshipStatus;
+  /**
+   * True when the viewer archived this post (0074). Archived posts leave the
+   * global feed views but stay on community boards, badged, until restored.
+   * Absent on a database without the migration — treated as not archived.
+   */
+  isArchived?: boolean;
   /** The pictures attached to the post, in the order the member chose. */
   images: FeedPostImage[];
 };
@@ -612,7 +618,9 @@ export type FeedTab =
   | "city"
   | "communities"
   | "friends"
-  | "just-you";
+  | "just-you"
+  /** Only the posts the viewer archived, for restoring them. */
+  | "archived";
 
 /** One member the viewer has blocked (read through `blocked_member_summaries()`). */
 export type BlockedMember = {

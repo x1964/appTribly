@@ -10,9 +10,11 @@ import {
 } from "@/lib/constants";
 import { isFriendshipStatus } from "@/features/friends/rules";
 import {
+  FEED_ARCHIVE_MIGRATION,
   FEED_AUTHOR_COUNTRY_MIGRATION,
   feedTabAvailable,
   isMissingAuthorCountryError,
+  isMissingIsArchivedError,
   isPostAudience,
   type FeedPlace,
 } from "@/features/feed/rules";
@@ -87,6 +89,7 @@ function mapPost(row: Tables<"v_post_feed">): FeedPost {
     commentCount: row.comment_count,
     isLiked: row.is_liked,
     isBookmarked: row.is_bookmarked,
+    isArchived: row.is_archived === true,
     isAuthor: row.is_author,
     // 0033. Absent on a database without the migration; the card then draws the
     // old "Everyone" audience instead of inventing a private one.
@@ -229,9 +232,17 @@ async function viewerFeedPlace(): Promise<FeedPlace> {
  * and therefore still see community-only posts.
  */
 function scopedFeedQuery(supabase: SupabaseClient<Database>, tab: FeedTab, place: FeedPlace) {
-  let query = supabase.from("v_global_feed").select("*", { count: "exact" });
+  // The Archived view is the one place archived posts are *meant* to appear,
+  // so it reads `v_post_feed` (which carries `is_archived`) instead of
+  // `v_global_feed`, whose WHERE already excludes them (0074).
+  let query =
+    tab === "archived"
+      ? supabase.from("v_post_feed").select("*", { count: "exact" })
+      : supabase.from("v_global_feed").select("*", { count: "exact" });
 
-  if (tab === "country") {
+  if (tab === "archived") {
+    query = query.eq("is_archived", true);
+  } else if (tab === "country") {
     // `place` is the caller's own saved ISO code, never a product default.
     query = query.eq("author_country", place.country ?? "");
   } else if (tab === "city") {
@@ -315,6 +326,18 @@ export async function searchFeedPosts(filters: FeedFilters): Promise<FeedSearchR
         totalPages: 0,
         failed: true,
         missingMigration: FEED_AUTHOR_COUNTRY_MIGRATION,
+      };
+    }
+
+    if (isMissingIsArchivedError(error)) {
+      return {
+        items: [],
+        total: 0,
+        page: filters.page,
+        pageSize,
+        totalPages: 0,
+        failed: true,
+        missingMigration: FEED_ARCHIVE_MIGRATION,
       };
     }
 

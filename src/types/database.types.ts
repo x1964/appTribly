@@ -898,6 +898,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      post_archives: {
+        Row: {
+          post_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          post_id: string;
+          user_id: string;
+          created_at?: string;
+        };
+        Update: {
+          post_id?: string;
+          user_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       post_comments: {
         Row: {
           id: string;
@@ -1740,6 +1758,7 @@ export type Database = {
           can_manage_publication: boolean;
           post_kind: string;
           check_in_id: string | null;
+          is_archived: boolean;
         };
         Relationships: [];
       };
@@ -1780,6 +1799,7 @@ export type Database = {
           can_manage_publication: boolean;
           post_kind: string;
           check_in_id: string | null;
+          is_archived: boolean;
         };
         Relationships: [];
       };

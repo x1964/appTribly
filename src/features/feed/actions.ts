@@ -705,6 +705,67 @@ export async function setPostBookmarkAction(input: {
   return { status: "success", active: input.bookmarked };
 }
 
+/**
+ * Archive or restore one post for the viewer (0074).
+ *
+ * Same shape as the bookmark mutation: a single-row insert or delete on a
+ * table whose RLS only ever lets the caller touch their own mark, so there is
+ * no composite write and no definer function needed. The feed views do the
+ * hiding; this action only records the mark.
+ */
+export async function setPostArchiveAction(input: {
+  postId: string;
+  archived: boolean;
+}): Promise<EngagementResult> {
+  if (!isSupabaseConfigured()) {
+    return {
+      status: "error",
+      message: "Tribly is not connected to Supabase yet. See docs/SETUP.md.",
+    };
+  }
+
+  const userId = await requireViewerId();
+  if (!userId) return { status: "error", message: SESSION_EXPIRED };
+
+  const postId = postIdSchema.safeParse(input.postId);
+  if (!postId.success) return { status: "error", message: "That post reference is not valid." };
+
+  const supabase = await createSupabaseServerClient();
+
+  if (input.archived) {
+    const { error } = await supabase
+      .from("post_archives")
+      .insert({ post_id: postId.data, user_id: userId });
+
+    if (error && error.code !== "23505") {
+      console.error("[feed] archive insert failed:", error.code, error.message);
+      return {
+        status: "error",
+        message: toUserMessage(error, "We could not archive that post. Please try again."),
+      };
+    }
+  } else {
+    const { error } = await supabase
+      .from("post_archives")
+      .delete()
+      .eq("post_id", postId.data)
+      .eq("user_id", userId);
+
+    if (error) {
+      console.error("[feed] archive delete failed:", error.code, error.message);
+      return {
+        status: "error",
+        message: toUserMessage(error, "We could not restore that post. Please try again."),
+      };
+    }
+  }
+
+  revalidatePath("/feed");
+  revalidatePath("/tribes", "layout");
+
+  return { status: "success", active: input.archived };
+}
+
 // ---------------------------------------------------------------------------
 // Comments
 // ---------------------------------------------------------------------------
