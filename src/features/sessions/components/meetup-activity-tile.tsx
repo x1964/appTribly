@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { SessionCategoryIcon } from "@/features/sessions/components/session-category-icon";
 import { resolveMeetupCover } from "@/features/sessions/covers";
+import { cn } from "@/lib/utils";
 
 /**
  * The activity mark inside the compact meetup card's 56px tile.
@@ -14,17 +15,31 @@ import { resolveMeetupCover } from "@/features/sessions/covers";
 export function MeetupActivityTile({
   coverKey,
   category,
+  className,
 }: {
   coverKey: string | null;
   category: string;
+  /** Size override for the mark inside the tile (the tile itself is the card's). */
+  className?: string;
 }) {
   const cover = resolveMeetupCover(coverKey, category);
 
   if (!cover) {
-    return <SessionCategoryIcon category={category} className="size-7 text-brand-800" />;
+    return (
+      <SessionCategoryIcon
+        category={category}
+        className={cn("size-6 text-brand-800 sm:size-7", className)}
+      />
+    );
   }
 
   return (
-    <Image src={cover.src} alt="" width={44} height={44} className="size-11 object-contain" />
+    <Image
+      src={cover.src}
+      alt=""
+      width={44}
+      height={44}
+      className={cn("size-9 object-contain sm:size-11", className)}
+    />
   );
 }
