@@ -38,6 +38,8 @@ const LOGO_SIZES = {
   // The chrome bar's mark: bare (no tile) and the largest thing on the bar, so
   // it carries the brand the white plate used to.
   lg: { mark: "size-12", sizes: "3rem", text: "text-xl" },
+  // The launch splash: the one place the wordmark is the hero, not a label.
+  xl: { mark: "size-16", sizes: "4rem", text: "text-2xl" },
 } as const;
 
 /**
@@ -60,7 +62,7 @@ export function Logo({
   className,
 }: {
   href?: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   wordmarkClassName?: string;
   /** The full stop after the name. Override it on a dark surface. */
   accentClassName?: string;

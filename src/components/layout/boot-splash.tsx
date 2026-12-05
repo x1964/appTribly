@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Logo } from "@/components/layout/logo";
-import { TriblySpinner } from "@/components/ui/tribly-loader";
+import { SplashContent } from "@/components/layout/splash-content";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -64,14 +63,11 @@ export function BootSplash() {
       role="status"
       aria-label={`Opening ${APP_NAME}`}
       className={cn(
-        "fixed inset-0 z-[100] grid place-items-center bg-white transition-opacity duration-300",
+        "fixed inset-0 z-[100] grid place-items-center bg-gradient-to-b from-brand-50/70 via-white to-white transition-opacity duration-300",
         phase === "fade" ? "pointer-events-none opacity-0" : "opacity-100",
       )}
     >
-      <div className="flex flex-col items-center gap-5">
-        <Logo href="/" size="lg" />
-        <TriblySpinner size="md" className="text-brand-700" />
-      </div>
+      <SplashContent />
     </div>
   );
 }

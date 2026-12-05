@@ -115,6 +115,17 @@
    * a quarter second: it is a transition, not a ceremony.
    */
   --animate-screen-in: screen-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  /*
+   * The launch splash's three-dot loader. Each dot is the same animation on a
+   * stepped delay, so the eye reads one travelling pulse instead of three
+   * unrelated blinks. The reduced-motion block freezes it into a still row.
+   */
+  --animate-boot-dot: boot-dot 1.2s ease-in-out infinite;
+  /*
+   * The splash's indeterminate progress bar: a soft highlight crossing a thin
+   * track, the same idiom native apps use for "still working, no percentage".
+   */
+  --animate-splash-bar: splash-bar 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @keyframes reveal {
@@ -269,6 +280,32 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes boot-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0) scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1);
+  }
+}
+
+/*
+ * The highlight is a third of the track wide; it starts fully off the left
+ * edge and ends fully off the right, so the loop has no visible jump.
+ */
+@keyframes splash-bar {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(320%);
   }
 }
 
