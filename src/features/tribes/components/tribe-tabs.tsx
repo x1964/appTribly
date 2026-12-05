@@ -75,7 +75,7 @@ export function TribeTabs({ slug, tabs }: { slug: string; tabs: TribeTab[] }) {
       aria-label="Community sections"
       className="sticky top-[var(--shell-topbar-height)] z-30 -mx-4 border-b border-slate-200 bg-[#f7f8f7]/90 px-4 backdrop-blur sm:mx-0 sm:px-0"
     >
-      <ul className="flex min-w-max items-stretch gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="flex items-stretch gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab, index) => {
           const isActive = tab.id === active;
           const Icon = TAB_ICONS[tab.id];
@@ -84,7 +84,7 @@ export function TribeTabs({ slug, tabs }: { slug: string; tabs: TribeTab[] }) {
           const showDivider = previousGroup !== null && previousGroup !== group;
 
           return (
-            <li key={tab.id} className="flex">
+            <li key={tab.id} className="flex shrink-0">
               {showDivider ? (
                 <span
                   aria-hidden="true"
