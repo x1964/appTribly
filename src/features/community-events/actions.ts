@@ -39,6 +39,14 @@ const FIELD_ERROR_COPY: Record<
       field: "interests",
     },
     EVENT_FULL: { message: "للأسف المقاعد خلصت. تابع Tribly للإعلان الجاي.", field: "form" },
+    EVENT_BUSY: {
+      message: "التسجيلات على الفعالية دي كتير دلوقتي — جرّب تاني بعد شوية.",
+      field: "form",
+    },
+    PHONE_RECENTLY_USED: {
+      message: "الرقم ده سجل في فعالية تانية قريب — جرّب بكرة أو استخدم رقم تاني.",
+      field: "phone",
+    },
     ALREADY_REGISTERED: {
       message: "الرقم ده مسجل بالفعل في الفعالية دي.",
       field: "phone",
@@ -56,6 +64,14 @@ const FIELD_ERROR_COPY: Record<
       field: "interests",
     },
     EVENT_FULL: { message: "Sorry, all seats are taken. Follow Tribly for the next one.", field: "form" },
+    EVENT_BUSY: {
+      message: "This event is getting a lot of sign-ups right now — try again in a bit.",
+      field: "form",
+    },
+    PHONE_RECENTLY_USED: {
+      message: "This number registered for another event recently — try tomorrow or use a different number.",
+      field: "phone",
+    },
     ALREADY_REGISTERED: {
       message: "This number is already registered for this event.",
       field: "phone",
