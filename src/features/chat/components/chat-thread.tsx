@@ -457,13 +457,9 @@ export function ChatThread({
             variant === "panel" && "bg-slate-50/80 py-1.5",
           )}
         >
-          {variant === "page" ? (
-            <p className="text-xs text-slate-500">
-              Messages are stored in Tribly. Only the people in this conversation can read them.
-            </p>
-          ) : (
+          {variant === "panel" ? (
             <span className="sr-only">Conversation connection status</span>
-          )}
+          ) : null}
           <ConnectionStatus
             connection={connection}
             compact={variant === "panel"}

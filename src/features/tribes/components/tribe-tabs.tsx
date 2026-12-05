@@ -56,11 +56,13 @@ function tabGroup(tab: TribeTab): "workspace" | "admin" | "public" {
  *
  * The bar is sticky under the app topbar (`--shell-topbar-height`), so on a
  * long posts or chat page the member never has to scroll back up to change
- * section. Ten tabs do not fit a phone, so it scrolls sideways inside its own
- * bounds (`overscroll-x-contain` keeps the page from scrolling with it) and
- * the scrollbar is hidden — the fade at the edge is the affordance. Dividers
- * split the public sections from the member workspace and from settings, so
- * the eye reads "browse / work / manage" instead of one flat list.
+ * section. Ten labelled tabs do not fit a phone, so below `md` the bar drops
+ * to icons alone — same destinations, same order, same active underline — and
+ * from `md` up it scrolls sideways inside its own bounds (`overscroll-x-contain`
+ * keeps the page from scrolling with it) with the scrollbar hidden; the fade
+ * at the edge is the affordance. Dividers split the public sections from the
+ * member workspace and from settings, so the eye reads "browse / work /
+ * manage" instead of one flat list.
  */
 export function TribeTabs({ slug, tabs }: { slug: string; tabs: TribeTab[] }) {
   const pathname = usePathname();
@@ -92,8 +94,9 @@ export function TribeTabs({ slug, tabs }: { slug: string; tabs: TribeTab[] }) {
               <Link
                 href={tab.href}
                 aria-current={isActive ? "page" : undefined}
+                title={tab.label}
                 className={cn(
-                  "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
+                  "-mb-px inline-flex w-11 items-center justify-center gap-1.5 border-b-2 py-2.5 text-sm font-medium whitespace-nowrap transition-colors md:w-auto md:px-3.5",
                   isActive
                     ? "border-brand-500 text-brand-900"
                     : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900",
@@ -101,9 +104,9 @@ export function TribeTabs({ slug, tabs }: { slug: string; tabs: TribeTab[] }) {
               >
                 <Icon
                   aria-hidden="true"
-                  className={cn("size-4", isActive ? "text-brand-600" : "text-slate-400")}
+                  className={cn("size-[18px] md:size-4", isActive ? "text-brand-600" : "text-slate-400")}
                 />
-                {tab.label}
+                <span className="sr-only md:not-sr-only">{tab.label}</span>
               </Link>
             </li>
           );
