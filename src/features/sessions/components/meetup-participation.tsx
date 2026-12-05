@@ -27,7 +27,6 @@ const FOCUS_RING =
  */
 const PILL =
   "inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:h-8";
-const GHOST = "size-9 shrink-0 rounded-full p-0 sm:size-8";
 
 /**
  * The two real Meetups actions: Interested and Going.
@@ -188,23 +187,21 @@ export function MeetupParticipation({
             <input type="hidden" name="interested" value={isInterested ? "0" : "1"} />
             <SubmitButton
               size="sm"
-              variant="ghost"
               pendingLabel=""
               ariaPressed={isInterested}
               ariaLabel={isInterested ? "Interested" : "Mark interested"}
               className={cn(
-                compact ? GHOST : cn("w-full", TOUCH_HEIGHT),
+                compact ? cn(PILL, "border", FOCUS_RING) : cn("w-full", TOUCH_HEIGHT, FOCUS_RING),
                 isInterested
-                  ? "bg-brand-50 text-brand-800 hover:bg-brand-100"
-                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-700",
-                FOCUS_RING,
+                  ? "border-brand-200 bg-brand-50 text-brand-800 hover:bg-brand-100"
+                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700",
               )}
             >
               <Heart
                 aria-hidden="true"
                 className={cn("size-3.5", isInterested ? "fill-current" : null)}
               />
-              {compact ? <span className="sr-only">Interested</span> : "Interested"}
+              Interested
               {!compact && isInterested ? (
                 <span className="sr-only"> — remove interest</span>
               ) : null}

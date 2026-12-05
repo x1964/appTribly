@@ -1,20 +1,24 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, MessageSquare, Newspaper } from "lucide-react";
+import { Archive, CalendarDays, MessageSquare, Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { PostCard } from "@/features/feed/components/post-card";
 import { PostComposer } from "@/features/feed/components/post-composer";
 import { SwipeArchiveRefresh } from "@/features/feed/components/swipe-archive-refresh";
 import { searchTribePosts } from "@/features/feed/queries";
 import { tribePostsView, type TribePostsView } from "@/features/feed/rules";
+import { SessionCard } from "@/features/sessions/components/session-card";
+import { getCommunitySessions } from "@/features/sessions/queries";
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
+import { CommunitySectionHeading } from "@/features/tribes/components/community-section-heading";
 import { getTribeBySlug } from "@/features/tribes/queries";
 import { isActiveMember } from "@/features/tribes/rules";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
 import { requestTime } from "@/lib/request-time";
 import { Alert } from "@/components/ui/alert";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
 import { SetupNotice } from "@/components/shared/setup-notice";
@@ -83,6 +87,8 @@ async function TribePostsScreen({
   }
 
   const result = await searchTribePosts(tribe.id, page, view);
+  const upcomingEvents =
+    view === "posts" && page === 1 ? await getCommunitySessions(tribe.id, "upcoming", 4) : null;
   const renderedAt = requestTime();
   const base = `/tribes/${tribe.slug}/posts`;
   const feedback = productFeedbackFromSearchParams(query);
@@ -143,6 +149,27 @@ async function TribePostsScreen({
             </p>
           </Alert>
         )
+      ) : null}
+
+      {upcomingEvents && !upcomingEvents.failed && upcomingEvents.items.length > 0 ? (
+        <section aria-labelledby="upcoming-events-heading" className="flex flex-col gap-3">
+          <CommunitySectionHeading
+            icon={CalendarDays}
+            title="Upcoming events"
+            action={
+              <ButtonLink href={`/tribes/${tribe.slug}/events`} size="sm">
+                See all
+              </ButtonLink>
+            }
+          />
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {upcomingEvents.items.map((event) => (
+              <li key={event.id}>
+                <SessionCard session={event} />
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {result.failed ? (

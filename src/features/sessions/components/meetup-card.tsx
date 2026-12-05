@@ -179,7 +179,7 @@ export function MeetupCard({
             isInterested={meetup.isInterested}
             showInterest={showInterest}
             compact
-            label="RSVP"
+            label="Going"
           />
         </div>
       </div>
