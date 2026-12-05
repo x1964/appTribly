@@ -443,18 +443,34 @@ export async function searchFeedPageAfter(
 export async function searchTribePosts(
   tribeId: string,
   page: number,
+  view: "posts" | "archived" = "posts",
 ): Promise<FeedSearchResult> {
   const pageSize = PAGINATION.defaultPageSize;
   const { from, to } = paginationRange(page, pageSize);
   const supabase = await createSupabaseServerClient();
 
-  const { data, error, count } = await supabase
-    .from("v_post_feed")
-    .select("*", { count: "exact" })
-    .eq("tribe_id", tribeId)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(from, to);
+  const baseQuery = () =>
+    supabase
+      .from("v_post_feed")
+      .select("*", { count: "exact" })
+      .eq("tribe_id", tribeId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to);
+
+  // The community's own Posts/Archived switch (0074): the default list hides
+  // the member's archived posts exactly like the feed does, and the Archived
+  // view is the one place they are listed on purpose.
+  let { data, error, count } = await baseQuery().eq("is_archived", view === "archived");
+
+  if (error && isMissingIsArchivedError(error)) {
+    if (view === "archived") {
+      return { items: [], total: 0, page, pageSize, totalPages: 0, failed: true, missingMigration: FEED_ARCHIVE_MIGRATION };
+    }
+    // A database without 0074 cannot hold archive marks at all, so the plain
+    // list is the honest answer — retry once without the column.
+    ({ data, error, count } = await baseQuery());
+  }
 
   if (error) {
     console.error("[feed] tribe post search failed:", error.message);

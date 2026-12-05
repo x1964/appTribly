@@ -272,6 +272,19 @@ export function isMissingIsArchivedError(
   return error?.code === "42703" && (error.message ?? "").includes("is_archived");
 }
 
+/** The two views of a community's posts page: the live list and the archive. */
+export type TribePostsView = "posts" | "archived";
+
+/**
+ * Reads the `?view=` search param. Anything that is not exactly "archived"
+ * falls back to the live list, so a crafted URL can only ever pick a view
+ * that exists.
+ */
+export function tribePostsView(value: string | string[] | undefined): TribePostsView {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === "archived" ? "archived" : "posts";
+}
+
 /** The server-created post timestamp anchors a focus post's live countdown. */
 export function focusEndsAt(createdAt: string, durationMinutes: number): number | null {
   const startedAt = Date.parse(createdAt);

@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageSquare } from "lucide-react";
+import { Archive, MessageSquare, Newspaper } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
 import { PostCard } from "@/features/feed/components/post-card";
 import { PostComposer } from "@/features/feed/components/post-composer";
+import { SwipeArchiveRefresh } from "@/features/feed/components/swipe-archive-refresh";
 import { searchTribePosts } from "@/features/feed/queries";
+import { tribePostsView, type TribePostsView } from "@/features/feed/rules";
 import { TribeAccessNotice } from "@/features/tribes/components/tribe-access-notice";
 import { getTribeBySlug } from "@/features/tribes/queries";
 import { isActiveMember } from "@/features/tribes/rules";
@@ -60,6 +62,7 @@ async function TribePostsScreen({
   const { slug } = await params;
   const query = await searchParams;
   const page = pageNumber(query.page);
+  const view = tribePostsView(query.view);
 
   const viewer = await requireViewer(`/tribes/${slug}/posts`);
   if (viewer.status === "setup-required") return <SetupNotice area="Community posts" />;
@@ -79,7 +82,7 @@ async function TribePostsScreen({
     );
   }
 
-  const result = await searchTribePosts(tribe.id, page);
+  const result = await searchTribePosts(tribe.id, page, view);
   const renderedAt = requestTime();
   const base = `/tribes/${tribe.slug}/posts`;
   const feedback = productFeedbackFromSearchParams(query);
@@ -88,51 +91,116 @@ async function TribePostsScreen({
     <div className="flex flex-col gap-4">
       {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
-      {viewer.profile ? (
-        <PostComposer
-          viewer={{
-            displayName: viewer.profile.display_name,
-            username: viewer.profile.username,
-            avatarUrl: avatarPublicUrl(viewer.profile.avatar_path),
-          }}
-          tribeOptions={[{ value: tribe.id, label: tribe.name }]}
-          community={{ id: tribe.id, name: tribe.name }}
-        />
-      ) : (
-        <Alert tone="info" title="Finish your profile before you post">
-          <p>
-            A post is attached to your profile, so Tribly needs it first.{" "}
-            <Link href="/onboarding" className="font-medium underline">
-              Continue setup
+      <nav
+        aria-label="Post views"
+        className="inline-flex w-fit flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+      >
+        {(
+          [
+            { id: "posts", label: "Posts", icon: Newspaper, href: base },
+            { id: "archived", label: "Archived", icon: Archive, href: `${base}?view=archived` },
+          ] satisfies { id: TribePostsView; label: string; icon: typeof Newspaper; href: string }[]
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = view === tab.id;
+          return (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              aria-current={active ? "page" : undefined}
+              className={
+                active
+                  ? "inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-1.5 text-sm leading-5 font-medium text-brand-800 shadow-xs ring-1 ring-slate-200"
+                  : "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm leading-5 font-medium text-neutral-900 transition-colors hover:bg-white/70"
+              }
+            >
+              <Icon aria-hidden="true" className="size-4" />
+              {tab.label}
             </Link>
-            .
-          </p>
-        </Alert>
-      )}
+          );
+        })}
+      </nav>
+
+      {view === "posts" ? (
+        viewer.profile ? (
+          <PostComposer
+            viewer={{
+              displayName: viewer.profile.display_name,
+              username: viewer.profile.username,
+              avatarUrl: avatarPublicUrl(viewer.profile.avatar_path),
+            }}
+            tribeOptions={[{ value: tribe.id, label: tribe.name }]}
+            community={{ id: tribe.id, name: tribe.name }}
+          />
+        ) : (
+          <Alert tone="info" title="Finish your profile before you post">
+            <p>
+              A post is attached to your profile, so Tribly needs it first.{" "}
+              <Link href="/onboarding" className="font-medium underline">
+                Continue setup
+              </Link>
+              .
+            </p>
+          </Alert>
+        )
+      ) : null}
 
       {result.failed ? (
-        <Alert tone="error">We could not load these posts. Refresh the page to try again.</Alert>
+        result.missingMigration ? (
+          <Alert tone="warning" title="The archive view needs a database update">
+            <p>
+              This build can show a community&apos;s archived posts, but the project has not
+              applied <code className="font-mono text-[0.9em]">{result.missingMigration}</code>{" "}
+              yet. Apply that migration to turn this view on.
+            </p>
+          </Alert>
+        ) : (
+          <Alert tone="error">We could not load these posts. Refresh the page to try again.</Alert>
+        )
       ) : result.items.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <MessageSquare aria-hidden="true" className="size-6 text-slate-400" />
-            <p className="text-sm font-medium text-slate-700">No posts in this community yet</p>
+            {view === "archived" ? (
+              <Archive aria-hidden="true" className="size-6 text-slate-400" />
+            ) : (
+              <MessageSquare aria-hidden="true" className="size-6 text-slate-400" />
+            )}
+            <p className="text-sm font-medium text-slate-700">
+              {view === "archived"
+                ? "No archived posts in this community"
+                : "No posts in this community yet"}
+            </p>
             <p className="max-w-sm text-sm text-slate-500">
-              Write the first one above: a question, a plan, or something you made.
+              {view === "archived"
+                ? "Posts you archive from this community collect here until you restore them."
+                : "Write the first one above: a question, a plan, or something you made."}
             </p>
           </CardContent>
         </Card>
       ) : (
         <ul className="flex flex-col gap-4">
-          {result.items.map((post) => (
-            <li key={post.id}>
-              <PostCard
-                post={post}
-                renderedAt={renderedAt}
-                returnTo={page > 1 ? `${base}?page=${page}` : base}
-              />
-            </li>
-          ))}
+          {result.items.map((post) => {
+            const returnTo =
+              page > 1
+                ? `${base}?page=${page}${view === "archived" ? "&view=archived" : ""}`
+                : view === "archived"
+                  ? `${base}?view=archived`
+                  : base;
+            const card = (
+              <PostCard post={post} renderedAt={renderedAt} returnTo={returnTo} />
+            );
+            // Swipe-to-archive only makes sense on the live list: the Archived
+            // view's rows are already archived, and restoring is a menu action.
+            return (
+              <li key={post.id}>
+                {view === "posts" && !post.isAuthor ? (
+                  <SwipeArchiveRefresh postId={post.id}>{card}</SwipeArchiveRefresh>
+                ) : (
+                  card
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -140,7 +208,7 @@ async function TribePostsScreen({
         <nav aria-label="Post pages" className="flex items-center justify-between gap-3">
           {page > 1 ? (
             <Link
-              href={`${base}?page=${page - 1}`}
+              href={`${base}?page=${page - 1}${view === "archived" ? "&view=archived" : ""}`}
               className="text-sm font-medium text-brand-700 hover:text-brand-800"
             >
               Newer posts
@@ -153,7 +221,7 @@ async function TribePostsScreen({
           </span>
           {page < result.totalPages ? (
             <Link
-              href={`${base}?page=${page + 1}`}
+              href={`${base}?page=${page + 1}${view === "archived" ? "&view=archived" : ""}`}
               className="text-sm font-medium text-brand-700 hover:text-brand-800"
             >
               Older posts

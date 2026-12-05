@@ -16,6 +16,7 @@ import {
   previewContent,
   shouldCollapseContent,
   splitPostContent,
+  tribePostsView,
 } from "@/features/feed/rules";
 import { POST_CONTENT_LENGTH } from "@/lib/constants";
 
@@ -175,6 +176,14 @@ describe("feed vocabulary", () => {
     expect(isMissingIsArchivedError({ code: "42703", message: "column author_country does not exist" })).toBe(false);
     expect(isMissingIsArchivedError({ code: "PGRST205", message: "is_archived" })).toBe(false);
     expect(isMissingIsArchivedError(null)).toBe(false);
+  });
+
+  it("reads the community posts view param conservatively", () => {
+    expect(tribePostsView("archived")).toBe("archived");
+    expect(tribePostsView(["archived", "posts"])).toBe("archived");
+    expect(tribePostsView("posts")).toBe("posts");
+    expect(tribePostsView(undefined)).toBe("posts");
+    expect(tribePostsView("something-else")).toBe("posts");
   });
 });
 
