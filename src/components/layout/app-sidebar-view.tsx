@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, MessageSquarePlus, Users } from "lucide-react";
 import { AccountMenu } from "@/components/layout/account-menu";
@@ -240,13 +241,23 @@ export function AppSidebarView({
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "flex size-9 shrink-0 items-center justify-center rounded-lg text-[13px] font-semibold ring-1",
+                            "relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-[13px] font-semibold ring-1",
                             active
                               ? "bg-brand-100 text-brand-700 ring-brand-200"
                               : "bg-brand-50 text-brand-800 ring-brand-100",
                           )}
                         >
-                          {community.name.trim().charAt(0).toUpperCase()}
+                          {community.avatarUrl ? (
+                            <Image
+                              src={community.avatarUrl}
+                              alt=""
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          ) : (
+                            community.name.trim().charAt(0).toUpperCase()
+                          )}
                         </span>
                         <span className={cn("truncate", textVisibility)}>{community.name}</span>
                       </Link>

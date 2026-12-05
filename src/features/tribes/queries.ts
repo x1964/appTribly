@@ -245,7 +245,7 @@ export async function getSidebarCommunities(limit = 4): Promise<SidebarCommunity
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("v_tribe_listing")
-    .select("id, slug, name, category")
+    .select("id, slug, name, category, avatar_path")
     .eq("viewer_status", "active")
     .order("last_message_at", { ascending: false, nullsFirst: false })
     .order("name", { ascending: true })
@@ -256,7 +256,13 @@ export async function getSidebarCommunities(limit = 4): Promise<SidebarCommunity
     return [];
   }
 
-  return data ?? [];
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    category: row.category,
+    avatarUrl: communityAssetPublicUrl(row.avatar_path),
+  }));
 }
 
 /**

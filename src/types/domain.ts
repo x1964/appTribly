@@ -171,6 +171,8 @@ export type SidebarCommunity = {
   slug: string;
   name: string;
   category: string;
+  /** Public Storage URL for the community's avatar, or null for the letter tile. */
+  avatarUrl: string | null;
 };
 
 export type TribeMember = {
