@@ -243,13 +243,18 @@ export async function getCommunitiesForCategories(
  */
 export async function getSidebarCommunities(limit = 4): Promise<SidebarCommunity[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("v_tribe_listing")
-    .select("id, slug, name, category, avatar_path")
-    .eq("viewer_status", "active")
-    .order("last_message_at", { ascending: false, nullsFirst: false })
-    .order("name", { ascending: true })
-    .limit(limit);
+  const [communitiesResult, unreadIds] = await Promise.all([
+    supabase
+      .from("v_tribe_listing")
+      .select("id, slug, name, category, avatar_path")
+      .eq("viewer_status", "active")
+      .order("last_message_at", { ascending: false, nullsFirst: false })
+      .order("name", { ascending: true })
+      .limit(limit),
+    getUnreadTribeIds(),
+  ]);
+
+  const { data, error } = communitiesResult;
 
   if (error) {
     console.error("[tribes] sidebar communities failed:", error.message);
@@ -262,7 +267,48 @@ export async function getSidebarCommunities(limit = 4): Promise<SidebarCommunity
     name: row.name,
     category: row.category,
     avatarUrl: communityAssetPublicUrl(row.avatar_path),
+    hasNewPosts: unreadIds.has(row.id),
   }));
+}
+
+/**
+ * The communities with posts the member has not seen yet (0075).
+ *
+ * One RPC answers for every community at once; a missing migration or a failed
+ * read returns an empty set — the dots simply stay dark rather than the shell
+ * breaking over a badge.
+ */
+export async function getUnreadTribeIds(): Promise<Set<string>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("unread_tribe_ids");
+
+  if (error) {
+    console.error("[tribes] unread communities failed:", error.message);
+    return new Set();
+  }
+
+  // `setof uuid` arrives either as bare ids or as `{ unread_tribe_ids: id }`
+  // rows depending on the PostgREST version; accept both rather than bet on one.
+  const rows = (data ?? []) as unknown[];
+  const ids = rows.map((row) =>
+    typeof row === "string" ? row : (row as { unread_tribe_ids?: string }).unread_tribe_ids,
+  );
+  return new Set(ids.filter((id): id is string => Boolean(id)));
+}
+
+/**
+ * Stamps "the member just opened this community" (0075).
+ *
+ * Called when the community workspace renders; the RPC is an idempotent
+ * upsert guarded to active members, so repeat visits cost one write and a
+ * non-member's visit writes nothing.
+ */
+export async function markTribeSeen(tribeId: string): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("mark_tribe_seen", { p_tribe: tribeId });
+  if (error) {
+    console.error("[tribes] mark community seen failed:", error.message);
+  }
 }
 
 /**

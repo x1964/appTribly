@@ -258,6 +258,9 @@ export function AppSidebarView({
                           ) : (
                             community.name.trim().charAt(0).toUpperCase()
                           )}
+                          {community.hasNewPosts ? (
+                            <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+                          ) : null}
                         </span>
                         <span className={cn("truncate", textVisibility)}>{community.name}</span>
                       </Link>

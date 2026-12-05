@@ -27,26 +27,28 @@ const directMessages = sqlFor("0035_direct_message_notifications.sql");
 const realtime = sqlFor("0036_notifications_realtime.sql");
 const warningDismissal = sqlFor("0057_member_warning_dismissal.sql");
 const eventApproval = sqlFor("0072_event_approval.sql");
+const communityActivity = sqlFor("0075_community_post_activity.sql");
 
 describe("the kind catalogue matches the database", () => {
   it("lists every kind the latest constraint allows", () => {
-    const start = eventApproval.indexOf("constraint notifications_kind_valid");
-    const end = eventApproval.indexOf(");", start);
+    const start = communityActivity.indexOf("constraint notifications_kind_valid");
+    const end = communityActivity.indexOf(");", start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
 
     const allowed = [
-      ...eventApproval.slice(start, end).matchAll(/'([a-z_]+)'/g),
+      ...communityActivity.slice(start, end).matchAll(/'([a-z_]+)'/g),
     ].map((match) => match[1]!);
 
     expect(allowed.sort()).toEqual([...NOTIFICATION_KINDS].sort());
     expect(allowed).toContain("admin_warning");
     expect(allowed).toContain("event_live");
     expect(allowed).toContain("event_rejected");
+    expect(allowed).toContain("community_post");
   });
 
   it("keeps the kind constraint in every migration that widens it", () => {
-    for (const sql of [friendship, circles, directMessages, warningDismissal, eventApproval]) {
+    for (const sql of [friendship, circles, directMessages, warningDismissal, eventApproval, communityActivity]) {
       expect(sql).toContain("drop constraint notifications_kind_valid");
       expect(sql).toContain("add constraint notifications_kind_valid");
     }

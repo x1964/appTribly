@@ -1412,6 +1412,7 @@ export const NOTIFICATION_KINDS = [
   "admin_warning",
   "event_live",
   "event_rejected",
+  "community_post",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

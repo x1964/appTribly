@@ -27,6 +27,7 @@ import { communityCategoriesForInterests } from "@/features/discovery/rules";
 import {
   getDiscoverCommunities,
   getMemberCommunities,
+  getUnreadTribeIds,
 } from "@/features/tribes/queries";
 import { rankCommunitySuggestions } from "@/features/tribes/rules";
 import { FRIEND_REQUEST_LIST_LIMIT } from "@/lib/constants";
@@ -76,13 +77,15 @@ async function FriendsScreen({ searchParams }: { searchParams: SearchParams }) {
   const page = parsePage(params.page);
   const feedback = productFeedbackFromSearchParams(params);
 
-  const [friendResult, communities, discover, circles, friendChoices] = await Promise.all([
-    getFriendOverview(page),
-    getMemberCommunities(12),
-    getDiscoverCommunities(12),
-    getCircleOverview(12),
-    getCircleFriendChoices(),
-  ]);
+  const [friendResult, communities, discover, circles, friendChoices, unreadTribeIds] =
+    await Promise.all([
+      getFriendOverview(page),
+      getMemberCommunities(12),
+      getDiscoverCommunities(12),
+      getCircleOverview(12),
+      getCircleFriendChoices(),
+      getUnreadTribeIds(),
+    ]);
 
   const categories = communityCategoriesForInterests(viewer.profile?.interests ?? []);
   const suggestions = rankCommunitySuggestions(discover, categories, 4);
@@ -98,6 +101,7 @@ async function FriendsScreen({ searchParams }: { searchParams: SearchParams }) {
             items={communities.items}
             total={communities.total}
             failed={communities.failed}
+            unreadTribeIds={unreadTribeIds}
           />
           <ConnectionsDiscover
             communities={suggestions}

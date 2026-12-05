@@ -18,10 +18,13 @@ export function ConnectionsCommunities({
   items,
   total,
   failed,
+  unreadTribeIds,
 }: {
   items: TribeSummary[];
   total: number;
   failed: boolean;
+  /** Community ids with posts newer than the member's last visit (0075). */
+  unreadTribeIds?: ReadonlySet<string>;
 }) {
   if (failed) {
     return (
@@ -83,13 +86,18 @@ export function ConnectionsCommunities({
                   href={`/tribes/${community.slug}`}
                   className="group flex flex-col items-center gap-2 text-center"
                 >
-                  <CommunityAvatar
-                    name={community.name}
-                    slug={community.slug}
-                    src={community.avatarUrl}
-                    size="lg"
-                    className="size-16 ring-2 ring-white transition-transform group-hover:scale-105"
-                  />
+                  <span className="relative inline-flex">
+                    <CommunityAvatar
+                      name={community.name}
+                      slug={community.slug}
+                      src={community.avatarUrl}
+                      size="lg"
+                      className="size-16 ring-2 ring-white transition-transform group-hover:scale-105"
+                    />
+                    {unreadTribeIds?.has(community.id) ? (
+                      <span className="absolute top-0.5 right-0.5 size-3 rounded-full bg-red-500 ring-2 ring-white" />
+                    ) : null}
+                  </span>
                   <span className="line-clamp-2 max-w-full break-words text-xs font-medium leading-tight text-slate-700 group-hover:text-slate-950">
                     {community.name}
                   </span>

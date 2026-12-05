@@ -173,6 +173,8 @@ export type SidebarCommunity = {
   category: string;
   /** Public Storage URL for the community's avatar, or null for the letter tile. */
   avatarUrl: string | null;
+  /** True while the community has posts newer than the member's last visit (0075). */
+  hasNewPosts: boolean;
 };
 
 export type TribeMember = {

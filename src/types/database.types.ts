@@ -2019,6 +2019,14 @@ export type Database = {
         Args: { tribe: string; member: string };
         Returns: boolean;
       };
+      unread_tribe_ids: {
+        Args: Record<string, never>;
+        Returns: string[];
+      };
+      mark_tribe_seen: {
+        Args: { p_tribe: string };
+        Returns: undefined;
+      };
       community_asset_manageable: {
         Args: { p_name: string };
         Returns: boolean;

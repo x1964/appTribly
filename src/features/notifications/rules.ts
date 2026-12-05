@@ -69,6 +69,8 @@ export function notificationAction(item: {
       return "has an event live";
     case "event_rejected":
       return "did not approve your event submission";
+    case "community_post":
+      return `posted in ${item.subjectTribeName ?? "a community"}`;
   }
 }
 
@@ -122,6 +124,10 @@ export function notificationPath(item: {
       // The submission is gone; the events directory is where the member
       // starts over.
       return "/events";
+    case "community_post":
+      // The community's posts board is where the post lives; there is no
+      // standalone post page.
+      return item.subjectTribeSlug ? `/tribes/${item.subjectTribeSlug}/posts` : null;
   }
 }
 

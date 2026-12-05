@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireViewer } from "@/features/auth/queries";
 import { TribeHeader } from "@/features/tribes/components/tribe-header";
 import { TribeTabs } from "@/features/tribes/components/tribe-tabs";
-import { getTribeBySlug } from "@/features/tribes/queries";
+import { getTribeBySlug, markTribeSeen } from "@/features/tribes/queries";
 import { tribeTabs } from "@/features/tribes/rules";
 import { Skeleton } from "@/components/ui/feedback";
 import { TriblyLoader } from "@/components/ui/tribly-loader";
@@ -52,6 +52,11 @@ async function TribeShell({
 
   const tribe = await getTribeBySlug(slug);
   if (!tribe) notFound();
+
+  // Opening the community workspace clears its unread dot (0075). The RPC is
+  // an idempotent upsert guarded to active members, so every tab — posts,
+  // chat, settings — counts as "seen" and non-members write nothing.
+  await markTribeSeen(tribe.id);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
