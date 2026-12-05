@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CoworkSessionSummary } from "@/types/domain";
 import {
   canJoinSession,
   canLeaveSession,
@@ -155,5 +156,87 @@ describe("sessionMatchesInterests", () => {
     expect(sessionMatchesInterests("reading", [])).toBe(false);
     expect(sessionMatchesInterests(null, ["reading"])).toBe(false);
     expect(sessionMatchesInterests("not-a-category", ["reading"])).toBe(false);
+  });
+});
+
+describe("isSessionLive", () => {
+  it("is live between the start and start + duration", async () => {
+    const { isSessionLive } = await import("@/features/sessions/rules");
+    const base = { durationMinutes: 60, now: NOW };
+    expect(
+      isSessionLive({ ...base, startsAt: "2026-04-18T08:30:00.000Z" }),
+    ).toBe(true);
+    expect(
+      isSessionLive({ ...base, startsAt: "2026-04-18T10:30:00.000Z" }),
+    ).toBe(false);
+    expect(
+      isSessionLive({ ...base, startsAt: "2026-04-19T10:00:00.000Z" }),
+    ).toBe(false);
+  });
+});
+
+describe("groupSessionsByCommunity", () => {
+  function session(overrides: Partial<CoworkSessionSummary>): CoworkSessionSummary {
+    return {
+      id: "s1",
+      title: "Event",
+      description: "",
+      startsAt: "2026-04-18T10:00:00.000Z",
+      durationMinutes: 60,
+      format: "in_person",
+      activityCategory: "coffee",
+      city: "Cairo",
+      locationText: null,
+      capacity: 10,
+      status: "scheduled",
+      coverKey: null,
+      joinedCount: 0,
+      availablePlaces: 10,
+      interestedCount: null,
+      isInterested: false,
+      isHost: false,
+      isJoined: false,
+      hostUsername: null,
+      hostDisplayName: null,
+      hostAvatarUrl: null,
+      hostId: "h",
+      communityId: null,
+      communitySlug: null,
+      communityName: null,
+      communityAvatarUrl: null,
+      ...overrides,
+    } as CoworkSessionSummary;
+  }
+
+  it("groups community sessions, drops community-less rows, orders by soonest", async () => {
+    const { groupSessionsByCommunity } = await import("@/features/sessions/rules");
+    const groups = groupSessionsByCommunity([
+      session({
+        id: "a1",
+        communityId: "c1",
+        communitySlug: "cairo",
+        communityName: "Cairo",
+        startsAt: "2026-04-20T10:00:00.000Z",
+      }),
+      session({
+        id: "b1",
+        communityId: "c2",
+        communitySlug: "alex",
+        communityName: "Alex",
+        startsAt: "2026-04-19T10:00:00.000Z",
+      }),
+      session({ id: "free", communityId: null }),
+      session({
+        id: "a2",
+        communityId: "c1",
+        communitySlug: "cairo",
+        communityName: "Cairo",
+        startsAt: "2026-04-21T10:00:00.000Z",
+      }),
+    ]);
+
+    expect(groups.map((g) => g.communityName)).toEqual(["Alex", "Cairo"]);
+    expect(groups[1]!.items.map((i) => i.id)).toEqual(["a1", "a2"]);
+    expect(groups[1]!.communitySlug).toBe("cairo");
   });
 });

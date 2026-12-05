@@ -11,6 +11,7 @@ import {
   SESSION_CATEGORY_INTEREST_MATCHES,
   type SessionCategory,
 } from "@/lib/constants";
+import type { CoworkSessionSummary } from "@/types/domain";
 
 export type SessionState =
   | "cancelled"
@@ -253,4 +254,66 @@ export function sessionMatchesInterests(
   if (!matches || matches.length === 0) return false;
   const picked = new Set(interests);
   return matches.some((interest) => picked.has(interest));
+}
+
+/**
+ * Whether a scheduled session is happening right now: started, but its
+ * duration has not run out yet. `sessionState` calls anything past `startsAt`
+ * "past" because the RSVP window closed — this answers the different question
+ * the directory's "Happening now" badge asks.
+ */
+export function isSessionLive(input: {
+  startsAt: string;
+  durationMinutes: number;
+  now?: Date;
+}): boolean {
+  const start = new Date(input.startsAt).getTime();
+  if (Number.isNaN(start)) return false;
+  const now = (input.now ?? new Date()).getTime();
+  const end = start + Math.max(0, input.durationMinutes) * 60_000;
+  return start <= now && now < end;
+}
+
+/** One community's slice of the events directory's community section. */
+export type CommunityEventGroup = {
+  communityId: string;
+  communitySlug: string | null;
+  communityName: string;
+  communityAvatarUrl: string | null;
+  items: CoworkSessionSummary[];
+};
+
+/**
+ * Groups community-owned sessions under their community, earliest event first.
+ *
+ * Sessions with no community (directory meetups) and rows missing a community
+ * name are dropped — the section only exists to send members into a
+ * community's own event list, so a group without a name or a slug would be a
+ * dead end. Group order follows each community's soonest event, which keeps
+ * the section reading as "what is happening next" rather than alphabetical.
+ */
+export function groupSessionsByCommunity(
+  items: readonly CoworkSessionSummary[],
+): CommunityEventGroup[] {
+  const groups = new Map<string, CommunityEventGroup>();
+  for (const item of items) {
+    if (!item.communityId || !item.communityName) continue;
+    const existing = groups.get(item.communityId);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      groups.set(item.communityId, {
+        communityId: item.communityId,
+        communitySlug: item.communitySlug,
+        communityName: item.communityName,
+        communityAvatarUrl: item.communityAvatarUrl,
+        items: [item],
+      });
+    }
+  }
+
+  const soonest = (group: CommunityEventGroup) =>
+    Math.min(...group.items.map((item) => new Date(item.startsAt).getTime()));
+
+  return [...groups.values()].sort((a, b) => soonest(a) - soonest(b));
 }

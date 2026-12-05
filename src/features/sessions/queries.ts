@@ -625,6 +625,38 @@ export const getCommunitySessions = cache(
   },
 );
 
+/**
+ * Upcoming events that belong to any community — the directory's "Community
+ * events" section.
+ *
+ * The window reaches a day into the past so an event that is happening right
+ * now (`starts_at` passed but `duration_minutes` has not) is still fetched;
+ * the caller drops rows that are neither live nor upcoming through
+ * `isSessionLive`. RLS on `cowork_sessions` already hides events of private
+ * and password communities from non-members, so this never leaks them.
+ */
+export const getUpcomingCommunitySessions = cache(
+  async (limit = 16): Promise<{ items: CoworkSessionSummary[]; failed: boolean }> => {
+    const supabase = await createSupabaseServerClient();
+    const now = new Date();
+    const { data, error } = await supabase
+      .from("v_cowork_session_listing")
+      .select("*")
+      .eq("status", "scheduled")
+      .not("community_id", "is", null)
+      .gte("starts_at", new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(limit);
+
+    if (error) {
+      console.error("[sessions] community events section failed:", error.message);
+      return { items: [], failed: true };
+    }
+
+    return { items: (data ?? []).map(mapSession), failed: false };
+  },
+);
+
 export const getSessionById = cache(
   async (id: string): Promise<CoworkSessionSummary | null> => {
     const supabase = await createSupabaseServerClient();

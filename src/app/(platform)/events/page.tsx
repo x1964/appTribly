@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { requireViewer } from "@/features/auth/queries";
+import { CommunityEventsSection } from "@/features/sessions/components/community-events-section";
 import { EventsCalendarSection } from "@/features/sessions/components/events-calendar-section";
 import { EventsScheduleSection } from "@/features/sessions/components/events-schedule-section";
 import { SessionCard } from "@/features/sessions/components/session-card";
@@ -23,6 +24,7 @@ import { sessionMatchesInterests } from "@/features/sessions/rules";
 import {
   getMyNextSession,
   getSessionsInRange,
+  getUpcomingCommunitySessions,
   searchSessions,
 } from "@/features/sessions/queries";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
@@ -76,10 +78,11 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
   // hero and the week strip only exist for the cards view — the other views
   // have their own shapes.
   const now = new Date();
-  const [result, nextSession, weekSessions] = await Promise.all([
+  const cardsUpcoming = filters.view === "cards" && filters.when === "upcoming";
+  const [result, nextSession, weekSessions, communitySessions] = await Promise.all([
     filters.view === "cards" ? searchSessions(filters) : Promise.resolve(null),
     filters.view === "cards" ? getMyNextSession() : Promise.resolve(null),
-    filters.view === "cards" && filters.when === "upcoming"
+    cardsUpcoming
       ? getSessionsInRange(filters, {
           from: now.toISOString(),
           to: new Date(now.getTime() + WEEK_MS).toISOString(),
@@ -87,6 +90,9 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
           scheduledOnly: true,
         })
       : Promise.resolve(null),
+    // The community section is a discovery surface: it only exists on the
+    // upcoming cards view, same gate as the week strip.
+    cardsUpcoming ? getUpcomingCommunitySessions() : Promise.resolve(null),
   ]);
 
   const feedback = productFeedbackFromSearchParams(params);
@@ -185,11 +191,14 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
           />
         ) : (
           <div className="flex flex-col gap-3">
-            <p className="text-xs font-medium text-slate-500">
-              Showing {firstResult}–{lastResult} of {result.total}{" "}
-              {result.total === 1 ? "session" : "sessions"}
-              {narrowed ? " matching your filters" : ""}.
-            </p>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900">Meetups</h2>
+              <p className="text-xs font-medium text-slate-500">
+                Showing {firstResult}–{lastResult} of {result.total}{" "}
+                {result.total === 1 ? "session" : "sessions"}
+                {narrowed ? " matching your filters" : ""}.
+              </p>
+            </div>
 
             <ul className="grid gap-3 sm:grid-cols-2">
               {result.items.map((session) => (
@@ -212,6 +221,14 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
             />
           </div>
         )
+      ) : null}
+
+      {communitySessions && !communitySessions.failed ? (
+        <CommunityEventsSection
+          sessions={communitySessions.items}
+          memberInterests={memberInterests}
+          nowIso={now.toISOString()}
+        />
       ) : null}
     </div>
   );
