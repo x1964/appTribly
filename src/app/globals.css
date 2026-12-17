@@ -59,6 +59,22 @@
 
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Public marketing headlines only; the product itself stays Manrope. */
+  --font-display: var(--font-space-grotesk), var(--font-manrope), ui-sans-serif, system-ui,
+    sans-serif;
+
+  /*
+   * 3zwa subtree tokens (`/zwa/*`). The colour and font utilities only exist
+   * so the copied Arabic surface can use them; `src/app/zwa/zwa.css`
+   * redeclares every one of them on `.zwa-root`, so Tribly's own screens keep
+   * their light palette and Manrope.
+   */
+  --color-neon: #ccff00;
+  --color-forest: #003b25;
+  --color-canvas: #050807;
+  --color-muted-ink: #9ca8a3;
+  --font-heading: var(--font-space-grotesk, ui-sans-serif),
+    var(--font-rubik, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 
   /*
    * The comment thread dropping out from under a post.

@@ -37,7 +37,7 @@ export default function GlobalError({
         This page failed to render. Your data was not changed. Try again, and if it keeps happening
         the detail below is safe to share with the people who run Tribly.
       </p>
-      <pre className="max-h-40 w-full overflow-auto rounded-lg bg-slate-900 p-3 text-left font-mono text-xs text-slate-100">
+      <pre className="max-h-40 w-full overflow-auto rounded-lg bg-slate-900 p-3 text-start font-mono text-xs text-slate-100">
         {error instanceof Error ? error.message : String(error)}
       </pre>
       <div className="flex flex-wrap justify-center gap-3">

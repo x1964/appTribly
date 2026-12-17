@@ -60,7 +60,7 @@ export function ConnectionGame() {
               onClick={() => chooseMode(option.value)}
               aria-pressed={selected}
               className={cn(
-                "flex flex-1 flex-col items-start gap-0.5 rounded-2xl px-4 py-3 text-left transition",
+                "flex flex-1 flex-col items-start gap-0.5 rounded-2xl px-4 py-3 text-start transition",
                 selected
                   ? "bg-slate-900 text-white shadow-sm"
                   : "bg-white text-slate-800 ring-1 ring-slate-900/5 hover:bg-slate-50",

@@ -247,7 +247,7 @@ function FeedVisual() {
 function CirclesVisual() {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-[#fbfbf8] p-3">
-      <div className="flex -space-x-2">
+      <div className="flex [&>*+*]:-ms-2">
         {["#0b3b23", "#0f766e", "#b45309"].map((color) => (
           <span
             key={color}
@@ -423,9 +423,9 @@ export default function LandingPage() {
         <div className="relative isolate mx-auto w-full max-w-[86rem] overflow-hidden rounded-[1.75rem] bg-[#04120b] px-5 py-12 text-white shadow-[0_60px_140px_-60px_rgba(3,46,22,0.8)] sm:rounded-[2.25rem] sm:px-9 sm:py-16 lg:px-14 lg:py-20">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
             <div className="absolute inset-0 bg-[radial-gradient(54rem_36rem_at_16%_-12%,rgba(0,201,80,0.22),transparent_62%)]" />
-            <div className="absolute -right-28 top-1/4 size-[34rem] rounded-full bg-brand-500/15 blur-[120px]" />
-            <div className="absolute -bottom-56 -left-40 size-[34rem] rounded-full border border-white/[0.06]" />
-            <div className="absolute -bottom-48 -left-32 size-[26rem] rounded-full border border-white/[0.05]" />
+            <div className="absolute -end-28 top-1/4 size-[34rem] rounded-full bg-brand-500/15 blur-[120px]" />
+            <div className="absolute -bottom-56 -start-40 size-[34rem] rounded-full border border-white/[0.06]" />
+            <div className="absolute -bottom-48 -start-32 size-[26rem] rounded-full border border-white/[0.05]" />
             <div className="absolute inset-0 opacity-35 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_72%)]" />
           </div>
 
@@ -730,7 +730,7 @@ export default function LandingPage() {
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute inset-0 bg-[radial-gradient(52rem_34rem_at_8%_-10%,rgba(0,201,80,0.16),transparent_62%)]" />
-          <div className="absolute -right-32 bottom-0 size-[34rem] rounded-full bg-brand-500/10 blur-[120px]" />
+          <div className="absolute -end-32 bottom-0 size-[34rem] rounded-full bg-brand-500/10 blur-[120px]" />
           <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_at_bottom_right,black,transparent_72%)]" />
         </div>
 
@@ -791,8 +791,8 @@ export default function LandingPage() {
           <div className="reveal-on-scroll relative isolate overflow-hidden rounded-[2rem] bg-[#04120b] px-7 py-12 text-white shadow-[0_60px_140px_-60px_rgba(3,46,22,0.8)] sm:rounded-[2.5rem] sm:px-12 sm:py-14 lg:px-16 lg:py-16">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(48rem_30rem_at_12%_-18%,rgba(0,201,80,0.24),transparent_62%)]" />
-              <div className="absolute -bottom-40 -right-24 size-[30rem] rounded-full border border-white/[0.06]" />
-              <div className="absolute -bottom-32 -right-16 size-[22rem] rounded-full border border-brand-400/10" />
+              <div className="absolute -bottom-40 -end-24 size-[30rem] rounded-full border border-white/[0.06]" />
+              <div className="absolute -bottom-32 -end-16 size-[22rem] rounded-full border border-brand-400/10" />
               <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:4rem_4rem] [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]" />
             </div>
 

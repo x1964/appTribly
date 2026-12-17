@@ -474,7 +474,7 @@ function SearchPanel({
       <div className="relative">
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+          className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-slate-400"
         />
         <label htmlFor={searchId} className="sr-only">
           {FAVORITE_SEARCH_COPY.label} {heading}
@@ -489,7 +489,7 @@ function SearchPanel({
           aria-describedby={statusId}
           maxLength={FAVORITE_SEARCH.queryMax}
           autoComplete="off"
-          className={cn(controlClass, "pl-9")}
+          className={cn(controlClass, "ps-9")}
         />
       </div>
 

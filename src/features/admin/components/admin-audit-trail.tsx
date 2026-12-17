@@ -43,12 +43,12 @@ export function AdminAuditTrail({ actions, compatibility }: AdminData) {
             </p>
           </div>
         ) : (
-          <ol className="relative flex flex-col gap-4 border-l border-slate-200 pl-5">
+          <ol className="relative flex flex-col gap-4 border-s border-slate-200 ps-5">
             {actions.map((entry) => (
               <li key={entry.id} className="relative">
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[1.6rem] top-1.5 grid size-3 place-items-center rounded-full border-2 border-white bg-slate-300"
+                  className="absolute -start-[1.6rem] top-1.5 grid size-3 place-items-center rounded-full border-2 border-white bg-slate-300"
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium text-slate-900">

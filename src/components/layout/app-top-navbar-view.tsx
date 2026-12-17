@@ -12,6 +12,7 @@ import {
 } from "@/components/layout/navigation";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
+import { useI18n } from "@/components/shared/i18n";
 import { cn } from "@/lib/utils";
 import type { CheckInReminderNudge } from "@/features/check-ins/rules";
 import type { ProfileSetupNudge } from "@/features/profiles/rules";
@@ -76,7 +77,8 @@ export function AppTopNavbarView({
   isAdmin: boolean;
 }) {
   const pathname = usePathname();
-  const title = pageTitleFor(pathname);
+  const { locale } = useI18n();
+  const title = pageTitleFor(pathname, locale);
 
   return (
     <header className="app-topbar sticky top-0 z-40 bg-chrome shadow-sm">

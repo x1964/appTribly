@@ -99,8 +99,8 @@ export function ProfileCard({
         className="relative h-36 overflow-hidden bg-linear-to-br from-brand-950 via-brand-800 to-brand-600 sm:h-44"
       >
         <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:14px_14px]" />
-        <div className="absolute -top-12 -right-10 size-40 rounded-full bg-brand-400/30 blur-2xl" />
-        <div className="absolute -bottom-14 left-1/4 size-32 rounded-full bg-brand-300/20 blur-2xl" />
+        <div className="absolute -top-12 -end-10 size-40 rounded-full bg-brand-400/30 blur-2xl" />
+        <div className="absolute -bottom-14 start-1/4 size-32 rounded-full bg-brand-300/20 blur-2xl" />
       </div>
 
       <div className="px-5 pb-6 sm:px-8">

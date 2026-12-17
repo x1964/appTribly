@@ -141,7 +141,7 @@ export function HeroShowcase() {
         </div>
       </div>
 
-      <figcaption className="mt-5 text-center text-xs text-white/40 lg:text-left">
+      <figcaption className="mt-5 text-center text-xs text-white/40 lg:text-start">
         An illustrative view of Discovery, a community and a meetup.
       </figcaption>
     </figure>

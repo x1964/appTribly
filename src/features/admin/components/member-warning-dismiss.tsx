@@ -30,7 +30,7 @@ export function MemberWarningDismiss({ warningId }: { warningId: string }) {
           if (result.status === "success") setHidden(true);
         })
       }
-      className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 text-amber-800/60 transition-colors hover:bg-amber-100 hover:text-amber-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/50 disabled:opacity-50"
+      className="-me-1 -mt-1 shrink-0 rounded-md p-1.5 text-amber-800/60 transition-colors hover:bg-amber-100 hover:text-amber-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/50 disabled:opacity-50"
     >
       <X aria-hidden="true" className="size-4" />
     </button>

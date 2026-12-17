@@ -8,6 +8,7 @@ import {
   promptInstall,
   subscribeInstallPrompt,
 } from "@/components/layout/install-prompt";
+import { useI18n } from "@/components/shared/i18n";
 
 /**
  * The browser's own install prompt, as a menu row.
@@ -24,6 +25,7 @@ export function InstallAppButton({ className }: { className?: string }) {
     () => null,
   );
   const installed = useSyncExternalStore(subscribeInstallPrompt, installedSnapshot, () => false);
+  const { t } = useI18n();
 
   if (!installEvent || installed) return null;
 
@@ -34,7 +36,7 @@ export function InstallAppButton({ className }: { className?: string }) {
       className={className}
     >
       <Download aria-hidden="true" className="size-4 shrink-0" />
-      Install app
+      {t("accountMenu.installApp")}
     </button>
   );
 }

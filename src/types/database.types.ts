@@ -847,6 +847,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      meetup_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          city: string;
+          activity_category: string;
+          days: string[];
+          times: string[];
+          status: string;
+          threshold_notified_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          city: string;
+          activity_category: string;
+          days?: string[];
+          times?: string[];
+          status?: string;
+          threshold_notified_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          city?: string;
+          activity_category?: string;
+          days?: string[];
+          times?: string[];
+          status?: string;
+          threshold_notified_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      notification_preferences: {
+        Row: {
+          user_id: string;
+          meetup_updates: boolean;
+          social_activity: boolean;
+          community_activity: boolean;
+          product_updates: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          meetup_updates?: boolean;
+          social_activity?: boolean;
+          community_activity?: boolean;
+          product_updates?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          meetup_updates?: boolean;
+          social_activity?: boolean;
+          community_activity?: boolean;
+          product_updates?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       notifications: {
         Row: {
           id: string;
@@ -1147,6 +1213,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          keys: Json;
+          user_agent: string | null;
+          created_at: string;
+          last_used_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          keys: Json;
+          user_agent?: string | null;
+          created_at?: string;
+          last_used_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          keys?: Json;
+          user_agent?: string | null;
+          created_at?: string;
+          last_used_at?: string | null;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -1166,6 +1262,7 @@ export type Database = {
           verified_at: string | null;
           suspended_at: string | null;
           timezone: string | null;
+          locale: string;
           created_at: string;
           updated_at: string;
         };
@@ -1187,6 +1284,7 @@ export type Database = {
           verified_at?: string | null;
           suspended_at?: string | null;
           timezone?: string | null;
+          locale?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -1208,6 +1306,7 @@ export type Database = {
           verified_at?: string | null;
           suspended_at?: string | null;
           timezone?: string | null;
+          locale?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -2615,6 +2714,19 @@ export type Database = {
           p_member_ids?: string[];
         };
         Returns: string;
+      };
+      create_meetup_request: {
+        Args: {
+          p_city: string;
+          p_activity: string;
+          p_days?: string[];
+          p_times?: string[];
+        };
+        Returns: {
+          request_id: string;
+          interested_count: number;
+          threshold_reached: boolean;
+        }[];
       };
       create_notification: {
         Args: {

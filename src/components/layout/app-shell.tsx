@@ -5,6 +5,8 @@ import { InstallPromptListener } from "@/components/layout/install-prompt-listen
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SidebarProvider } from "@/components/layout/sidebar-provider";
 import { SidebarVisibility } from "@/components/layout/sidebar-visibility";
+import { I18nProvider } from "@/components/shared/i18n";
+import { resolveLocale } from "@/features/i18n/server";
 import { MemberWarningBanner } from "@/features/admin/components/member-warning-banner";
 
 /**
@@ -44,39 +46,68 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <InstallPromptListener />
-      <div className="flex min-h-full w-full flex-1">
-        <SidebarVisibility>
-          <Suspense fallback={<AppSidebarFallback />}>
-            <AppSidebar />
+      {/*
+        The locale is resolved once per request inside its own boundary and
+        shared with every client component through I18nProvider. The chrome
+        fallbacks below are the same skeletons the individual pieces already
+        use, so the swap is invisible.
+      */}
+      <Suspense fallback={<AppShellFallback />}>
+        <ShellI18n>
+          <div className="flex min-h-full w-full flex-1">
+            <SidebarVisibility>
+              <Suspense fallback={<AppSidebarFallback />}>
+                <AppSidebar />
+              </Suspense>
+            </SidebarVisibility>
+
+            <div className="flex min-h-full w-full min-w-0 flex-1 flex-col pb-[calc(var(--shell-bottom-nav-height)+var(--shell-safe-bottom)+1rem)] md:pb-0">
+              <Suspense fallback={<AppTopNavbarFallback />}>
+                <AppTopNavbar />
+              </Suspense>
+
+              {/*
+                The page column is clipped on the horizontal axis. A rail that bleeds
+                to the screen edge (feed filters, IRL lines, meetup cards) is
+                narrower than the viewport by construction, but a future wide child
+                must not be able to hand the whole page a horizontal scrollbar that
+                swiping reveals as blank space. `clip` — not `hidden` — so sticky
+                children keep sticking to the document.
+              */}
+              <main id="main" className="min-w-0 flex-1 overflow-x-clip">
+                <Suspense fallback={null}>
+                  <MemberWarningBanner />
+                </Suspense>
+                {children}
+              </main>
+            </div>
+          </div>
+
+          <Suspense fallback={null}>
+            <MobileBottomNav />
           </Suspense>
-        </SidebarVisibility>
-
-        <div className="flex min-h-full w-full min-w-0 flex-1 flex-col pb-[calc(var(--shell-bottom-nav-height)+var(--shell-safe-bottom)+1rem)] md:pb-0">
-          <Suspense fallback={<AppTopNavbarFallback />}>
-            <AppTopNavbar />
-          </Suspense>
-
-          {/*
-            The page column is clipped on the horizontal axis. A rail that bleeds
-            to the screen edge (feed filters, IRL lines, meetup cards) is
-            narrower than the viewport by construction, but a future wide child
-            must not be able to hand the whole page a horizontal scrollbar that
-            swiping reveals as blank space. `clip` — not `hidden` — so sticky
-            children keep sticking to the document.
-          */}
-          <main id="main" className="min-w-0 flex-1 overflow-x-clip">
-            <Suspense fallback={null}>
-              <MemberWarningBanner />
-            </Suspense>
-            {children}
-          </main>
-        </div>
-      </div>
-
-      <Suspense fallback={null}>
-        <MobileBottomNav />
+        </ShellI18n>
       </Suspense>
     </SidebarProvider>
+  );
+}
+
+/** Resolves the request locale and provides it to the whole signed-in shell. */
+async function ShellI18n({ children }: { children: React.ReactNode }) {
+  const locale = await resolveLocale();
+  return <I18nProvider locale={locale}>{children}</I18nProvider>;
+}
+
+/** The chrome skeleton shown while the locale (and with it the session) resolves. */
+function AppShellFallback() {
+  return (
+    <div className="flex min-h-full w-full flex-1">
+      <AppSidebarFallback />
+      <div className="flex min-h-full w-full min-w-0 flex-1 flex-col pb-[calc(var(--shell-bottom-nav-height)+var(--shell-safe-bottom)+1rem)] md:pb-0">
+        <AppTopNavbarFallback />
+        <main id="main" className="min-w-0 flex-1 overflow-x-clip" />
+      </div>
+    </div>
   );
 }
 
@@ -85,7 +116,7 @@ export function AppSidebarFallback() {
   return (
     <div
       aria-hidden="true"
-      className="sticky top-0 hidden h-dvh shrink-0 border-r border-slate-200 bg-white md:flex md:w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]"
+      className="sticky top-0 hidden h-dvh shrink-0 border-e border-slate-200 bg-white md:flex md:w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]"
     >
       <div className="flex h-[var(--shell-topbar-height)] w-full shrink-0 items-center px-2.5 lg:px-3">
         <span className="h-12 w-full animate-pulse rounded-xl bg-slate-200/70" />

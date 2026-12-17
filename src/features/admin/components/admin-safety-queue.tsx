@@ -147,7 +147,7 @@ export function AdminSafetyQueue({
                               className="font-medium text-slate-800 underline decoration-slate-300 underline-offset-2 hover:text-brand-800"
                             >
                               {report.subjectLabel}
-                              <ArrowUpRight aria-hidden="true" className="ml-0.5 inline size-3.5" />
+                              <ArrowUpRight aria-hidden="true" className="ms-0.5 inline size-3.5" />
                             </Link>
                           ) : report.subjectLabel ? (
                             <span className="font-medium text-slate-800">{report.subjectLabel}</span>

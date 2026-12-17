@@ -95,7 +95,7 @@ export function ConnectionsCommunities({
                       className="size-16 ring-2 ring-white transition-transform group-hover:scale-105"
                     />
                     {unreadTribeIds?.has(community.id) ? (
-                      <span className="absolute top-0.5 right-0.5 size-3 rounded-full bg-red-500 ring-2 ring-white" />
+                      <span className="absolute top-0.5 end-0.5 size-3 rounded-full bg-red-500 ring-2 ring-white" />
                     ) : null}
                   </span>
                   <span className="line-clamp-2 max-w-full break-words text-xs font-medium leading-tight text-slate-700 group-hover:text-slate-950">

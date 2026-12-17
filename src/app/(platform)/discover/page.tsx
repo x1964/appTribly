@@ -10,7 +10,9 @@ import {
   type RawSearchParams,
 } from "@/features/discovery/filters";
 import { searchProfiles } from "@/features/discovery/queries";
+import { getDiscoverCommunities } from "@/features/tribes/queries";
 import { MemberCard } from "@/features/profiles/components/member-card";
+import { EmptyStateSuggestions } from "@/components/shared/empty-suggestions";
 import { SetupNotice } from "@/components/shared/setup-notice";
 import { Shuffle } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -37,6 +39,13 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
   const hasQuery = filters.q !== null;
   const hasInterests = filters.interests.length > 0;
   const narrowed = hasQuery || hasInterests;
+  // An unfiltered empty list is a cold start, not a search miss: offer real
+  // public communities to join instead of a dead end. A narrowed miss keeps
+  // the "clear your filters" answer.
+  const suggestedCommunities =
+    !result.failed && result.items.length === 0 && !narrowed
+      ? await getDiscoverCommunities(3)
+      : [];
   // Quick chips come from the member's own interests — real data, capped so the
   // hero stays one row on a phone. An interest activated by a shared link still
   // renders even when it is not one of theirs.
@@ -131,7 +140,11 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
             )
           }
         />
-      ) : (
+      ) : null}
+      {result.items.length === 0 && !result.failed && suggestedCommunities.length > 0 ? (
+        <EmptyStateSuggestions communities={suggestedCommunities} />
+      ) : null}
+      {result.items.length > 0 ? (
         <div className="flex flex-col gap-4">
           {result.total > result.items.length ? (
             <div className="flex justify-end">
@@ -150,7 +163,7 @@ async function DiscoverScreen({ searchParams }: { searchParams: SearchParams }) 
             ))}
           </ul>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

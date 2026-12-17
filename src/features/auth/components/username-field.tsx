@@ -118,12 +118,12 @@ export function UsernameField({
             spellCheck={false}
             aria-describedby={describedBy}
             aria-invalid={valueIsRejected ? true : undefined}
-            className={cn(controlClass, AUTH_CONTROL_CLASS, "pr-16")}
+            className={cn(controlClass, AUTH_CONTROL_CLASS, "pe-16")}
           />
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs tabular-nums",
+              "pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs tabular-nums",
               overLimit ? "font-medium text-red-600" : "text-slate-400",
             )}
           >

@@ -51,7 +51,7 @@ export function AnswerChips({
               onToggle(option.value);
             }}
             className={cn(
-              "flex min-h-11 items-start gap-2 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors",
+              "flex min-h-11 items-start gap-2 rounded-lg border px-3 py-2.5 text-start text-sm transition-colors",
               active
                 ? "border-brand-500 bg-brand-50 text-brand-950 ring-1 ring-brand-500"
                 : "border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50",

@@ -87,6 +87,14 @@ export async function proxy(request: NextRequest) {
   const { response, claims } = await updateSession(request);
   const { pathname } = request.nextUrl;
 
+  // The /zwa subtree is a self-contained Arabic app with its own Supabase
+  // project and its own client-side auth prompts. Tribly's session claims and
+  // product-path redirects must not touch it — a bare /zwa would otherwise be
+  // read as a member profile and bounced to /login.
+  if (pathname === "/zwa" || pathname.startsWith("/zwa/")) {
+    return response;
+  }
+
   // Connections used to live at `/friends`. Keep shared and bookmarked legacy
   // URLs working, but make `/connections` the single public destination.
   if (pathname === "/friends" || pathname.startsWith("/friends/")) {

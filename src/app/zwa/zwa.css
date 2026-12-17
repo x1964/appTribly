@@ -1,0 +1,27 @@
+/*
+ * 3zwa design tokens, scoped to the /zwa subtree.
+ *
+ * Tribly's global theme already defines --color-ink (a dark text colour) and
+ * --color-surface (white). The 3zwa components use the same utility names with
+ * opposite meanings, so every token the Arabic surface needs is redeclared on
+ * .zwa-root. Tailwind v4 utilities resolve through var(--color-*), which makes
+ * this scoping work without touching Tribly's own screens.
+ */
+.zwa-root {
+  --color-ink: #f4f7f5;
+  --color-muted-ink: #9ca8a3;
+  --color-canvas: #050807;
+  --color-forest: #003b25;
+  --color-neon: #ccff00;
+
+  --font-sans: var(--font-rubik), var(--font-space-grotesk), system-ui,
+    sans-serif;
+  --font-display: var(--font-rubik), var(--font-space-grotesk), system-ui,
+    sans-serif;
+  --font-heading: var(--font-space-grotesk), var(--font-rubik), system-ui,
+    sans-serif;
+
+  color-scheme: dark;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}

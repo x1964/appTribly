@@ -30,7 +30,7 @@ export function SetupNotice({ area }: { area?: string }) {
           Finish setup in three steps
         </h2>
 
-        <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm text-slate-700">
+        <ol className="mt-3 list-decimal space-y-3 ps-5 text-sm text-slate-700">
           <li>
             Create a Supabase project, then copy{" "}
             <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">
@@ -41,7 +41,7 @@ export function SetupNotice({ area }: { area?: string }) {
               .env.local
             </code>{" "}
             and fill in:
-            <ul className="mt-1 list-disc space-y-0.5 pl-5 font-mono text-xs text-slate-600">
+            <ul className="mt-1 list-disc space-y-0.5 ps-5 font-mono text-xs text-slate-600">
               {REQUIRED_VARIABLES.map((variable) => (
                 <li key={variable}>{variable}</li>
               ))}

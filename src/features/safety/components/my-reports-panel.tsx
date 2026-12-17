@@ -46,7 +46,7 @@ export function MyReportsPanel({ reports }: { reports: MyReport[] }) {
               <Badge tone={STATUS_TONES[report.status] ?? "neutral"}>
                 {reportStatusLabel(report.status)}
               </Badge>
-              <span className="ml-auto text-xs text-slate-500">
+              <span className="ms-auto text-xs text-slate-500">
                 Sent <LocalDateTime value={report.createdAt} mode="relative" />
               </span>
             </div>

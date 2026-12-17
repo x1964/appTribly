@@ -21,10 +21,10 @@ export const metadata: Metadata = {
  * interests, a few of them in the room say more than an abstract shape would.
  */
 const FLOATING_INTERESTS = [
-  { value: "photography", placement: "left-[7%] top-[26%]", delay: "0s" },
-  { value: "startups", placement: "right-[7%] top-[38%]", delay: "-2.5s" },
-  { value: "hiking", placement: "left-[10%] bottom-[24%]", delay: "-4.5s" },
-  { value: "reading", placement: "right-[10%] bottom-[30%]", delay: "-1.5s" },
+  { value: "photography", placement: "start-[7%] top-[26%]", delay: "0s" },
+  { value: "startups", placement: "end-[7%] top-[38%]", delay: "-2.5s" },
+  { value: "hiking", placement: "start-[10%] bottom-[24%]", delay: "-4.5s" },
+  { value: "reading", placement: "end-[10%] bottom-[30%]", delay: "-1.5s" },
 ] as const;
 
 /**
@@ -49,7 +49,7 @@ function AuthBackdrop() {
       <div className="absolute left-1/2 top-1/2 size-[30rem] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-200/60" />
       <div className="absolute inset-x-0 top-1/2 h-px bg-[linear-gradient(to_right,transparent,rgba(0,201,80,0.14),transparent)]" />
       <div className="absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,rgba(15,23,42,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.04)_1px,transparent_1px)] [background-size:5rem_5rem] [mask-image:radial-gradient(ellipse_at_center,black_18%,transparent_70%)]" />
-      <div className="absolute -left-48 bottom-0 size-[34rem] rounded-full bg-brand-100/60 blur-[130px]" />
+      <div className="absolute -start-48 bottom-0 size-[34rem] rounded-full bg-brand-100/60 blur-[130px]" />
 
       <div className="absolute inset-0 hidden xl:block">
         {FLOATING_INTERESTS.map((interest) => (

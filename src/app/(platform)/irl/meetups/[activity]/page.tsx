@@ -122,11 +122,11 @@ async function IrlActivityScreen({ params, searchParams }: PageProps) {
       <header className="relative overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.05),0_16px_40px_-24px_rgba(15,23,42,0.15)]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-brand-200/30 blur-3xl"
+          className="pointer-events-none absolute -end-16 -top-20 size-64 rounded-full bg-brand-200/30 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/4 size-72 rounded-full bg-lime-200/30 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 start-1/4 size-72 rounded-full bg-lime-200/30 blur-3xl"
         />
 
         <div className="relative p-6 sm:p-8">

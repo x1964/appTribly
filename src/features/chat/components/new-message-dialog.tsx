@@ -290,7 +290,7 @@ export function NewMessageDialog({
                           onClick={() => void openConversation(friend)}
                           disabled={disabled}
                           aria-busy={pending}
-                          className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-start transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <Avatar
                             name={friend.displayName}

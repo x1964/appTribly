@@ -184,7 +184,7 @@ function DraftCard({
               answered is lost.
             </p>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-2xl font-semibold text-slate-900">{percent}%</p>
             <p className="text-xs text-slate-500">required answers</p>
           </div>
@@ -249,7 +249,7 @@ function CompletedCard({ attempt }: { attempt: AssessmentAttemptView }) {
               You can read the summary, edit an answer or start again.
             </p>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-3xl font-semibold tracking-tight text-slate-900">
               {completion.percent}%
             </p>

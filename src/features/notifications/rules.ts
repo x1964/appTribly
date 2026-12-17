@@ -71,6 +71,16 @@ export function notificationAction(item: {
       return "did not approve your event submission";
     case "community_post":
       return `posted in ${item.subjectTribeName ?? "a community"}`;
+    case "meetup_request_threshold":
+      return "and others want the meetup you requested";
+    case "waitlist_promoted":
+      return "freed a spot for you at a meetup";
+    case "meetup_reminder":
+      return "reminds you about an upcoming meetup";
+    case "meetup_feedback_request":
+      return "asked how your meetup went";
+    case "meetup_announcement":
+      return "sent an announcement for a meetup you joined";
   }
 }
 
@@ -128,6 +138,18 @@ export function notificationPath(item: {
       // The community's posts board is where the post lives; there is no
       // standalone post page.
       return item.subjectTribeSlug ? `/tribes/${item.subjectTribeSlug}/posts` : null;
+    case "meetup_request_threshold":
+      // A request has no page of its own; the events directory is where a
+      // member answers "so what do we do about it".
+      return "/events";
+    case "waitlist_promoted":
+    case "meetup_reminder":
+    case "meetup_feedback_request":
+    case "meetup_announcement":
+      // All four are about a scheduled session, which opens at /events/[id];
+      // the read model drops a row whose session is no longer openable, so
+      // the fallback only matters while a migration is mid-flight.
+      return item.subjectId ? `/events/${item.subjectId}` : "/events";
   }
 }
 

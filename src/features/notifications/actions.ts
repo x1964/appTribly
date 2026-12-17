@@ -6,6 +6,10 @@ import {
   readNotificationInbox,
   readUnreadNotificationCount,
 } from "@/features/notifications/queries";
+import {
+  notificationPreferencesSchema,
+  pushSubscriptionSchema,
+} from "@/features/notifications/schemas";
 import { toUserMessage } from "@/lib/errors";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -189,4 +193,159 @@ export async function refreshNotificationCountAction(): Promise<NotificationCoun
   }
 
   return { status: "success", unread };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Notification preferences (0078)                                          */
+/* ------------------------------------------------------------------------ */
+
+export type PreferencesSaveResult =
+  | { status: "success" }
+  | { status: "error"; message: string };
+
+/**
+ * Save the member's category switches. One upsert on their own row: the
+ * insert policy covers a first save, the update policy covers every save
+ * after, and `user_id` is always the session's id — never a client value.
+ */
+export async function saveNotificationPreferencesAction(
+  input: unknown,
+): Promise<PreferencesSaveResult> {
+  if (!isSupabaseConfigured()) {
+    return { status: "error", message: NOT_CONFIGURED };
+  }
+
+  const parsed = notificationPreferencesSchema.safeParse(input);
+  if (!parsed.success) {
+    return { status: "error", message: "Those settings could not be read. Try again." };
+  }
+
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId) {
+    return { status: "error", message: SESSION_EXPIRED };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("notification_preferences").upsert(
+    {
+      user_id: viewer.userId,
+      meetup_updates: parsed.data.meetupUpdates,
+      social_activity: parsed.data.socialActivity,
+      community_activity: parsed.data.communityActivity,
+      product_updates: parsed.data.productUpdates,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
+
+  if (error) {
+    const missing =
+      error.code === "42P01" || error.code === "PGRST205" || error.code === "PGRST202";
+    return {
+      status: "error",
+      message: missing
+        ? "Notification settings need a database update. Apply supabase/migrations/0078_member_locale_and_push.sql."
+        : toUserMessage(error, "We could not save your notification settings. Please try again."),
+    };
+  }
+
+  return { status: "success" };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Web Push subscriptions (0078)                                            */
+/* ------------------------------------------------------------------------ */
+
+export type PushSubscriptionResult =
+  | { status: "success" }
+  | { status: "error"; message: string };
+
+/**
+ * Remember this browser's push endpoint for the signed-in member.
+ *
+ * The endpoint URL is globally unique, so a browser that moves between
+ * accounts (or re-subscribes) is handled by clearing the stale row first:
+ * delete-then-insert keeps the table's "one row per endpoint" invariant
+ * without needing an UPDATE grant the schema deliberately does not give.
+ */
+export async function subscribePushAction(input: unknown): Promise<PushSubscriptionResult> {
+  if (!isSupabaseConfigured()) {
+    return { status: "error", message: NOT_CONFIGURED };
+  }
+
+  const parsed = pushSubscriptionSchema.safeParse(input);
+  if (!parsed.success) {
+    return { status: "error", message: "That push subscription could not be read." };
+  }
+
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId) {
+    return { status: "error", message: SESSION_EXPIRED };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { endpoint, keys, userAgent } = parsed.data;
+
+  const { error: deleteError } = await supabase
+    .from("push_subscriptions")
+    .delete()
+    .eq("endpoint", endpoint);
+  if (deleteError) {
+    return {
+      status: "error",
+      message: toUserMessage(deleteError, "We could not save push notifications. Please try again."),
+    };
+  }
+
+  const { error } = await supabase.from("push_subscriptions").insert({
+    user_id: viewer.userId,
+    endpoint,
+    keys,
+    user_agent: userAgent ?? null,
+  });
+
+  if (error) {
+    const missing =
+      error.code === "42P01" || error.code === "PGRST205" || error.code === "PGRST202";
+    return {
+      status: "error",
+      message: missing
+        ? "Push notifications need a database update. Apply supabase/migrations/0078_member_locale_and_push.sql."
+        : toUserMessage(error, "We could not save push notifications. Please try again."),
+    };
+  }
+
+  return { status: "success" };
+}
+
+/** Forget this browser's endpoint. Safe to call when nothing is stored. */
+export async function unsubscribePushAction(endpoint: string): Promise<PushSubscriptionResult> {
+  if (!isSupabaseConfigured()) {
+    return { status: "error", message: NOT_CONFIGURED };
+  }
+
+  if (typeof endpoint !== "string" || endpoint.length < 20 || endpoint.length > 2000) {
+    return { status: "error", message: "That push subscription could not be read." };
+  }
+
+  const viewer = await getViewer();
+  if (viewer.status !== "ready" || !viewer.userId) {
+    return { status: "error", message: SESSION_EXPIRED };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("push_subscriptions")
+    .delete()
+    .eq("endpoint", endpoint)
+    .eq("user_id", viewer.userId);
+
+  if (error) {
+    return {
+      status: "error",
+      message: toUserMessage(error, "We could not turn off push notifications. Please try again."),
+    };
+  }
+
+  return { status: "success" };
 }

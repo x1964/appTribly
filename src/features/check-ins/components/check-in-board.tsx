@@ -105,7 +105,7 @@ export function CheckInBoard({
                   onClick={() => scrollToIndex(index)}
                   aria-current={index === activeIndex ? "true" : undefined}
                   className={cn(
-                    "flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 transition",
+                    "flex items-center gap-2 rounded-full border py-1.5 ps-1.5 pe-3.5 transition",
                     index === activeIndex
                       ? "border-brand-400 bg-brand-50 text-brand-900"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50",

@@ -157,7 +157,7 @@ export function CheckInCard({
         {checkIn.items.map((item) => (
           <li
             key={item.id}
-            className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1.5 pl-2 pr-3.5 text-sm font-medium text-brand-900 ring-1 ring-brand-100"
+            className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1.5 ps-2 pe-3.5 text-sm font-medium text-brand-900 ring-1 ring-brand-100"
           >
             <span aria-hidden="true" className="text-base leading-none">
               {item.emoji}

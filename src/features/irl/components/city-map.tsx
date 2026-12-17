@@ -151,7 +151,7 @@ export function CityMap({
         </div>
       </div>
 
-      <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-slate-900/10">
+      <div className="absolute end-3 top-3 flex flex-col overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-slate-900/10">
         <button
           type="button"
           aria-label="Zoom in"
@@ -173,7 +173,7 @@ export function CityMap({
         </button>
       </div>
 
-      <p className="pointer-events-none absolute bottom-2 right-3 rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+      <p className="pointer-events-none absolute bottom-2 end-3 rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-medium text-slate-600">
         Area sketch · not to scale
       </p>
     </div>

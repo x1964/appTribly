@@ -8,6 +8,7 @@ import {
   navigationItems,
   type ShellUser,
 } from "@/components/layout/navigation";
+import { useI18n } from "@/components/shared/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,13 +31,14 @@ import { cn } from "@/lib/utils";
  */
 export function MobileBottomNavView({ user }: { user: ShellUser | null }) {
   const pathname = usePathname();
-  const items = navigationItems(user);
+  const { locale, t } = useI18n();
+  const items = navigationItems(user, locale);
   const activeId = activeNavItemId(pathname, items);
   const destinations = mobileNavItems(items);
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t("shell.primaryNav")}
       className="fixed inset-x-0 bottom-0 z-50 select-none border-t border-slate-200 bg-white/95 pb-[var(--shell-safe-bottom)] shadow-[0_-8px_24px_-18px_rgb(15_23_42_/_0.45)] backdrop-blur md:hidden"
     >
       <ul className="mx-auto flex w-full max-w-6xl items-stretch">

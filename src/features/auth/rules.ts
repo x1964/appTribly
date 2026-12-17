@@ -210,10 +210,18 @@ export function signInFailureMessage(error: AuthFailure): string | null {
  * Google sign-in (OAuth)
  * ------------------------------------------------------------------------ */
 
+export type OAuthProvider = "google" | "spotify";
+
 export type GoogleAuthIntent = "sign-in" | "sign-up";
 
+/** The display name each provider goes by in member-facing wording. */
+export const OAUTH_PROVIDER_LABELS: Record<OAuthProvider, string> = {
+  google: "Google",
+  spotify: "Spotify",
+};
+
 /**
- * What the Google button says on each screen.
+ * What the provider button says on each screen.
  *
  * Two labels rather than one: "Continue with Google" under a heading that says
  * *Create your Tribly account* leaves the visitor unsure whether an account will
@@ -221,26 +229,58 @@ export type GoogleAuthIntent = "sign-in" | "sign-up";
  * screens still read as one control — Google's own guidance for this button is
  * "Continue with Google", which is what the sign-in screen uses.
  */
-export function googleButtonLabel(intent: GoogleAuthIntent): string {
-  return intent === "sign-up" ? "Sign up with Google" : "Continue with Google";
+export function oauthButtonLabel(provider: OAuthProvider, intent: GoogleAuthIntent): string {
+  const label = OAUTH_PROVIDER_LABELS[provider];
+  return intent === "sign-up" ? `Sign up with ${label}` : `Continue with ${label}`;
 }
 
-/** The same control while the redirect to Google is being prepared. */
-export const GOOGLE_PENDING_LABEL = "Taking you to Google…";
+/** Kept for callers that only ever show the Google button. */
+export function googleButtonLabel(intent: GoogleAuthIntent): string {
+  return oauthButtonLabel("google", intent);
+}
+
+/** The same control while the redirect to the provider is being prepared. */
+export function oauthPendingLabel(provider: OAuthProvider): string {
+  return `Taking you to ${OAUTH_PROVIDER_LABELS[provider]}…`;
+}
+
+export const GOOGLE_PENDING_LABEL = oauthPendingLabel("google");
 
 /**
- * The word between the Google button and the credentials form. Lowercase on
+ * The word between the provider buttons and the credentials form. Lowercase on
  * purpose: it is a connector between two things, not a heading of its own.
  */
 export const AUTH_EMAIL_SEPARATOR_LABEL = "or continue with email";
 
 /**
- * Said when the redirect to Google could not even be started (usually the
- * project's Google provider being off, which `oauthErrorMessage` names more
+ * Said when the redirect to the provider could not even be started (usually the
+ * project's provider being off, which `oauthErrorMessage` names more
  * precisely when it can).
  */
-export const GOOGLE_START_FAILED =
-  "We could not start Google sign-in. Try again, or sign in with your email and password.";
+export function oauthStartFailedMessage(provider: OAuthProvider): string {
+  return `We could not start ${OAUTH_PROVIDER_LABELS[provider]} sign-in. Try again, or sign in with your email and password.`;
+}
+
+export const GOOGLE_START_FAILED = oauthStartFailedMessage("google");
+
+/* ---------------------------------------------------------------------------
+ * Linked accounts (settings)
+ * ------------------------------------------------------------------------ */
+
+/** Said when a connected-accounts form arrives with an unknown provider. */
+export const OAUTH_PROVIDER_INVALID = "That sign-in method is not supported.";
+
+/** Said when the member's identities could not be read for linking. */
+export const IDENTITY_READ_FAILED =
+  "We could not read your connected accounts. Refresh the page and try again.";
+
+/**
+ * Said when unlinking would leave the account with no way to sign in. The
+ * database allows it — Supabase does not stop you — but the member would be
+ * locked out, so the action refuses first.
+ */
+export const IDENTITY_LAST_WAY_IN =
+  "That is the only way into this account. Link another sign-in method before removing it.";
 
 /**
  * What to tell a member when *starting* the Google flow fails.
@@ -259,15 +299,17 @@ export const GOOGLE_START_FAILED =
 export function oauthErrorMessage(
   error: AuthFailure,
   providerSettingsUrl?: string | null,
+  provider: OAuthProvider = "google",
 ): string | null {
+  const providerLabel = OAUTH_PROVIDER_LABELS[provider];
   const message = error.message ?? "";
 
   if (/provider is not enabled|unsupported provider|provider is disabled/i.test(message)) {
     const fix = providerSettingsUrl
-      ? `If you run this project, enable the Google provider: ${providerSettingsUrl}`
-      : "If you run this project, enable the Google provider for it (docs/SETUP.md, section 5).";
+      ? `If you run this project, enable the ${providerLabel} provider: ${providerSettingsUrl}`
+      : `If you run this project, enable the ${providerLabel} provider for it (docs/SETUP.md, section 5).`;
 
-    return `Google sign-in is not switched on for this project yet. Sign in with your email and password instead. ${fix}`;
+    return `${providerLabel} sign-in is not switched on for this project yet. Sign in with your email and password instead. ${fix}`;
   }
 
   if (/redirect/i.test(message) && /(not allowed|mismatch|invalid|denied)/i.test(message)) {
@@ -275,7 +317,7 @@ export function oauthErrorMessage(
       ? `Add this site's /auth/callback address to the allowed redirect URLs: ${providerSettingsUrl}`
       : "Add this site's /auth/callback address to the project's allowed redirect URLs (docs/SETUP.md, section 5).";
 
-    return `Google would not return to this site: the address it is asked to come back to is not on this project's allowed list. ${fix}`;
+    return `${providerLabel} would not return to this site: the address it is asked to come back to is not on this project's allowed list. ${fix}`;
   }
 
   return authErrorMessage(error, providerSettingsUrl);

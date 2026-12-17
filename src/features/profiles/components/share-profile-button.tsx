@@ -137,10 +137,10 @@ export function ShareProfileButton({
         onClose={handleClose}
         className={cn(
           // Centred on a wide screen; a full-width sheet anchored to the bottom
-          // on a phone, exactly where the reference puts it. `text-left` matters:
+          // on a phone, exactly where the reference puts it. `text-start` matters:
           // the sheet is mounted inside the profile's centred header, and text
           // alignment would otherwise be inherited into it.
-          "m-auto w-full max-w-full overflow-y-auto overscroll-contain border-0 bg-white p-0 text-left text-slate-900 shadow-2xl backdrop:bg-black/80",
+          "m-auto w-full max-w-full overflow-y-auto overscroll-contain border-0 bg-white p-0 text-start text-slate-900 shadow-2xl backdrop:bg-black/80",
           "max-md:mt-auto max-md:mb-0 max-md:h-[95vh] max-md:max-h-none max-md:rounded-t-3xl",
           "md:max-w-md md:rounded-3xl",
           "animate-sheet-in",

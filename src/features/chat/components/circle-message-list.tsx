@@ -120,7 +120,7 @@ export function CircleMessageList({
                 <p
                   dir="auto"
                   className={cn(
-                    "w-fit max-w-full rounded-2xl rounded-tl-md bg-slate-100 px-3.5 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-800",
+                    "w-fit max-w-full rounded-2xl rounded-ss-md bg-slate-100 px-3.5 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-800",
                     message.pending && "opacity-70",
                   )}
                 >

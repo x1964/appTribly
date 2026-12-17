@@ -37,16 +37,16 @@ function PanelBackdrop() {
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_-10%,rgba(0,201,80,0.17),transparent_62%)]" />
       <div className="absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:3.5rem_3.5rem] [mask-image:linear-gradient(to_bottom,black,transparent_88%)]" />
-      <div className="absolute -bottom-52 -left-40 size-[34rem] rounded-full border border-white/[0.07]" />
-      <div className="absolute -bottom-44 -left-32 size-[26rem] rounded-full border border-white/[0.05]" />
-      <div className="absolute -right-24 top-1/3 size-40 rounded-full bg-brand-500/10 blur-3xl" />
+      <div className="absolute -bottom-52 -start-40 size-[34rem] rounded-full border border-white/[0.07]" />
+      <div className="absolute -bottom-44 -start-32 size-[26rem] rounded-full border border-white/[0.05]" />
+      <div className="absolute -end-24 top-1/3 size-40 rounded-full bg-brand-500/10 blur-3xl" />
     </div>
   );
 }
 
 export function AuthBrandPanel() {
   return (
-    <aside className="relative isolate hidden overflow-hidden border-r border-white/10 bg-[#04120b] text-white lg:sticky lg:top-0 lg:order-first lg:flex lg:min-h-dvh lg:self-start lg:flex-col lg:justify-between lg:px-12 lg:py-10 xl:px-16 xl:py-12">
+    <aside className="relative isolate hidden overflow-hidden border-e border-white/10 bg-[#04120b] text-white lg:sticky lg:top-0 lg:order-first lg:flex lg:min-h-dvh lg:self-start lg:flex-col lg:justify-between lg:px-12 lg:py-10 xl:px-16 xl:py-12">
       <PanelBackdrop />
 
       <div>

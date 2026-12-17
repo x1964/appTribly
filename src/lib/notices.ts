@@ -121,6 +121,10 @@ export const PRODUCT_NOTICES: Record<string, Notice> = {
   },
   "circle-album-deleted": { tone: "info", message: "Picture removed from the album." },
   "irl-left": { tone: "info", message: "You left the line. Your plan was not shared with anyone." },
+  "meetup-request-withdrawn": {
+    tone: "info",
+    message: "Your meetup request was withdrawn.",
+  },
   "irl-joined": {
     tone: "success",
     message:

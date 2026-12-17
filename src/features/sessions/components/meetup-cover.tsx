@@ -38,11 +38,11 @@ export function MeetupCover({
         <>
           <span
             aria-hidden="true"
-            className="absolute -right-8 -top-10 size-32 rounded-full bg-white/55 blur-2xl"
+            className="absolute -end-8 -top-10 size-32 rounded-full bg-white/55 blur-2xl"
           />
           <span
             aria-hidden="true"
-            className="absolute -bottom-10 -left-8 size-28 rounded-full bg-white/40 blur-2xl"
+            className="absolute -bottom-10 -start-8 size-28 rounded-full bg-white/40 blur-2xl"
           />
           <Image
             src={cover.src}

@@ -3,6 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useFormStatus } from "react-dom";
 import { TriblySpinner } from "@/components/ui/tribly-loader";
+import { useI18n } from "@/components/shared/i18n";
 
 /**
  * The account menu's sign-out control.
@@ -15,6 +16,7 @@ import { TriblySpinner } from "@/components/ui/tribly-loader";
  */
 export function SignOutButton({ className }: { className?: string }) {
   const { pending } = useFormStatus();
+  const { t } = useI18n();
 
   return (
     <button
@@ -28,7 +30,7 @@ export function SignOutButton({ className }: { className?: string }) {
       ) : (
         <LogOut aria-hidden="true" className="size-4 shrink-0" />
       )}
-      {pending ? "Signing out…" : "Sign out"}
+      {pending ? t("accountMenu.signingOut") : t("accountMenu.signOut")}
     </button>
   );
 }

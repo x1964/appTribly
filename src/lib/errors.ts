@@ -42,6 +42,7 @@ const NAMED_ERROR_MESSAGES: Record<string, string> = {
   HOSTING_TOO_MANY:
     "You have scheduled the maximum number of meetups for today. Try again tomorrow.",
   ALREADY_GOING: "You are already going to this meetup, so interest does not apply.",
+  INVALID_MEETUP_REQUEST: "That request could not be understood. Check the city, activity and times.",
   BLOCKED_RELATIONSHIP: "You cannot interact with this member.",
   MEMBER_NOT_FOUND: "That member is no longer part of this community.",
   // Connections (0011)

@@ -48,13 +48,36 @@ function formatDateTimeLocal(date: Date, utc: boolean): string {
  * Human "time until" text. Deliberately coarse: "in 3 days" is more useful for
  * planning a session than a countdown, and it never claims false precision.
  */
-export function formatRelativeTime(value: string | Date, now: Date = new Date()): string {
+export function formatRelativeTime(
+  value: string | Date,
+  now: Date = new Date(),
+  locale?: string,
+): string {
   const date = toDate(value);
-  if (Number.isNaN(date.getTime())) return "Unknown time";
+  if (Number.isNaN(date.getTime())) return locale === "ar" ? "وقت غير معروف" : "Unknown time";
 
   const difference = date.getTime() - now.getTime();
   const future = difference >= 0;
   const absolute = Math.abs(difference);
+
+  if (locale === "ar") {
+    if (absolute < MINUTE) return "الآن";
+    const units: Array<{ limit: number; size: number; one: string; many: string }> = [
+      { limit: HOUR, size: MINUTE, one: "دقيقة", many: "دقائق" },
+      { limit: DAY, size: HOUR, one: "ساعة", many: "ساعات" },
+      { limit: 30 * DAY, size: DAY, one: "يوم", many: "أيام" },
+    ];
+    for (const unit of units) {
+      if (absolute < unit.limit) {
+        const amount = Math.max(1, Math.round(absolute / unit.size));
+        const label = amount === 1 ? unit.one : unit.many;
+        return future ? `بعد ${amount} ${label}` : `قبل ${amount} ${label}`;
+      }
+    }
+    const months = Math.max(1, Math.round(absolute / (30 * DAY)));
+    const label = months === 1 ? "شهر" : "أشهر";
+    return future ? `بعد ${months} ${label}` : `قبل ${months} ${label}`;
+  }
 
   if (absolute < MINUTE) return "just now";
 
@@ -101,11 +124,14 @@ export function formatPostTimestamp(
   value: string | Date | null | undefined,
   now: Date = new Date(),
   timeZone?: string,
+  locale?: string,
 ): string {
-  if (value === null || value === undefined || value === "") return "Unknown time";
+  if (value === null || value === undefined || value === "") {
+    return locale === "ar" ? "وقت غير معروف" : "Unknown time";
+  }
 
   const date = toDate(value);
-  if (Number.isNaN(date.getTime())) return "Unknown time";
+  if (Number.isNaN(date.getTime())) return locale === "ar" ? "وقت غير معروف" : "Unknown time";
 
   const elapsed = now.getTime() - date.getTime();
 
@@ -116,20 +142,26 @@ export function formatPostTimestamp(
   if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h`;
   if (elapsed < WEEK) return `${Math.floor(elapsed / DAY)}d`;
 
-  return formatPostDate(date, now, timeZone);
+  return formatPostDate(date, now, timeZone, locale);
 }
 
 /** `Aug 31`, carrying the year only when it is not the reader's current one. */
-function formatPostDate(date: Date, now: Date, timeZone?: string): string {
+function formatPostDate(
+  date: Date,
+  now: Date,
+  timeZone?: string,
+  locale?: string,
+): string {
+  const tag = locale ?? "en-US";
   // Read the year in the same zone as the date, or a post from 31 December in a
   // zone ahead of UTC would be compared against the wrong year.
-  const year = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone });
+  const year = new Intl.DateTimeFormat(tag, { year: "numeric", timeZone });
 
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(tag, {
     month: "short",
     day: "numeric",
-    // English is the only language this product ships — see AGENTS.md — so the
-    // month name is pinned rather than taken from the host locale.
+    // English is pinned for the default locale; other locales format the month
+    // name in their own language.
     ...(year.format(date) === year.format(now) ? null : { year: "numeric" }),
     timeZone,
   }).format(date);
@@ -161,7 +193,7 @@ export function nextTimestampChange(value: string | Date, now: Date): number {
 /** Short local date, e.g. `Sat 18 Apr, 09:30`. */
 export function formatLocalDateTime(value: string | Date, locale?: string): string {
   const date = toDate(value);
-  if (Number.isNaN(date.getTime())) return "Unknown time";
+  if (Number.isNaN(date.getTime())) return locale === "ar" ? "وقت غير معروف" : "Unknown time";
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "numeric",
@@ -173,7 +205,7 @@ export function formatLocalDateTime(value: string | Date, locale?: string): stri
 
 export function formatLocalDate(value: string | Date, locale?: string): string {
   const date = toDate(value);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
+  if (Number.isNaN(date.getTime())) return locale === "ar" ? "تاريخ غير معروف" : "Unknown date";
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
@@ -187,7 +219,7 @@ export function formatLocalDate(value: string | Date, locale?: string): string {
  */
 export function formatLocalTime(value: string | Date, locale?: string): string {
   const date = toDate(value);
-  if (Number.isNaN(date.getTime())) return "Unknown time";
+  if (Number.isNaN(date.getTime())) return locale === "ar" ? "وقت غير معروف" : "Unknown time";
   return new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
@@ -204,9 +236,9 @@ export function formatLocalTime(value: string | Date, locale?: string): string {
  * every real timezone.
  */
 export function formatCalendarDate(value: string | null | undefined, locale?: string): string {
-  if (!value) return "No date";
+  if (!value) return locale === "ar" ? "بدون تاريخ" : "No date";
   const date = new Date(`${value}T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return "No date";
+  if (Number.isNaN(date.getTime())) return locale === "ar" ? "بدون تاريخ" : "No date";
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",

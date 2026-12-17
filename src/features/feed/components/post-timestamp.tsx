@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { timestampClock } from "@/components/shared/timestamp-clock";
+import { useI18n } from "@/components/shared/i18n";
 import { formatPostTimestamp } from "@/lib/datetime";
 import { formatUtcDateTime } from "@/lib/utils";
 
@@ -44,6 +45,7 @@ export function PostTimestamp({
   renderedAt?: number;
   className?: string;
 }) {
+  const { locale } = useI18n();
   // NaN is deliberate: an unparseable timestamp registers under a key that
   // schedules nothing, and renders as "Unknown time".
   const createdAt = new Date(value).getTime();
@@ -54,8 +56,8 @@ export function PostTimestamp({
   );
 
   const getSnapshot = useCallback(
-    () => formatPostTimestamp(value, new Date(timestampClock.now())),
-    [value],
+    () => formatPostTimestamp(value, new Date(timestampClock.now()), undefined, locale),
+    [value, locale],
   );
 
   const getServerSnapshot = useCallback(

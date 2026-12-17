@@ -51,7 +51,7 @@ export function Field({
         <label htmlFor={htmlFor} className="text-sm font-medium text-slate-800">
           {label}
           {required ? (
-            <span className="ml-1 text-brand-700" aria-hidden="true">
+            <span className="ms-1 text-brand-700" aria-hidden="true">
               *
             </span>
           ) : null}
@@ -163,7 +163,7 @@ export function SelectField({
       <select
         id={id}
         required={required}
-        className={cn(CONTROL, "pr-8", className)}
+        className={cn(CONTROL, "pe-8", className)}
         {...fieldAria(id, { hint, error })}
         {...props}
       >

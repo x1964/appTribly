@@ -12,6 +12,7 @@ import {
   type ShellUser,
 } from "@/components/layout/navigation";
 import { useSidebar } from "@/components/layout/sidebar-provider";
+import { useI18n } from "@/components/shared/i18n";
 import { cn } from "@/lib/utils";
 import type { SidebarCommunity } from "@/types/domain";
 
@@ -63,7 +64,8 @@ export function AppSidebarView({
 }) {
   const pathname = usePathname();
   const { collapsed, toggle } = useSidebar();
-  const items = navigationItems(user);
+  const { locale, t } = useI18n();
+  const items = navigationItems(user, locale);
 
   // Each destination owns its own path now (IRL is `/irl`, Events is
   // `/events`), so the shared longest-prefix rule is the whole answer.
@@ -85,9 +87,9 @@ export function AppSidebarView({
 
   return (
     <aside
-      aria-label="Product"
+      aria-label={t("shell.productNav")}
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-200 md:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-slate-200 bg-white transition-[width] duration-200 md:flex",
         collapsed
           ? "w-[var(--shell-sidebar-collapsed-width)]"
           : "w-[var(--shell-sidebar-collapsed-width)] lg:w-[var(--shell-sidebar-width)]",
@@ -104,8 +106,8 @@ export function AppSidebarView({
           type="button"
           onClick={toggle}
           aria-pressed={collapsed}
-          aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
-          title={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+          aria-label={collapsed ? t("shell.expandSidebar") : t("shell.collapseSidebar")}
+          title={collapsed ? t("shell.expandSidebar") : t("shell.collapseSidebar")}
           className="hidden h-8 w-full items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 lg:inline-flex"
         >
           {collapsed ? (
@@ -117,7 +119,7 @@ export function AppSidebarView({
       </div>
 
       <nav
-        aria-label="Primary"
+        aria-label={t("shell.primaryNav")}
         className="flex min-h-0 flex-1 flex-col px-3 pb-1 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <ul className="flex flex-col gap-1">
@@ -170,7 +172,7 @@ export function AppSidebarView({
                   : "justify-center px-2 lg:justify-start lg:px-4",
               )}
             >
-              Sign in
+              {t("shell.signIn")}
             </Link>
           )}
         </div>
@@ -184,7 +186,7 @@ export function AppSidebarView({
               <Link
                 href="/tribes"
                 aria-current={pathname === "/tribes" ? "page" : undefined}
-                title="Browse all communities"
+                title={t("shell.browseAllCommunities")}
                 className={cn(
                   "inline-flex items-center gap-2 text-slate-500 hover:text-slate-700",
                   pathname === "/tribes" && "text-brand-700",
@@ -200,7 +202,7 @@ export function AppSidebarView({
                     textVisibility,
                   )}
                 >
-                  Your communities
+                  {t("shell.yourCommunities")}
                 </span>
               </Link>
             </h2>
@@ -259,7 +261,7 @@ export function AppSidebarView({
                             community.name.trim().charAt(0).toUpperCase()
                           )}
                           {community.hasNewPosts ? (
-                            <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+                            <span className="absolute -top-0.5 -end-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white" />
                           ) : null}
                         </span>
                         <span className={cn("truncate", textVisibility)}>{community.name}</span>
@@ -270,9 +272,9 @@ export function AppSidebarView({
               </ul>
             ) : (
               <p className={cn("px-4 py-1 text-sm text-slate-500", textVisibility)}>
-                No communities yet.{" "}
+                {t("shell.noCommunitiesYet")}{" "}
                 <Link href="/tribes" className="font-medium text-brand-700 underline">
-                  Find one
+                  {t("shell.findOne")}
                 </Link>
               </p>
             )}
@@ -297,7 +299,7 @@ export function AppSidebarView({
           <Link
             href={FEEDBACK_HREF}
             aria-current={pathname === FEEDBACK_HREF ? "page" : undefined}
-            title="Feedback"
+            title={t("shell.feedback")}
             className={cn(
               ROW,
               collapsed
@@ -317,7 +319,7 @@ export function AppSidebarView({
             >
               <MessageSquarePlus className="size-[18px]" strokeWidth={2} />
             </span>
-            <span className={cn("truncate", textVisibility)}>Feedback</span>
+            <span className={cn("truncate", textVisibility)}>{t("shell.feedback")}</span>
           </Link>
         </div>
       </nav>

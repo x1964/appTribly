@@ -1651,9 +1651,14 @@ navigation because the layout stays mounted. It is deliberately not persisted to
 `localStorage`: that keeps server-rendered markup free of a browser-only value,
 and therefore free of hydration mismatches.
 
-Spacing uses logical properties (`ps-*`, `start-*`, `-ms-*`) where the direction
-is neutral, so the shell would survive a future RTL pass; Arabic/RTL itself is
-still deferred (see §10).
+Spacing uses logical properties (`ps-*`, `start-*`, `-ms-*`) throughout —
+the Phase 1 RTL sweep converted the remaining physical utilities
+(`ml-`/`mr-`/`pl-`/`pr-`/`text-left`/`border-l`/`rounded-tl`/`left-`/`right-`
+→ `ms-`/`me-`/`ps-`/`pe-`/`text-start`/`border-s`/`rounded-ss`/`start-`/`end-`),
+and the avatar overlap stacks use `[&>*+*]:-ms-*` so the overlap follows the
+direction. Arabic/RTL itself is live: `src/lib/i18n/` owns the catalogs,
+`src/features/i18n/server.ts` resolves profile → cookie → English, and
+`locale-boot.tsx` sets `<html lang dir>` before first paint (see §10).
 
 ### Accessibility notes
 
@@ -1766,7 +1771,7 @@ half-implemented:
 
 | Deferred | Why |
 | --- | --- |
-| **Arabic / RTL** | The product is English/LTR only. No translation layer, no `dir` switching, no Arabic strings. Adding RTL properly means auditing every layout and component, so it is a project, not a flag. The shell and the tribe workspace use logical properties (`ps-*`, `start-*`) where the direction is neutral, so the direction-sensitive work that remains is real layout, not a rename. |
+| ~~Arabic / RTL~~ **Shipped (Phase 1)** | English + Arabic ship together: `profiles.locale` + the `tribly_locale` cookie resolve through `src/features/i18n/server.ts`, strings live in `src/lib/i18n/messages.ts` (both locales required for new copy), `<html lang dir>` is set pre-paint by `locale-boot.tsx`, Noto Kufi Arabic covers `[dir="rtl"]`, and the layout is fully logical-property. What remains is coverage, not infrastructure: strings migrate surface by surface. |
 | Direct messages between members | The tribe chat is scoped to a tribe, where the members are known to each other and a moderator can remove a message. A private inbox needs a moderation and abuse surface the MVP cannot support. The rail's **Messages** destination is the community-chat inbox, not a private inbox, and it says so. |
 | A dark theme, and the control that would switch it | The product is light-only — `color-scheme: light` in `globals.css`, one palette, no theme state. The Feed design reference draws a moon control in the top bar; it is not drawn here, because there is nothing for it to switch. A dark palette is a second pass over every surface, not a flag. |
 | A live presence counter ("N people on Tribly") | The reference's pill counts *presence* — who is here now — which needs a presence model of its own (heartbeats, a table to hold them, a story for the tab that closes). Counting `profiles` would be a different and much less interesting number wearing the same sentence, and the chrome does not draw a number it cannot stand behind. |

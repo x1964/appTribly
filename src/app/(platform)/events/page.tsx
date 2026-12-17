@@ -27,6 +27,13 @@ import {
   getUpcomingCommunitySessions,
   searchSessions,
 } from "@/features/sessions/queries";
+import { searchProfiles } from "@/features/discovery/queries";
+import { getDiscoverCommunities } from "@/features/tribes/queries";
+import { getMyMeetupRequests } from "@/features/irl/queries";
+import { MeetupRequestCard } from "@/features/irl/components/meetup-request-card";
+import { resolveLocale } from "@/features/i18n/server";
+import { messages } from "@/lib/i18n/messages";
+import { EmptyStateSuggestions } from "@/components/shared/empty-suggestions";
 import { productFeedbackFromSearchParams } from "@/lib/notices";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
@@ -40,11 +47,12 @@ type SearchParams = Promise<RawSearchParams & { notice?: string; error?: string 
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-function emptyCopy(when: CoworkSessionFilters["when"]): string {
-  if (when === "past") return "No finished sessions yet.";
-  if (when === "hosting") return "You are not hosting anything yet.";
-  if (when === "joined") return "You have not joined any sessions yet.";
-  return "No sessions are scheduled yet. The first one sets the tone.";
+function emptyCopy(when: CoworkSessionFilters["when"], locale: "en" | "ar" = "en"): string {
+  const copy = messages[locale].emptyStates.events;
+  if (when === "past") return copy.noneFinished;
+  if (when === "hosting") return copy.noneHosting;
+  if (when === "joined") return copy.noneJoined;
+  return copy.noneScheduled;
 }
 
 export default function SessionsPage({ searchParams }: { searchParams: SearchParams }) {
@@ -112,6 +120,36 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
   const initialDay = isDateKey(rawDay) ? rawDay : null;
 
   const memberInterests = viewer.profile?.interests ?? [];
+  const locale = await resolveLocale();
+
+  /*
+   * The cold-start reads only run when the cards view is genuinely empty —
+   * never for a filtered miss, which is a different problem with a different
+   * answer (widen the filters, not "request a meetup").
+   */
+  const coldStart =
+    filters.view === "cards" &&
+    filters.when === "upcoming" &&
+    !narrowed &&
+    result !== null &&
+    !result.failed &&
+    result.items.length === 0;
+
+  const [suggestedMembers, suggestedCommunities, myRequests] = coldStart
+    ? await Promise.all([
+        memberInterests.length > 0
+          ? searchProfiles({
+              q: null,
+              interests: memberInterests.slice(0, 8),
+              goals: [],
+              city: null,
+              page: 1,
+            }).then((found) => found.items.slice(0, 3))
+          : Promise.resolve([]),
+        getDiscoverCommunities(3),
+        getMyMeetupRequests(),
+      ])
+    : [[], [], { requests: [], failed: false, unsupported: false }];
 
   const firstResult =
     result && result.total > 0 ? (result.page - 1) * result.pageSize + 1 : 0;
@@ -130,7 +168,7 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
             {headerCount}
           </span>
         ) : null}
-        <div className="ml-auto w-36 shrink-0 sm:w-56">
+        <div className="ms-auto w-36 shrink-0 sm:w-56">
           <SessionSearch filters={filters} />
         </div>
       </header>
@@ -163,32 +201,54 @@ async function SessionsScreen({ searchParams }: { searchParams: SearchParams }) 
             <p>Refresh the page to try again. If it keeps failing, check the server logs.</p>
           </Alert>
         ) : result.items.length === 0 ? (
-          <EmptyState
-            className="rounded-2xl border-solid border-slate-200 bg-white py-16"
-            icon={<CalendarClock aria-hidden="true" className="size-6" />}
-            title={narrowed ? "No sessions match these filters" : "No sessions here yet"}
-            description={
-              narrowed ? (
+          <div className="flex flex-col gap-4">
+            <EmptyState
+              className="rounded-2xl border-solid border-slate-200 bg-white py-16"
+              icon={<CalendarClock aria-hidden="true" className="size-6" />}
+              title={
+                narrowed
+                  ? locale === "ar"
+                    ? "لا توجد فعاليات تطابق هذه المرشحات"
+                    : "No sessions match these filters"
+                  : locale === "ar"
+                    ? "لا توجد فعاليات هنا بعد"
+                    : "No sessions here yet"
+              }
+              description={
+                narrowed ? (
+                  <>
+                    {locale === "ar" ? "جرّب بحثًا أوسع، أو " : "Try a broader search, or "}
+                    <Link href={resetHref} className="font-medium text-brand-800 underline">
+                      {locale === "ar" ? "أعد تعيين المرشحات" : "reset the filters"}
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  <>{emptyCopy(filters.when, locale)}</>
+                )
+              }
+              action={
                 <>
-                  Try a broader search, or{" "}
-                  <Link href={resetHref} className="font-medium text-brand-800 underline">
-                    reset the filters
-                  </Link>
-                  .
+                  <ButtonLink href={hostHref}>
+                    {locale === "ar" ? "نظّم فعالية" : "Host a session"}
+                  </ButtonLink>
+                  <ButtonLink href="/irl" variant="outline">
+                    {locale === "ar" ? "أو انضم إلى طابور IRL" : "Or join the IRL line"}
+                  </ButtonLink>
                 </>
-              ) : (
-                <>{emptyCopy(filters.when)}</>
-              )
-            }
-            action={
+              }
+            />
+            {coldStart ? (
               <>
-                <ButtonLink href={hostHref}>Host a session</ButtonLink>
-                <ButtonLink href="/irl" variant="outline">
-                  Or join the IRL line
-                </ButtonLink>
+                <MeetupRequestCard requests={myRequests.requests} />
+                <EmptyStateSuggestions
+                  members={suggestedMembers}
+                  communities={suggestedCommunities}
+                  locale={locale}
+                />
               </>
-            }
-          />
+            ) : null}
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -239,7 +299,7 @@ function SessionsFallback() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex items-center gap-2">
         <Skeleton className="h-8 w-28" />
-        <Skeleton className="ml-auto h-9 w-40 rounded-full" />
+        <Skeleton className="ms-auto h-9 w-40 rounded-full" />
       </div>
       <Skeleton className="h-10 w-full rounded-full" />
       <Skeleton className="h-10 w-full rounded-full" />

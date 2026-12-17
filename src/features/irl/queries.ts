@@ -327,3 +327,57 @@ export const getCityLiveLines = cache(
   },
 );
 
+
+/* ---------------------------------------------------------------------------
+ * Meetup requests (0080)
+ * ------------------------------------------------------------------------ */
+
+export type MyMeetupRequest = {
+  id: string;
+  city: string;
+  activityCategory: string;
+  days: string[];
+  times: string[];
+  createdAt: string;
+};
+
+export type MyMeetupRequestsRead = {
+  requests: MyMeetupRequest[];
+  failed: boolean;
+  /** True when 0080 has not been applied to this project. */
+  unsupported: boolean;
+};
+
+/**
+ * The caller's own open meetup requests. The table's only read policy is
+ * owner-select, so a plain select needs no id filter — same shape as `getMyLine`.
+ */
+export const getMyMeetupRequests = cache(async (): Promise<MyMeetupRequestsRead> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("meetup_requests")
+    .select("id, city, activity_category, days, times, created_at")
+    .eq("status", "open")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    const unsupported = isMissingFunction(error) || error.code === "42P01" || error.code === "PGRST205";
+    if (!unsupported) {
+      console.error("[irl] failed to load meetup requests:", error.message);
+    }
+    return { requests: [], failed: !unsupported, unsupported };
+  }
+
+  return {
+    requests: (data ?? []).map((row) => ({
+      id: row.id,
+      city: row.city,
+      activityCategory: row.activity_category,
+      days: row.days ?? [],
+      times: row.times ?? [],
+      createdAt: row.created_at,
+    })),
+    failed: false,
+    unsupported: false,
+  };
+});

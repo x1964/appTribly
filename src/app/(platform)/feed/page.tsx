@@ -16,6 +16,9 @@ import {
 } from "@/features/feed/filters";
 import { searchFeedPosts } from "@/features/feed/queries";
 import { feedCursorFor } from "@/features/feed/pagination";
+import { searchProfiles } from "@/features/discovery/queries";
+import { resolveLocale } from "@/features/i18n/server";
+import { EmptyStateSuggestions } from "@/components/shared/empty-suggestions";
 import {
   feedTabAvailable,
   feedTabLabel,
@@ -24,7 +27,7 @@ import {
 } from "@/features/feed/rules";
 import { postIdSchema } from "@/features/feed/schemas";
 import { getUpcomingMeetups } from "@/features/sessions/queries";
-import { searchTribes } from "@/features/tribes/queries";
+import { getDiscoverCommunities, searchTribes } from "@/features/tribes/queries";
 import { firstParam, productFeedbackFromSearchParams } from "@/lib/notices";
 import { requestTime } from "@/lib/request-time";
 import { avatarPublicUrl } from "@/lib/supabase/storage";
@@ -62,15 +65,26 @@ type SearchParams = Promise<
   RawSearchParams & { notice?: string; error?: string; removed?: string }
 >;
 
-const EMPTY_TITLE: Record<Exclude<FeedTab, "country" | "city">, string> = {
-  global: "No posts yet",
-  communities: "No community posts yet",
-  friends: "None of your connections have posted yet",
-  "just-you": "You have not posted yet",
-  archived: "Nothing archived yet",
+const EMPTY_TITLE: Record<
+  Exclude<FeedTab, "country" | "city">,
+  { en: string; ar: string }
+> = {
+  global: { en: "No posts yet", ar: "لا توجد منشورات بعد" },
+  communities: { en: "No community posts yet", ar: "لا توجد منشورات مجتمعات بعد" },
+  friends: {
+    en: "None of your connections have posted yet",
+    ar: "لم ينشر أي من اتصالاتك بعد",
+  },
+  "just-you": { en: "You have not posted yet", ar: "لم تنشر شيئًا بعد" },
+  archived: { en: "Nothing archived yet", ar: "لا يوجد شيء مؤرشف بعد" },
 };
 
-function emptyTitle(tab: FeedTab, place: FeedPlace, isFiltered: boolean): string {
+function emptyTitle(
+  tab: FeedTab,
+  place: FeedPlace,
+  isFiltered: boolean,
+  locale: "en" | "ar" = "en",
+): string {
   // A place view is always a filter, even when the viewer is new: "No posts
   // from Egypt yet" is more useful than the generic sentence. Without a saved
   // place the pill is not drawn at all; a hand-written URL still deserves a
@@ -80,7 +94,10 @@ function emptyTitle(tab: FeedTab, place: FeedPlace, isFiltered: boolean): string
       ? `No posts from ${feedTabLabel(tab, place)} yet`
       : `No posts from your ${tab} yet`;
   }
-  return isFiltered ? "No posts match this filter" : EMPTY_TITLE[tab];
+  if (isFiltered) {
+    return locale === "ar" ? "لا توجد منشورات تطابق هذا المرشح" : "No posts match this filter";
+  }
+  return EMPTY_TITLE[tab][locale];
 }
 
 export default function FeedPage({ searchParams }: { searchParams: SearchParams }) {
@@ -104,6 +121,8 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
     city: viewer.profile?.city ?? null,
   };
 
+  const locale = await resolveLocale();
+
   const [result, myTribes, meetups, allTribes] = await Promise.all([
     searchFeedPosts(filters),
     searchTribes({
@@ -126,6 +145,29 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
   const recommendations = rankTribeRecommendations(allTribes.items, 3);
   const feedback = productFeedbackFromSearchParams(params);
   const isFiltered = hasActiveFeedFilters(filters);
+
+  // A genuinely empty unfiltered feed is the cold start: below the empty
+  // state, offer the closest members (real discovery rows, opt-in only) and
+  // public communities instead of a dead end.
+  const coldStart =
+    !result.failed &&
+    result.items.length === 0 &&
+    !isFiltered &&
+    (filters.tab === "global" || filters.tab === "friends");
+  const [suggestedMembers, suggestedCommunities] = coldStart
+    ? await Promise.all([
+        (viewer.profile?.interests?.length ?? 0) > 0
+          ? searchProfiles({
+              q: null,
+              interests: viewer.profile!.interests.slice(0, 8),
+              goals: [],
+              city: null,
+              page: 1,
+            }).then((found) => found.items.slice(0, 3))
+          : Promise.resolve([]),
+        getDiscoverCommunities(3),
+      ])
+    : [[], []];
   const renderedAt = requestTime();
 
   // The cursor is the last row the server actually rendered, and `hasMore` is
@@ -223,11 +265,19 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
               <Newspaper aria-hidden="true" className="size-5" />
             </span>
           }
-          title={emptyTitle(filters.tab, place, isFiltered)}
+          title={emptyTitle(filters.tab, place, isFiltered, locale)}
           description={emptyDescription(filters.tab, place)}
           action={emptyAction(filters)}
         />
-      ) : (
+      ) : null}
+      {coldStart && (suggestedMembers.length > 0 || suggestedCommunities.length > 0) ? (
+        <EmptyStateSuggestions
+          members={suggestedMembers}
+          communities={suggestedCommunities}
+          locale={locale}
+        />
+      ) : null}
+      {!result.failed && result.items.length > 0 ? (
         <FeedStream
           key={feedPaginationKey(filters)}
           tab={filters.tab}
@@ -240,7 +290,7 @@ async function FeedScreen({ searchParams }: { searchParams: SearchParams }) {
           fallbackPage={filters.page + 1}
           removedPostId={removedPostId}
         />
-      )}
+      ) : null}
     </div>
   );
 }

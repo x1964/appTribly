@@ -136,7 +136,7 @@ export function ShareRoom({
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-800 marker:hidden">
             <QrCode aria-hidden="true" className="size-4 text-brand-700" />
             Show the QR code
-            <span className="ml-auto text-xs font-normal text-slate-500 group-open:hidden">
+            <span className="ms-auto text-xs font-normal text-slate-500 group-open:hidden">
               Scan at the table
             </span>
           </summary>

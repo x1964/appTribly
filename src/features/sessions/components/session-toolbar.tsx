@@ -27,7 +27,7 @@ export function SessionSearch({ filters }: { filters: CoworkSessionFilters }) {
       <HiddenFilters filters={filters} />
       <Search
         aria-hidden="true"
-        className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400"
+        className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400"
       />
       <input
         type="search"
@@ -35,7 +35,7 @@ export function SessionSearch({ filters }: { filters: CoworkSessionFilters }) {
         defaultValue={filters.q ?? ""}
         placeholder="Search events"
         aria-label="Search events, places or hosts"
-        className="h-9 w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 [&::-webkit-search-cancel-button]:appearance-none"
+        className="h-9 w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 ps-8 pe-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 [&::-webkit-search-cancel-button]:appearance-none"
       />
       <button type="submit" className="sr-only">
         Search
@@ -44,7 +44,7 @@ export function SessionSearch({ filters }: { filters: CoworkSessionFilters }) {
         <Link
           href={clearHref}
           aria-label="Clear search"
-          className="absolute right-2 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700"
+          className="absolute end-2 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700"
         >
           <X aria-hidden="true" className="size-3.5" />
         </Link>

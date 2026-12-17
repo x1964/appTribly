@@ -166,7 +166,7 @@ export function PostComposer({
           <button
             type="button"
             onClick={() => open()}
-            className="min-w-0 flex-1 cursor-text truncate rounded-full border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-left text-[15px] text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:px-4 sm:py-2"
+            className="min-w-0 flex-1 cursor-text truncate rounded-full border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-start text-[15px] text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:px-4 sm:py-2"
           >
             {draftText.length > 0 ? (
               <>

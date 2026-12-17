@@ -116,7 +116,7 @@ export function IrlInterestActions({
           <p
             role={failed ? "alert" : "status"}
             className={cn(
-              "max-w-[12rem] text-right text-[10px] leading-tight",
+              "max-w-[12rem] text-end text-[10px] leading-tight",
               failed ? "font-medium text-red-600" : "text-slate-500",
             )}
           >

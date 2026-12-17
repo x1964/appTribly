@@ -72,13 +72,13 @@ export function ActivityGrid({
         const body = (
           <>
             {isMine ? (
-              <span className="absolute right-3 top-3 rounded-full bg-lime-300 px-2 py-0.5 text-[10px] font-semibold text-lime-950">
+              <span className="absolute end-3 top-3 rounded-full bg-lime-300 px-2 py-0.5 text-[10px] font-semibold text-lime-950">
                 In line
               </span>
             ) : null}
 
             {locked ? (
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200">
+              <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200">
                 <Lock aria-hidden="true" className="size-3" />
                 Locked
               </span>

@@ -14,7 +14,15 @@ import {
   IRL_LOCATION_PROMPT_COOKIE,
   IRL_LOCATION_PROMPT_DISMISSED,
 } from "@/features/irl/location";
-import { getActivityWaitingCounts, getCityLiveLines, getMyLine } from "@/features/irl/queries";
+import {
+  getActivityWaitingCounts,
+  getCityLiveLines,
+  getMyLine,
+  getMyMeetupRequests,
+} from "@/features/irl/queries";
+import { MeetupRequestCard } from "@/features/irl/components/meetup-request-card";
+import { resolveLocale } from "@/features/i18n/server";
+import { messages } from "@/lib/i18n/messages";
 import { resolveOptionalIrlCity } from "@/features/irl/rules";
 import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
 import { Alert } from "@/components/ui/alert";
@@ -95,13 +103,23 @@ async function IrlHubScreen({ searchParams }: PageProps) {
   });
   const hasCitySignal = city !== null;
 
-  const [waiting, live, outings] = await Promise.all([
+  const [waiting, live, outings, myRequests, locale] = await Promise.all([
     city ? getActivityWaitingCounts(city.value) : Promise.resolve(null),
     city ? getCityLiveLines(city.value, null, 4) : Promise.resolve(null),
     getMyAttendedIrlMeetupsCount(),
+    getMyMeetupRequests(),
+    resolveLocale(),
   ]);
 
   const notice = productFeedbackFromSearchParams(params);
+  const meetupCopy = messages[locale].meetupRequest;
+  // A city where literally nobody is waiting is the cold-start moment this
+  // feature exists for: instead of ten greyed-out plans, offer the ask.
+  const cityQuiet =
+    city !== null &&
+    waiting !== null &&
+    !waiting.failed &&
+    Object.values(waiting.counts).every((count) => count === 0);
   const currentActivity =
     city && line.entry?.city === city.value ? line.entry.activityCategory : null;
   const showLocationPrompt = !promptDismissed && !hasCitySignal;
@@ -164,6 +182,25 @@ async function IrlHubScreen({ searchParams }: PageProps) {
             cityLabelText={city.label}
             className="mt-6"
           />
+        ) : null}
+
+        {cityQuiet ? (
+          <section className="mt-8" aria-labelledby="irl-request-meetup">
+            <h2
+              id="irl-request-meetup"
+              className="text-lg font-semibold tracking-tight text-slate-900"
+            >
+              {meetupCopy.title}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              {meetupCopy.quietCity(city.label)}
+            </p>
+            <MeetupRequestCard
+              requests={myRequests.requests}
+              defaultCity={city.value}
+              className="mt-3"
+            />
+          </section>
         ) : null}
 
         <section className="mt-10" aria-labelledby="irl-already-together">

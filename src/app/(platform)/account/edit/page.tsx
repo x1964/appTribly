@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { requireViewer } from "@/features/auth/queries";
+import { requireViewer, getLinkedIdentities } from "@/features/auth/queries";
+import { ConnectedAccountsCard } from "@/features/auth/components/connected-accounts-card";
 import { AccountEditForm } from "@/features/profiles/components/account-edit-form";
 import { getViewerBirthDate } from "@/features/profiles/queries";
 import {
@@ -62,7 +63,18 @@ async function AccountEditScreen() {
 
   // 0048 keeps `birth_date` out of every ordinary read. The editor still needs
   // the member's own value, so it asks the one definer function that returns it.
-  const birthDate = profile ? await getViewerBirthDate() : null;
+  const [birthDate, identities] = await Promise.all([
+    profile ? getViewerBirthDate() : null,
+    getLinkedIdentities(),
+  ]);
+
+  // "email" is an identity like any other — an OAuth-only member has no
+  // email/password way in, so it is only listed when Supabase reports it.
+  const linkedProviders = identities
+    .map((identity) => identity.provider)
+    .filter((provider): provider is "email" | "google" | "spotify" =>
+      provider === "email" || provider === "google",
+    );
 
   const defaults = profile
     ? accountProfileDefaults({ ...profile, birth_date: birthDate })
@@ -89,6 +101,7 @@ async function AccountEditScreen() {
         avatarUrl={avatarPublicUrl(profile?.avatar_path ?? null)}
         picturesAvailable={Boolean(profile && "avatar_path" in profile)}
         backHref={profile ? profileHref(profile.username) : "/feed"}
+        afterForm={<ConnectedAccountsCard linkedProviders={linkedProviders} />}
       />
     </>
   );

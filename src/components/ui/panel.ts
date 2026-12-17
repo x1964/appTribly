@@ -56,14 +56,14 @@ const TOPBAR_PANEL_MAX_HEIGHT =
  * Below `sm` it is `fixed`, spanning the viewport's gutters under the bar: the
  * whole panel is on screen at every width, including the 320px case, and it
  * follows the viewport when a phone rotates or the URL bar collapses. From `sm`
- * up it is the anchored dropdown again (`left-auto` and `right-0` are what undo
+ * up it is the anchored dropdown again (`start-auto` and `end-0` are what undo
  * the mobile insets).
  */
 export const TOPBAR_PANEL = [
-  "fixed left-3 right-3",
+  "fixed start-3 end-3",
   TOPBAR_PANEL_TOP,
   TOPBAR_PANEL_MAX_HEIGHT,
-  "sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2",
+  "sm:absolute sm:start-auto sm:end-0 sm:top-full sm:mt-2",
   // The bottom navigation is on screen up to `md`, so its height stays reserved
   // until then and is released at `md` with the bar itself.
   "sm:max-h-[calc(100dvh-var(--shell-topbar-height)-var(--shell-bottom-nav-height)-3rem)]",

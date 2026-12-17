@@ -59,6 +59,7 @@ export function AccountEditForm({
   avatarUrl,
   picturesAvailable,
   backHref,
+  afterForm,
 }: {
   defaults: AccountProfileDefaults;
   /** The server's date, `YYYY-MM-DD`, used as the date field's ceiling. */
@@ -67,6 +68,12 @@ export function AccountEditForm({
   picturesAvailable: boolean;
   /** Where the back arrow goes — the member's own profile. */
   backHref: string;
+  /**
+   * Rendered after the profile form, inside the same column — for sections
+   * that own their own forms (connected accounts) and so cannot nest inside
+   * the profile `<form>`.
+   */
+  afterForm?: React.ReactNode;
 }) {
   const [state, formAction, isPending] = useActionState(saveAccountProfileAction, IDLE_ACTION_STATE);
 
@@ -223,7 +230,7 @@ export function AccountEditForm({
             <fieldset className="flex flex-col gap-1.5">
               <legend className="text-sm font-medium text-slate-800">
                 Gender
-                <span className="ml-1 text-brand-700" aria-hidden="true">
+                <span className="ms-1 text-brand-700" aria-hidden="true">
                   *
                 </span>
                 <span className="sr-only"> (required)</span>
@@ -327,6 +334,8 @@ export function AccountEditForm({
             Save Changes
           </SubmitButton>
         </form>
+
+        {afterForm}
       </div>
     </div>
   );

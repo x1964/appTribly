@@ -26,7 +26,7 @@ function Chips({
   options: readonly (typeof INTEREST_OPTIONS)[number][];
 }) {
   return (
-    <ul className="flex shrink-0 items-center gap-2 pr-2">
+    <ul className="flex shrink-0 items-center gap-2 pe-2">
       {options.map((option) => (
         <li
           key={option.value}

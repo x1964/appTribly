@@ -86,7 +86,7 @@ function WaveRow({ row, index }: { row: Row; index: number }) {
       className="animate-wave-drift flex h-full items-center"
       style={{ animationDuration: row.drift, animationDelay: `${-index * 3.5}s` }}
     >
-      <div className="flex w-max items-center gap-x-9 pl-[13%]">
+      <div className="flex w-max items-center gap-x-9 ps-[13%]">
         {values.map((value, item) => {
           const lift = Math.sin(item * 0.9 + row.phase) * row.amplitude;
 

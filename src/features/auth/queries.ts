@@ -46,13 +46,38 @@ export const getCurrentProfile = cache(async (): Promise<ProfileRow | null> => {
   // `select("*")` is deliberately not used: 0048 withholds `birth_date` from the
   // `authenticated` role, so the column list is explicit and stays in step with
   // the grant in supabase/migrations/0048_security_hardening.sql.
-  const { data, error } = await supabase
+  const COLUMNS =
+    "id, username, display_name, avatar_path, bio, interests, collaboration_goals, city, profile_visibility, onboarding_completed_at, occupation, gender, country, verified_at, created_at, updated_at";
+  const WITH_LOCALE = `${COLUMNS}, locale`;
+
+  let { data, error } = await supabase
     .from("profiles")
-    .select(
-      "id, username, display_name, avatar_path, bio, interests, collaboration_goals, city, profile_visibility, onboarding_completed_at, occupation, gender, country, verified_at, created_at, updated_at",
-    )
+    .select(WITH_LOCALE)
     .eq("id", userId)
     .maybeSingle();
+
+  /*
+   * `profiles.locale` arrives with 0078. On a database that has not applied it
+   * yet the column is unknown (PostgREST PGRST204 / Postgres 42703) — or, when
+   * column grants are in play, simply not readable (42501). A profile read
+   * that fails here would sign every member out of their own data, so retry
+   * once without the column; `locale` resolves to the cookie/English fallback
+   * until the migration lands. A genuine privilege failure retries once and
+   * lands on the same error path below.
+   */
+  if (
+    error &&
+    (error.code === "42703" ||
+      error.code === "PGRST204" ||
+      error.code === "42501" ||
+      /column .*locale.* does not exist/i.test(error.message))
+  ) {
+    ({ data, error } = await supabase
+      .from("profiles")
+      .select(COLUMNS)
+      .eq("id", userId)
+      .maybeSingle());
+  }
 
   if (error) {
     // SQLSTATE 42501 is "permission denied": the role cannot reach the table at
@@ -163,3 +188,36 @@ export async function askUsernameAvailability(
 
   return data ? "available" : "taken";
 }
+
+/**
+ * The sign-in methods linked to the signed-in member's account, read from
+ * Supabase Auth's own identity list — the same list `unlinkIdentity` checks.
+ * Used by the account editor's connected-accounts card; returns an empty list
+ * when there is no session or the read fails, so the card degrades to "email
+ * only" rather than blocking the editor.
+ */
+export type LinkedIdentity = {
+  /** Supabase's stable id for this identity — what `unlinkIdentity` needs. */
+  id: string;
+  provider: string;
+};
+
+export const getLinkedIdentities = cache(async (): Promise<LinkedIdentity[]> => {
+  const userId = await getViewerUserId();
+  if (!userId) return [];
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.auth.getUserIdentities();
+    if (error) {
+      console.error("[auth] failed to list linked identities:", error.message);
+      return [];
+    }
+    return data.identities.map((identity) => ({
+      id: identity.id,
+      provider: identity.provider,
+    }));
+  } catch {
+    return [];
+  }
+});

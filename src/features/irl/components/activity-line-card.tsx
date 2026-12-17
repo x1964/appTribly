@@ -60,7 +60,7 @@ export function ActivityLineCard({
               <CalendarDays aria-hidden="true" className="size-3.5" />
               When
             </dt>
-            <dd className="text-right font-medium text-slate-900">
+            <dd className="text-end font-medium text-slate-900">
               {daysSummary(entry.days)} · {timesSummary(entry.times)}
             </dd>
           </div>
@@ -69,7 +69,7 @@ export function ActivityLineCard({
               <MapPin aria-hidden="true" className="size-3.5" />
               Where
             </dt>
-            <dd className="max-w-[60%] text-right font-medium text-slate-900">
+            <dd className="max-w-[60%] text-end font-medium text-slate-900">
               {areaLabels(entry.city, entry.areas).join(", ")} · {cityLabel(entry.city)}
             </dd>
           </div>

@@ -239,7 +239,7 @@ export function SearchableSelect({
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onKeyDown={handleKeyDown}
-          className={cn(controlClass, "pr-10")}
+          className={cn(controlClass, "pe-10")}
           {...fieldAria(id, { hint, error: shownError })}
         />
 
@@ -255,7 +255,7 @@ export function SearchableSelect({
             setOpen((current) => !current);
             inputRef.current?.focus();
           }}
-          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-slate-800"
+          className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-slate-500 hover:text-slate-800"
         >
           <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", open && "rotate-180")} />
         </button>

@@ -67,7 +67,7 @@ export function AnimatedShowcase() {
                     delay: index * 0.15 + 0.3,
                     ease: "easeOut",
                   }}
-                  className="absolute right-0 top-8 hidden h-0.5 w-full bg-gradient-to-r from-brand-300 to-brand-500 lg:block"
+                  className="absolute end-0 top-8 hidden h-0.5 w-full bg-gradient-to-r from-brand-300 to-brand-500 lg:block"
                   style={{ transformOrigin: "left" }}
                 />
               )}
@@ -95,7 +95,7 @@ export function AnimatedShowcase() {
                     type: "spring",
                     stiffness: 200,
                   }}
-                  className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-brand-500 text-xs font-bold text-white"
+                  className="absolute -top-2 -end-2 grid size-6 place-items-center rounded-full bg-brand-500 text-xs font-bold text-white"
                 >
                   {index + 1}
                 </motion.span>

@@ -51,7 +51,7 @@ export function SiteHeader() {
 
             <nav
               aria-label="Mobile"
-              className="absolute right-0 top-12 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_24px_60px_-30px_rgba(3,46,22,0.4)]"
+              className="absolute end-0 top-12 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_24px_60px_-30px_rgba(3,46,22,0.4)]"
             >
               {NAV_LINKS.map((link) => (
                 <Link

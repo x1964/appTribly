@@ -23,7 +23,14 @@ import {
   quickJoinAvailability,
 } from "@/features/irl/rules";
 import { getMyAttendedIrlMeetupsCount } from "@/features/sessions/queries";
-import { irlLineSchema, irlLineFormValues, uniqueValues } from "@/features/irl/schemas";
+import {
+  irlLineSchema,
+  irlLineFormValues,
+  meetupRequestFormValues,
+  meetupRequestSchema,
+  uniqueValues,
+} from "@/features/irl/schemas";
+import type { MeetupRequestResult } from "@/features/irl/meetup-request";
 import { IRL_LINE_TTL_HOURS } from "@/lib/constants";
 import {
   collectFieldErrors,
@@ -325,4 +332,115 @@ export async function dismissIrlLocationPromptAction(): Promise<void> {
     IRL_LOCATION_PROMPT_DISMISSED,
     irlCookieOptions(process.env.NODE_ENV === "production"),
   );
+}
+
+/* ---------------------------------------------------------------------------
+ * Request a meetup (cold-start demand signal, 0080)
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Records the caller's ask for a meetup that does not exist yet.
+ *
+ * The write is `create_meetup_request()` — a security definer function that
+ * upserts the caller's one open request per city+activity, counts distinct
+ * requesters and fires the five-person notification in the same transaction.
+ * The action only validates and translates; every rule lives in the database.
+ */
+export async function requestMeetupAction(
+  _previous: MeetupRequestResult,
+  formData: FormData,
+): Promise<MeetupRequestResult> {
+  if (!isSupabaseConfigured()) return { status: "error", message: notConfigured().message ?? "" };
+
+  const userId = await getViewerUserId();
+  if (!userId) {
+    return { status: "error", message: "Your session has expired. Sign in again and retry." };
+  }
+
+  const raw = meetupRequestFormValues(formData);
+  const city = findIrlCity(raw.city);
+  if (!city) return { status: "error", message: PRODUCT_ERRORS["irl-city-invalid"].message };
+
+  const parsed = meetupRequestSchema.safeParse({
+    ...raw,
+    city: city.value,
+    days: uniqueValues(raw.days),
+    times: uniqueValues(raw.times),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Please fix the highlighted fields.",
+    };
+  }
+
+  const input = parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("create_meetup_request", {
+    p_city: input.city,
+    p_activity: input.activity,
+    p_days: input.days,
+    p_times: input.times,
+  });
+
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42P01" || error.code === "PGRST205") {
+      console.error(
+        "[irl] meetup requests unavailable: apply supabase/migrations/0080_meetup_requests.sql",
+      );
+      return {
+        status: "error",
+        message: "Meetup requests are not available on this deployment yet. Please try again later.",
+      };
+    }
+    return {
+      status: "error",
+      message: toUserMessage(error, "We could not send your request. Please try again."),
+    };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  revalidatePath("/events");
+  revalidatePath("/irl", "layout");
+
+  return {
+    status: "success",
+    interestedCount: row?.interested_count ?? 1,
+    thresholdReached: row?.threshold_reached ?? false,
+  };
+}
+
+/**
+ * Withdraws the caller's open request for one city+activity.
+ *
+ * A plain delete of the member's own row — the RLS delete policy already limits
+ * it to `user_id = auth.uid()`, and there is no state worth keeping once the
+ * ask is withdrawn.
+ */
+export async function cancelMeetupRequestAction(city: string, activity: string): Promise<void> {
+  if (!isSupabaseConfigured()) redirect("/events?error=NOT_AUTHORIZED");
+
+  const userId = await getViewerUserId();
+  if (!userId) redirect("/login");
+
+  const resolvedCity = findIrlCity(city);
+  if (!resolvedCity) redirect("/events?error=irl-city-invalid");
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("meetup_requests")
+    .delete()
+    .eq("user_id", userId)
+    .eq("status", "open")
+    .ilike("city", resolvedCity.value)
+    .eq("activity_category", activity);
+
+  if (error) {
+    console.error("[irl] failed to withdraw meetup request:", error.message);
+    redirect("/events?error=unknown");
+  }
+
+  revalidatePath("/events");
+  redirect("/events?notice=meetup-request-withdrawn");
 }

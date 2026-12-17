@@ -28,7 +28,12 @@ import { askUsernameAvailability } from "@/features/auth/queries";
 import {
   authErrorMessage,
   oauthErrorMessage,
+  oauthStartFailedMessage,
+  OAUTH_PROVIDER_LABELS,
   GOOGLE_START_FAILED,
+  OAUTH_PROVIDER_INVALID,
+  IDENTITY_LAST_WAY_IN,
+  IDENTITY_READ_FAILED,
   RESET_THROTTLED,
   SIGN_IN_THROTTLED,
   signInFailureMessage,
@@ -325,6 +330,91 @@ export async function signInWithGoogleAction(
   }
 
   redirect(data.url);
+}
+
+/**
+ * Links an OAuth identity to the *signed-in* member's account (settings →
+ * connected accounts). The provider arrives as a hidden form field and is
+ * checked against the whitelist — it is a provider name, never a URL.
+ *
+ * `linkIdentity` needs the member's session, which the server client already
+ * carries; the OAuth round trip lands back on `/auth/callback` with
+ * `next=/account/edit` so the member returns to the screen they started from.
+ */
+export async function linkOAuthIdentityAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured(_previous);
+
+  const provider = formValue(formData, "provider");
+  // Google is the only provider offered for linking; unlink below still
+  // accepts "spotify" so an existing link can always be removed.
+  if (provider !== "google") {
+    return errorState(OAUTH_PROVIDER_INVALID);
+  }
+
+  const origin = await getRequestOrigin();
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error } = await supabase.auth.linkIdentity({
+    provider,
+    options: {
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/account/edit")}`,
+    },
+  });
+
+  if (error || !data?.url) {
+    logAuthFailure(
+      `${provider}-link`,
+      error ?? { message: "Supabase returned no authorize URL" },
+    );
+    const explained = oauthErrorMessage(error ?? {}, authSettingsUrl(), provider);
+    return errorState(explained ?? oauthStartFailedMessage(provider));
+  }
+
+  redirect(data.url);
+}
+
+/**
+ * Removes an OAuth identity. Refuses politely when it is the member's only
+ * way in — an account with no identity and no password would be unreachable.
+ */
+export async function unlinkOAuthIdentityAction(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) return notConfigured(_previous);
+
+  const provider = formValue(formData, "provider");
+  if (provider !== "google" && provider !== "spotify") {
+    return errorState(OAUTH_PROVIDER_INVALID);
+  }
+  const providerLabel = OAUTH_PROVIDER_LABELS[provider];
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUserIdentities();
+  if (error) {
+    logAuthFailure(`${provider}-unlink-list`, error);
+    return errorState(IDENTITY_READ_FAILED);
+  }
+
+  const identity = data.identities.find((entry) => entry.provider === provider);
+  if (!identity) return errorState(`${providerLabel} is not linked to your account.`);
+
+  // Email+password or another identity must remain, or the account can never
+  // be signed into again.
+  const others = data.identities.filter((entry) => entry.id !== identity.id);
+  if (others.length === 0) return errorState(IDENTITY_LAST_WAY_IN);
+
+  const { error: unlinkError } = await supabase.auth.unlinkIdentity(identity);
+  if (unlinkError) {
+    logAuthFailure(`${provider}-unlink`, unlinkError);
+    return errorState(`${providerLabel} could not be unlinked. Try again, or sign out and back in first.`);
+  }
+
+  revalidatePath("/account/edit");
+  return successState(`${providerLabel} is no longer linked to your account.`);
 }
 
 export async function signInAction(

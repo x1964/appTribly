@@ -9,6 +9,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CircleInCircle } from "@/components/ui/circle-in-circle";
+import type { Locale, NavGroupId, NavItemId } from "@/lib/i18n";
+import { messages } from "@/lib/i18n/messages";
 import { MESSAGES_HREF } from "@/features/chat/rules";
 import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import { RESERVED_USERNAMES } from "@/lib/constants";
@@ -17,6 +19,7 @@ import { profileHref } from "@/lib/username";
 // One route constant, owned by the feature that acts on it and re-exported here
 // for the shell components that need the same destination.
 export { MESSAGES_HREF, profileHref };
+export type { NavGroupId, NavItemId };
 
 /**
  * The single source of truth for Tribly's product navigation.
@@ -57,19 +60,6 @@ export { MESSAGES_HREF, profileHref };
  * discovering *other* people is what Discovery is for, so there is no separate
  * directory to point it at.
  */
-
-export type NavItemId =
-  | "feed"
-  | "discover"
-  | "leaf"
-  | "friends"
-  | "irl"
-  | "events"
-  | "messages"
-  | "tribes"
-  | "profile";
-
-export type NavGroupId = "core" | "personal";
 
 /**
  * How a pathname is matched against an item's destination.
@@ -112,6 +102,16 @@ export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
   { id: "core", label: "Explore" },
   { id: "personal", label: "Your space" },
 ];
+
+/** The group's display label in the interface language. */
+export function navGroupLabel(group: NavGroupId, locale: Locale = "en"): string {
+  return messages[locale].nav.groups[group] ?? messages.en.nav.groups[group];
+}
+
+/** One destination's display label in the interface language. */
+export function navItemLabel(id: NavItemId, locale: Locale = "en"): string {
+  return messages[locale].nav.items[id] ?? messages.en.nav.items[id];
+}
 
 /**
  * Destinations in the mobile bottom bar, in order: the three places a member
@@ -188,11 +188,11 @@ export const FEEDBACK_HREF = "/feedback";
  * profile row, so a signed-in account whose profile row is missing gets the three
  * browsable destinations rather than a link that could not resolve.
  */
-export function navigationItems(user: ShellUser | null): NavigationItem[] {
+export function navigationItems(user: ShellUser | null, locale: Locale = "en"): NavigationItem[] {
   const items: NavigationItem[] = [
     {
       id: "feed",
-      label: "Home",
+      label: navItemLabel("feed", locale),
       href: "/feed",
       icon: House,
       group: "core",
@@ -200,7 +200,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
     },
     {
       id: "discover",
-      label: "Discovery",
+      label: navItemLabel("discover", locale),
       href: DISCOVER_HREF,
       icon: Compass,
       group: "core",
@@ -211,7 +211,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
   if (user) {
     items.push({
       id: "friends",
-      label: "Connections",
+      label: navItemLabel("friends", locale),
       href: CONNECTIONS_HREF,
       // One icon for one destination: the account menu row and the Connections
       // page header use the same two concentric circles, so the rail and the
@@ -229,7 +229,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
     items.push(
       {
         id: "irl",
-        label: "IRL",
+        label: navItemLabel("irl", locale),
         href: IRL_HREF,
         icon: MapPin,
         group: "personal",
@@ -237,7 +237,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       },
       {
         id: "events",
-        label: "Events",
+        label: navItemLabel("events", locale),
         href: EVENTS_HREF,
         icon: CalendarDays,
         group: "personal",
@@ -245,7 +245,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
       },
       {
         id: "messages",
-        label: "Messages",
+        label: navItemLabel("messages", locale),
         href: MESSAGES_HREF,
         icon: MessageCircle,
         group: "personal",
@@ -256,7 +256,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
 
   items.push({
     id: "tribes",
-    label: "Communities",
+    label: navItemLabel("tribes", locale),
     href: "/tribes",
     icon: Users,
     group: "personal",
@@ -266,7 +266,7 @@ export function navigationItems(user: ShellUser | null): NavigationItem[] {
   if (user) {
     items.push({
       id: "profile",
-      label: "Account",
+      label: navItemLabel("profile", locale),
       href: profileHref(user.username),
       icon: UserRound,
       group: "personal",
@@ -394,23 +394,35 @@ function meetupsPageTitle(pathname: string): string | null {
   return null;
 }
 
-export function pageTitleFor(pathname: string): string | null {
+export function pageTitleFor(pathname: string, locale: Locale = "en"): string | null {
   const meetups = meetupsPageTitle(pathname);
-  if (meetups) return meetups;
+  if (meetups) return localizeTitle(meetups, locale);
 
   const match = PAGE_TITLES.find((entry) =>
     entry.exact
       ? pathname === entry.path
       : pathname === entry.path || pathname.startsWith(`${entry.path}/`),
   );
-  if (match) return match.title;
+  if (match) return localizeTitle(match.title, locale);
 
   // A single segment that is not one of the app's own routes is a member's own
   // profile address (`/<username>`), so the navbar names it instead of staying
   // blank. Reserved segments are the product's routes and already have a title
   // (or deliberately none).
   const segments = pathname.split("/").filter(Boolean);
-  if (segments.length === 1 && !RESERVED_USERNAMES.has(segments[0])) return "Profile";
+  if (segments.length === 1 && !RESERVED_USERNAMES.has(segments[0])) {
+    return localizeTitle("Profile", locale);
+  }
 
   return null;
+}
+
+/**
+ * The topbar title in the interface language. `PAGE_TITLES` stays English — it
+ * is the routing table — and `nav.titleOverrides` carries the Arabic rendering
+ * for the titles that have one; everything else keeps its English name.
+ */
+function localizeTitle(title: string, locale: Locale): string {
+  if (locale === "en") return title;
+  return messages[locale].nav.titleOverrides[title] ?? title;
 }

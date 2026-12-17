@@ -114,7 +114,7 @@ export function LongPressSubmitButton({
       {pressing ? (
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 bg-white/20 transition-[width] duration-75"
+          className="absolute inset-y-0 start-0 bg-white/20 transition-[width] duration-75"
           style={{ width: `${progress}%` }}
         />
       ) : null}

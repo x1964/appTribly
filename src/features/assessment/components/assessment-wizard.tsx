@@ -400,7 +400,7 @@ export function AssessmentWizard({
                       placeholder={question.placeholder}
                       className={cn(controlClass, "min-h-28 resize-y")}
                     />
-                    <p className="mt-1 text-right text-xs text-slate-500">
+                    <p className="mt-1 text-end text-xs text-slate-500">
                       {(answers.note?.textValue ?? "").length}
                       {question.maxLength ? ` / ${question.maxLength}` : ""}
                     </p>

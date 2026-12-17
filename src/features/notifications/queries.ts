@@ -153,3 +153,73 @@ export async function readNotificationInbox(
     error: null,
   };
 }
+
+/**
+ * The member's notification category switches.
+ *
+ * One row per member, created lazily — an absent row means the defaults, so
+ * the read returns all-on rather than null. A database that has not applied
+ * 0078 yet reports `unsupported` instead of failing the whole settings page.
+ */
+export type NotificationPreferences = {
+  meetupUpdates: boolean;
+  socialActivity: boolean;
+  communityActivity: boolean;
+  productUpdates: boolean;
+};
+
+export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+  meetupUpdates: true,
+  socialActivity: true,
+  communityActivity: true,
+  productUpdates: true,
+};
+
+export async function getNotificationPreferences(): Promise<{
+  preferences: NotificationPreferences;
+  unsupported: boolean;
+  failed: boolean;
+}> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error } = await supabase
+    .from("notification_preferences")
+    .select("meetup_updates, social_activity, community_activity, product_updates")
+    .maybeSingle();
+
+  if (error) {
+    // Only a missing-relation code means 0078 has not been applied; anything
+    // else degrades to defaults without claiming the feature is absent.
+    const missing =
+      error.code === "42P01" || error.code === "PGRST205" || error.code === "PGRST202";
+    if (missing) {
+      console.error("[notifications] preferences table missing (0078 not applied)");
+    } else {
+      console.error("[notifications] failed to load preferences:", error.message);
+    }
+    return {
+      preferences: DEFAULT_NOTIFICATION_PREFERENCES,
+      unsupported: missing,
+      failed: !missing,
+    };
+  }
+
+  if (!data) {
+    return {
+      preferences: DEFAULT_NOTIFICATION_PREFERENCES,
+      unsupported: false,
+      failed: false,
+    };
+  }
+
+  return {
+    preferences: {
+      meetupUpdates: data.meetup_updates,
+      socialActivity: data.social_activity,
+      communityActivity: data.community_activity,
+      productUpdates: data.product_updates,
+    },
+    unsupported: false,
+    failed: false,
+  };
+}

@@ -296,7 +296,7 @@ export function CheckInComposer({
           {pending ? "Saving…" : initial ? "Update Check-in" : "Save Check-in"}
         </Button>
         {initial ? (
-          <span className="ml-auto hidden items-center gap-1.5 text-xs text-slate-400 sm:inline-flex">
+          <span className="ms-auto hidden items-center gap-1.5 text-xs text-slate-400 sm:inline-flex">
             <Sparkles className="size-3.5" /> Editing an existing Check-in
           </span>
         ) : null}

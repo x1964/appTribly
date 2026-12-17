@@ -295,7 +295,7 @@ function CompactMessages({
           role="alert"
           className={cn(
             "font-medium text-red-600",
-            compact ? "max-w-[12rem] text-right text-[10px] leading-tight" : "text-xs",
+            compact ? "max-w-[12rem] text-end text-[10px] leading-tight" : "text-xs",
           )}
         >
           {state.message}

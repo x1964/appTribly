@@ -300,7 +300,7 @@ export function LeafChat({
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-800">
                       <Sparkles aria-hidden="true" className="size-4" />
                     </span>
-                    <span className="flex items-center gap-2 rounded-2xl rounded-tl-sm bg-slate-50 px-3.5 py-3 text-sm text-slate-500 ring-1 ring-slate-200">
+                    <span className="flex items-center gap-2 rounded-2xl rounded-ss-sm bg-slate-50 px-3.5 py-3 text-sm text-slate-500 ring-1 ring-slate-200">
                       <TriblySpinner size="sm" />
                       Reading Tribly…
                     </span>
@@ -341,9 +341,9 @@ function LeafMessage({ message }: { message: LeafChatMessage }) {
   if (!assistant) {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-500 px-4 py-2.5 text-brand-950">
+        <div className="max-w-[85%] rounded-2xl rounded-se-sm bg-brand-500 px-4 py-2.5 text-brand-950">
           <p className="whitespace-pre-line text-sm leading-relaxed">{message.body}</p>
-          <p className="mt-1 text-right text-[10px] font-medium text-brand-900/70">
+          <p className="mt-1 text-end text-[10px] font-medium text-brand-900/70">
             {messageTime(message.createdAt)}
           </p>
         </div>
@@ -357,7 +357,7 @@ function LeafMessage({ message }: { message: LeafChatMessage }) {
         <Sparkles aria-hidden="true" className="size-4" />
       </span>
       <div className="min-w-0 max-w-[92%]">
-        <div className="rounded-2xl rounded-tl-sm bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
+        <div className="rounded-2xl rounded-ss-sm bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
           <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800">
             {message.body}
           </p>
@@ -406,7 +406,7 @@ function LeafWelcome({
             type="button"
             disabled={sending}
             onClick={() => onAsk(suggestion)}
-            className="group flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-left text-sm text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50/40 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+            className="group flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-start text-sm text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50/40 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span>{suggestion}</span>
             <ArrowUp

@@ -68,13 +68,13 @@ export function AreaPicker({
         <CityMap city={city} selected={areas} onToggle={toggle} />
 
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/85 via-white/40 to-transparent" />
-        <div className="absolute left-4 top-4 sm:left-6">
+        <div className="absolute start-4 top-4 sm:start-6">
           <BackControl
             href={irlStepHref(city.value, activity, "time", { days, times })}
             label="Back to time of day"
           />
         </div>
-        <div className="absolute left-20 right-16 top-5 sm:left-24 sm:right-20">
+        <div className="absolute start-20 end-16 top-5 sm:start-24 sm:end-20">
           <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
             Where in {city.label}?
           </h1>
@@ -195,7 +195,7 @@ export function AreaPicker({
               </div>
               <div className="mt-2 flex flex-wrap justify-between gap-1">
                 <dt className="text-slate-500">Areas</dt>
-                <dd className="text-right font-medium text-slate-900">
+                <dd className="text-end font-medium text-slate-900">
                   {areas.length > 0 ? areaLabels(city.value, areas).join(", ") : "None yet"}
                 </dd>
               </div>

@@ -65,7 +65,7 @@ export function CircleCard({ circle, index }: { circle: CircleSummary; index: nu
 
       {visible.length > 0 ? (
         <span className="mt-2 flex items-center" aria-hidden="true">
-          <span className="flex -space-x-2">
+          <span className="flex [&>*+*]:-ms-2">
             {visible.map((member) => (
               <Avatar
                 key={member.memberId}

@@ -33,8 +33,12 @@ communities. Read `docs/ARCHITECTURE.md` before making structural changes and
    applied.
 7. **Do not delete or overwrite a contributor's work.** Investigate unfamiliar
    files before changing them.
-8. **English and LTR only.** Arabic/RTL is explicitly deferred; do not add a
-   half-finished translation layer.
+8. **Bilingual en/ar.** The interface ships English (LTR) and Arabic (RTL).
+   Locales resolve in `src/features/i18n/server.ts` (profile → cookie →
+   English), strings live in `src/lib/i18n/messages.ts`, and directional
+   Tailwind classes must stay logical (`ms-`/`me-`/`ps-`/`pe-`/`text-start`/
+   `text-end`/`start-`/`end-`). New user-facing copy goes into the catalog —
+   both locales — not inline.
 
 ## Commands
 

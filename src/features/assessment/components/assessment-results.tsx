@@ -90,7 +90,7 @@ export function AssessmentResults({
             A private summary of what you chose, and the next steps it points at.
           </p>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <p className="text-3xl font-semibold tracking-tight text-slate-900">
             {completion.percent}%
           </p>

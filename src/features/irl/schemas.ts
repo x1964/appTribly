@@ -54,6 +54,30 @@ export const irlLineSchema = z
 
 export type IrlLineInput = z.infer<typeof irlLineSchema>;
 
+/**
+ * Validation for "Request a meetup" — the cold-start ask recorded in
+ * `meetup_requests` (0080). City is checked against the real city list in the
+ * action (it needs `findIrlCity`, not just a string); activity, days and times
+ * mirror the `irl_queue_entries` constraints exactly.
+ */
+export const meetupRequestSchema = z.object({
+  city: z.string().trim().min(2, "Pick a city.").max(80),
+  activity: z.enum(SESSION_CATEGORY_VALUES, "Pick what you want to do."),
+  days: z.array(z.enum(IRL_DAY_VALUES)).max(2).default([]),
+  times: z.array(z.enum(IRL_TIME_VALUES)).max(3).default([]),
+});
+
+export type MeetupRequestInput = z.infer<typeof meetupRequestSchema>;
+
+export function meetupRequestFormValues(formData: FormData) {
+  return {
+    city: typeof formData.get("city") === "string" ? String(formData.get("city")).trim() : "",
+    activity: typeof formData.get("activity") === "string" ? String(formData.get("activity")).trim() : "",
+    days: values(formData, "days"),
+    times: values(formData, "times"),
+  };
+}
+
 function values(formData: FormData, key: string): string[] {
   return formData
     .getAll(key)

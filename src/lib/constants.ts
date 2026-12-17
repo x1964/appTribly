@@ -1413,6 +1413,11 @@ export const NOTIFICATION_KINDS = [
   "event_live",
   "event_rejected",
   "community_post",
+  "meetup_request_threshold",
+  "waitlist_promoted",
+  "meetup_reminder",
+  "meetup_feedback_request",
+  "meetup_announcement",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

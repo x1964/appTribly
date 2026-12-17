@@ -564,7 +564,7 @@ export function PostForm({
             {showCounterInEditor ? (
               <p
                 className={cn(
-                  "mt-1 text-right text-xs tabular-nums",
+                  "mt-1 text-end text-xs tabular-nums",
                   isTooLong ? "font-medium text-red-600" : "text-slate-400",
                 )}
               >
@@ -582,7 +582,7 @@ export function PostForm({
           {isFeed && (content.length > 0 || focused) ? (
             <p
               className={cn(
-                "mt-1 text-right text-[11px] font-medium tabular-nums",
+                "mt-1 text-end text-[11px] font-medium tabular-nums",
                 isTooLong ? "text-red-600" : "text-slate-400",
               )}
             >
@@ -609,7 +609,7 @@ export function PostForm({
                     style={{ maxHeight: 160 }}
                   />
                   {picture.source === "camera" ? (
-                    <span className="absolute left-2 top-2 rounded-full bg-brand-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-950">
+                    <span className="absolute start-2 top-2 rounded-full bg-brand-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-950">
                       Live
                     </span>
                   ) : null}
@@ -618,7 +618,7 @@ export function PostForm({
                     onClick={() => removePicture(picture.id)}
                     aria-label="Remove image"
                     title="Remove image"
-                    className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 sm:size-6"
+                    className="absolute top-2 end-2 grid size-8 place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 sm:size-6"
                   >
                     <X aria-hidden="true" className="size-3.5" />
                   </button>
@@ -675,7 +675,7 @@ export function PostForm({
                   }
                   aria-label={removed ? "Keep this picture" : "Remove this picture"}
                   title={removed ? "Keep this picture" : "Remove this picture"}
-                  className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-slate-900/85 text-white shadow-sm transition-colors hover:bg-slate-900"
+                  className="absolute -end-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-slate-900/85 text-white shadow-sm transition-colors hover:bg-slate-900"
                 >
                   {removed ? (
                     <Undo2 aria-hidden="true" className="size-3.5" />
@@ -705,7 +705,7 @@ export function PostForm({
                 onClick={() => removePicture(picture.id)}
                 aria-label="Remove this picture"
                 title="Remove this picture"
-                className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-slate-900/85 text-white shadow-sm transition-colors hover:bg-slate-900"
+                className="absolute -end-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-slate-900/85 text-white shadow-sm transition-colors hover:bg-slate-900"
               >
                 <X aria-hidden="true" className="size-3.5" />
               </button>
@@ -741,14 +741,14 @@ export function PostForm({
             </button>
 
             {photoMenuOpen ? (
-              <div className="absolute bottom-full left-0 z-50 mb-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+              <div className="absolute bottom-full start-0 z-50 mb-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
                 <button
                   type="button"
                   onClick={() => {
                     setPhotoMenuOpen(false);
                     libraryInputRef.current?.click();
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-start text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
                 >
                   <ImagePlus aria-hidden="true" className="size-4" />
                   Photo library
@@ -759,7 +759,7 @@ export function PostForm({
                     setPhotoMenuOpen(false);
                     cameraInputRef.current?.click();
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-start text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
                 >
                   <Camera aria-hidden="true" className="size-4" />
                   Take photo
@@ -795,7 +795,7 @@ export function PostForm({
             </button>
 
             {focusMenuOpen ? (
-              <div className="absolute bottom-full left-0 z-50 mb-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+              <div className="absolute bottom-full start-0 z-50 mb-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
                 {FOCUS_OPTIONS.map((option) => {
                   const selected = focusMinutes === option.minutes;
                   return (
@@ -808,7 +808,7 @@ export function PostForm({
                       }}
                       aria-pressed={selected}
                       className={cn(
-                        "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[13px] transition-colors hover:bg-slate-50",
+                        "flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-[13px] transition-colors hover:bg-slate-50",
                         selected
                           ? "font-semibold text-brand-800"
                           : "font-medium text-slate-700",
@@ -832,7 +832,7 @@ export function PostForm({
             aria-label={commentsDisabled ? "Turn comments on" : "Turn comments off"}
             title={commentsDisabled ? "Turn comments on" : "Turn comments off"}
             className={cn(
-              "ml-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium transition-colors",
+              "ms-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium transition-colors",
               commentsDisabled
                 ? "text-slate-400 hover:text-slate-600"
                 : "text-brand-700 hover:text-brand-800",

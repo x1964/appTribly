@@ -169,7 +169,7 @@ export function CityPill({ city, label }: { city: string; label: string }) {
               type="button"
               onClick={handleLocate}
               disabled={locating || pending}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-brand-50 disabled:opacity-50"
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-slate-700 transition-colors hover:bg-brand-50 disabled:opacity-50"
             >
               {locating ? (
                 <TriblySpinner size="xs" />
@@ -198,7 +198,7 @@ export function CityPill({ city, label }: { city: string; label: string }) {
                     onClick={() => handleCitySelect(option.value)}
                     disabled={pending || locating}
                     className={cn(
-                      "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors disabled:opacity-50",
+                      "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm transition-colors disabled:opacity-50",
                       isActive
                         ? "bg-brand-50 font-semibold text-brand-900"
                         : "text-slate-700 hover:bg-slate-50",

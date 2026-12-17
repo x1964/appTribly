@@ -55,7 +55,7 @@ export function PasswordField({
           id={id}
           type={visible ? "text" : "password"}
           required={required}
-          className={cn(controlClass, "pr-12", className)}
+          className={cn(controlClass, "pe-12", className)}
           aria-invalid={error ? true : undefined}
           aria-describedby={
             [error ? `${id}-error` : null, hint && !error ? `${id}-hint` : null]
@@ -71,7 +71,7 @@ export function PasswordField({
           aria-pressed={visible}
           aria-controls={id}
           title={visible ? "Hide password" : "Show password"}
-          className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+          className="absolute end-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
         >
           {visible ? (
             <EyeOff aria-hidden="true" className="size-4" />

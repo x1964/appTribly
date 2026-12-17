@@ -156,7 +156,7 @@ export function CalendarView({
           {monthParam !== currentMonthParam ? (
             <Link
               href={todayLink}
-              className="mr-1 rounded-full px-2.5 py-1 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50"
+              className="me-1 rounded-full px-2.5 py-1 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50"
             >
               Today
             </Link>
@@ -236,7 +236,7 @@ export function CalendarView({
                 aria-current={isToday ? "date" : undefined}
                 tabIndex={isSelected ? 0 : -1}
                 className={cn(
-                  "relative flex min-h-[3.15rem] flex-col items-center px-0.5 pb-2.5 pt-1 text-center transition-colors duration-150 motion-reduce:transition-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[4.5rem] sm:items-start sm:px-1.5 sm:text-left",
+                  "relative flex min-h-[3.15rem] flex-col items-center px-0.5 pb-2.5 pt-1 text-center transition-colors duration-150 motion-reduce:transition-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[4.5rem] sm:items-start sm:px-1.5 sm:text-start",
                   isSelected
                     ? "bg-brand-500 text-brand-950"
                     : isToday
@@ -263,7 +263,7 @@ export function CalendarView({
                   <>
                     <span
                       className={cn(
-                        "mt-0.5 hidden w-full truncate text-left text-[10px] leading-tight sm:block",
+                        "mt-0.5 hidden w-full truncate text-start text-[10px] leading-tight sm:block",
                         isSelected
                           ? "text-brand-950/90"
                           : cell.inMonth
@@ -275,7 +275,7 @@ export function CalendarView({
                     </span>
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-[3px] sm:left-1.5 sm:translate-x-0"
+                      className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-[3px] sm:start-1.5 sm:translate-x-0"
                     >
                       {dayEvents.slice(0, 3).map((event) => (
                         <span

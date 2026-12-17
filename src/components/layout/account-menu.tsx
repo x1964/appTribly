@@ -16,10 +16,12 @@ import { signOutAction } from "@/features/auth/actions";
 import { CONNECTIONS_HREF } from "@/features/friends/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { InstallAppButton } from "@/components/layout/install-app-button";
+import { LanguageSwitcher } from "@/features/i18n/components/language-switcher";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { PANEL_SURFACE, TOPBAR_PANEL } from "@/components/ui/panel";
 import { TOPBAR_CONTROL } from "@/components/ui/topbar-control";
 import { useSidebar } from "@/components/layout/sidebar-provider";
+import { useI18n } from "@/components/shared/i18n";
 import {
   FEEDBACK_HREF,
   MESSAGES_HREF,
@@ -45,7 +47,7 @@ import { cn } from "@/lib/utils";
 type AccountMenuVariant = "sidebar" | "navbar";
 
 const ITEM_CLASS =
-  "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900";
+  "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900";
 
 /**
  * The trigger's own surface, per variant.
@@ -77,6 +79,7 @@ export function AccountMenu({
     null,
   );
   const { collapsed } = useSidebar();
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -177,20 +180,20 @@ export function AccountMenu({
       <MenuLink
         href={profileHref(user.username)}
         icon={UserRound}
-        label="Your profile"
+        label={t("accountMenu.yourProfile")}
         onSelect={close}
       />
       <MenuLink
         href={CONNECTIONS_HREF}
         icon={CircleInCircle}
-        label="Connections"
+        label={t("accountMenu.connections")}
         onSelect={close}
       />
-      <MenuLink href="/account/edit" icon={UserCog} label="Edit profile" onSelect={close} />
+      <MenuLink href="/account/edit" icon={UserCog} label={t("accountMenu.editProfile")} onSelect={close} />
       <MenuLink
         href="/settings/safety"
         icon={ShieldCheck}
-        label="Trust & safety"
+        label={t("accountMenu.safety")}
         onSelect={close}
       />
 
@@ -204,17 +207,26 @@ export function AccountMenu({
           <MenuLink
             href={MESSAGES_HREF}
             icon={MessageCircle}
-            label="Messages"
+            label={t("accountMenu.messages")}
             onSelect={close}
           />
           <MenuLink
             href={FEEDBACK_HREF}
             icon={MessageSquarePlus}
-            label="Feedback"
+            label={t("shell.feedback")}
             onSelect={close}
           />
         </>
       ) : null}
+
+      {/*
+        The interface language lives in the account menu because it is the one
+        place every member visits and it needs no settings detour. The switcher
+        writes the cookie and the profile in one action.
+      */}
+      <div className="mt-1 border-t border-slate-100 px-1.5 pb-1 pt-2">
+        <LanguageSwitcher />
+      </div>
 
       {/*
         Rendered only when the browser has actually offered an install prompt
@@ -243,7 +255,11 @@ export function AccountMenu({
         onClick={toggleOpen}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={variant === "sidebar" ? `${user.displayName} — account menu` : "Account menu"}
+        aria-label={
+          variant === "sidebar"
+            ? `${user.displayName} — ${t("accountMenu.accountMenu")}`
+            : t("accountMenu.accountMenu")
+        }
         title={variant === "sidebar" ? user.displayName : undefined}
         className={cn(
           "flex items-center gap-2 rounded-xl text-sm font-medium transition-colors",
@@ -274,7 +290,9 @@ export function AccountMenu({
           )}
         />
         {variant === "sidebar" ? (
-          <span className={cn("min-w-0 flex-1 truncate text-left", textVisibility)}>Account</span>
+          <span className={cn("min-w-0 flex-1 truncate text-start", textVisibility)}>
+            {t("accountMenu.account")}
+          </span>
         ) : null}
       </button>
 
@@ -284,7 +302,7 @@ export function AccountMenu({
             <div
               ref={panelRef}
               id={panelId}
-              aria-label="Account"
+              aria-label={t("accountMenu.account")}
               style={{ top: portalPosition.top, left: portalPosition.left }}
               className={cn(
                 PANEL_SURFACE,
@@ -299,7 +317,7 @@ export function AccountMenu({
           <div
             ref={panelRef}
             id={panelId}
-            aria-label="Account"
+            aria-label={t("accountMenu.account")}
             className={cn(
               PANEL_SURFACE,
               TOPBAR_PANEL,

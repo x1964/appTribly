@@ -103,7 +103,7 @@ export function MeetupCard({
       <Link
         href={`/events/${meetup.id}`}
         aria-label={`View ${meetup.title}`}
-        className="flex items-start gap-2 rounded-t-2xl p-2 pr-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset sm:gap-2.5 sm:p-2.5"
+        className="flex items-start gap-2 rounded-t-2xl p-2 pe-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset sm:gap-2.5 sm:p-2.5"
       >
         <span
           className={cn(

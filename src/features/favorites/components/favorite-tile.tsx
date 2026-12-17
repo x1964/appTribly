@@ -67,7 +67,7 @@ export function FavoriteTile({ kind, item }: { kind: FavoriteKind; item: Favorit
           {content}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-1 right-1 rounded-full bg-slate-900/65 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+            className="pointer-events-none absolute top-1 end-1 rounded-full bg-slate-900/65 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
           >
             <ExternalLink className="size-2.5" />
           </span>

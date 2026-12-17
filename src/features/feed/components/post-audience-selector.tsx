@@ -276,7 +276,7 @@ export function PostAudienceSelector({
                       data-selected={selected}
                       onClick={() => choose(option.value)}
                       className={cn(
-                        "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none",
+                        "flex w-full items-start gap-3 px-4 py-3 text-start transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none",
                         selected && "bg-brand-50/70 hover:bg-brand-50",
                       )}
                     >
@@ -390,7 +390,7 @@ export function PostAudienceSelector({
                                 onClick={() => setPendingTribeId(option.value)}
                                 aria-pressed={selected}
                                 className={cn(
-                                  "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors",
+                                  "flex w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors",
                                   selected
                                     ? "border-brand-300 bg-brand-50"
                                     : "border-slate-200 bg-white hover:bg-slate-50",

@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Manrope, Noto_Kufi_Arabic } from "next/font/google";
+import { Geist_Mono, Manrope, Noto_Kufi_Arabic, Space_Grotesk } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "sonner";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
 import { ZoomGuard } from "@/components/layout/zoom-guard";
 import { BootSplash } from "@/components/layout/boot-splash";
+import { LocaleBoot } from "@/components/layout/locale-boot";
 import { ServiceWorkerRegister } from "@/components/layout/service-worker-register";
 import "./globals.css";
 
@@ -35,6 +36,16 @@ const geistMono = Geist_Mono({
   // on every page for something most screens never show, so it is fetched on
   // the first element that asks for it instead.
   preload: false,
+});
+
+/*
+ * The marketing display face. Only the public landing page's headlines use it;
+ * the product keeps Manrope everywhere. Its slightly wider, more geometric
+ * capitals give the hero a distinct voice without adding a second UI family.
+ */
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
 });
 
 /*
@@ -93,8 +104,9 @@ export const metadata: Metadata = {
   description: APP_DESCRIPTION,
   applicationName: APP_NAME,
   metadataBase: new URL(PRODUCTION_ORIGIN),
-  // English/LTR only in this version; Arabic and RTL are an explicitly deferred
-  // feature rather than a half-finished one (see docs/PRODUCT_SPEC.md).
+  // English is the default locale; Arabic/RTL is chosen per member through the
+  // locale cookie and `profiles.locale` (src/lib/i18n). `content-language`
+  // stays the default because metadata is static per deployment.
   other: { "content-language": "en" },
   /*
    * The home-screen experience on iOS. `capable` makes "Add to Home Screen"
@@ -122,12 +134,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       dir="ltr"
-      className={`${manrope.variable} ${geistMono.variable} ${notoKufiArabic.variable} h-full antialiased`}
+      className={`${manrope.variable} ${geistMono.variable} ${notoKufiArabic.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
+        {/*
+          * Corrects <html lang dir> from the locale cookie before first paint.
+          * The server cannot know the member's saved language without making
+          * every route dynamic, so English/LTR is the markup default and this
+          * script is the pre-paint override — see locale-boot.tsx.
+          */}
+        <LocaleBoot />
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-800 focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-800 focus:shadow-lg"
         >
           Skip to content
         </a>

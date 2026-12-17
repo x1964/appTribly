@@ -148,8 +148,8 @@ export function MessageList({
                   className={cn(
                     "max-w-full rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-start",
                     message.isAuthor
-                      ? "rounded-br-md bg-brand-500 text-brand-950"
-                      : "rounded-bl-md bg-slate-100 text-slate-900",
+                      ? "rounded-ee-md bg-brand-500 text-brand-950"
+                      : "rounded-es-md bg-slate-100 text-slate-900",
                     message.pending ? "opacity-70" : "",
                   )}
                 >

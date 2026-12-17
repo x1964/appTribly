@@ -160,12 +160,12 @@ export function LineMap({
         </Link>
       ))}
 
-      <p className="pointer-events-none absolute bottom-2 right-3 rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+      <p className="pointer-events-none absolute bottom-2 end-3 rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-medium text-slate-600">
         Area sketch · not to scale
       </p>
 
       {pins.length === 0 ? (
-        <p className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-white/75 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+        <p className="pointer-events-none absolute bottom-3 start-3 rounded-full bg-white/75 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
           Your areas are marked — people appear as they match
         </p>
       ) : null}

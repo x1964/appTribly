@@ -47,7 +47,7 @@ export function CircleMembersDialog({
         aria-haspopup="dialog"
         className="group flex items-center gap-2 rounded-full py-1 pe-2 text-start transition-colors hover:bg-slate-100"
       >
-        <span className="flex -space-x-2" aria-hidden="true">
+        <span className="flex [&>*+*]:-ms-2" aria-hidden="true">
           {members.slice(0, 5).map((member) => (
             <Avatar
               key={member.memberId}

@@ -58,7 +58,7 @@ export function DayPicker({
               aria-pressed={selected}
               onClick={() => toggle(day.value)}
               className={cn(
-                "flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_30px_-26px_rgba(15,23,42,0.45)] ring-1 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5",
+                "flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-start shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_30px_-26px_rgba(15,23,42,0.45)] ring-1 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5",
                 selected ? "ring-2 ring-brand-500" : "ring-slate-900/5",
               )}
             >

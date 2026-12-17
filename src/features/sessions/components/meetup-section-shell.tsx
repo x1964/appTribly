@@ -119,7 +119,7 @@ export function MeetupSectionShell({
           ) : null}
         </h2>
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <Link
             href="/irl"
             aria-label="Open IRL — lines and meetups near you"
